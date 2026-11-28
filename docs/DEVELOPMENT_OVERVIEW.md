@@ -2,7 +2,7 @@
 
 Stand: 28.11.2026
 Arbeitsbranch: `security/staging-neon-tls-20261125`
-Ausgangs-HEAD dieses Arbeitspakets: `0223110bf572779ab6759c13ee8fa3f6c6cec09b`
+Ausgangs-HEAD dieses Arbeitspakets: `3f9bd3a220890946def60ebb19604d2a36a4beb0`
 
 ## Statuswerte
 
@@ -71,6 +71,16 @@ Die Entwürfe wurden gelesen und selektiv geprüft. Es wurde kein Pull Request b
 | PR #119 Creator-Setup | IMPLEMENTIERT / GETESTET | Vorhandene `creator_settings`-Zeile, Account-Lock, Content-Version, Namespace-Schutz; statischer Vertrag PASS, positiver PG18-Lauf CI |
 | PR #120 Modulkatalog | IMPLEMENTIERT / GETESTET | 16 vorhandene Ziele, echte Quoten, getrennte Navigation/Runtime/Produktionsstatus; statischer Vertrag PASS |
 | Authentifizierte Browserabnahme | BLOCKIERT | Keine isolierte synthetische PostgreSQL-18-Session und kein verfügbarer Browser-Testlauf in dieser Umgebung; keine geschützten Screenshots als PASS ausgegeben |
+
+### Auftrag 05 – technische Restabnahme und Launcher-/OBS-Vorbereitung
+
+| Bereich | Status | Tatsächlicher Nachweis / Grenze |
+|---|---|---|
+| PR #123 | GETESTET | Read-only geprüft; zwei Test-/Dokumentationscommits, GitHub-Workflow `46152877978` vollständig erfolgreich |
+| Integrierte Creator-/Launcher-HTTP-Fälle | IMPLEMENTIERT / GETESTET | Setup-Validierung, Versionskonflikte, Konto-Isolation, exakte Geräte-Claims und fremde Jobtypen in `scripts/test-account-creator-flow.mjs` ergänzt |
+| Migration 026 Konsolidierungsstrategie | IMPLEMENTIERT / BLOCKIERT | Read-only-Befund aus PR #123 mit CRLF-Ledger-Hash `58f7d968…`, PR-103-LF-Hash `8890594f…` und aktueller Staging-Datei `86032e51…`; kein direkter Ledgerzugriff, keine Ledger-/SQL-Änderung |
+| Launcher-/OBS-Bestand | IMPLEMENTIERT / BLOCKIERT | Website-Device-Link, Heartbeat, OBS-Status, Browserquellen und Exportjobs nachgewiesen; echte Windows-/OBS-/Aufnahme-/Installer-Abnahme fehlt |
+| Geschützte Browserabnahme | BLOCKIERT | Browserhost und isolierte synthetische PG18-Session waren lokal nicht verfügbar; keine Screenshots als bestanden ausgegeben |
 
 ## Aktuelles Arbeitspaket – Nachweis
 
