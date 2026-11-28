@@ -1,0 +1,25 @@
+# Zwischenrelease 01 — Freigabeentwurf
+
+Stand: 28.11.2026. **Nicht zur Produktion freigegeben.** Website 3 ist der einzige Master. Kein paralleles Design und kein neuer Dienst.
+
+## Eingefrorene Basis und Umfang
+- Release-Kandidat startet bei 331e183a28412991ba15212f6603f11652f91c76 (PR #123 auf Codex-Staging 3f9bd3a220890946def60ebb19604d2a36a4beb0), Aufträge 01–04 plus ergänzende E2E-Tests. Vollständiger isolierter PG18-CI-Lauf 46152877978 PASS einschließlich Auth-Concurrency und verschlüsseltem Restore. Die Freigabe-CI muss auf dem neuen PR/aktuellen main erneut laufen.
+- Auftrag 05 (1d67ce9ef3c68e4430daaede4a309bdca0b12efb) und 06 (453c5a820ccd663cc27dc951f6d19ab8e1a79189) sind lokal abgeschlossen laut Bericht, aber nicht auf GitHub abrufbar. **Noch nicht enthalten.** Nach ausdrücklicher Push-Freigabe nur den exakten 453c5a8-Commit als separate Sicherungsbranch bereitstellen (kein Auftrag 07), dann Deltas zu #123 selektiv übernehmen und prüfen. Keine Änderung an Codex' laufender Arbeitsbranch.
+- Enthalten: responsive Korrekturen, Recovery/E-Mail/Admin-Sicherheit, Neon-Ziel-/Migrationsprüfung, Creator-Dashboard/-Setup/-Modulkatalog/-Provider-Evidence, serverseitige Export-Gerätebindung, CI/Restore-Testkorrekturen. Kein Desktop-Launcher, OBS-Live, Multistream, Multi-Publisher, CFS AI/CFSON-Ausbau, neue Providerrechte oder Zahlungsaktivierung. #106 Cut Mobile separat prüfen, nicht Bestandteil dieses Kandidaten.
+- main 7808447a26fc51d906e97bfc81d7cae4baed83cd; gemeinsamer Vorfahr 90e482db0bb7da4f54e78ba63ffffabd28a4061d. Vergleich vor diesem Dokument: Kandidat 18 Commits voraus/42 zurück, 82 geänderte Dateien; main 16 geänderte Dateien seit Vorfahr, keine gleichnamige Datei im Kandidaten-Delta laut GitHub-Vergleich. Das ist keine semantische Kompatibilitätsgarantie. Insbesondere main-Backup-/Security-Workflows unverändert erhalten und gemeinsame CI prüfen.
+- Historische PRs #103/#108/#109/#110/#117/#118/#119/#120/#121/#122/#123 über diesen Kandidaten bzw. lokale Fortsetzung selektiv abgeglichen; nicht zusätzlich blind mergen. Keine PRs automatisch schließen. #107 ist eigener Roadmap-Entwurf.
+
+## Read-only Betriebsbefund und Release-Blocker
+- Render prod: 6f51092ba2e2652e9fad852ae8311bad5f80fc15 (separate production-Neon-TLS-Branch, 17 voraus/136 hinter main), maintenance-Code; staging: ea54afe05243d6771eae95f726d429fcc2483f07. Beide autoDeploy aus. Merge in main allein veröffentlicht keinen der beiden Dienste. Aktuelle Runtime-Datenbankidentität und Deploy-Konfiguration separat nachweisen, keine Geheimnisse abrufen.
+- Neon-Projekt divine-rain-75133547 (read-only Abfragen): Production kein schema_migrations-Ledger, weder Recovery-Tabelle noch Claim-Spalte, 0 Accounts mit role=admin UND verifizierter E-Mail. Staging Ledger 25, keine 026/027, keine Recovery-Tabelle/Claim-Spalte, 1 Account mit verifizierter Admin-Rolle (Betreiber-Identität und MFA nicht damit nachgewiesen). Recovery Ledger 26, Recovery-Tabelle vorhanden, Claim-Spalte fehlt, 0 verifizierte Admin-Rollen. Keine DB-Schreibzugriffe. Kein Produktionsstart oder Migrationsbefehl.
+- Migration 026 historisch: Recovery-Ledger 58f7d968386934ab145db5636400ba8476d9ca57ffe14a8126e721d46ae6ad07 entspricht #103-Original in CRLF mit finalem Zeilenende; Git-LF 8890594f..., aktuelle Staging-Datei 86032e51... mit anderen Indexnamen. Erst verifizierte historische Identität und checkoutunabhängige Strategie im Restore-Rehearsal. Keine pauschale Hash-Toleranz, kein manuelles Ledger-Update.
+- Admin-Gate: strikte Betreiber-E-Mail + DB-Rolle + bestätigte E-Mail; realer Operator-, MFA-, Recovery- und Notfallzugang vor Freigabe separat autorisieren und verifizieren. Kein automatisches Hochstufen.
+- Vollständige unabhängige Sicherung und echte Ziel-DB-Restore-/Baseline-Prüfung weiterhin erforderlich; synthetische CI ist kein Produktionsbackup. Authentifizierte Browser-/Screenshot-Abnahme fehlt. Neue 05/06-Tests und Widerrufslogik noch nicht unabhängig geprüft.
+
+## Freigabefolge
+1. Exakten 453c5a8 sichern und überprüfen, nur abgeschlossene Deltas integrieren; PR gegen main vollständig testen, Konflikte/semantische Überschneidungen auflösen. Auftrag 07 bleibt draußen.
+2. Ziel-/TLS-/Ledger-/Schema-Preflight und Wiederherstellung in isolierter Datenbank; 026 und 027 sowie Admin-Sicherheit abnehmen. Vor Staging-DB-Migration separate Freigabe, Zielidentität und Rollback-/Backup-Nachweis.
+3. Nur nach Freigabe exakten Release-Kandidaten auf Staging deployen, geschützte Seiten mit synthetischen Konten und Browsern prüfen; keine echten Provider/Live-Streams erforderlich für Zwischenrelease.
+4. Merge in main erst nach Review, CI und ausdrücklicher Zustimmung. Produktion erst nach eigener Freigabe, aktuellem Backup/Restore, Wartungs-/Baseline-/Migrationstest, Operator-/MFA-Gate und dokumentiertem Deployment-/Rollback-Pfad. Produktionsbranch separat abgleichen, niemals blind main auf den Dienst umstellen.
+
+Dieser PR ist ein Entwurf, kein Rollout. Keine zusätzlichen Kosten, kein Merge, kein Render-Deploy, keine produktiven Migrationen, keine Änderung an Haushaltsapp/CFScord/Multi-Publisher.
