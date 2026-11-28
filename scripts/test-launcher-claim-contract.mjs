@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 
 const source = await readFile(new URL("../src/tool-jobs.js", import.meta.url), "utf8");
 const launcher = await readFile(new URL("../src/launcher.js", import.meta.url), "utf8");
+const server = await readFile(new URL("../server.js", import.meta.url), "utf8");
 const migration = await readFile(new URL("../migrations/027_launcher_job_claims.sql", import.meta.url), "utf8");
 assert.match(source, /claimed_by_device=\$2/);
 assert.match(source, /claimed_by_device=\$6/);
@@ -16,4 +17,9 @@ assert.match(launcher, /status='active' and account_id is not null/);
 assert.match(launcher, /status='pending' and expires_at>now\(\)/);
 assert.match(launcher, /device_code=null,expires_at=null/);
 assert.match(launcher, /claimed_by_device=null/);
-console.log("Launcher claim contract: migration 027, exact claiming-device predicates and shared auth guards passed.");
+assert.match(launcher, /await client\.query\("begin"\)/i);
+assert.match(launcher, /await client\.query\("commit"\)/i);
+assert.match(server, /\/api\/creator\/launcher\/devices/);
+assert.match(server, /\/api\/launcher\/devices\/register/);
+assert.match(server, /\/api\/launcher\/heartbeat/);
+console.log("Launcher claim contract: migration 027, exact claiming-device predicates, transactional revoke and current Website-3 routes passed.");

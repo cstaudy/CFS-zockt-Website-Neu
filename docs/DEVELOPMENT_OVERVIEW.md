@@ -82,6 +82,19 @@ Die Entwürfe wurden gelesen und selektiv geprüft. Es wurde kein Pull Request b
 | Launcher-/OBS-Bestand | IMPLEMENTIERT / BLOCKIERT | Website-Device-Link, Heartbeat, OBS-Status, Browserquellen und Exportjobs nachgewiesen; echte Windows-/OBS-/Aufnahme-/Installer-Abnahme fehlt |
 | Geschützte Browserabnahme | BLOCKIERT | Browserhost und isolierte synthetische PG18-Session waren lokal nicht verfügbar; keine Screenshots als bestanden ausgegeben |
 
+### Auftrag 06 – Desktop-Launcher- und OBS-Grundintegration
+
+| Bereich | Status | Tatsächlicher Nachweis / Grenze |
+|---|---|---|
+| Ausgangscommit | GETESTET | Lokaler Ausgangs-HEAD `1d67ce9ef3c68e4430daaede4a309bdca0b12efb`; Branch `security/staging-neon-tls-20261125`; Arbeitsbaum vor Änderungen sauber |
+| Website-3-Launcher-Verträge | IMPLEMENTIERT / BLOCKIERT | Device-Registrierung, authentifizierte Bestätigung, Heartbeat, Widerruf und exakter Export-Claim; parallele Bestätigung und Widerruf laufender Jobs als PG18-E2E ergänzt, positiver Lauf wartet auf isolierte DB/CI |
+| Referenz-Launcher 0.47.31 | GEPRÜFT / BLOCKIERT | Referenzcommit `e6af25b9701ffaaf808e12d0e0c7300efe2a8fe5` erwartet anderen Device-Link- und `/api/bridge/*`-Vertrag; keine blinde Übernahme |
+| Electron-/IPC-Sicherheitsmuster | GEPRÜFT | Referenz nutzt `contextIsolation`, `nodeIntegration=false`, `sandbox` und begrenzte IPC-Methoden; aktuelles Website-Repository enthält keine Desktop-Laufzeit |
+| OBS read-only Grundintegration | VORBEREITET / BLOCKIERT | Referenz-Controller und Auth-/Allowlist-Verhalten dokumentiert; kein lokaler OBS-Testdienst und kein read-only Desktop-Controller im aktuellen Checkout |
+| Lokale Zugangsdaten | VORBEREITET | Referenz nutzt Electron `safeStorage`; Website 3 speichert keine Desktop-Provider-Secrets; vollständige Lizenz-/Desktopfreigabe vor Übernahme offen |
+| Migration 026 | BLOCKIERT | Unverändert; Ledger-/Prüfsummenklärung bleibt notwendiger Release-Gate |
+| Vollständige geschützte Browserabnahme | BLOCKIERT | Isolierte PG18-Session, authentifizierte Screenshots und echte OBS-/Windows-Abnahme fehlen |
+
 ## Aktuelles Arbeitspaket – Nachweis
 
 | Paket | Status | Nachweis / Grenze |
