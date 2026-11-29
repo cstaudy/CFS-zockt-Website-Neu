@@ -19,7 +19,9 @@ In Render nur die Werte prüfen, niemals Secrets in Git eintragen:
 - `PAYPAL_CLIENT_SECRET`
 - `PAYPAL_ENVIRONMENT`
 - `PAYPAL_CATALOG_JSON`
-- `LAUNCHER_BRIDGE_SECRET`
+- `LAUNCHER_DEVICE_SIGNING_SECRET`
+- `LAUNCHER_LEGACY_BRIDGE_ENABLED` (standardmäßig `false`)
+- `LAUNCHER_BRIDGE_SECRET` nur während eines kontrollierten Legacy-Rollouts
 - `LAUNCHER_VERSION`
 - `STORAGE_BUCKET` oder `S3_BUCKET`
 

@@ -38,6 +38,8 @@ class ObsReadOnlyController extends EventEmitter {
     this.requestTimeoutMs = requestTimeoutMs;
     this.handshakeTimeoutMs = handshakeTimeoutMs;
     this.socket = null;
+    this.socketCleanup = null;
+    this.handshakeCancel = null;
     this.generation = 0;
     this.pending = new Map();
     this.state = {
@@ -62,6 +64,9 @@ class ObsReadOnlyController extends EventEmitter {
     const generation = ++this.generation;
     const socket = new this.WebSocketImpl(this.url);
     this.socket = socket;
+    const connection = { socket, generation, helloReceived: false };
+    let cleanupSocket = () => {};
+    let cancelHandshake;
     const identified = new Promise((resolve, reject) => {
       let settled = false;
       let handshakeTimer;
@@ -69,31 +74,42 @@ class ObsReadOnlyController extends EventEmitter {
         if (settled) return;
         settled = true;
         clearTimeout(handshakeTimer);
+        if (this.handshakeCancel === cancelHandshake) this.handshakeCancel = null;
         resolve(value);
       };
       const rejectIdentified = error => {
         if (settled) return;
         settled = true;
         clearTimeout(handshakeTimer);
+        if (this.handshakeCancel === cancelHandshake) this.handshakeCancel = null;
         reject(error);
       };
       const onOpen = () => this.emit("transport-open");
-      const onMessage = event => this._handleMessage(event, resolveIdentified, rejectIdentified, socket, generation);
+      const onMessage = event => this._handleMessage(event, resolveIdentified, rejectIdentified, connection);
       const onError = error => {
         if (this.socket !== socket || this.generation !== generation) return;
         const failure = new Error("OBS WebSocket connection failed");
         if (error && typeof error.message === "string") failure.message = `OBS WebSocket connection failed: ${sanitizeComment(error.message)}`;
+        this.state.connected = false;
+        this.state.lastError = failure.message;
         this._failPending(failure);
         if (!settled) rejectIdentified(failure);
+        cleanupSocket();
+        this.socketCleanup = null;
+        this.emit("status", this.getSnapshot());
       };
       const onClose = () => {
         if (this.socket !== socket || this.generation !== generation) return;
         this.state.connected = false;
         if (!this.state.lastError) this.state.lastError = "OBS WebSocket disconnected";
+        cleanupSocket();
+        this.socketCleanup = null;
         this._failPending(new Error("OBS WebSocket disconnected"));
         if (!settled) rejectIdentified(new Error("OBS WebSocket disconnected"));
         this.emit("status", this.getSnapshot());
       };
+      cancelHandshake = () => rejectIdentified(new Error("OBS WebSocket disconnected"));
+      this.handshakeCancel = cancelHandshake;
       handshakeTimer = setTimeout(() => {
         const error = new Error("OBS WebSocket handshake timed out");
         this.state.lastError = error.message;
@@ -101,6 +117,8 @@ class ObsReadOnlyController extends EventEmitter {
         if (this.socket === socket && this.generation === generation) {
           this.socket = null;
           this.state.connected = false;
+          cleanupSocket();
+          this.socketCleanup = null;
           this._failPending(error);
           try { socket.close?.(); } catch { /* already closed */ }
           this.emit("status", this.getSnapshot());
@@ -120,6 +138,21 @@ class ObsReadOnlyController extends EventEmitter {
       } else {
         rejectIdentified(new TypeError("WebSocket event API is unavailable"));
       }
+      cleanupSocket = () => {
+        const remove = typeof socket.removeEventListener === "function"
+          ? (type, listener) => socket.removeEventListener(type, listener)
+          : typeof socket.off === "function"
+            ? (type, listener) => socket.off(type, listener)
+            : typeof socket.removeListener === "function"
+              ? (type, listener) => socket.removeListener(type, listener)
+              : null;
+        if (!remove) return;
+        remove("open", onOpen);
+        remove("message", onMessage);
+        remove("error", onError);
+        remove("close", onClose);
+      };
+      this.socketCleanup = cleanupSocket;
     });
     try {
       await identified;
@@ -129,6 +162,8 @@ class ObsReadOnlyController extends EventEmitter {
         this.socket = null;
         this.state.connected = false;
         this.state.lastError = sanitizeComment(error?.message);
+        cleanupSocket();
+        this.socketCleanup = null;
         this._failPending(error);
         try { socket.close?.(); } catch { /* already closed */ }
         this.emit("status", this.getSnapshot());
@@ -139,9 +174,13 @@ class ObsReadOnlyController extends EventEmitter {
 
   async disconnect() {
     const socket = this.socket;
+    this.handshakeCancel?.();
+    this.handshakeCancel = null;
     this.generation += 1;
     this.socket = null;
     this.state.connected = false;
+    this.socketCleanup?.();
+    this.socketCleanup = null;
     this._failPending(new Error("OBS WebSocket disconnected"));
     if (socket?.close) {
       try { socket.close(); } catch { /* already closed */ }
@@ -198,7 +237,8 @@ class ObsReadOnlyController extends EventEmitter {
     });
   }
 
-  _handleMessage(event, identifyResolve, identifyReject, socket, generation) {
+  _handleMessage(event, identifyResolve, identifyReject, connection) {
+    const { socket, generation } = connection;
     if (this.socket !== socket || this.generation !== generation) return;
     let message;
     try {
@@ -208,20 +248,33 @@ class ObsReadOnlyController extends EventEmitter {
       const error = new Error("OBS returned invalid WebSocket data");
       this.state.lastError = error.message;
       identifyReject?.(error);
+      this.state.connected = false;
+      this._failPending(error);
+      try { socket.close?.(); } catch { /* already closed */ }
+      this.emit("status", this.getSnapshot());
       return;
     }
     const data = message?.d || {};
     if (message?.op === 0) {
+      connection.helloReceived = true;
       if (data.authentication && (typeof data.authentication.salt !== "string" || typeof data.authentication.challenge !== "string")) {
         const error = new Error("OBS returned invalid authentication data");
         this.state.lastError = error.message;
         identifyReject?.(error);
+        this.state.connected = false;
+        this._failPending(error);
+        try { socket.close?.(); } catch { /* already closed */ }
+        this.emit("status", this.getSnapshot());
         return;
       }
       if (data.authentication && !this.password) {
         const error = new Error("OBS password is required");
         this.state.lastError = error.message;
         identifyReject?.(error);
+        this.state.connected = false;
+        this._failPending(error);
+        try { socket.close?.(); } catch { /* already closed */ }
+        this.emit("status", this.getSnapshot());
         return;
       }
       const identify = {
@@ -236,10 +289,25 @@ class ObsReadOnlyController extends EventEmitter {
         socket.send(JSON.stringify(identify));
       } catch (error) {
         identifyReject?.(error);
+        this.state.connected = false;
+        this.state.lastError = sanitizeComment(error?.message);
+        this._failPending(error);
+        try { socket.close?.(); } catch { /* already closed */ }
+        this.emit("status", this.getSnapshot());
       }
       return;
     }
     if (message?.op === 2) {
+      if (!connection.helloReceived) {
+        const error = new Error("OBS identify arrived before hello");
+        this.state.lastError = error.message;
+        identifyReject?.(error);
+        this.state.connected = false;
+        this._failPending(error);
+        try { socket.close?.(); } catch { /* already closed */ }
+        this.emit("status", this.getSnapshot());
+        return;
+      }
       this.state.connected = true;
       this.state.lastError = null;
       this.emit("status", this.getSnapshot());

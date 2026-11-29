@@ -30,6 +30,11 @@ export function legacyBridgeEnabled() {
   return process.env.LAUNCHER_LEGACY_BRIDGE_ENABLED === "true";
 }
 
+export function launcherConfigured() {
+  const legacy = process.env.LAUNCHER_BRIDGE_SECRET;
+  return Boolean(launcherSigningSecret() || (legacyBridgeEnabled() && typeof legacy === "string" && legacy.length > 0));
+}
+
 export function deviceCredentialStatus(req) {
   const present = headerPresent(req, "x-cfs-device-token");
   return { present, valid: present && verifyDeviceCredential(header(req, "x-cfs-device-token")) !== null };

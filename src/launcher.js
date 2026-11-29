@@ -34,12 +34,13 @@ function allowRegistration(req) {
   return true;
 }
 
-function verificationUrl(code) {
+export function verificationUrl(code) {
   const configured = process.env.APP_BASE_URL;
   if (typeof configured !== "string" || configured.length === 0) return null;
   try {
     const base = new URL(configured);
-    if (!['http:', 'https:'].includes(base.protocol) || base.username || base.password || base.search || base.hash) return null;
+    const localHttp = base.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(base.hostname);
+    if ((base.protocol !== "https:" && !localHttp) || base.username || base.password || base.search || base.hash) return null;
     const path = `${base.pathname.replace(/\/$/, "")}/pages/launcher-connect.html`;
     const result = new URL(path, base.origin);
     result.searchParams.set("code", code);

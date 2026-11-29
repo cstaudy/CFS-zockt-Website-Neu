@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { Website3Client, Website3HttpError } = require("../src/website3-client.js");
+const { Website3Client, Website3HttpError, safeVerificationUrl } = require("../src/website3-client.js");
 const { createMemoryCredentialStore, createSafeStorageCredentialStore } = require("../src/credential-store.js");
 const { ObsReadOnlyController, normalizeObsUrl, obsAuthentication } = require("../src/obs-readonly-controller.js");
 const { Website3LauncherRuntime } = require("../src/runtime.js");
@@ -138,6 +138,83 @@ test("Website-3 client binds credentials to the origin and enforces timeout/resp
     credentialStore: createMemoryCredentialStore()
   });
   await assert.rejects(() => oversized.registerDevice(), error => error.code === "RESPONSE_TOO_LARGE");
+
+  const chunkedOversized = new Website3Client({
+    backendUrl: "https://cfs-zockt.example",
+    fetchImpl: async () => ({
+      status: 200,
+      ok: true,
+      headers: { get: () => null },
+      body: {
+        getReader() {
+          const chunks = [new TextEncoder().encode("x".repeat(200_000)), new TextEncoder().encode("y".repeat(100_000))];
+          return {
+            async read() { return chunks.length ? { done: false, value: chunks.shift() } : { done: true, value: undefined }; },
+            releaseLock() {},
+            async cancel() {}
+          };
+        }
+      }
+    }),
+    credentialStore: createMemoryCredentialStore()
+  });
+  await assert.rejects(() => chunkedOversized.registerDevice(), error => error.code === "RESPONSE_TOO_LARGE");
+
+  const bodyTimeout = new Website3Client({
+    backendUrl: "https://cfs-zockt.example",
+    fetchImpl: async (_url, init) => ({
+      status: 200,
+      ok: true,
+      headers: { get: () => null },
+      body: { getReader() {
+        return {
+          read() { return new Promise(() => {}); },
+          releaseLock() {},
+          async cancel() {}
+        };
+      } }
+    }),
+    credentialStore: createMemoryCredentialStore(),
+    requestTimeoutMs: 10
+  });
+  await assert.rejects(() => bodyTimeout.registerDevice(), error => error.code === "REQUEST_TIMEOUT");
+
+  const redirected = new Website3Client({
+    backendUrl: "https://cfs-zockt.example",
+    fetchImpl: async () => ({ ...response(201, { ok: true }), redirected: true }),
+    credentialStore: createMemoryCredentialStore()
+  });
+  await assert.rejects(() => redirected.registerDevice(), error => error.code === "REDIRECT_BLOCKED");
+  const mismatchedResponse = new Website3Client({
+    backendUrl: "https://cfs-zockt.example",
+    fetchImpl: async () => ({ ...response(201, { ok: true }), url: "https://other.example/pages/launcher-connect.html" }),
+    credentialStore: createMemoryCredentialStore()
+  });
+  await assert.rejects(() => mismatchedResponse.registerDevice(), error => error.code === "RESPONSE_ORIGIN_MISMATCH");
+  assert.equal(
+    safeVerificationUrl("https://cfs-zockt.example/pages/launcher-connect.html?code=A1B2&extra=unexpected", "https://cfs-zockt.example", "A1B2"),
+    "https://cfs-zockt.example/pages/launcher-connect.html?code=A1B2"
+  );
+});
+
+test("Website-3 client rejects a concurrent claim before it can overwrite the local claim", async () => {
+  const store = createMemoryCredentialStore();
+  await store.save({ token: TOKEN, deviceId: DEVICE_ID, origin: "https://cfs-zockt.example" });
+  let releaseRequest;
+  let allowRequest;
+  const entered = new Promise(resolve => { allowRequest = resolve; });
+  const gatedFetch = async (_url, init) => {
+    assert.equal(init.method, "GET");
+    allowRequest();
+    await new Promise(resolve => { releaseRequest = resolve; });
+    return response(200, { ok: true, jobs: [{ id: "123e4567-e89b-42d3-a456-426614174001", kind: "cut_export", status: "claimed" }] });
+  };
+  const client = new Website3Client({ backendUrl: "https://cfs-zockt.example", fetchImpl: gatedFetch, credentialStore: store });
+  const first = client.claimNextExportJob();
+  await entered;
+  await assert.rejects(() => client.claimNextExportJob(), error => error.code === "JOB_ALREADY_CLAIMED");
+  releaseRequest();
+  assert.equal((await first).id, "123e4567-e89b-42d3-a456-426614174001");
 });
 
 test("safeStorage adapter stores an encrypted record and never plaintext credential JSON", async () => {
@@ -259,6 +336,21 @@ class StaleThenLiveObsWebSocket {
   close() { this.emit("close", {}); }
 }
 
+class NeverHandshakeObsWebSocket {
+  constructor() { this.listeners = new Map(); }
+  addEventListener(type, listener) { this.listeners.set(type, listener); }
+  removeEventListener(type, listener) { if (this.listeners.get(type) === listener) this.listeners.delete(type); }
+  close() { this.listeners.get("close")?.({}); }
+}
+
+class IdentifyBeforeHelloObsWebSocket {
+  constructor() { this.listeners = new Map(); setTimeout(() => this.emit("message", { data: JSON.stringify({ op: 2, d: {} }) }), 0); }
+  addEventListener(type, listener) { this.listeners.set(type, listener); }
+  removeEventListener(type, listener) { if (this.listeners.get(type) === listener) this.listeners.delete(type); }
+  emit(type, value) { this.listeners.get(type)?.(value); }
+  close() { this.emit("close", {}); }
+}
+
 test("OBS handshake has a bounded timeout and stale sockets cannot change a new connection", async () => {
   const controller = new ObsReadOnlyController({ WebSocketImpl: StaleThenLiveObsWebSocket, handshakeTimeoutMs: 50, requestTimeoutMs: 100 });
   await assert.rejects(() => controller.connect(), /handshake timed out|disconnected/);
@@ -266,6 +358,26 @@ test("OBS handshake has a bounded timeout and stale sockets cannot change a new 
   await new Promise(resolve => setTimeout(resolve, 120));
   assert.equal(snapshot.connected, true);
   assert.equal(controller.getSnapshot().connected, true);
+  await controller.disconnect();
+});
+
+test("OBS disconnect cancels an in-flight handshake and identify-before-hello fails closed", async () => {
+  const controller = new ObsReadOnlyController({ WebSocketImpl: NeverHandshakeObsWebSocket, handshakeTimeoutMs: 1000 });
+  const connecting = controller.connect();
+  await new Promise(resolve => setImmediate(resolve));
+  await controller.disconnect();
+  await assert.rejects(() => connecting, /disconnected/);
+
+  const malformed = new ObsReadOnlyController({ WebSocketImpl: IdentifyBeforeHelloObsWebSocket, handshakeTimeoutMs: 100 });
+  await assert.rejects(() => malformed.connect(), /identify arrived before hello/);
+});
+
+test("OBS transport errors clear the connected state", async () => {
+  const controller = new ObsReadOnlyController({ WebSocketImpl: FakeObsWebSocket, password: "local-test-password" });
+  await controller.connect();
+  FakeObsWebSocket.last.emit("error", { message: "simulated transport failure" });
+  assert.equal(controller.getSnapshot().connected, false);
+  assert.match(controller.getSnapshot().lastError, /simulated transport failure/);
   await controller.disconnect();
 });
 

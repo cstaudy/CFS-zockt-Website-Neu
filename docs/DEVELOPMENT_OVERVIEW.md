@@ -136,6 +136,18 @@ Der vollständige Nachweis steht in
 | OBS-Verbindungsaufbau | IMPLEMENTIERT / GETESTET | Handshake-Timeout, Generation-/Socket-Bindung und stale-close-Schutz; Read-only-Allowlist unverändert |
 | Realabnahme | BLOCKIERT | Synthetischer PG18-CI-Lauf und echte Windows-/OBS-Abnahme müssen noch unabhängig ausgeführt werden |
 
+### Auftrag 07.2 - unabhaengiges Sicherheitsreview
+
+| Bereich | Status | Tatsaechlicher Nachweis / Grenze |
+|---|---|---|
+| HTTP-/Response-Sicherheit | GETESTET | Gestreamte Bodies werden auf 256 KiB begrenzt; Body-Timeout, Redirect-Blockade und Response-Origin werden getestet |
+| Exportjob-Rennen | GETESTET | Lokaler Claim-Mutex verhindert parallele Claims und das Ueberschreiben der Claim-ID; unbekannte Jobarten bleiben ausgeschlossen |
+| OBS-Lebenszyklus | GETESTET | Handshake-Abbruch, stale sockets, Transportfehler, Listener-Cleanup und Identify-vor-Hello sind simuliert regressionsgetestet |
+| Launcher-URL und Konfigurationsstatus | GETESTET | Remote-HTTP-Verifizierungslinks fail-closed; dedizierter Signierschluessel und Legacy-Rollout werden korrekt ausgewiesen |
+| Root-/Launcher-Testkette | GETESTET | `npm.cmd run check`, Launcher-Check und Launcher-Suite 10/10; PG18/Electron/echte OBS bleiben extern blockiert |
+| Praktische Windows-/Electron-/OBS-Abnahme | BLOCKIERT | Keine isolierte Electron-Laufzeit, echte OBS-Instanz oder disposable PostgreSQL-18-Testdatenbank verfuegbar |
+| Produktiv veroeffentlicht | BLOCKIERT | Kein Push, Merge, Deployment oder produktiver Datenbankzugriff |
+
 ## Sicherheits- und Betriebsgrenzen
 
 - Keine produktive Neon-Datenbank, Render-Umgebungsvariable oder Produktionsbereitstellung wurde verändert.

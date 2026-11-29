@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
-import { deviceCredentialForId, launcherAuthorized, verifyDeviceCredential, UUID } from "../src/launcher-auth.js";
+import { deviceCredentialForId, launcherAuthorized, launcherConfigured, verifyDeviceCredential, UUID } from "../src/launcher-auth.js";
 
 const original = process.env.LAUNCHER_BRIDGE_SECRET;
 const originalDeviceSigning = process.env.LAUNCHER_DEVICE_SIGNING_SECRET;
@@ -13,9 +13,11 @@ try {
   assert.equal(launcherAuthorized({ headers: { "x-cfs-launcher-secret": "x" } }), false,
     "No configured secret must fail closed");
   process.env.LAUNCHER_BRIDGE_SECRET = "legacy-short-secret";
+  assert.equal(launcherConfigured(), false, "Legacy credentials do not count as configured while rollout is disabled");
   assert.equal(launcherAuthorized({ headers: { "x-cfs-launcher-secret": "legacy-short-secret", "x-cfs-device-id": deviceId } }), false,
     "Legacy credentials must stay disabled unless the rollout flag is explicit");
   process.env.LAUNCHER_LEGACY_BRIDGE_ENABLED = "true";
+  assert.equal(launcherConfigured(), true, "Explicitly enabled legacy credentials are reported as configured");
   assert.equal(launcherAuthorized({ headers: { "x-cfs-launcher-secret": "legacy-short-secret", "x-cfs-device-id": deviceId } }), true,
     "Explicitly enabled legacy credentials remain compatible during rollout");
   assert.equal(launcherAuthorized({ headers: { "x-cfs-launcher-secret": "legacy-short-secreT", "x-cfs-device-id": deviceId } }), false);
@@ -25,11 +27,13 @@ try {
   assert.equal(launcherAuthorized({ headers: {} }), false);
   assert.equal(launcherAuthorized({}), false);
   process.env.LAUNCHER_BRIDGE_SECRET = "";
+  assert.equal(launcherConfigured(), false);
   assert.equal(launcherAuthorized({ headers: { "x-cfs-launcher-secret": "" } }), false);
   assert.equal(UUID.test("123e4567-e89b-42d3-a456-426614174000"), true);
   assert.equal(UUID.test("a' OR 1=1"), false);
 
   process.env.LAUNCHER_DEVICE_SIGNING_SECRET = "ci-only-device-signing-secret-with-sufficient-entropy";
+  assert.equal(launcherConfigured(), true, "Dedicated signing credentials are reported as configured");
   const expiresAt = Date.now() + 60_000;
   const token = deviceCredentialForId(deviceId, expiresAt);
   assert.match(token, /^cfsd_[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);

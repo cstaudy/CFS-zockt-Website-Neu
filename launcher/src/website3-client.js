@@ -26,24 +26,81 @@ function publicErrorCode(value) {
   return typeof value === "string" && /^[A-Z][A-Z0-9_]{0,79}$/.test(value) ? value : "HTTP_ERROR";
 }
 
-async function readResponsePayload(response) {
+function parseResponseText(raw, status) {
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    throw new Website3HttpError("Website returned invalid JSON", { status, code: "INVALID_RESPONSE" });
+  }
+}
+
+async function readWithAbort(read, signal, onAbort) {
+  if (!signal) return read();
+  let abortHandler;
+  const abortPromise = new Promise((_, reject) => {
+    abortHandler = () => {
+      try { onAbort?.(); } catch { /* cancellation is best effort */ }
+      const error = new Error("Request aborted");
+      error.name = "AbortError";
+      reject(error);
+    };
+    if (signal.aborted) abortHandler();
+    else signal.addEventListener("abort", abortHandler, { once: true });
+  });
+  if (signal.aborted) throw new Error("Request aborted");
+  try {
+    return await Promise.race([Promise.resolve().then(read), abortPromise]);
+  } finally {
+    signal.removeEventListener("abort", abortHandler);
+  }
+}
+
+async function readResponsePayload(response, signal) {
   const lengthHeader = response?.headers?.get?.("content-length");
   if (lengthHeader && Number(lengthHeader) > MAX_RESPONSE_BYTES) {
     throw new Website3HttpError("Website response is too large", { status: response.status, code: "RESPONSE_TOO_LARGE" });
   }
+  const reader = response?.body?.getReader?.();
+  if (reader) {
+    const chunks = [];
+    let total = 0;
+    try {
+      while (true) {
+        const part = await readWithAbort(
+          () => reader.read(),
+          signal,
+          () => { void Promise.resolve(reader.cancel?.()).catch(() => {}); }
+        );
+        if (part.done) break;
+        const chunk = part.value instanceof Uint8Array ? part.value : new Uint8Array(part.value);
+        total += chunk.byteLength;
+        if (total > MAX_RESPONSE_BYTES) {
+          await reader.cancel().catch(() => {});
+          throw new Website3HttpError("Website response is too large", { status: response.status, code: "RESPONSE_TOO_LARGE" });
+        }
+        chunks.push(chunk);
+      }
+    } finally {
+      reader.releaseLock?.();
+    }
+    const bytes = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    return parseResponseText(new TextDecoder().decode(bytes), response.status);
+  }
   if (typeof response?.text === "function") {
-    const raw = await response.text();
+    const raw = await readWithAbort(() => response.text(), signal);
     if (Buffer.byteLength(raw, "utf8") > MAX_RESPONSE_BYTES) {
       throw new Website3HttpError("Website response is too large", { status: response.status, code: "RESPONSE_TOO_LARGE" });
     }
-    if (!raw) return null;
-    try {
-      return JSON.parse(raw);
-    } catch {
-      throw new Website3HttpError("Website returned invalid JSON", { status: response.status, code: "INVALID_RESPONSE" });
-    }
+    return parseResponseText(raw, response.status);
   }
-  if (typeof response?.json === "function") return response.json();
+  // A response without a bounded text/body reader is rejected instead of
+  // accepting an unbounded json() implementation.
   throw new Website3HttpError("Website returned an invalid response", { status: response?.status, code: "INVALID_RESPONSE" });
 }
 
@@ -78,6 +135,7 @@ function safeVerificationUrl(value, backendOrigin, code) {
   try {
     const url = new URL(value);
     if (url.origin !== backendOrigin || url.username || url.password || url.hash ||
+        url.searchParams.size !== 1 ||
         url.pathname !== "/pages/launcher-connect.html" || url.searchParams.get("code") !== code) return fallback.toString();
     return url.toString();
   } catch {
@@ -110,6 +168,7 @@ class Website3Client {
     this.requestTimeoutMs = requestTimeoutMs;
     this.credential = null;
     this.claimedJobId = null;
+    this.claimInFlight = false;
   }
 
   async _loadCredential() {
@@ -141,6 +200,7 @@ class Website3Client {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), this.requestTimeoutMs);
     let response;
+    let payload;
     try {
       response = await this.fetchImpl(`${this.backendOrigin}${path}`, {
         method,
@@ -149,13 +209,26 @@ class Website3Client {
         redirect: "error",
         signal: controller.signal
       });
+      if (response?.redirected === true) {
+        throw new Website3HttpError("Website redirect was refused", { code: "REDIRECT_BLOCKED" });
+      }
+      if (typeof response?.url === "string" && response.url.length > 0) {
+        let responseOrigin;
+        try { responseOrigin = new URL(response.url).origin; } catch {
+          throw new Website3HttpError("Website returned an invalid response URL", { code: "INVALID_RESPONSE" });
+        }
+        if (responseOrigin !== this.backendOrigin) {
+          throw new Website3HttpError("Website response origin mismatch", { code: "RESPONSE_ORIGIN_MISMATCH" });
+        }
+      }
+      payload = await readResponsePayload(response, controller.signal);
     } catch (error) {
+      if (error instanceof Website3HttpError) throw error;
       if (controller.signal.aborted) throw new Website3HttpError("Website request timed out", { code: "REQUEST_TIMEOUT" });
       throw new Website3HttpError("Website connection failed", { code: "NETWORK_ERROR" });
     } finally {
       clearTimeout(timeout);
     }
-    const payload = await readResponsePayload(response);
     if (!response.ok) {
       const code = publicErrorCode(payload?.error);
       throw new Website3HttpError(code === "HTTP_ERROR" ? "Website request failed" : code, { status: response.status, code });
@@ -228,14 +301,21 @@ class Website3Client {
   }
 
   async claimNextExportJob() {
-    if (this.claimedJobId) throw new Website3HttpError("An export job is already claimed", { code: "JOB_ALREADY_CLAIMED" });
-    const data = await this._request(JOBS_PATH, { authenticated: true });
-    const jobs = Array.isArray(data?.jobs) ? data.jobs : [];
-    // Unknown job kinds are deliberately ignored. This adapter never turns a
-    // server response into an automatic local process.
-    const job = jobs.find(candidate => candidate && candidate.kind === "cut_export" && candidate.status === "claimed") || null;
-    this.claimedJobId = job?.id || null;
-    return job;
+    if (this.claimedJobId || this.claimInFlight) {
+      throw new Website3HttpError("An export job is already claimed or being claimed", { code: "JOB_ALREADY_CLAIMED" });
+    }
+    this.claimInFlight = true;
+    try {
+      const data = await this._request(JOBS_PATH, { authenticated: true });
+      const jobs = Array.isArray(data?.jobs) ? data.jobs : [];
+      // Unknown job kinds are deliberately ignored. This adapter never turns a
+      // server response into an automatic local process.
+      const job = jobs.find(candidate => candidate && candidate.kind === "cut_export" && candidate.status === "claimed") || null;
+      this.claimedJobId = job?.id || null;
+      return job;
+    } finally {
+      this.claimInFlight = false;
+    }
   }
 
   async updateClaimedJob(status, { result = null, error = null } = {}) {
