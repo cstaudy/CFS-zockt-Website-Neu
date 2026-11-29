@@ -148,6 +148,20 @@ Der vollständige Nachweis steht in
 | Praktische Windows-/Electron-/OBS-Abnahme | BLOCKIERT | Keine isolierte Electron-Laufzeit, echte OBS-Instanz oder disposable PostgreSQL-18-Testdatenbank verfuegbar |
 | Produktiv veroeffentlicht | BLOCKIERT | Kein Push, Merge, Deployment oder produktiver Datenbankzugriff |
 
+### Auftrag 07.3 - Windows-Electron-Realabnahme
+
+| Bereich | Status | Tatsaechlicher Nachweis / Grenze |
+|---|---|---|
+| Windows-Baseline | GETESTET | Windows 10 `10.0.26300.10075`, x64; Node `v24.19.0`; npm `11.17.0` |
+| Electron im aktuellen Master | BLOCKIERT | Keine Electron-Abhaengigkeit, kein Electron-Binary, keine `main.js`/`preload.js`-Laufzeit im aktuellen Website-3-Checkout |
+| Echter Electron-/safeStorage-/IPC-Lauf | BLOCKIERT | Ohne freigegebene Electron-Laufzeit keine verantwortbare Realabnahme; Node-/Mock-Tests sind separat ausgewiesen |
+| Website-3-Regressionen | GETESTET | Root-Check PASS, Launcher-Check PASS, Launcher-Simulation 10/10, Auth-/Claim-/HTTPS-Vertraege PASS |
+| Sichtpruefung | BLOCKIERT | Keine gestartete Launcher-Oberflaeche; deshalb keine fingierten Electron-Screenshots |
+| Geschuetzte Grenzen | GETESTET | Keine Produktion, keine Migration, keine echten Credentials, kein Push, kein Deployment |
+
+Der vollstaendige technische Befund und die reproduzierbare Vorbereitung
+stehen in `docs/operations/AUFTRAG_07_3_WINDOWS_ELECTRON_ABNAHME.md`.
+
 ## Sicherheits- und Betriebsgrenzen
 
 - Keine produktive Neon-Datenbank, Render-Umgebungsvariable oder Produktionsbereitstellung wurde verändert.
