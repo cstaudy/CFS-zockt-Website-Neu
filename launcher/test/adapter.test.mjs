@@ -226,9 +226,9 @@ test("safeStorage adapter stores an encrypted record and never plaintext credent
     async unlink(path) { files.delete(path); }
   };
   const safeStorage = {
-    isEncryptionAvailable: () => true,
-    encryptString(value) { return Buffer.from(value.split("").reverse().join(""), "utf8"); },
-    decryptString(value) { return value.toString("utf8").split("").reverse().join(""); }
+    isAsyncEncryptionAvailable: async () => true,
+    async encryptStringAsync(value) { return Buffer.from(value.split("").reverse().join(""), "utf8"); },
+    async decryptStringAsync(value) { return { result: value.toString("utf8").split("").reverse().join(""), shouldReEncrypt: false }; }
   };
   const store = createSafeStorageCredentialStore({
     safeStorage,
@@ -240,6 +240,33 @@ test("safeStorage adapter stores an encrypted record and never plaintext credent
   assert.equal(files.get("C:\\cfs-test-user-data\\credential.json").includes(TOKEN), false);
   assert.deepEqual(await store.load(), { token: TOKEN, deviceId: DEVICE_ID, origin: "https://cfs-zockt.example" });
   assert.throws(() => createSafeStorageCredentialStore({ safeStorage, fs, filePath: "C:\\outside\\credential.json", userDataPath: "C:\\cfs-test-user-data" }), /inside userDataPath/);
+});
+
+test("async safeStorage fails closed and rewrites rotated records", async () => {
+  const files = new Map();
+  const fs = {
+    async writeFile(path, value) { files.set(`${path}:tmp`, value); },
+    async rename(from, to) { files.set(to, files.get(`${from}:tmp`)); files.delete(`${from}:tmp`); },
+    async readFile(path) { if (!files.has(path)) { const error = new Error("missing"); error.code = "ENOENT"; throw error; } return files.get(path); },
+    async unlink(path) { files.delete(path); }
+  };
+  let available = false;
+  let encryptCalls = 0;
+  let shouldReEncrypt = false;
+  const safeStorage = {
+    isAsyncEncryptionAvailable: async () => available,
+    async encryptStringAsync(value) { encryptCalls += 1; return Buffer.from(value.split("").reverse().join(""), "utf8"); },
+    async decryptStringAsync(value) { return { result: value.toString("utf8").split("").reverse().join(""), shouldReEncrypt }; }
+  };
+  const store = createSafeStorageCredentialStore({ safeStorage, fs, filePath: "C:\\cfs-test-user-data\\credential.json", userDataPath: "C:\\cfs-test-user-data" });
+  await assert.rejects(() => store.save({ token: TOKEN, deviceId: DEVICE_ID, origin: "https://cfs-zockt.example" }), /unavailable/);
+  available = true;
+  await store.save({ token: TOKEN, deviceId: DEVICE_ID, origin: "https://cfs-zockt.example" });
+  shouldReEncrypt = true;
+  assert.deepEqual(await store.load(), { token: TOKEN, deviceId: DEVICE_ID, origin: "https://cfs-zockt.example" });
+  assert.equal(encryptCalls, 2, "key rotation must rewrite the encrypted record");
+  files.set("C:\\cfs-test-user-data\\credential.json", JSON.stringify({ version: 1, encrypted: "not-valid-record" }));
+  await assert.rejects(() => store.load(), /Unexpected token|Invalid launcher device id|Invalid device credential/);
 });
 
 class FakeObsWebSocket {

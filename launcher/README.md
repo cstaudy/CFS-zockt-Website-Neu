@@ -33,6 +33,27 @@ aktiven Datenbankstatus; ein Widerruf wirkt daher sofort. Die Erneuerung
 erfolgt bewusst über eine neue Geräteverknüpfung und nicht über eine stille
 Schlüsselrotation.
 
+## Electron-Host
+
+Der aktuelle Host liegt in `main.js`, `preload.js` und `renderer/`. Electron
+`45.5.0` wird ausschließlich projektlokal über `launcher/package-lock.json`
+verwendet. Der Main-Prozess besitzt die Website-Verbindungen und den
+Credential-Speicher; der Renderer erhält nur die explizite `cfsLauncher`-
+Preload-API. `contextIsolation`, `nodeIntegration=false`, `sandbox` und
+`webSecurity` bleiben aktiv. Navigation und neue Fenster sind fail-closed.
+
+Lokale Befehle:
+
+- `npm.cmd --prefix launcher install --cache <temp-cache> --no-audit --no-fund`
+- `npm.cmd --prefix launcher start`
+- `npm.cmd --prefix launcher run check`
+- `npm.cmd --prefix launcher test`
+- `npm.cmd --prefix launcher run smoke`
+
+Der Smoke-Test nutzt ausschließlich ein lokales synthetisches Backend und ein
+temporäres Profil. Bei Windows-ACLs ohne `ALL APPLICATION PACKAGES` wird die
+Sandbox nicht abgeschaltet; der Test bleibt dann BLOCKED.
+
 ## OBS-Grundfunktionen
 
 `ObsReadOnlyController` erlaubt ausschließlich die lesenden OBS-WebSocket-
@@ -46,4 +67,6 @@ Der Adapter claimt ausschließlich `cut_export`-Jobs. Er startet keine lokalen
 Programme, führt keine unbekannten Jobarten aus und ändert keine OBS-Szene.
 
 `npm test` simuliert Website-3 und OBS vollständig; `npm run check` prüft die
-Quellsyntax. Es werden keine neuen Abhängigkeiten installiert.
+Quellsyntax. Electron wird nur projektlokal und reproduzierbar aus dem
+Launcher-Lockfile installiert. Es gibt weiterhin keine automatische
+Aufnahme, Streamveröffentlichung, Szenenänderung oder unbekannte Jobausführung.

@@ -2,10 +2,15 @@
   "name": "cfs-zockt-website3-launcher-adapter",
   "version": "0.1.0",
   "private": true,
-  "description": "Dependency-free Website-3 launcher and read-only OBS adapter",
+  "description": "Website-3 Electron launcher and read-only OBS adapter",
   "type": "commonjs",
   "scripts": {
-    "check": "node --check src/credential-store.js && node --check src/website3-client.js && node --check src/obs-readonly-controller.js && node --check src/runtime.js",
-    "test": "node --test test/*.test.mjs"
+    "check": "node --check main.js && node --check preload.js && node --check renderer/renderer.js && node --check src/credential-store.js && node --check src/website3-client.js && node --check src/obs-readonly-controller.js && node --check src/runtime.js",
+    "test": "node --test test/*.test.mjs",
+    "start": "node scripts/run-electron.cjs main.js",
+    "smoke": "node test/electron-smoke.mjs"
+  },
+  "devDependencies": {
+    "electron": "45.5.0"
   }
 }

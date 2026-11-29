@@ -64,9 +64,9 @@ function createCredentialStore(adapter) {
  * free and testable without installing Electron.
  */
 function createSafeStorageCredentialStore({ safeStorage, fs, filePath, userDataPath }) {
-  if (!safeStorage || typeof safeStorage.isEncryptionAvailable !== "function" ||
-      typeof safeStorage.encryptString !== "function" || typeof safeStorage.decryptString !== "function") {
-    throw new TypeError("Electron safeStorage is required");
+  if (!safeStorage || typeof safeStorage.isAsyncEncryptionAvailable !== "function" ||
+      typeof safeStorage.encryptStringAsync !== "function" || typeof safeStorage.decryptStringAsync !== "function") {
+    throw new TypeError("Electron asynchronous safeStorage is required");
   }
   if (!fs || typeof fs.readFile !== "function" || typeof fs.writeFile !== "function" || typeof fs.unlink !== "function") {
     throw new TypeError("fs/promises is required");
@@ -83,16 +83,32 @@ function createSafeStorageCredentialStore({ safeStorage, fs, filePath, userDataP
   }
   if (typeof fs.rename !== "function") throw new TypeError("fs/promises rename is required");
 
+  async function assertEncryptionAvailable() {
+    if (!(await safeStorage.isAsyncEncryptionAvailable())) {
+      throw new Error("OS credential encryption is unavailable");
+    }
+  }
+
+  async function encryptedRecord(record) {
+    await assertEncryptionAvailable();
+    const encrypted = await safeStorage.encryptStringAsync(JSON.stringify(assertRecord(record)));
+    if (!Buffer.isBuffer(encrypted)) throw new Error("OS credential encryption returned invalid data");
+    return encrypted.toString("base64");
+  }
+
+  async function writeEncryptedRecord(record) {
+    const encrypted = await encryptedRecord(record);
+    const temporaryPath = `${resolvedFilePath}.tmp`;
+    await fs.writeFile(temporaryPath, JSON.stringify({ version: 1, encrypted }), { encoding: "utf8", mode: 0o600 });
+    await fs.rename(temporaryPath, resolvedFilePath);
+  }
+
   return createCredentialStore({
     async save(record) {
-      if (!safeStorage.isEncryptionAvailable()) throw new Error("OS credential encryption is unavailable");
-      const encrypted = safeStorage.encryptString(JSON.stringify(assertRecord(record))).toString("base64");
-      const temporaryPath = `${resolvedFilePath}.tmp`;
-      await fs.writeFile(temporaryPath, JSON.stringify({ version: 1, encrypted }), { encoding: "utf8", mode: 0o600 });
-      await fs.rename(temporaryPath, resolvedFilePath);
+      await writeEncryptedRecord(record);
     },
     async load() {
-      if (!safeStorage.isEncryptionAvailable()) throw new Error("OS credential encryption is unavailable");
+      await assertEncryptionAvailable();
       let raw;
       try {
         raw = await fs.readFile(resolvedFilePath, "utf8");
@@ -102,7 +118,14 @@ function createSafeStorageCredentialStore({ safeStorage, fs, filePath, userDataP
       }
       const parsed = JSON.parse(raw);
       if (parsed?.version !== 1 || typeof parsed.encrypted !== "string") throw new Error("Invalid credential store");
-      return assertRecord(JSON.parse(safeStorage.decryptString(Buffer.from(parsed.encrypted, "base64"))));
+      const decrypted = await safeStorage.decryptStringAsync(Buffer.from(parsed.encrypted, "base64"));
+      const plaintext = typeof decrypted === "string" ? decrypted : decrypted?.result;
+      if (typeof plaintext !== "string") throw new Error("OS credential decryption returned invalid data");
+      const record = assertRecord(JSON.parse(plaintext));
+      if (decrypted && typeof decrypted === "object" && decrypted.shouldReEncrypt === true) {
+        await writeEncryptedRecord(record);
+      }
+      return record;
     },
     async clear() {
       try {

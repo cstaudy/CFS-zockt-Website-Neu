@@ -162,6 +162,21 @@ Der vollständige Nachweis steht in
 Der vollstaendige technische Befund und die reproduzierbare Vorbereitung
 stehen in `docs/operations/AUFTRAG_07_3_WINDOWS_ELECTRON_ABNAHME.md`.
 
+### Auftrag 07.3.1 - sichere Electron-Desktop-Integration
+
+| Bereich | Status | Tatsaechlicher Nachweis / Grenze |
+|---|---|---|
+| Electron-Version | IMPLEMENTIERT | Projektlokal auf Electron 45.5.0 gepinnt; keine globale Installation |
+| Main-/Preload-/Renderer-Grundlage | IMPLEMENTIERT | `launcher/main.js`, `launcher/preload.js` und lokale CFS-Zockt-Oberflaeche; bestehende Website-3-Adapter wiederverwendet |
+| IPC-/Renderer-Sicherheit | GETESTET | contextIsolation, nodeIntegration=false, sandbox, webSecurity, CSP, Sender-/Frame-Pruefung und Allowlist-Vertrag PASS |
+| Async Windows-safeStorage-Grenze | GETESTET | Async API, fail-closed, atomare Speicherung, Originbindung und Rotation im Vertragstest PASS |
+| Echter Electron-Smoke-Test | BLOCKIERT | Prozessstart versucht; Windows-Sandbox verweigert den Distributionpfad wegen fehlendem `ALL APPLICATION PACKAGES`-ACL-Eintrag; keine Berechtigungsänderung |
+| OBS / Exportjobs | IMPLEMENTIERT | Bestehende read-only OBS- und Website-3-Jobpfade eingebunden; keine neuen Steuerungsfunktionen |
+| Packaging / Veröffentlichung | BLOCKIERT | Kein Installer, keine Signierung, keine Updates und kein Deployment |
+
+Der vollständige Befund steht in
+`docs/operations/AUFTRAG_07_3_1_ELECTRON_INTEGRATION.md`.
+
 ## Sicherheits- und Betriebsgrenzen
 
 - Keine produktive Neon-Datenbank, Render-Umgebungsvariable oder Produktionsbereitstellung wurde verändert.
