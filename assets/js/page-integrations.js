@@ -20,10 +20,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       status.textContent = "Plattformstatus derzeit nicht prüfbar. Keine Freigabe bestätigt.";
       return;
     }
-    const names = {tiktok:"TikTok",twitch:"Twitch",youtube:"YouTube / Shorts",instagram:"Instagram",facebook:"Facebook",kick:"Kick",custom_rtmp:"Custom RTMP"};
+    const names = {tiktok:"TikTok",twitch:"Twitch",youtube:"YouTube / Shorts",playstation:"PlayStation",discord:"Discord",obs:"OBS Studio",instagram:"Instagram",facebook:"Facebook",kick:"Kick",custom_rtmp:"Custom RTMP"};
     const liveLabels = {official_access_required:"Offizieller LIVE-Zugang erforderlich",runtime_acceptance_required:"Reale Launcher-Abnahme offen",planned:"Geplant",manual_setup:"Manuelle Einrichtung vorgesehen",not_supported:"Nicht in CFS unterstützt"};
     const publishLabels = {planned:"Geplant · keine Freigabe",not_supported:"Kein Datei-Direktupload in CFS"};
-    const connectionLabels = {record_present:"Verbindung gespeichert",not_connected:"Nicht verbunden",not_implemented:"OAuth noch nicht verfügbar"};
+    const connectionLabels = {record_present:"Verbindung gespeichert",not_connected:"Nicht verbunden",not_configured:"Serverquelle nicht konfiguriert",not_implemented:"Noch nicht implementiert"};
     const tokenLabels = {not_expired_unverified:"Gültigkeitsdatum vorhanden, Token nicht geprüft",expired:"Token abgelaufen",expiry_unknown:"Ablauf unbekannt"};
     for (const p of caps.integrations.platforms) {
       if (!p || !Object.hasOwn(names,p.provider)) continue;
@@ -34,7 +34,9 @@ document.addEventListener("DOMContentLoaded", async () => {
       card.append(title);
       const add = text => { const line = document.createElement("p"); line.textContent = text; card.append(line); };
       add("Konto: " + (connectionLabels[p.connection] || "Unbekannt"));
+      if (p.connection_type) add("Verbindungstyp: " + p.connection_type.replaceAll("_", " "));
       if (Object.hasOwn(tokenLabels,p.token_status)) add(tokenLabels[p.token_status]);
+      if (p.sync?.state) add("Synchronisierung: " + p.sync.state.replaceAll("_", " "));
       add("Live: " + (liveLabels[p.live?.status] || "Nicht geprüft"));
       add("Upload: " + (publishLabels[p.publishing?.status] || "Nicht freigegeben"));
       grid.append(card);
@@ -49,7 +51,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     ttText.textContent = betaBlocked
       ? (tt?.beta_access?.email_verified === false ? "E-Mail zuerst bestätigen; danach kann der Admin TikTok freigeben." : "TikTok wartet auf deine Beta-Freigabe im Admin Control.")
       : tt.connected
-        ? `${tt.profile?.display_name || "TikTok"} · ${Number(tt.profile?.follower_count || 0).toLocaleString("de-DE")} Follower`
+        ? `${tt.profile?.display_name || "TikTok"} · Followerzahl wird erst nach verifizierter Synchronisierung angezeigt`
         : "TikTok ist aktuell nicht verbunden.";
   } catch(error) {
     ttStatus.textContent = "FEHLER";
@@ -68,7 +70,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       twitchIntegrationStatus.textContent = `${twitch.oauth_implemented ? "OAuth implementiert" : "OAuth-Grundlage vorbereitet"} · ${configured ? "Server-Konfiguration vorhanden" : "Server-Konfiguration noch offen"} · EventSub + Chat sind code-seitig implementiert; reale Twitch-Abnahme bleibt offen.`;
     }
     if (obsIntegrationStatus && caps?.integrations?.obs_websocket) {
-      obsIntegrationStatus.textContent = "OBS WebSocket ist code-seitig implementiert: Szenen lesen/wechseln, Browser Sources aktualisieren, lokale verschlüsselte Credentials. Reale OBS-Abnahme bleibt offen.";
+      obsIntegrationStatus.textContent = "OBS WebSocket ist code-seitig als lokaler Read-only-Leser vorbereitet: Version, Szenen und Quellen. Schreibende Szenen- oder Browser-Source-Änderungen bleiben gesperrt; reale OBS-Abnahme bleibt offen.";
     }
   } catch (_) { renderPlatformCapabilities(null); }
 

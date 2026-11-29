@@ -231,10 +231,18 @@ async function handle(req, res) {
   }
   if (url.pathname === "/api/creator/integration-capabilities" && method === "GET") {
     const account=await currentAccount(req); if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});
+    const providerConfig={
+      tiktok:tiktokConfigured(),
+      twitch:twitchConfigured(),
+      youtube:false,
+      playstation:Boolean(process.env.PSN_PROVIDER&&process.env.PSN_CLIENT_ID),
+      discord:Boolean(process.env.DISCORD_BOT_TOKEN&&process.env.DISCORD_GUILD_ID),
+      obs:Boolean(process.env.OBS_WEBSOCKET_URL||process.env.OBS_WS_URL)
+    };
     let platforms = null;
-    try { platforms = await readProviderCapabilities(getPool(), account.id, { tiktok:tiktokConfigured(), twitch:twitchConfigured() }); }
+    try { platforms = await readProviderCapabilities(getPool(), account.id, providerConfig); }
     catch { /* Preserve the route contract; metadata failure never implies readiness. */ }
-    return json(res,200,{ok:true,integrations:{platforms,platforms_status:platforms === null ? "unavailable" : "ok",oauth:[{provider:"tiktok",configured:tiktokConfigured(),oauth_implemented:true,configuration:{client_id:Boolean(process.env.TIKTOK_CLIENT_KEY),client_secret:Boolean(process.env.TIKTOK_CLIENT_SECRET),redirect_uri:Boolean(process.env.TIKTOK_REDIRECT_URI||process.env.APP_BASE_URL),session_secret:Boolean(process.env.SESSION_SECRET)}},{provider:"twitch",configured:twitchConfigured(),oauth_implemented:true,configuration:{client_id:Boolean(process.env.TWITCH_CLIENT_ID),client_secret:Boolean(process.env.TWITCH_CLIENT_SECRET),redirect_uri:Boolean(process.env.TWITCH_REDIRECT_URI||process.env.APP_BASE_URL),session_secret:Boolean(process.env.SESSION_SECRET)}}],obs_websocket:Boolean(process.env.OBS_WEBSOCKET_URL||process.env.OBS_WS_URL),launcher:launcherConfigured(),paypal:paypalStatus(),playstation:Boolean(process.env.PSN_PROVIDER&&process.env.PSN_CLIENT_ID)}});
+    return json(res,200,{ok:true,integrations:{platforms,platforms_status:platforms === null ? "unavailable" : "ok",oauth:[{provider:"tiktok",configured:tiktokConfigured(),oauth_implemented:true,configuration:{client_id:Boolean(process.env.TIKTOK_CLIENT_KEY),client_secret:Boolean(process.env.TIKTOK_CLIENT_SECRET),redirect_uri:Boolean(process.env.TIKTOK_REDIRECT_URI||process.env.APP_BASE_URL),session_secret:Boolean(process.env.SESSION_SECRET),provider_token_key:Boolean(process.env.PROVIDER_TOKEN_KEY)}},{provider:"twitch",configured:twitchConfigured(),oauth_implemented:true,configuration:{client_id:Boolean(process.env.TWITCH_CLIENT_ID),client_secret:Boolean(process.env.TWITCH_CLIENT_SECRET),redirect_uri:Boolean(process.env.TWITCH_REDIRECT_URI||process.env.APP_BASE_URL),session_secret:Boolean(process.env.SESSION_SECRET),provider_token_key:Boolean(process.env.PROVIDER_TOKEN_KEY)}}],provider_config:providerConfig,obs_websocket:providerConfig.obs,launcher:launcherConfigured(),paypal:paypalStatus(),playstation:providerConfig.playstation}});
   }
 
   if (url.pathname === "/api/integrations/tiktok/start" && method === "GET") {

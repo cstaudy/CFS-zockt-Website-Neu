@@ -142,3 +142,20 @@ Die Moduldetails stehen in `docs/CREATOR_STUDIOS_FUNKTIONSMATRIX.csv` und der
 technische Befund in `docs/operations/AUFTRAG_10_CREATOR_STUDIOS.md`. Die neue
 Arbeit erweitert keine Provider-Architektur. OBS bleibt read-only, der
 Multi-Publisher bleibt pausiert und Migration 026 bleibt Release-Blocker.
+
+## Fortschreibung Auftrag 11.1 – Provider-Architektur
+
+| ID | Bereich / Testfall | Nachweis | Status | Restbedingung |
+|---|---|---|---|---|
+| PROVIDER-ARCH-001 | Gemeinsame Verbindungstypen und Synchronisierungszustände | `src/provider-contracts.js`, `src/provider-capabilities.js`, `scripts/test-provider-capabilities.mjs` | GETESTET | PG18-/Browser-Endabnahme |
+| PROVIDER-OAUTH-002 | State-Hash, Account-/Providerbindung, Einmalverbrauch und Redirects | `src/provider-oauth.js`, `scripts/test-provider-architecture.mjs` | GETESTET | echte Providerantworten |
+| PROVIDER-OAUTH-003 | Twitch-PKCE und minimale Providerrechte | `src/twitch.js`, Architekturvertrag | GETESTET | autorisierte Twitch-Abnahme |
+| PROVIDER-TOKEN-004 | Legacy-/v2-Verschlüsselung und Tamper-Schutz | `src/provider-token-crypto.js`, Architekturvertrag | GETESTET | kontrollierte Produktions-Schlüsselrotation |
+| PROVIDER-REFRESH-005 | Mehrprozess-Lock, Rotation, Expiry und Disconnect-Grenze | `src/provider-refresh.js`, synthetischer Paralleltest | GETESTET | isolierter PostgreSQL-18-Paralleltest |
+| PROVIDER-HTTP-006 | HTTPS-Allowlist, Timeout, Response-Limit, Redirect-/JSON-/Rate-Limit-Fehler | `src/provider-http.js`, Architekturvertrag | GETESTET | keine; externe Providerabnahme separat |
+| PROVIDER-SYNC-007 | Keine Fake-Nullen, neutrale Fehler-/Leerprojektionen | `src/public-twitch.js`, `src/tiktok.js`, Public-Home-Tests | GETESTET | echte Providerdaten und Cache-/Stale-Abnahme |
+| PROVIDER-REAL-008 | Twitch, TikTok, PlayStation, Discord, OBS | bestehende Verträge und Integrationsübersicht | BLOCKIERT | externe Credentials, zulässige Datenquellen, lokale OBS-/PG18-Abnahme |
+
+Die technische Dokumentation steht in
+`docs/operations/AUFTRAG_11_1_PROVIDER_ARCHITEKTUR.md`. Keine Migration wurde
+geändert; YouTube-OAuth und Discord-OAuth-Login bleiben nicht implementiert.

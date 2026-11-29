@@ -2,8 +2,9 @@
 
 Stand: 29.11.2026
 Arbeitsbranch: `security/staging-neon-tls-20261125`
-Ausgangs-HEAD dieses Arbeitspakets: `fde79cbc4ab7d0fea49f84630c19c2bf70804f22`
-Aktueller Auftrag-09-Stand: `fde79cbc4ab7d0fea49f84630c19c2bf70804f22`
+Ausgangs-HEAD Auftrag 11.1: `ea1cf4b090a1fe8dcb14fa3a8b5d0c83c069b1ac`
+Aktueller dokumentierter Stand: Auftrag 11.1 lokal implementiert; finaler HEAD
+steht nach dem lokalen Commit fest.
 
 ## Statuswerte
 
@@ -39,7 +40,7 @@ Aktueller Auftrag-09-Stand: `fde79cbc4ab7d0fea49f84630c19c2bf70804f22`
 | Creator Dashboard und Creator Suite | IMPLEMENTIERT / GETESTET | Bestehende Projekt-/Studio-APIs erhalten; Admin-Creator-Overview ergänzt und synthetisch regressionsgetestet; authentifizierte Ende-zu-Ende-Abnahme bleibt ohne isolierte DB/Session BLOCKIERT |
 | Stream Studio, Widget, Scene, Cut, Audio | IMPLEMENTIERT | Website- und Persistenzpfade vorhanden; OBS-/Desktop-Funktionen werden nicht als Browserfunktion vorgetäuscht |
 | Streamdesign-Katalog | IMPLEMENTIERT | 31 Katalogwelten und 16 Varianten referenziert; vorhandene WebPs sind nur Vorschauen, echte animierte Originalmotive fehlen |
-| Twitch / TikTok / YouTube / PlayStation / Discord / OBS | IMPLEMENTIERT / BLOCKIERT | Tatsächliche Provider- und Launcher-Grundlagen je Plattform dokumentiert; YouTube-OAuth und Discord-Statistik fehlen, PSN nutzt sicheren Launcher-Import, OBS bleibt read-only |
+| Twitch / TikTok / YouTube / PlayStation / Discord / OBS | IMPLEMENTIERT / GETESTET / BLOCKIERT | Gemeinsame Verträge, sichere HTTP-/OAuth-/Token-/Refresh-Grundlage und Integrationsprojektion lokal getestet; YouTube-OAuth und Discord-Statistik fehlen, PSN nutzt sicheren Launcher-Import, OBS bleibt read-only |
 | Shop und Zahlungen | BLOCKIERT | Katalog-/PayPal-Vorbereitung vorhanden; kostenpflichtige Käufe bleiben bis Provider-, Rechts- und Abnahmetests gesperrt |
 | Datenschutz und Kontowerkzeuge | IMPLEMENTIERT | Sessions, Export, Kontolöschung, MFA- und Passkey-Oberflächen vorhanden; reale Accountabnahme bleibt DB-abhängig |
 | Responsive Design und Barrierefreiheit | GETESTET | Gemeinsames Designsystem, Fokus-/Skip-Mechanismen und Breakpoints 980/760/520 vorhanden; Startseiten-Shell nutzt bis 820 px das zugängliche mobile Menü |
@@ -258,7 +259,7 @@ Der ausführliche Befund steht in
 | Admin-Creator-Overview | GETESTET | `/api/admin/creator-suite/overview` liest ausschließlich bestehende Account-, Projekt-, Launcher- und Provider-Metadaten; `scripts/test-admin-creator-overview.mjs` PASS |
 | Creator Dashboard / Creator Suite | IMPLEMENTIERT / GETESTET | Bestehende accountgebundene Projekt-, Widget-, Szenen-, Stream-, Cut- und Modulpfade erhalten; keine zweite Projektverwaltung ergänzt |
 | Provider-Zielarchitektur | IMPLEMENTIERT | `docs/PROVIDER_INTEGRATIONS_MASTERPLAN.md` unterscheidet reale Implementierung, gespeicherte Verbindung, unbekannten Zustand und externe Abnahme |
-| Twitch / TikTok | IMPLEMENTIERT / BLOCKIERT | OAuth- und Statuspfade vorhanden; Refresh, persistente Projektionen und externe Providerabnahme offen |
+| Twitch / TikTok | IMPLEMENTIERT / GETESTET / BLOCKIERT | OAuth- und Statuspfade mit PKCE bzw. serverseitigem Login-Kit, verschlüsselter Tokenrotation und Cross-Process-Lock getestet; persistente Zusatzprojektionen und externe Providerabnahme offen |
 | YouTube / Discord | BLOCKIERT | YouTube-OAuth sowie eine autorisierte Discord-Statistikquelle fehlen im aktuellen Schema/Checkout |
 | PlayStation / OBS | IMPLEMENTIERT / BLOCKIERT | PSN-Import über authentifizierten Launcher vorhanden; OBS bleibt read-only und benötigt Realabnahme |
 | Beta / Release / Shop-Operations | BLOCKIERT | Keine freigegebenen Tabellen oder belastbaren Datenquellen; keine Schein-APIs oder Fake-Zustände ergänzt |
@@ -303,3 +304,21 @@ Der vollstaendige technische Befund steht in
 `docs/CREATOR_STUDIOS_FUNKTIONSMATRIX.csv`. Provider-Realabnahmen, PG18-
 End-to-End, native Renderingpfade, OBS-Read-only-Handschlag und Migration 026
 bleiben separate Gates.
+
+### Auftrag 11.1 – gemeinsame Provider-Architektur
+
+| Bereich | Status | Nachweis / Grenze |
+|---|---|---|
+| Gemeinsame Providerverträge | GETESTET | `src/provider-contracts.js` und `src/provider-capabilities.js`; Zustände, Verbindungstypen, Scope-/Expiry- und Public-Projektionen |
+| OAuth-Sicherheit | GETESTET | `src/provider-oauth.js`; Hash-State, Account-/Providerbindung, Einmalverbrauch, Ablauf, HTTPS-/Redirect-Prüfung; Twitch-PKCE-Verifier fail-closed |
+| Tokenverwaltung | GETESTET | Legacy-AES-GCM bleibt lesbar; `PROVIDER_TOKEN_KEY` v2 ohne Klartext-Fallback; Tamper-/Kompatibilitätstest |
+| Refresh-Rotation | GETESTET | Advisory-Lock plus `FOR UPDATE`, atomare Speicherung, Refresh-Expiry, Rotations- und Netzwerkfehlerverträge |
+| Provider-HTTP | GETESTET | feste HTTPS-Allowlist, Timeout, Größenlimit, manuelle Redirects, JSON-/Header-/Rate-Limit-Fehler |
+| Synchronisierung / Projektion | GETESTET / BLOCKIERT | neutrale unbekannte Zustände und keine Fake-Nullen; additive persistente Sync-Ledger und echte Providerabnahme fehlen |
+| YouTube / Discord | BLOCKIERT | keine aktive OAuth-/Statistikquelle und keine funktionslosen Buttons ergänzt |
+| PlayStation / OBS | IMPLEMENTIERT / BLOCKIERT | bestehender Launcher-Import bzw. lokale OBS-Read-only-Grenze erhalten; Realabnahme offen |
+
+Der vollständige Auftrag-11.1-Bericht steht in
+`docs/operations/AUFTRAG_11_1_PROVIDER_ARCHITEKTUR.md`. Die verwendeten
+offiziellen OAuth-Vertragsgrundlagen und die Folgeaufträge sind dort sowie im
+Provider-Masterplan vermerkt.

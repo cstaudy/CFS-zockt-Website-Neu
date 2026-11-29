@@ -1,8 +1,8 @@
 # CFS Zockt – Provider-Integrations-Masterplan
 
-Stand: 29.11.2026
+Stand: 29.11.2026 – Fortschreibung Auftrag 11.1
 Website-3-Branch: `security/staging-neon-tls-20261125`
-Ausgangsstand Auftrag 10: `fde79cbc4ab7d0fea49f84630c19c2bf70804f22`
+Ausgangs-HEAD Auftrag 11.1: `ea1cf4b090a1fe8dcb14fa3a8b5d0c83c069b1ac`
 
 Dieses Dokument beschreibt den tatsächlich vorhandenen Stand und die
 nachfolgenden technischen Arbeitspakete. Ein gespeicherter OAuth-Datensatz,
@@ -30,8 +30,11 @@ Die bestehende Website-3-Struktur bleibt die einzige Implementierung:
    mit additive-only SQL, Rollback-Konzept und isoliertem PG18-Test eingeführt.
 
 Die gemeinsame Capability-Basis ist `src/provider-capabilities.js` mit
-`/api/creator/integration-capabilities`. Sie beschreibt derzeit verlässlich
-Twitch und TikTok; YouTube, PlayStation, Discord und OBS werden nicht in eine
+`/api/creator/integration-capabilities`. Die wiederverwendbaren Verträge
+liegen in `src/provider-contracts.js`, `src/provider-oauth.js`,
+`src/provider-http.js`, `src/provider-refresh.js` und
+`src/provider-token-crypto.js`. Twitch und TikTok behalten ihre vorhandenen
+OAuth-Pfade; YouTube, PlayStation, Discord und OBS werden nicht in eine
 falsche OAuth-Abstraktion gezwungen.
 
 ## Plattformen
@@ -48,13 +51,14 @@ Vorhanden:
 
 Lücken und Grenzen:
 
-- Keine nachgewiesene automatische Refresh-Token-Routine.
+- Kontrollierte automatische Erneuerung mit Advisory-Lock, `FOR UPDATE`,
+  atomarer Speicherung und Rotation ist lokal synthetisch abgedeckt.
 - Der gespeicherte Scope und die Tokenlaufzeit werden geprüft, aber eine
   erfolgreiche Providerprüfung ist nicht automatisch ein Live-Nachweis.
 - Videos, Clips, EventSub und Chat sind nicht vollständig als produktiver
   End-to-End-Vertrag abgenommen.
-- Rate-Limit-, Cache- und providerseitige Widerrufsabläufe benötigen eine
-  autorisierte Testverbindung.
+- Reaktive 401-Abnahme, Cache-/Rate-Limit-Verhalten und providerseitige
+  Widerrufsabläufe benötigen weiterhin eine autorisierte Testverbindung.
 
 Folgeauftrag: `Twitch-Provider-Refresh-and-Read-Model`. Erst Capability-
 Vertrag, Refresh-Rollback und Cache-/Rate-Limit-Tests ergänzen, danach die
@@ -71,8 +75,9 @@ Vorhanden:
 
 Lücken und Grenzen:
 
-- `syncTikTok` liest das Profil, schreibt die Profilprojektion aber noch nicht
-  dauerhaft zurück.
+- `syncTikTok` liest und validiert das Profil; eine dauerhafte
+  allowlistbasierte Profilprojektion ist ohne additive Migration weiterhin
+  bewusst nicht vorgetäuscht.
 - Follower-/LIVE-Daten sind ohne aktuelle Providerantwort unbekannt.
 - Scope `video.list`, Tokenablauf, Rate Limits und reale Providerfreigabe sind
   nicht vollständig abgenommen.
@@ -186,6 +191,8 @@ Nicht vorhanden und daher nicht simuliert:
 Automatisierte Nachweise:
 
 - `scripts/test-provider-configuration.mjs`
+- `scripts/test-provider-capabilities.mjs`
+- `scripts/test-provider-architecture.mjs`
 - `scripts/test-creator-status-evidence.mjs`
 - `scripts/test-playstation-state.mjs`
 - `scripts/test-playstation-view.mjs`
@@ -234,3 +241,26 @@ Die technische Modulmatrix steht in
 `docs/CREATOR_STUDIOS_FUNKTIONSMATRIX.csv`. Provider-Refresh, persistente
 Projektionen, echte Browser-/PG18-Abnahmen und eine offizielle YouTube-/Discord-
 Quelle sind Folgearbeit aus Auftrag 11; kein Studio simuliert diese Zustände.
+
+## Fortschreibung Auftrag 11.1 – gemeinsame Provider-Architektur
+
+Die gemeinsame Grundlage ist lokal implementiert. `src/provider-contracts.js`
+definiert Zustände und Verbindungstypen; `src/provider-capabilities.js` liefert
+accountgebundene Projektionen für Twitch, TikTok, YouTube, PlayStation, Discord,
+OBS und die bestehenden Kataloganbieter. `src/provider-oauth.js` bindet State an
+Account und Provider, validiert HTTPS-Redirects und verbraucht States einmalig.
+
+`src/provider-token-crypto.js` liest das bestehende Legacy-Format weiter und
+schreibt mit `PROVIDER_TOKEN_KEY` kontrolliert das versionierte v2-Format.
+`src/provider-refresh.js` schützt Refresh-Rotation mit einem PostgreSQL-
+Transaktionslock und atomarer Vergleichsspeicherung. `src/provider-http.js`
+verwendet ausschließlich feste HTTPS-Endpunkte, begrenzte Antworten,
+kontrollierte Redirects und bereinigte Fehlercodes.
+
+Twitch verwendet den PKCE-Verifier verpflichtend im Callback. TikTok verwendet
+die offizielle serverseitige Login-Kit-/Display-API-Verbindung mit minimalen
+Scopes. Es gibt keine YouTube- oder Discord-OAuth-Freischaltung, keine OBS-
+Schreiboperation und keine unautorisierte PSN-Schnittstelle.
+
+Der vollständige Befund, die offenen externen Abnahmen und der Rollback-Pfad
+stehen in `docs/operations/AUFTRAG_11_1_PROVIDER_ARCHITEKTUR.md`.

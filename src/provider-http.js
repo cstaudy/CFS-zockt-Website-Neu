@@ -1,0 +1,144 @@
+const endpointTable = Object.freeze({
+  twitch: Object.freeze({
+    authorize: "https://id.twitch.tv/oauth2/authorize",
+    token: "https://id.twitch.tv/oauth2/token",
+    validate: "https://id.twitch.tv/oauth2/validate",
+    users: "https://api.twitch.tv/helix/users",
+    streams: "https://api.twitch.tv/helix/streams",
+    followers: "https://api.twitch.tv/helix/channels/followers"
+  }),
+  tiktok: Object.freeze({
+    authorize: "https://www.tiktok.com/v2/auth/authorize/",
+    token: "https://open.tiktokapis.com/v2/oauth/token/",
+    userInfo: "https://open.tiktokapis.com/v2/user/info/",
+    videos: "https://open.tiktokapis.com/v2/video/list/"
+  })
+});
+
+const DEFAULT_TIMEOUT_MS = 7_000;
+const DEFAULT_MAX_BYTES = 256 * 1024;
+
+export class ProviderHttpError extends Error {
+  constructor(code, { status = 0, retryAfterSeconds = null, providerReason = null } = {}) {
+    super(code);
+    this.name = "ProviderHttpError";
+    this.code = code;
+    this.status = status;
+    this.retryAfterSeconds = retryAfterSeconds;
+    this.providerReason = typeof providerReason === "string" ? providerReason : null;
+  }
+}
+
+export function providerEndpoint(provider, endpoint, search = {}) {
+  const base = endpointTable[provider]?.[endpoint];
+  if (!base) throw new ProviderHttpError("PROVIDER_ENDPOINT_NOT_ALLOWED");
+  const url = new URL(base);
+  if (!search || typeof search !== "object" || Array.isArray(search)) throw new ProviderHttpError("PROVIDER_QUERY_INVALID");
+  for (const [key, value] of Object.entries(search)) {
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(key) || value == null) continue;
+    url.searchParams.set(key, String(value));
+  }
+  return url;
+}
+
+export function assertProviderEndpoint(provider, endpoint, value) {
+  const expected = providerEndpoint(provider, endpoint);
+  const actual = value instanceof URL ? new URL(value.href) : new URL(String(value));
+  if (actual.protocol !== "https:" || actual.username || actual.password || actual.port ||
+      actual.origin !== expected.origin || actual.pathname !== expected.pathname) {
+    throw new ProviderHttpError("PROVIDER_ENDPOINT_NOT_ALLOWED");
+  }
+  return actual;
+}
+
+async function boundedText(response, maxBytes) {
+  const declared = Number(response.headers?.get?.("content-length") || 0);
+  if (Number.isFinite(declared) && declared > maxBytes) throw new ProviderHttpError("PROVIDER_RESPONSE_TOO_LARGE", { status: response.status });
+  if (!response.body?.getReader) {
+    const text = await response.text();
+    if (Buffer.byteLength(text, "utf8") > maxBytes) throw new ProviderHttpError("PROVIDER_RESPONSE_TOO_LARGE", { status: response.status });
+    return text;
+  }
+  const reader = response.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const part = await reader.read();
+      if (part.done) break;
+      total += part.value.byteLength;
+      if (total > maxBytes) {
+        try { await reader.cancel(); } catch {}
+        throw new ProviderHttpError("PROVIDER_RESPONSE_TOO_LARGE", { status: response.status });
+      }
+      chunks.push(Buffer.from(part.value));
+    }
+  } finally {
+    try { reader.releaseLock(); } catch {}
+  }
+  return Buffer.concat(chunks, total).toString("utf8");
+}
+
+function responseError(status, headers) {
+  if (status === 401 || status === 403) return "PROVIDER_UNAUTHORIZED";
+  if (status === 408 || status === 425 || status === 429) return status === 429 ? "PROVIDER_RATE_LIMITED" : "PROVIDER_TEMPORARILY_UNAVAILABLE";
+  if (status >= 500) return "PROVIDER_TEMPORARILY_UNAVAILABLE";
+  return "PROVIDER_HTTP_ERROR";
+}
+
+export async function providerRequest({
+  provider,
+  endpoint,
+  search,
+  method = "GET",
+  headers = {},
+  body,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+  maxBytes = DEFAULT_MAX_BYTES,
+  expectedStatuses = null
+} = {}) {
+  const url = providerEndpoint(provider, endpoint, search);
+  const safeHeaders = new Headers(headers);
+  for (const name of ["host", "origin", "cookie", "set-cookie", "proxy-authorization", "x-forwarded-host", "x-forwarded-for", "x-forwarded-proto"]) safeHeaders.delete(name);
+  const authorization = safeHeaders.get("authorization");
+  if (authorization && !/^(?:Bearer|OAuth) [\x21-\x7e]+$/.test(authorization)) throw new ProviderHttpError("PROVIDER_AUTH_HEADER_INVALID");
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), Math.max(250, Number(timeoutMs) || DEFAULT_TIMEOUT_MS));
+  let response;
+  try {
+    response = await fetch(url, { method, headers: safeHeaders, body, redirect: "manual", signal: controller.signal });
+  } catch (error) {
+    if (error?.name === "AbortError") throw new ProviderHttpError("PROVIDER_TIMEOUT");
+    throw new ProviderHttpError("PROVIDER_NETWORK_ERROR");
+  } finally {
+    clearTimeout(timer);
+  }
+  if (response.status >= 300 && response.status < 400) throw new ProviderHttpError("PROVIDER_REDIRECT_REJECTED", { status: response.status });
+  const text = await boundedText(response, Math.max(1024, Number(maxBytes) || DEFAULT_MAX_BYTES));
+  const allowed = Array.isArray(expectedStatuses) && expectedStatuses.length ? expectedStatuses.includes(response.status) : response.status >= 200 && response.status < 300;
+  if (!allowed) {
+    const retryAfter = Number(response.headers?.get?.("retry-after"));
+    let providerReason = null;
+    try {
+      const payload = text ? JSON.parse(text) : null;
+      const candidate = payload && typeof payload === "object" && !Array.isArray(payload)
+        ? (payload.error || payload.error_code || payload.status)
+        : null;
+      if (typeof candidate === "string") providerReason = candidate.toLowerCase().replace(/[^a-z0-9_-]/g, "_").slice(0, 64);
+    } catch {}
+    throw new ProviderHttpError(responseError(response.status, response.headers), {
+      status: response.status,
+      retryAfterSeconds: Number.isFinite(retryAfter) ? Math.max(0, retryAfter) : null,
+      providerReason
+    });
+  }
+  if (!text) return { status: response.status, data: null, headers: response.headers };
+  let data;
+  try { data = JSON.parse(text); } catch { throw new ProviderHttpError("PROVIDER_INVALID_JSON", { status: response.status }); }
+  if (!data || typeof data !== "object" || Array.isArray(data)) throw new ProviderHttpError("PROVIDER_INVALID_JSON", { status: response.status });
+  return { status: response.status, data, headers: response.headers };
+}
+
+export function isRetryableProviderError(error) {
+  return ["PROVIDER_TIMEOUT", "PROVIDER_NETWORK_ERROR", "PROVIDER_TEMPORARILY_UNAVAILABLE", "PROVIDER_RATE_LIMITED"].includes(error?.code);
+}
