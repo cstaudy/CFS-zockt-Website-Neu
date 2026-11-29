@@ -2,8 +2,8 @@
 
 Stand: 29.11.2026
 Arbeitsbranch: `security/staging-neon-tls-20261125`
-Ausgangs-HEAD dieses Arbeitspakets: `453c5a820ccd663cc27dc951f6d19ab8e1a79189`
-Aktueller Auftrag-09-Stand: `ae136a6cb0b630f4c7b03f99bdb92660e01fc44b`
+Ausgangs-HEAD dieses Arbeitspakets: `fde79cbc4ab7d0fea49f84630c19c2bf70804f22`
+Aktueller Auftrag-09-Stand: `fde79cbc4ab7d0fea49f84630c19c2bf70804f22`
 
 ## Statuswerte
 
@@ -285,3 +285,21 @@ Der Auftrag-09-Bericht steht in
 | P1 | API-/Frontend-Inventar je Seite mit echten Leer-/Fehlerzuständen vervollständigen | OFFEN |
 | P2 | Original-Streammotive oder separat freigegebener Kreativauftrag | BLOCKIERT |
 | P2 | Multi-Publisher | BLOCKIERT / pausiert gemäß Auftrag |
+
+### Auftrag 10 – Creator-Studios und Editoren
+
+| Bereich | Status | Nachweis / Grenze |
+|---|---|---|
+| Audio Studio Persistenz | IMPLEMENTIERT / GETESTET | Kanonisches Preset-Upsert, Account-Lock, erwartete Version und 409-Konflikt; `scripts/test-creator-studios.mjs` und Root-Check |
+| Universal Builder | IMPLEMENTIERT / GETESTET | Servervalidierung fuer Design, Plattform, Elemente, Geometrie, lokale Quellen und 512 KiB; atomare Save-/Rename-/Archive-CAS |
+| Gemeinsame Projekt-Fallbacks | IMPLEMENTIERT / GETESTET | `src/projects.js` und `src/tool-projects.js` liefern Versionen und verweigern stale PATCH-/DELETE-Schreibungen |
+| Widget / Scene / Stream / Cut / Stream Maker | IMPLEMENTIERT / GETESTET | Bestehende Validator-, Publication-, Output-, Timeline-, Quoten- und Versionsvertraege bleiben im Root-Check aktiv |
+| Creator Editor / Asset-Bibliothek / Games | IMPLEMENTIERT | Vorhandene Strukturen und Sicherheitsgrenzen erhalten; praktische geschuetzte Browserabnahme offen |
+| Export / Launcher | GETESTET | Claim-, Gerätebindungs-, HTTPS- und Secret-Redaction-Vertraege; kein echter Renderer oder OBS-Schreibpfad behauptet |
+| Authentifizierte visuelle Abnahme | BLOCKIERT | Keine synthetische PG18-Session und keine neue Screenshotserie in diesem Auftrag |
+
+Der vollstaendige technische Befund steht in
+`docs/operations/AUFTRAG_10_CREATOR_STUDIOS.md`, die Einzelmatrix in
+`docs/CREATOR_STUDIOS_FUNKTIONSMATRIX.csv`. Provider-Realabnahmen, PG18-
+End-to-End, native Renderingpfade, OBS-Read-only-Handschlag und Migration 026
+bleiben separate Gates.

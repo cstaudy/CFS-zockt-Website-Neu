@@ -126,3 +126,19 @@ Abnahme, Provider-Verbindungen, Accessibility-Vollprüfung und die Klärung des
 Migration-026-Release-Blockers bleiben offen oder blockiert. Diese Punkte sind
 bewusst nicht als PASS markiert und erfordern keine erneute manuelle Abnahme in
 diesem Arbeitspaket.
+
+## Fortschreibung Auftrag 10 – Creator-Studios und Editoren
+
+| ID | Bereich / Testfall | Lokaler Nachweis | Status | Restbedingung |
+|---|---|---|---|---|
+| STUDIO-001 | Audio-Preset speichern und wiederherstellen | `scripts/test-creator-studios.mjs`, Root-Check; kanonische Felder, Account-Lock und Versions-CAS statisch verifiziert | GETESTET | PG18-HTTP-Rennen und authentifizierte Browserabnahme |
+| STUDIO-002 | Universal-Builder-Bundle validieren und revidieren | `scripts/test-creator-studios.mjs`, Root-Check; Allowlist, 24-Element-Grenze, lokale Quellen und atomare Versionspraedikate | GETESTET | authentifizierte Browser-/Assetabnahme |
+| STUDIO-003 | Generische Projekt-Fallbacks | `src/projects.js` und `src/tool-projects.js` mit Version in Antworten, 409-Konflikt und DELETE-Body | GETESTET | Legacy-Client-Kompatibilitaet im PG18-Lauf |
+| STUDIO-004 | Widget-/Scene-/Stream-/Cut-/Maker-Regressionskette | bestehende Validator-, Output-, Publication-, Timeline- und Versionsvertraege im Root-Check | GETESTET | Browser-, PG18-, Storage- und OBS-Abnahme |
+| STUDIO-005 | Design-/Asset-/Exportgrenzen | Quoten-, Upload-, Path-, Claim- und Secret-Redaction-Vertraege | GETESTET | native Renderer, echte Exportjobs und Originalasset-Nachweis |
+| STUDIO-006 | Responsive geschuetzte Creator-Seiten | keine neue authentifizierte Screenshotserie in diesem Auftrag | BLOCKIERT | synthetisches Konto und lokaler Browserlauf |
+
+Die Moduldetails stehen in `docs/CREATOR_STUDIOS_FUNKTIONSMATRIX.csv` und der
+technische Befund in `docs/operations/AUFTRAG_10_CREATOR_STUDIOS.md`. Die neue
+Arbeit erweitert keine Provider-Architektur. OBS bleibt read-only, der
+Multi-Publisher bleibt pausiert und Migration 026 bleibt Release-Blocker.

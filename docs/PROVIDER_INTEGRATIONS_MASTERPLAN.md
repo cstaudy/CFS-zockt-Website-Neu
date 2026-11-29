@@ -2,7 +2,7 @@
 
 Stand: 29.11.2026
 Website-3-Branch: `security/staging-neon-tls-20261125`
-Ausgangsstand Auftrag 09: `ae136a6cb0b630f4c7b03f99bdb92660e01fc44b`
+Ausgangsstand Auftrag 10: `fde79cbc4ab7d0fea49f84630c19c2bf70804f22`
 
 Dieses Dokument beschreibt den tatsächlich vorhandenen Stand und die
 nachfolgenden technischen Arbeitspakete. Ein gespeicherter OAuth-Datensatz,
@@ -214,3 +214,23 @@ Jeder spätere Provider-Folgeauftrag benötigt zusätzlich:
 
 Keine Plattform wird produktiv freigeschaltet, nur weil eine UI-Karte oder ein
 gespeicherter Datensatz existiert.
+
+## Creator-Studio-Vertrag aus Auftrag 10
+
+Die Creator-Studios bleiben Konsumenten der gemeinsamen, accountgebundenen
+Provider-Capabilities. Sie erhalten keine Provider-Secrets im Browser und
+dürfen `unknown`, `not_connected`, `stale` oder `unavailable` nicht als Live-
+oder Veröffentlichungsbereitschaft ausgeben.
+
+Die vorhandenen Module liefern nun für ihre lokalen Arbeitsabläufe eine
+Versions- und Besitzgrenze: Stream Studio nutzt den bestehenden versionierten
+Single-State, Widget und Scene prüfen Entwurf/Veröffentlichung, Cut speichert
+Timeline-Snapshots atomar, Audio-Presets verwenden ein kanonisches
+Versions-Upsert und der Universal Builder validiert Bundles sowie lokale
+Ressourcen serverseitig. Export und Launcher bleiben auf vorbereitete Jobs,
+signierte Browserausgabe und OBS-read-only beschränkt.
+
+Die technische Modulmatrix steht in
+`docs/CREATOR_STUDIOS_FUNKTIONSMATRIX.csv`. Provider-Refresh, persistente
+Projektionen, echte Browser-/PG18-Abnahmen und eine offizielle YouTube-/Discord-
+Quelle sind Folgearbeit aus Auftrag 11; kein Studio simuliert diese Zustände.
