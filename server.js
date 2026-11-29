@@ -8,13 +8,16 @@ import { access, readFile, stat } from "node:fs/promises";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { closeDatabase, databaseCheck, getPool } from "./src/db.js";
-import { currentAccount, isAdminEmail, login, logout, register, cookie, requestPasswordReset, resetPassword, updateProfile, changePassword, listSessions, logoutAll, requestEmailVerification, verifyEmail, exportAccount, deleteAccount } from "./src/auth.js";
+import { currentAccount, login, logout, register, cookie, requestPasswordReset, resetPassword, updateProfile, changePassword, listSessions, logoutAll, exportAccount, deleteAccount } from "./src/auth.js";
+import { accountAccessView } from "./src/admin-access.js";
 import { mailStatus } from "./src/mail.js";
+import { requestEmailVerification as requestVerifiedEmail, verifyEmail as verifyVerifiedEmail } from "./src/email-verification.js";
 import { mfaStatus, mfaSetup, mfaEnable, mfaDisable, mfaRecovery } from "./src/mfa.js";
 import { finishMfaLogin, pendingMfaCookie, clearPendingMfaCookie } from "./src/mfa-login.js";
 import { createSupportReport, listSupportReports, updateSupportReport } from "./src/support.js";
 import { gameState, gameRuntime, gameRules } from "./src/games.js";
 import { modulesState, launcherModuleState, audioModuleState } from "./src/modules.js";
+import { readCreatorEvidence, readLauncherEvidence, streamReadiness, technicalStatus } from "./src/creator-status-evidence.js";
 import { publicReviews } from "./src/reviews.js";
 import { createProject, deleteProject, listProjects, updateProject, requireAdmin, requireAccount } from "./src/projects.js";
 import { createScene, listScenes, updateScene } from "./src/studio-adapter.js";
@@ -32,6 +35,7 @@ import { listDevices, getDeviceLink, confirmDevice, revokeDevice, registerDevice
 import { listToolProjects, getToolProject, saveToolProject, deleteToolProject, listClips, createClip, updateClip, deleteClip, orderClips } from "./src/tool-projects.js";
 import { saveCutProjectAndClips } from "./src/cut-project-save.js";
 import { getStreamStudioState, saveStreamStudioState } from "./src/stream-studio-state.js";
+import { readProviderCapabilities } from "./src/provider-capabilities.js";
 import { listMakerBundles, saveMakerBundle, controlMakerBundle, rotateMakerToken, deleteMakerBundle, getPublicMakerBundle } from "./src/stream-maker.js";
 import { createCutProject, saveCutProject, archiveCutProject } from "./src/cut-project-crud.js";
 import { listJobs, createJob, cancelJob, claimJobs, updateLauncherJob } from "./src/tool-jobs.js";
@@ -224,7 +228,10 @@ async function handle(req, res) {
   }
   if (url.pathname === "/api/creator/integration-capabilities" && method === "GET") {
     const account=await currentAccount(req); if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});
-    return json(res,200,{ok:true,integrations:{oauth:[{provider:"tiktok",configured:tiktokConfigured(),oauth_implemented:true,configuration:{client_id:Boolean(process.env.TIKTOK_CLIENT_KEY),client_secret:Boolean(process.env.TIKTOK_CLIENT_SECRET),redirect_uri:Boolean(process.env.TIKTOK_REDIRECT_URI||process.env.APP_BASE_URL),session_secret:Boolean(process.env.SESSION_SECRET)}},{provider:"twitch",configured:twitchConfigured(),oauth_implemented:true,configuration:{client_id:Boolean(process.env.TWITCH_CLIENT_ID),client_secret:Boolean(process.env.TWITCH_CLIENT_SECRET),redirect_uri:Boolean(process.env.TWITCH_REDIRECT_URI||process.env.APP_BASE_URL),session_secret:Boolean(process.env.SESSION_SECRET)}}],obs_websocket:Boolean(process.env.OBS_WEBSOCKET_URL||process.env.OBS_WS_URL),launcher:Boolean(process.env.LAUNCHER_BRIDGE_SECRET),paypal:paypalStatus(),playstation:Boolean(process.env.PSN_PROVIDER&&process.env.PSN_CLIENT_ID)}});
+    let platforms = null;
+    try { platforms = await readProviderCapabilities(getPool(), account.id, { tiktok:tiktokConfigured(), twitch:twitchConfigured() }); }
+    catch { /* Preserve the route contract; metadata failure never implies readiness. */ }
+    return json(res,200,{ok:true,integrations:{platforms,platforms_status:platforms === null ? "unavailable" : "ok",oauth:[{provider:"tiktok",configured:tiktokConfigured(),oauth_implemented:true,configuration:{client_id:Boolean(process.env.TIKTOK_CLIENT_KEY),client_secret:Boolean(process.env.TIKTOK_CLIENT_SECRET),redirect_uri:Boolean(process.env.TIKTOK_REDIRECT_URI||process.env.APP_BASE_URL),session_secret:Boolean(process.env.SESSION_SECRET)}},{provider:"twitch",configured:twitchConfigured(),oauth_implemented:true,configuration:{client_id:Boolean(process.env.TWITCH_CLIENT_ID),client_secret:Boolean(process.env.TWITCH_CLIENT_SECRET),redirect_uri:Boolean(process.env.TWITCH_REDIRECT_URI||process.env.APP_BASE_URL),session_secret:Boolean(process.env.SESSION_SECRET)}}],obs_websocket:Boolean(process.env.OBS_WEBSOCKET_URL||process.env.OBS_WS_URL),launcher:Boolean(process.env.LAUNCHER_BRIDGE_SECRET),paypal:paypalStatus(),playstation:Boolean(process.env.PSN_PROVIDER&&process.env.PSN_CLIENT_ID)}});
   }
 
   if (url.pathname === "/api/integrations/tiktok/start" && method === "GET") {
@@ -251,6 +258,13 @@ async function handle(req, res) {
     const database = await databaseCheck();
     const ready = database.connected;
     return json(res, ready ? 200 : 503, { ok: ready, status: ready ? "ready" : database.configured ? "database_unavailable" : "waiting_for_database", checks: { configuration: true, database }, version });
+  }
+
+  // The public homepage ships with complete static copy in index.html.
+  // Until an editable site-content store is implemented, preserve that copy
+  // rather than returning 501 or inventing database-backed content.
+  if (url.pathname === "/api/public/site-content" && ["GET", "HEAD"].includes(method)) {
+    return json(res, 200, { ok: true, available: false, source: "static_page_defaults", content: {} });
   }
 
   if (url.pathname === "/api/public/status" && ["GET", "HEAD"].includes(method)) {
@@ -321,14 +335,14 @@ async function handle(req, res) {
 
   if (url.pathname === "/api/account/me" && ["GET", "HEAD"].includes(method)) {
     const account = await currentAccount(req);
-    const view = account ? { ...account, admin: isAdminEmail(account.email), role: isAdminEmail(account.email) ? "admin" : "creator", email_verified: Boolean(account.email_verified_at) } : null;
-    return json(res, 200, { authenticated: Boolean(view), account: view });
+    const view = accountAccessView(account);
+    return json(res, 200, { authenticated: Boolean(view), account: view, admin: Boolean(view?.admin), email_verified: Boolean(view?.email_verified) });
   }
   if(url.pathname==="/api/account/mail/status"&&method==="GET")return json(res,200,mailStatus());
-  if(url.pathname==="/api/account/password/forgot"&&method==="POST"){const body=await readJson(req);return json(res,200,await requestPasswordReset(body.email));}
+  if(url.pathname==="/api/account/password/forgot"&&method==="POST"){const body=await readJson(req),result=await requestPasswordReset(body.email,req.socket.remoteAddress||"unknown");if(!result.error)return json(res,200,result);if(String(result.error).startsWith("MAIL_"))return json(res,200,{message:"Wenn ein passendes Konto existiert, kann eine E-Mail folgen. Die Antwort bleibt für alle Adressen gleich."});return json(res,result.status||502,{error:result.error});}
   if(url.pathname==="/api/account/password/reset"&&method==="POST"){const body=await readJson(req),result=await resetPassword(String(body.token||""),body.new_password);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
-  if(url.pathname==="/api/account/email/verification/request"&&method==="POST")return json(res,200,await requestEmailVerification((await readJson(req)).email));
-  if(url.pathname==="/api/account/email/verify"&&method==="POST"){const result=await verifyEmail(String((await readJson(req)).token||""));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/account/email/verification/request"&&method==="POST"){const body=await readJson(req),account=await currentAccount(req),result=await requestVerifiedEmail(account?.email||body.email);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/account/email/verify"&&method==="POST"){const result=await verifyVerifiedEmail(String((await readJson(req)).token||""));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/account/profile"&&method==="PATCH"){const result=await updateProfile(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/account/password"&&method==="POST"){const result=await changePassword(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/account/sessions"&&method==="GET"){const result=await listSessions(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
@@ -359,19 +373,19 @@ async function handle(req, res) {
   if(designPreview&&method==="GET"){const catalog=await originalDesignCatalog(),design=catalog.designs?.find(x=>x.id===designPreview[1]),color=design?.colors?.find(x=>x.id===designPreview[2]);if(!design||!color)return json(res,404,{error:"DESIGN_PREVIEW_NOT_FOUND"});res.writeHead(302,{location:`/assets/img/cfs-original-design-previews/${design.id}/${color.id}.webp`,"cache-control":"public, max-age=3600"});return res.end();}
   if(url.pathname.startsWith("/api/original-designs/package/")&&method==="GET")return json(res,503,{error:"DESIGN_PACKAGE_NOT_CONFIGURED",message:"Die statischen Vorschauen sind verfügbar; Download-Pakete werden nach dem Storage-Produktvertrag aktiviert."});
   if(url.pathname==="/api/creator/modules"&&method==="GET"){const result=await modulesState(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
-  if(url.pathname==="/api/creator/modules/launcher/state"&&method==="GET"){const result=await launcherModuleState(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/creator/modules/launcher/state"&&(method==="GET"||method==="PUT")){const result=await launcherModuleState(req,method==="PUT"?await readJson(req):null,method==="PUT");return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/creator/modules/audio_studio/state"&&(method==="GET"||method==="PUT")){const result=await audioModuleState(req,method==="PUT"?await readJson(req):null);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
-  if(url.pathname==="/api/creator/stream-ready"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});return json(res,200,{ok:true,ready:false,status:"setup_required",checks:{twitch:twitchConfigured(),tiktok:tiktokConfigured(),launcher:Boolean(process.env.LAUNCHER_BRIDGE_SECRET),obs:false},message:"Provider und Launcher prüfen, bevor live gestartet wird."});}
-  if(url.pathname==="/api/creator/technical-status"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});const database=Boolean(process.env.DATABASE_URL),oauth=twitchConfigured()||tiktokConfigured();return json(res,200,{ok:true,service:"cfs-zockt",status:database?"operational_with_setup_requirements":"database_required",checks:{database,oauth,mail:mailStatus().email_verification_available,paypal:paypalStatus().configured,launcher:Boolean(process.env.LAUNCHER_BRIDGE_SECRET)}});}
+  if(url.pathname==="/api/creator/stream-ready"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});const configured={tiktok:tiktokConfigured(),twitch:twitchConfigured(),bridge:Boolean(process.env.LAUNCHER_BRIDGE_SECRET)};return json(res,200,streamReadiness(await readCreatorEvidence(getPool(),account.id,configured),configured));}
+  if(url.pathname==="/api/creator/technical-status"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});const configured={...{tiktok:tiktokConfigured(),twitch:twitchConfigured(),bridge:Boolean(process.env.LAUNCHER_BRIDGE_SECRET)},mail:mailStatus().email_verification_available,paypal:paypalStatus().configured};return json(res,200,technicalStatus(await readCreatorEvidence(getPool(),account.id,configured),configured));}
   if(url.pathname==="/api/creator/settings"&&(method==="GET"||method==="PUT")){const result=await creatorSettings(req,method==="PUT"?await readJson(req):null);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/creator/security-readiness"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});const sessionSecret=Boolean(process.env.SESSION_SECRET);return json(res,200,{ok:true,ready:sessionSecret,security:{session_secret:sessionSecret,csrf_origin_check:true,headers:true,mfa_available:true},message:sessionSecret?"Sicherheits-Baseline aktiv; Provider- und Browser-Acceptance bleiben separat.":"SESSION_SECRET fehlt; OAuth ist gesperrt."});}
-  if(url.pathname==="/api/creator/suite-readiness"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});const database=Boolean(process.env.DATABASE_URL),storage=persistentUploadsConfigured;return json(res,200,{ok:true,ready:database,checks:{database,account:true,creator_tools:true,persistent_uploads:storage},message:database?storage?"Creator-Suite-Kern und persistente Uploads sind konfiguriert.":"Creator-Suite-Kern ist bereit; Uploads sind ohne Persistent Disk nicht dauerhaft.":"Datenbank fehlt; Creator-Suite ist nicht bereit."});}
-  if(url.pathname==="/api/creator/release-readiness"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});return json(res,200,{ok:true,release:{local_ready:true,production_deploy_required:true,provider_acceptance_pending:true},message:"Code und Datenbank sind vorbereitet; Render-Deployment und externe Acceptance stehen aus."});}
+  if(url.pathname==="/api/creator/suite-readiness"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});return json(res,200,{ok:true,ready:false,checks:{database:true,account:true,creator_tools:false,persistent_uploads:persistentUploadsConfigured},message:"Account-Datenbank erreichbar; Creator-Geräteabnahme und dauerhafte Medienspeicherung nicht bestätigt."});}
+  if(url.pathname==="/api/creator/release-readiness"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});return json(res,200,{ok:true,release:{local_ready:false,production_release_approved:false,production_deploy_required:true,provider_acceptance_pending:true},message:"Status-API erreichbar; lokale Abnahme, Datenbank-/Restore-Prüfung und externe Freigaben separat erforderlich."});}
   if(url.pathname==="/api/plans/catalog"&&method==="GET")return json(res,200,{ok:true,configured:false,plans:[],message:"Kein kostenpflichtiger Produktkatalog freigegeben. Statische Planübersicht bleibt verfügbar."});
   if(url.pathname==="/api/creator/billing/status"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});return json(res,200,{ok:true,configured:false,subscription:{plan:account.plan||"free",access_active:true},paypal:paypalStatus(),message:"Billing ist vorbereitet, aber kostenpflichtige Planwechsel sind noch gesperrt."});}
   if((url.pathname==="/api/creator/billing/checkout"||url.pathname==="/api/creator/billing/portal")&&method==="POST"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});return json(res,503,{error:"BILLING_NOT_CONFIGURED",message:"Kostenpflichtige Billing-Funktionen sind bis zur Produkt- und Providerfreigabe gesperrt."});}
   if(url.pathname==="/api/creator/public-live-control"&&(method==="GET"||method==="POST")){const result=await publicLiveControl(req,method==="POST"?await readJson(req):null);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
-  if(url.pathname==="/api/creator/stream-studio/runtime"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});const devices=(await getPool().query("select machine_name,client_version,status,obs_connected,obs_version,last_seen_at from launcher_devices where account_id=$1 and status='active' order by updated_at desc",[account.id])).rows;const d=devices[0]||null;return json(res,200,{ok:true,runtime:{connected:Boolean(d),launcher:d?{machine_name:d.machine_name,client_version:d.client_version}:null,obs_connected:Boolean(d?.obs_connected),status:d?.obs_connected?"ready":d?"launcher_only":"offline"}});}
+  if(url.pathname==="/api/creator/stream-studio/runtime"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});const evidence=await readLauncherEvidence(getPool(),account.id);return json(res,200,{ok:true,runtime:{connected:evidence.online,paired:evidence.paired,launcher:evidence.device?{machine_name:evidence.device.machine_name,client_version:evidence.device.client_version}:null,obs_connected:evidence.obs_connected,status:evidence.status,live_ready:false}});}
   if(url.pathname==="/api/creator/universal-builder/live-readiness"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});return json(res,200,{ok:true,ready:false,providers:{tiktok:tiktokConfigured(),twitch:twitchConfigured()},message:"Live-Daten erscheinen nach Provider-Verbindung und Veröffentlichung des Widgets."});}
   // Creator's private Stream Maker workspace only. Public OBS token serving and
   // template/shop publication remain disabled pending separate acceptance.
@@ -492,7 +506,7 @@ async function handle(req, res) {
     const account = await requireAdmin(req);
     if (account.error) return json(res, account.status, { error: account.error });
     const result = await getPool().query("select id, email, display_name, role, plan, email_verified_at, created_at, updated_at from accounts order by created_at desc");
-    return json(res, 200, { accounts: result.rows.map(row => ({ ...row, admin: isAdminEmail(row.email), email_verified: Boolean(row.email_verified_at) })), total: result.rowCount });
+    return json(res, 200, { accounts: result.rows.map(accountAccessView), total: result.rowCount });
   }
 
   if (["/api/auth/register", "/api/account/register"].includes(url.pathname) && method === "POST") {
@@ -503,7 +517,7 @@ async function handle(req, res) {
     const session = await login(body);
     if (session.error) return json(res, session.status, { error: session.error });
     res.setHeader("set-cookie", cookie("cfs_session", session.token, session.maxAge));
-    return json(res, 201, { authenticated: true, account: session.account, verification_required: false, message: "Konto erstellt." });
+    return json(res, 201, { authenticated: true, account: session.account, verification_required: true, message: "Konto erstellt. Bitte bestaetige deine E-Mail-Adresse." });
   }
 
   if (["/api/auth/login", "/api/account/login"].includes(url.pathname) && method === "POST") {
