@@ -272,6 +272,7 @@ test("async safeStorage fails closed and rewrites rotated records", async () => 
 class FakeObsWebSocket {
   static last = null;
   static requests = [];
+  static failRequestType = null;
 
   constructor(url) {
     this.url = url;
@@ -309,6 +310,17 @@ class FakeObsWebSocket {
       GetCurrentProgramScene: { currentProgramSceneName: "Live" },
       GetInputList: { inputs: [{ inputName: "Camera", inputKind: "dshow_input" }, { inputName: "Overlay", inputKind: "browser_source" }] }
     };
+    if (message.d.requestType === FakeObsWebSocket.failRequestType) {
+      setTimeout(() => this.emit("message", { data: JSON.stringify({
+        op: 7,
+        d: {
+          requestType: message.d.requestType,
+          requestId: message.d.requestId,
+          requestStatus: { result: false, code: 400, comment: "upstream local-test-password diagnostic" }
+        }
+      }) }), 0);
+      return;
+    }
     setTimeout(() => this.emit("message", { data: JSON.stringify({
       op: 7,
       d: { requestType: message.d.requestType, requestId: message.d.requestId, requestStatus: { result: true, code: 100 }, responseData: responses[message.d.requestType] }
@@ -329,12 +341,30 @@ test("OBS controller authenticates and reads state but rejects all write request
   assert.deepEqual(snapshot.scenes, [{ sceneName: "Starting Soon" }, { sceneName: "Live" }]);
   assert.deepEqual(snapshot.browserSources, [{ inputName: "Overlay", inputKind: "browser_source" }]);
   assert.equal(JSON.stringify(snapshot).includes("local-test-password"), false);
+  assert.equal(Object.hasOwn(snapshot, "inputSettings"), false);
+  assert.equal(Object.hasOwn(snapshot, "rawResponse"), false);
   assert.deepEqual([...READ_REQUESTS].sort(), ["GetCurrentProgramScene", "GetInputList", "GetInputSettings", "GetSceneList", "GetVersion"]);
   assert.deepEqual([...new Set(FakeObsWebSocket.requests.map(message => message.d.requestType))].sort(), ["GetCurrentProgramScene", "GetInputList", "GetSceneList", "GetVersion"]);
   assert.equal(FakeObsWebSocket.requests.every(message => message.op === 6 && READ_REQUESTS.has(message.d.requestType)), true);
   await controller.request("GetInputSettings", { inputName: "Overlay" });
   await assert.rejects(() => controller.request("SetCurrentProgramScene"), /read-only/);
   await controller.disconnect();
+});
+
+test("OBS request diagnostics redact the active password", async () => {
+  FakeObsWebSocket.failRequestType = "GetInputSettings";
+  const controller = new ObsReadOnlyController({ WebSocketImpl: FakeObsWebSocket, password: "local-test-password" });
+  try {
+    await controller.connect();
+    await assert.rejects(() => controller.request("GetInputSettings", { inputName: "Overlay" }), error => {
+      assert.match(error.message, /upstream \[REDACTED\] diagnostic/);
+      assert.equal(error.message.includes("local-test-password"), false);
+      return true;
+    });
+  } finally {
+    FakeObsWebSocket.failRequestType = null;
+    await controller.disconnect();
+  }
 });
 
 test("OBS controller rejects URL credentials and remote plaintext WebSocket", () => {
@@ -409,9 +439,10 @@ test("OBS disconnect cancels an in-flight handshake and identify-before-hello fa
 test("OBS transport errors clear the connected state", async () => {
   const controller = new ObsReadOnlyController({ WebSocketImpl: FakeObsWebSocket, password: "local-test-password" });
   await controller.connect();
-  FakeObsWebSocket.last.emit("error", { message: "simulated transport failure" });
+  FakeObsWebSocket.last.emit("error", { message: "simulated local-test-password transport failure" });
   assert.equal(controller.getSnapshot().connected, false);
-  assert.match(controller.getSnapshot().lastError, /simulated transport failure/);
+  assert.match(controller.getSnapshot().lastError, /simulated \[REDACTED\] transport failure/);
+  assert.equal(controller.getSnapshot().lastError.includes("local-test-password"), false);
   await controller.disconnect();
 });
 

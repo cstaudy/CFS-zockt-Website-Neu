@@ -19,8 +19,19 @@ function obsAuthentication(password, salt, challenge) {
   return createHash("sha256").update(`${secret}${challenge}`).digest("base64");
 }
 
-function sanitizeComment(comment) {
-  return typeof comment === "string" ? comment.replace(/[\r\n\t]+/g, " ").slice(0, 240) : "OBS request failed";
+function sanitizeComment(comment, secrets = []) {
+  if (typeof comment !== "string") return "OBS request failed";
+  let sanitized = comment;
+  for (const secret of secrets) {
+    if (typeof secret === "string" && secret.length > 0) sanitized = sanitized.split(secret).join("[REDACTED]");
+  }
+  return sanitized.replace(/[\r\n\t]+/g, " ").slice(0, 240);
+}
+
+function sanitizedError(error, secrets) {
+  const result = new Error(sanitizeComment(error?.message, secrets));
+  if (typeof error?.code === "string") result.code = error.code;
+  return result;
 }
 
 class ObsReadOnlyController extends EventEmitter {
@@ -89,7 +100,7 @@ class ObsReadOnlyController extends EventEmitter {
       const onError = error => {
         if (this.socket !== socket || this.generation !== generation) return;
         const failure = new Error("OBS WebSocket connection failed");
-        if (error && typeof error.message === "string") failure.message = `OBS WebSocket connection failed: ${sanitizeComment(error.message)}`;
+        if (error && typeof error.message === "string") failure.message = `OBS WebSocket connection failed: ${sanitizeComment(error.message, [this.password])}`;
         this.state.connected = false;
         this.state.lastError = failure.message;
         this._failPending(failure);
@@ -158,17 +169,18 @@ class ObsReadOnlyController extends EventEmitter {
       await identified;
       return await this.refresh();
     } catch (error) {
+      const safeFailure = sanitizedError(error, [this.password]);
       if (this.socket === socket && this.generation === generation) {
         this.socket = null;
         this.state.connected = false;
-        this.state.lastError = sanitizeComment(error?.message);
+        this.state.lastError = safeFailure.message;
         cleanupSocket();
         this.socketCleanup = null;
-        this._failPending(error);
+        this._failPending(safeFailure);
         try { socket.close?.(); } catch { /* already closed */ }
         this.emit("status", this.getSnapshot());
       }
-      throw error;
+      throw safeFailure;
     }
   }
 
@@ -232,7 +244,7 @@ class ObsReadOnlyController extends EventEmitter {
       } catch (error) {
         clearTimeout(timer);
         this.pending.delete(requestId);
-        reject(error);
+        reject(sanitizedError(error, [this.password]));
       }
     });
   }
@@ -288,10 +300,11 @@ class ObsReadOnlyController extends EventEmitter {
       try {
         socket.send(JSON.stringify(identify));
       } catch (error) {
-        identifyReject?.(error);
+        const safeFailure = sanitizedError(error, [this.password]);
+        identifyReject?.(safeFailure);
         this.state.connected = false;
-        this.state.lastError = sanitizeComment(error?.message);
-        this._failPending(error);
+        this.state.lastError = safeFailure.message;
+        this._failPending(safeFailure);
         try { socket.close?.(); } catch { /* already closed */ }
         this.emit("status", this.getSnapshot());
       }
@@ -320,7 +333,7 @@ class ObsReadOnlyController extends EventEmitter {
       clearTimeout(pending.timer);
       this.pending.delete(data.requestId);
       if (data.requestStatus?.result !== true) {
-        pending.reject(new Error(`OBS ${pending.requestType} failed: ${sanitizeComment(data.requestStatus?.comment)}`));
+        pending.reject(new Error(`OBS ${pending.requestType} failed: ${sanitizeComment(data.requestStatus?.comment, [this.password])}`));
       } else {
         pending.resolve(data.responseData || {});
       }

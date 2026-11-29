@@ -145,6 +145,21 @@ echter Timeout-/Netzunterbrechungstest bleibt manuell, falls der Benutzer OBS
 während einer laufenden Verbindung beendet und anschließend kontrolliert
 reconnectet.
 
+## Nachtrag Auftrag 07.5
+
+Die technische Sicherheitsgrenze wurde weiter konsolidiert. Fehlertexte aus
+OBS-Transport- und Request-Fehlern werden vor Speicherung und Anzeige gegen das
+verwendete Passwort redigiert. Der Read-only-Request `GetInputSettings` bleibt
+für den lokalen Vertragstest erlaubt, seine Rohantwort und sensible
+Einstellungsfelder werden jedoch nicht in den Snapshot, Renderer-State, API-
+Antworten oder Logs übernommen. Diese Eigenschaften sind durch Regressionen
+abgesichert.
+
+Der frühere echte OBS-Versuch bleibt **BLOCKIERT**: `OBS WebSocket connection
+failed:` wurde gemeldet, ohne dass die Ursache in der Ausführungsumgebung
+abschließend geklärt werden konnte. Es wird daher kein `OBS_REAL_SMOKE_PASS`
+behauptet. Die offene Abnahme ist im Masterplan unter `OBS-002` geführt.
+
 ## Verbleibende Blockade und Rollback
 
 Die echte OBS-WebSocket-Abnahme ist offen, weil in der Codex-Umgebung kein

@@ -1,0 +1,98 @@
+# CFS Zockt – Masterplan technische Gesamtabnahme
+
+Stand: 29.11.2026
+Repository: `CFS-zockt-Website-Neu`
+Branch: `security/staging-neon-tls-20261125`
+Ausgangs-HEAD dieses Arbeitspakets: `c3321d7d0d9bc8298ce87625c5251c16458d4ed1`
+
+## Zweck und Statusmodell
+
+Dieses Dokument ist die zentrale technische Abnahmematrix für die Website-3-
+Integration. Es ersetzt keine produktive Freigabe und behauptet keine externe
+Realabnahme, wenn nur ein Mock, ein Vertragstest oder ein Benutzerbericht
+vorliegt.
+
+Die Statuswerte bedeuten:
+
+- **OFFEN**: Nachweis oder technische Vorbereitung fehlt.
+- **IN ARBEIT**: Der Nachweis wird im aktuellen Arbeitspaket bearbeitet.
+- **IMPLEMENTIERT**: Der relevante Code oder die reproduzierbare Teststrecke
+  ist vorhanden.
+- **GETESTET**: Der in der Zeile genannte lokale oder CI-Test lief erfolgreich.
+- **BLOCKIERT**: Eine notwendige Umgebung, Freigabe oder echte Abnahme fehlt.
+- **ABGESCHLOSSEN**: Alle Voraussetzungen einschließlich der geforderten
+  Realabnahme sind erfüllt.
+
+## Reproduzierbare lokale Baseline
+
+Alle folgenden Befehle laufen ausschließlich gegen den Checkout und synthetische
+Testdaten. Sie verwenden keine produktive Datenbank oder produktive Konten:
+
+```powershell
+npm.cmd --prefix launcher run check
+npm.cmd --prefix launcher test
+npm.cmd run check
+node scripts/test-launcher-auth-playstation.mjs
+node scripts/test-launcher-claim-contract.mjs
+node scripts/test-launcher-security-contract.mjs
+git diff --check
+```
+
+Für einen echten OBS-Lauf wird ausschließlich das in
+`docs/operations/AUFTRAG_07_4_OBS_REALABNAHME.md` beschriebene separate
+Testprofil verwendet. Das Passwort bleibt in der lokalen Prozessumgebung und
+wird weder in Argumenten, Logs noch Git gespeichert. Für PostgreSQL 18 sind die
+Integrationstests in `.github/workflows/check.yml` mit einer isolierten
+Testinstanz vorgesehen; ein lokaler Lauf wird nicht als erfolgt markiert, wenn
+Docker/PostgreSQL 18 nicht verfügbar ist.
+
+## Abnahmematrix
+
+| ID | Bereich / Testfall | Voraussetzungen | Reproduzierbare Ausführung | Erwartetes Ergebnis | Nachweis im aktuellen Stand | Erforderliche echte Abnahme | Sicherheitsgrenze | Status |
+|---|---|---|---|---|---|---|---|---|
+| WIN-001 | Windows Electron Smoke | normaler Windows-Benutzerlauf, projektlokales Electron | `npm.cmd --prefix launcher run smoke` | Electron startet, Renderer und IPC antworten, Exitcode 0 | Benutzerbericht: Electron 45.5.0, Chromium 156.0.8078.109, safeStorage/IPC/Renderer PASS | vollständiger GUI-/Lifecycle-Lauf auf dem Ziel-Windows | kein `--no-sandbox`, keine ACL-Änderung | GETESTET |
+| IPC-001 | IPC-Absender, Hauptframe und URL | Launcher-Vertragstests | `npm.cmd --prefix launcher test` | fremde, zerstörte oder falsche Frames werden fail-closed abgelehnt | 19/19 Launcher-Tests (vorherige Baseline 18/18), API-realistische `WebFrameMain.url`-Prüfung | kein zusätzlicher manueller Nachweis für die Logik | exakte lokale Renderer-Origin, `contextIsolation`, Sandbox | GETESTET |
+| STORE-001 | safeStorage/Credential Store | injizierter Test-Store, kein echtes Credential | `npm.cmd --prefix launcher test` | Speicherung ist verschlüsselt/atomar; Secrets fehlen in UI und Logs | Launcher-Vertrag und Credential-Regression PASS | Windows-DPAPI/safeStorage-Lauf im Zielprofil | kein Klartext außerhalb des geschützten User-Data-Pfads | GETESTET |
+| DEV-001 | Gerätepairing und individuelle Authentifizierung | synthetisches Website-3-Backend | `node scripts/test-launcher-auth-playstation.mjs` | Bindung an Gerät, Ablauf und Widerruf werden geprüft | Auth-/PlayStation-Vertrag PASS | isolierte PG18-Integration mit echten Transaktionen | kein globaler Bridge-Schlüssel, keine Legacy-Drop-in-Routen | GETESTET |
+| DEV-002 | Heartbeat, Widerruf und Sitzungsinvalidierung | simulierte Geräte und Sessions | `node scripts/test-launcher-security-contract.mjs` | Widerruf wirkt fail-closed; Status und Origin sind gebunden | Sicherheitsvertrag PASS | PG18-Parallel- und Ablaufprüfung | aktive DB-Prüfung bleibt erforderlich | GETESTET |
+| JOB-001 | Job-Claim, Parallelität und Terminalzustände | synthetische Exportjobs | `node scripts/test-launcher-claim-contract.mjs` | nur erlaubte Jobs, kein Doppel-Claim, terminale Zustände bleiben stabil | Claim-Vertrag PASS; PG18-Lauf in CI vorgesehen | echte parallele DB-Transaktionen | keine unbekannten lokalen Aufträge, keine stillen Retries | GETESTET |
+| OBS-001 | OBS Read-only-Allowlist | Fake-WebSocket | `npm.cmd --prefix launcher test` | nur fünf lesende Requests; Schreibrequests werden abgelehnt | Auth, Timeout, stale Socket, Disconnect und Allowlist PASS | keine, solange nur Mock-Vertrag bewertet wird | keine Szenen-, Stream-, Aufnahme- oder Audio-Schreiboperation | GETESTET |
+| OBS-002 | OBS echter WebSocket-Handschlag | separates lokales OBS-Profil, synthetisches Passwort | `node launcher/test/obs-real-smoke.mjs` über den geschützten Wrapper | Hello/Identify, falsches Passwort, Lesen, Disconnect/Reconnect PASS | Harness vorhanden; letzter manueller Versuch endete mit `OBS WebSocket connection failed:` ohne abschließende Ursachenklärung | echter lokaler OBS-Lauf mit protokolliertem PASS-Nachweis | nur `ws://127.0.0.1:4455` oder verifiziertes `wss`; Passwort redigieren | BLOCKIERT |
+| OBS-003 | Sensitive `GetInputSettings`-Daten | Fake-WebSocket und Renderer-State | Launcher-Test und Electron-Vertrag | Rohantworten/Einstellungen erscheinen nicht in Snapshot, Renderer oder Logs | explizite Regression auf `inputSettings`/`rawResponse`; Fehlerredaction ergänzt | keine Schreibabnahme | Allowlist bedeutet nicht Projektion sensibler Felder | GETESTET |
+| PG18-001 | Migrationen, Account und Creator | isolierte PostgreSQL-18-Instanz | CI-Workflow `check.yml` | 001–027 und Account-/Creator-Tests laufen ohne produktive Daten | unabhängiger CI-Testpfad vorhanden; lokaler PG18-Lauf nicht behauptet | frischer und bestehender PG18-Schema-Lauf | keine Ledger-Manipulation, keine Produktionsmigration | BLOCKIERT |
+| PG18-002 | Recovery-, Passwort- und Launcher-Parallelität | isolierte PostgreSQL-18-Instanz | CI-Workflow; lokale Vertragsläufe wie oben | atomare Einmalverwendung, Sperrreihenfolge und Isolation | CI-Testpfad und lokale Sicherheitsverträge vorhanden | vollständiger lokaler/CI-Log mit PG18 | gleiche Sperrreihenfolge, Rollback bei Mailfehler | BLOCKIERT |
+| MIG-001 | Migrationsprüfsummen und Baseline | Repository-Migrationsledger | `npm.cmd run check` | Checksummen-/Baseline-Prüfungen fail-closed | Root-Check PASS | keine zusätzliche Realabnahme, aber Release-Gate | Migration 026 wird nicht umgeschrieben | GETESTET |
+| MIG-026 | Recovery-Migrationshistorie | geklärter Neon-Recovery-Ledger | Release-Preflight und CI | bekannte Variante und Indexnamen bleiben reproduzierbar | technische Dokumentation vorhanden | Ledger-/Produktfreigabe außerhalb dieses Auftrags | keine Ledger-Manipulation, keine pauschale Checksum-Deaktivierung | BLOCKIERT |
+| BAK-001 | Backup, Manifest und Restore | vorhandener geprüfter Dump und isoliertes Ziel | dokumentierter Restore-Validator | Archiv, SHA-256, 26 Tabellen, Daten, Sequenzen, Indizes und Constraints stimmen | vorheriger tatsächlicher Nachweis: `restore_validation=PASS`, 26/26 Tabellen | keine Wiederholung ohne neue Abweichung | keine Produktionsdatenbank überschreiben | GETESTET |
+| WEB-001 | Creator Dashboard und Creator Suite | synthetische Konten, authentifizierte Browserumgebung | Start-/Testbefehle plus Browserabnahme | Status, Navigation und Fehlerzustände sind responsiv bedienbar | technische Regressionen PASS; echte geschützte Browserabnahme fehlt | Browserlauf auf allen Zielbreiten | keine erfundenen Konten, Stats oder Providerzustände | BLOCKIERT |
+| WEB-002 | Stream Studio und Studios | synthetisches Konto, lokale Daten | Creator-/Frontend-Tests und Browserlauf | Module laden ohne Overflow und ohne Schreibfehler | Vertrags-/Root-Checks PASS; vollständiger visueller Lauf offen | authentifizierte Desktop-/Tablet-/Mobilabnahme | OBS bleibt lesend; keine Live-Aktion | BLOCKIERT |
+| ACCOUNT-001 | Konto, E-Mail, Recovery, MFA/Passkeys | synthetische Benutzer und Mail-Testadapter | Root-Regressionen und isolierte Auth-Tests | öffentliche Antworten gleich, Tokens atomar/einmalig, Status korrekt | bestehende Auth-/Recovery-Regressionen PASS | authentifizierter Browserlauf mit Mailadapter | keine Verifizierung vortäuschen; keine echten Mails | GETESTET |
+| ADMIN-001 | Admin-Navigation und Endpunkte | synthetisches Admin-Konto mit allen Bedingungen | Auth-/Admin-Verträge und Browserlauf | nur übereinstimmende Admin-E-Mail, Rolle und bestätigte E-Mail gewähren Zugriff | Sicherheitsverträge PASS; echte UI-Abnahme offen | Browser-/API-Endabnahme in isolierter Umgebung | kein Aussperren durch Testdaten, keine Rechteausweitung | BLOCKIERT |
+| INTEGR-001 | Twitch, TikTok, PlayStation, Discord | konfigurierte Test-Provider oder explizit unkonfiguriert | Integrationsverträge und Statusprüfung | realer Zustand oder klarer `unconfigured`-Status, keine Fake-Daten | PlayStation-Launcher-Vertrag; übrige Provider-Realabnahme offen | je Provider autorisierte Testverbindung | keine Discord-OAuth-Anmeldung, keine Tokens in Logs | BLOCKIERT |
+| UI-001 | Responsive Zielbreiten | laufende Website, Referenzbilder | 320, 375, 390, 430, 768, 1280, 1920 px | kein Overflow, abgeschnittene Controls oder unbedienbare Navigation | CSS-/Frontend-Regressionen PASS; vollständige Screenshot-Serie offen | tatsächliche Browser-Screenshots je Prioritätsseite | Originaldesign und Logo erhalten | BLOCKIERT |
+| A11Y-001 | Tastatur, Fokus, Kontrast, Statusmeldungen | Browser-Testumgebung | Root-/Frontend-Checks plus manuelle Tastaturprüfung | sichtbarer Fokus, verständliche Fehler, semantische Controls | Teilprüfungen vorhanden; Vollabnahme offen | manuelle assistive/keyboard Abnahme | keine rein visuellen Statusinformationen | OFFEN |
+| SEC-001 | Sicherheits- und Secret-Regressionen | sauberer Checkout | Root-Check, Launcher-Check, Secret-Scan, `git diff --check` | keine Secrets/Dumps, TLS/Origin/IPC fail-closed | lokale Prüfungen PASS | unabhängiger CI-Lauf und Release-Review | keine TLS-Abschwächung, kein Secret-Logging | GETESTET |
+| REL-001 | Release-Readiness | alle Blocker geschlossen | CI, Migrations-Preflight, Abnahmematrix | reproduzierbarer Build und dokumentierter Rollback | technisch vorbereitet, Migration 026/Realabnahmen offen | explizite Releasefreigabe | kein Deployment oder Merge in diesem Auftrag | BLOCKIERT |
+
+## Sicherheits- und Betriebsgrenzen
+
+- Die OBS-Integration bleibt ausschließlich lesend. `GetInputSettings` darf
+  für einen lokalen Read-only-Test abgefragt werden, aber dessen Rohdaten
+  werden nicht in den Renderer-State, eine API-Antwort oder Logs übernommen.
+- Passwörter, Tokens, Datenbankzugänge, Dumps und Provider-Geheimnisse dürfen
+  nur über geschützte lokale Eingaben bzw. Testadapter verarbeitet werden.
+- Es gibt keine Änderungen an Produktionsdatenbanken, Migrationen,
+  Umgebungsvariablen, Benutzerrechten, PR #124 oder Zwischenrelease 01.
+- Kein Push, Merge, Deployment, Force-Push, `--no-sandbox` oder ACL-Eingriff.
+- Ein Rollback der Codeänderungen bleibt über `git revert <Commit-SHA>` möglich;
+  ein Datenbank-Rollback ist ein separater, freigabepflichtiger Vorgang.
+
+## Gesamtergebnis dieses Arbeitspakets
+
+Die technische lokale Konsolidierung ist nach den oben genannten Tests bereit.
+Die Gesamtabnahme ist **nicht abgeschlossen**: OBS-Realabnahme, lokale/CI-
+PG18-Nachweise mit vollständigem Log, authentifizierte Browser-/Screenshot-
+Abnahme, Provider-Verbindungen, Accessibility-Vollprüfung und die Klärung des
+Migration-026-Release-Blockers bleiben offen oder blockiert. Diese Punkte sind
+bewusst nicht als PASS markiert und erfordern keine erneute manuelle Abnahme in
+diesem Arbeitspaket.

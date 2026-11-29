@@ -81,3 +81,8 @@ synthetisches Passwort über die temporäre Prozessumgebung
 gespeichert. Der Harness prüft Authentifizierung, Read-only-Requests,
 Disconnect und Reconnect; OBS muss lokal auf `127.0.0.1:4455` mit einem
 separaten Testprofil laufen.
+
+Fehlertexte aus dem OBS-Transport und aus fehlgeschlagenen Requests werden vor
+der Statusanzeige gegen das aktive Passwort redigiert. `GetInputSettings` ist
+nur Teil der lokalen Read-only-Allowlist; Rohantworten und sensible
+Einstellungsdaten werden nicht an den Renderer oder die Website weitergereicht.

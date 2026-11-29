@@ -44,5 +44,7 @@ assert.match(renderer, /const visibleError = website\.error \|\| obs\.error/);
 assert.match(renderer, /globalStatus\.textContent = visibleError/);
 assert.match(obsRealSmoke, /CFS_OBS_TEST_PASSWORD/);
 assert.match(obsRealSmoke, /replaceAll\(password, "\[REDACTED\]"\)/);
+assert.doesNotMatch(main, /GetInputSettings/);
+assert.doesNotMatch(preload, /GetInputSettings/);
 
 console.log("Electron security contract: local-only renderer, restricted preload bridge and Electron 45.5.0 pin passed.");

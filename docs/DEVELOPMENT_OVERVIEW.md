@@ -219,6 +219,22 @@ Der vollständige Nachtrag steht in
 Der vollständige Befund steht in
 `docs/operations/AUFTRAG_07_4_OBS_REALABNAHME.md`.
 
+### Auftrag 07.5 - technische Integrationskonsolidierung
+
+| Bereich | Status | Tatsaechlicher Nachweis / Grenze |
+|---|---|---|
+| Lokale Launcher-/OBS-Regressionskette | GETESTET | Launcher 19/19 (vorherige Baseline 18/18), Root-Check, Auth-/Claim-/Security-Vertraege und Syntaxchecks PASS |
+| OBS-Sicherheitsgrenze | GETESTET | Read-only-Allowlist, stale Socket, Timeouts, Fehleranzeige, Passwort-Redaction und Ausschluss roher `GetInputSettings`-Daten PASS |
+| Externer Windows-Electron-Smoke | GETESTET | Benutzerbericht: Electron/safeStorage/IPC/Renderer PASS, Exitcode 0 |
+| Echte OBS-WebSocket-Abnahme | BLOCKIERT | Vorheriger manueller Versuch meldete `OBS WebSocket connection failed:`; Ursache nicht abschliessend geklaert, kein PASS behauptet |
+| PostgreSQL-18-Realabnahme | BLOCKIERT | Isolierter CI-Pfad ist vorbereitet; lokaler PG18-Nachweis wurde in diesem Auftrag nicht erfunden |
+| Geschuetzte Browser-/Screenshot-Abnahme | BLOCKIERT | Authentifizierte Zielseiten und alle geforderten Breiten bleiben als Gesamtabnahme offen |
+| Migration 026 / Release Readiness | BLOCKIERT | Keine Ledger-Manipulation; Release-Gate bleibt fail-closed |
+
+Die vollständige ID-basierte Matrix mit Voraussetzungen, Befehlen,
+Erwartungen, Evidenz, Realabnahme und Sicherheitsgrenzen steht in
+`docs/operations/GESAMTABNAHME_MASTERPLAN.md`.
+
 ## Sicherheits- und Betriebsgrenzen
 
 - Keine produktive Neon-Datenbank, Render-Umgebungsvariable oder Produktionsbereitstellung wurde verändert.
