@@ -19,13 +19,19 @@ Bestätigungs-URL an und sendet keine globalen Bridge-Schlüssel.
 Nach der Registrierung wird das per TLS gelieferte `cfsd_...`-Gerätecredential
 nicht geloggt und nicht in einer UI-Antwort weitergereicht. Ein ausgelieferter
 Electron-Host muss `createSafeStorageCredentialStore` mit Electron
-`safeStorage` und `fs/promises` injizieren. Der Adapter verweigert den Betrieb
-ohne einen solchen Secure-Store; der Memory-Store ist ausschließlich für Tests.
+`safeStorage`, `fs/promises`, `app.getPath("userData")` als `userDataPath` und
+einem darunter liegenden Credential-Pfad injizieren. Der Adapter verweigert
+Pfade außerhalb dieses Verzeichnisses und den Betrieb ohne Secure-Store; der
+Memory-Store ist ausschließlich für Tests.
 
-Das Credential ist serverseitig HMAC-signiert, an die Geräte-ID gebunden und
-läuft ab. Jeder API-Aufruf prüft zusätzlich den aktiven Datenbankstatus; ein
-Widerruf wirkt daher sofort. Die Erneuerung erfolgt bewusst über eine neue
-Geräteverknüpfung und nicht über eine stille Schlüsselrotation.
+Das Credential ist serverseitig ausschließlich mit dem dedizierten
+`LAUNCHER_DEVICE_SIGNING_SECRET` HMAC-signiert, an die Geräte-ID gebunden und
+läuft ab. Der Legacy-Bridge-Modus ist ein separat gesetztes
+`LAUNCHER_LEGACY_BRIDGE_ENABLED=true`-Rolloutflag und wird niemals als
+Signierschlüssel wiederverwendet. Jeder API-Aufruf prüft zusätzlich den
+aktiven Datenbankstatus; ein Widerruf wirkt daher sofort. Die Erneuerung
+erfolgt bewusst über eine neue Geräteverknüpfung und nicht über eine stille
+Schlüsselrotation.
 
 ## OBS-Grundfunktionen
 

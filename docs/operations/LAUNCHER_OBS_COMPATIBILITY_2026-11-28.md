@@ -90,9 +90,16 @@ installiert.
 | Geräteauthentifizierung | `cfsd_`-Credential mit Server-HMAC, Ablauf, UUID-Bindung und bestehender aktiver DB-Prüfung. Der Client enthält kein globales Bridge-Secret. |
 | Credential-Speicher | `safeStorage`-Injektionsgrenze mit atomarem verschlüsseltem Record; Memory-Store nur im Test. |
 | OBS | Read-only-Controller mit Challenge-Auth für Version, Szenen, aktuelle Szene, Inputs und Browserquellen; Schreibrequests, unsichere URLs und Passwort-Leaks werden abgewiesen. |
-| Tests | `npm.cmd --prefix launcher run check`, `npm.cmd --prefix launcher test` (5/5), Token-Regression und vollständiges `npm.cmd run check` PASS. |
+| Tests | `npm.cmd --prefix launcher run check`, `npm.cmd --prefix launcher test` (7/7), Token-Regression und vollständiges `npm.cmd run check` PASS. |
 
 Die reale PostgreSQL-18-Parallelabnahme, eine echte OBS-Instanz, Windows-
 IPC/Sandbox, Electron-Lizenzprüfung und ein signierter Installer bleiben
 BLOCKIERT. Migration 026 bleibt Release-Blocker. Ein Push oder Deployment ist
 nicht Teil dieser lokalen Arbeit.
+
+Die Nachbesserung aus Review #125 trennt den neuen
+`LAUNCHER_DEVICE_SIGNING_SECRET` vom Legacy-Schlüssel. Legacy-Authentifizierung
+ist nur mit `LAUNCHER_LEGACY_BRIDGE_ENABLED=true` aktiv und wird bei gemischten
+Headern abgelehnt. Heartbeat-Zustände, Redirect-/Timeout-/Antwortgrenzen,
+Origin-Bindung, Claim-Lebenszyklus und OBS-Handshake-Generationen sind
+zusätzlich regressionsgetestet.

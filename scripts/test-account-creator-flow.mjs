@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 const ciLauncherSecret = 'ci-bridge-local-only-secret-for-sync-tests';
+const ciDeviceSigningSecret = 'ci-device-signing-secret-for-local-only-tests';
 import pg from 'pg';
 import { totpCode } from '../src/totp.js';
 import { spawn } from 'node:child_process';
@@ -36,7 +37,9 @@ const server = spawn(process.execPath, ['scripts/start.js'], {
     PORT: String(port),
     MIGRATION_BASELINE_ON_START: 'no',
     CFS_LOGIN_THROTTLE_SOCKET_MODE: 'enabled',
-    LAUNCHER_BRIDGE_SECRET: ciLauncherSecret
+    LAUNCHER_BRIDGE_SECRET: ciLauncherSecret,
+    LAUNCHER_LEGACY_BRIDGE_ENABLED: 'true',
+    LAUNCHER_DEVICE_SIGNING_SECRET: ciDeviceSigningSecret
   },
   stdio: ['ignore', 'pipe', 'pipe']
 });
@@ -1765,6 +1768,12 @@ try {
         body: { machine_name: label }
       });
       assert.equal(registered.status, 201, 'Device registration requires configured bridge credential');
+      const pendingHeartbeat = await request('POST', '/api/launcher/heartbeat', {
+        extraHeaders: bridge(registered.data.device.id), body: {}
+      });
+      assert.equal(pendingHeartbeat.status, 403);
+      assert.equal(pendingHeartbeat.data.error, 'DEVICE_NOT_ACTIVE',
+        'An unconfirmed device must remain pending, not active');
       const code = registered.data.device.user_code;
       const confirmations = await Promise.all([
         request('POST', '/api/creator/launcher/device-link/confirm', {
@@ -1776,12 +1785,31 @@ try {
       ]);
       assert.deepEqual(confirmations.map(result => result.status).sort((a, b) => a - b), [200, 400],
         'A device code must be consumed atomically: exactly one concurrent confirmation succeeds');
+      const activeHeartbeat = await request('POST', '/api/launcher/heartbeat', {
+        extraHeaders: bridge(registered.data.device.id), body: {}
+      });
+      assert.equal(activeHeartbeat.status, 200);
+      assert.equal(activeHeartbeat.data.device.status, 'active');
       return registered.data.device.id;
     }
     const psCookie = disabledAccountLogin.cookie;
     const deviceOne = await pairDevice(psCookie, 'PostgreSQL PlayStation A');
     const deviceTwo = await pairDevice(psCookie, 'PostgreSQL PlayStation B');
     const foreignDevice = await pairDevice(otherCookie, 'PostgreSQL PlayStation Foreign');
+    const expiredRegistration = await request('POST', '/api/launcher/devices/register', {
+      extraHeaders: bridge('00000000-0000-4000-8000-000000000000'),
+      body: { machine_name: 'Expired launcher fixture' }
+    });
+    assert.equal(expiredRegistration.status, 201);
+    await testPool.query(
+      "update launcher_devices set expires_at=now()-interval '1 minute' where id=$1",
+      [expiredRegistration.data.device.id]
+    );
+    const expiredHeartbeat = await request('POST', '/api/launcher/heartbeat', {
+      extraHeaders: bridge(expiredRegistration.data.device.id), body: {}
+    });
+    assert.equal(expiredHeartbeat.status, 410);
+    assert.equal(expiredHeartbeat.data.error, 'DEVICE_LINK_EXPIRED');
     // Export job acceptance is confined to this disposable PostgreSQL DB.
     // Migration 027 binds the exact claiming device.
     const exportProjectA = await request('POST', '/api/creator/cut-studio/projects', {
@@ -2354,6 +2382,11 @@ try {
       'A processing job must fail closed after device revocation');
     assert.equal(revokedProcessingRow.claimed_by_device, null);
     assert.match(revokedProcessingRow.error || '', /revoked/i);
+    const revokedHeartbeat = await request('POST', '/api/launcher/heartbeat', {
+      extraHeaders: bridge(deviceOne), body: {}
+    });
+    assert.equal(revokedHeartbeat.status, 403);
+    assert.equal(revokedHeartbeat.data.error, 'DEVICE_REVOKED');
     assert.equal((await request('POST', '/api/launcher/playstation/sync', {
       extraHeaders: bridge(deviceOne), body: { games: [] }
     })).status, 403, 'Revoked devices must not sync');

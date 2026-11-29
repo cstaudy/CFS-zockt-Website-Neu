@@ -8,15 +8,43 @@ const DEVICE_REGISTER_PATH = "/api/launcher/devices/register";
 const HEARTBEAT_PATH = "/api/launcher/heartbeat";
 const JOBS_PATH = "/api/launcher/jobs";
 const DEVICE_NOT_ACTIVE = "DEVICE_NOT_ACTIVE";
+const DEVICE_LINK_EXPIRED = "DEVICE_LINK_EXPIRED";
+const DEVICE_REVOKED = "DEVICE_REVOKED";
+const MAX_RESPONSE_BYTES = 256 * 1024;
+const DEFAULT_REQUEST_TIMEOUT_MS = 8_000;
 
 class Website3HttpError extends Error {
-  constructor(message, { status, code, details } = {}) {
+  constructor(message, { status, code } = {}) {
     super(message);
     this.name = "Website3HttpError";
     this.status = status || 0;
     this.code = code || "HTTP_ERROR";
-    this.details = details;
   }
+}
+
+function publicErrorCode(value) {
+  return typeof value === "string" && /^[A-Z][A-Z0-9_]{0,79}$/.test(value) ? value : "HTTP_ERROR";
+}
+
+async function readResponsePayload(response) {
+  const lengthHeader = response?.headers?.get?.("content-length");
+  if (lengthHeader && Number(lengthHeader) > MAX_RESPONSE_BYTES) {
+    throw new Website3HttpError("Website response is too large", { status: response.status, code: "RESPONSE_TOO_LARGE" });
+  }
+  if (typeof response?.text === "function") {
+    const raw = await response.text();
+    if (Buffer.byteLength(raw, "utf8") > MAX_RESPONSE_BYTES) {
+      throw new Website3HttpError("Website response is too large", { status: response.status, code: "RESPONSE_TOO_LARGE" });
+    }
+    if (!raw) return null;
+    try {
+      return JSON.parse(raw);
+    } catch {
+      throw new Website3HttpError("Website returned invalid JSON", { status: response.status, code: "INVALID_RESPONSE" });
+    }
+  }
+  if (typeof response?.json === "function") return response.json();
+  throw new Website3HttpError("Website returned an invalid response", { status: response?.status, code: "INVALID_RESPONSE" });
 }
 
 function normalizeBackendUrl(value) {
@@ -73,11 +101,13 @@ function normalizedObsStatus(obs) {
 }
 
 class Website3Client {
-  constructor({ backendUrl, fetchImpl = globalThis.fetch, credentialStore } = {}) {
+  constructor({ backendUrl, fetchImpl = globalThis.fetch, credentialStore, requestTimeoutMs = DEFAULT_REQUEST_TIMEOUT_MS } = {}) {
     this.backendOrigin = normalizeBackendUrl(backendUrl);
     if (typeof fetchImpl !== "function") throw new TypeError("A fetch implementation is required");
+    if (!Number.isSafeInteger(requestTimeoutMs) || requestTimeoutMs <= 0) throw new TypeError("Request timeout must be positive");
     this.fetchImpl = fetchImpl;
     this.credentialStore = credentialStore;
+    this.requestTimeoutMs = requestTimeoutMs;
     this.credential = null;
     this.claimedJobId = null;
   }
@@ -90,6 +120,10 @@ class Website3Client {
     const record = await this.credentialStore.load();
     if (!record) throw new Website3HttpError("Launcher device is not registered", { code: "DEVICE_NOT_REGISTERED" });
     this.credential = assertRecord(record);
+    if (this.credential.origin !== this.backendOrigin) {
+      this.credential = null;
+      throw new Website3HttpError("Launcher credential belongs to another website", { code: "CREDENTIAL_ORIGIN_MISMATCH" });
+    }
     return this.credential;
   }
 
@@ -104,27 +138,27 @@ class Website3Client {
       headers["x-cfs-device-id"] = credential.deviceId;
       headers["x-cfs-device-token"] = credential.token;
     }
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), this.requestTimeoutMs);
     let response;
     try {
       response = await this.fetchImpl(`${this.backendOrigin}${path}`, {
         method,
         headers,
-        body: body === undefined ? undefined : JSON.stringify(body)
+        body: body === undefined ? undefined : JSON.stringify(body),
+        redirect: "error",
+        signal: controller.signal
       });
     } catch (error) {
-      throw new Website3HttpError("Website connection failed", { code: "NETWORK_ERROR", details: error });
+      if (controller.signal.aborted) throw new Website3HttpError("Website request timed out", { code: "REQUEST_TIMEOUT" });
+      throw new Website3HttpError("Website connection failed", { code: "NETWORK_ERROR" });
+    } finally {
+      clearTimeout(timeout);
     }
-    let payload = null;
-    try {
-      payload = await response.json();
-    } catch {
-      payload = null;
-    }
+    const payload = await readResponsePayload(response);
     if (!response.ok) {
-      throw new Website3HttpError(
-        typeof payload?.error === "string" ? payload.error : "Website request failed",
-        { status: response.status, code: payload?.error, details: payload }
-      );
+      const code = publicErrorCode(payload?.error);
+      throw new Website3HttpError(code === "HTTP_ERROR" ? "Website request failed" : code, { status: response.status, code });
     }
     return payload || {};
   }
@@ -143,7 +177,7 @@ class Website3Client {
     if (!UUID.test(String(deviceId || "")) || typeof token !== "string" || !DEVICE_TOKEN.test(token) || typeof userCode !== "string") {
       throw new Website3HttpError("Website returned an invalid device credential", { code: "INVALID_DEVICE_CREDENTIAL" });
     }
-    const record = assertRecord({ token, deviceId });
+    const record = assertRecord({ token, deviceId, origin: this.backendOrigin });
     await this.credentialStore.save(record);
     this.credential = record;
     this.claimedJobId = null;
@@ -163,10 +197,19 @@ class Website3Client {
     if (status !== undefined) body.obs = status;
     try {
       const data = await this._request(HEARTBEAT_PATH, { method: "POST", body, authenticated: true });
-      return { status: data?.device?.status || "active", device: data?.device || null };
+      if (data?.ok !== true || data?.device?.status !== "active") {
+        throw new Website3HttpError("Website returned an invalid heartbeat state", { code: "INVALID_HEARTBEAT_RESPONSE" });
+      }
+      return { status: "active", device: data.device };
     } catch (error) {
       if (error.code === DEVICE_NOT_ACTIVE && error.status === 403) {
         return { status: "pending", device: null };
+      }
+      if (error.code === DEVICE_LINK_EXPIRED && error.status === 410) {
+        return { status: "expired", device: null };
+      }
+      if (error.code === DEVICE_REVOKED && error.status === 403) {
+        return { status: "revoked", device: null };
       }
       throw error;
     }
@@ -176,12 +219,16 @@ class Website3Client {
     for (let attempt = 0; attempt < attempts; attempt += 1) {
       const result = await this.heartbeat();
       if (result.status === "active") return result;
+      if (result.status !== "pending") {
+        throw new Website3HttpError(`Launcher pairing is ${result.status}`, { code: `DEVICE_${String(result.status).toUpperCase()}` });
+      }
       if (attempt + 1 < attempts) await sleep(intervalMs);
     }
     throw new Website3HttpError("Launcher device pairing timed out", { code: "DEVICE_LINK_TIMEOUT" });
   }
 
   async claimNextExportJob() {
+    if (this.claimedJobId) throw new Website3HttpError("An export job is already claimed", { code: "JOB_ALREADY_CLAIMED" });
     const data = await this._request(JOBS_PATH, { authenticated: true });
     const jobs = Array.isArray(data?.jobs) ? data.jobs : [];
     // Unknown job kinds are deliberately ignored. This adapter never turns a
@@ -200,7 +247,7 @@ class Website3Client {
       body: { status, result, error },
       authenticated: true
     });
-    this.claimedJobId = null;
+    if (["completed", "failed", "canceled"].includes(status)) this.claimedJobId = null;
     return data?.job || null;
   }
 

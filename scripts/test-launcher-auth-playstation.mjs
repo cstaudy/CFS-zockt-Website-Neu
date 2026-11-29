@@ -4,16 +4,24 @@ import { deviceCredentialForId, launcherAuthorized, verifyDeviceCredential, UUID
 
 const original = process.env.LAUNCHER_BRIDGE_SECRET;
 const originalDeviceSigning = process.env.LAUNCHER_DEVICE_SIGNING_SECRET;
+const originalLegacyEnabled = process.env.LAUNCHER_LEGACY_BRIDGE_ENABLED;
 const deviceId = "123e4567-e89b-42d3-a456-426614174000";
 try {
   delete process.env.LAUNCHER_BRIDGE_SECRET;
   delete process.env.LAUNCHER_DEVICE_SIGNING_SECRET;
+  delete process.env.LAUNCHER_LEGACY_BRIDGE_ENABLED;
   assert.equal(launcherAuthorized({ headers: { "x-cfs-launcher-secret": "x" } }), false,
     "No configured secret must fail closed");
   process.env.LAUNCHER_BRIDGE_SECRET = "legacy-short-secret";
-  assert.equal(launcherAuthorized({ headers: { "x-cfs-launcher-secret": "legacy-short-secret" } }), true,
-    "Existing non-empty bridge credentials remain compatible");
-  assert.equal(launcherAuthorized({ headers: { "x-cfs-launcher-secret": "legacy-short-secreT" } }), false);
+  assert.equal(launcherAuthorized({ headers: { "x-cfs-launcher-secret": "legacy-short-secret", "x-cfs-device-id": deviceId } }), false,
+    "Legacy credentials must stay disabled unless the rollout flag is explicit");
+  process.env.LAUNCHER_LEGACY_BRIDGE_ENABLED = "true";
+  assert.equal(launcherAuthorized({ headers: { "x-cfs-launcher-secret": "legacy-short-secret", "x-cfs-device-id": deviceId } }), true,
+    "Explicitly enabled legacy credentials remain compatible during rollout");
+  assert.equal(launcherAuthorized({ headers: { "x-cfs-launcher-secret": "legacy-short-secreT", "x-cfs-device-id": deviceId } }), false);
+  assert.equal(launcherAuthorized({ headers: { "x-cfs-launcher-secret": "legacy-short-secret" } }), false);
+  assert.equal(launcherAuthorized({ headers: { "x-cfs-launcher-secret": "legacy-short-secret", "x-cfs-device-id": deviceId, "x-cfs-device-token": "" } }), false,
+    "Mixed authentication headers must fail closed");
   assert.equal(launcherAuthorized({ headers: {} }), false);
   assert.equal(launcherAuthorized({}), false);
   process.env.LAUNCHER_BRIDGE_SECRET = "";
@@ -31,6 +39,8 @@ try {
   assert.equal(launcherAuthorized({ headers: { "x-cfs-device-id": "123e4567-e89b-42d3-a456-426614174001", "x-cfs-device-token": token } }), false,
     "A credential must not authorize another device");
   assert.equal(verifyDeviceCredential(`${token}tampered`), null);
+  assert.equal(launcherAuthorized({ headers: { "x-cfs-device-id": deviceId, "x-cfs-device-token": token, "x-cfs-launcher-secret": "legacy-short-secret" } }), false,
+    "A valid device token must not be combined with the legacy mode");
 
   const expiredPayload = Buffer.from(`${deviceId}|${Date.now() - 1}`).toString("base64url");
   const expiredToken = `cfsd_${expiredPayload}.${createHmac("sha256", process.env.LAUNCHER_DEVICE_SIGNING_SECRET).update(expiredPayload).digest("base64url")}`;
@@ -40,5 +50,7 @@ try {
   else process.env.LAUNCHER_BRIDGE_SECRET = original;
   if (originalDeviceSigning === undefined) delete process.env.LAUNCHER_DEVICE_SIGNING_SECRET;
   else process.env.LAUNCHER_DEVICE_SIGNING_SECRET = originalDeviceSigning;
+  if (originalLegacyEnabled === undefined) delete process.env.LAUNCHER_LEGACY_BRIDGE_ENABLED;
+  else process.env.LAUNCHER_LEGACY_BRIDGE_ENABLED = originalLegacyEnabled;
 }
-console.log("Launcher auth: legacy compatibility plus signed per-device binding, expiry and fail-closed tamper checks passed.");
+console.log("Launcher auth: explicit legacy rollout, signed per-device binding, expiry and mixed-header fail-closed checks passed.");

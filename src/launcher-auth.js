@@ -1,11 +1,10 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { getPool } from "./db.js";
 
-// Launcher calls require either the legacy server-side bridge credential or a
-// signed per-device credential, plus a paired, active device at the database
-// boundary. Use constant-time verification and retain legacy compatibility
-// only for the staged rollout.
-// Secret rotation / minimum strength changes require separate operational rollout.
+// Launcher calls require a signed per-device credential, plus a paired, active
+// device at the database boundary. A legacy bridge path remains available
+// only when an explicit rollout flag enables it; it is never a fallback for
+// the new credential and mixed authentication headers fail closed.
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 const DEVICE_TOKEN_PREFIX = "cfsd_";
@@ -16,14 +15,24 @@ function header(req, name) {
   return typeof value === "string" ? value : "";
 }
 
+function headerPresent(req, name) {
+  return Object.prototype.hasOwnProperty.call(req?.headers || {}, name);
+}
+
 // The signing key is a server-only secret. It is never shipped to the
-// launcher. A dedicated key is preferred; the legacy bridge key remains a
-// compatibility fallback during the staged rollout.
+// launcher. It is intentionally not derived from the legacy bridge key.
 export function launcherSigningSecret() {
   const dedicated = process.env.LAUNCHER_DEVICE_SIGNING_SECRET;
-  if (typeof dedicated === "string" && dedicated.length > 0) return dedicated;
-  const legacy = process.env.LAUNCHER_BRIDGE_SECRET;
-  return typeof legacy === "string" && legacy.length > 0 ? legacy : null;
+  return typeof dedicated === "string" && dedicated.length > 0 ? dedicated : null;
+}
+
+export function legacyBridgeEnabled() {
+  return process.env.LAUNCHER_LEGACY_BRIDGE_ENABLED === "true";
+}
+
+export function deviceCredentialStatus(req) {
+  const present = headerPresent(req, "x-cfs-device-token");
+  return { present, valid: present && verifyDeviceCredential(header(req, "x-cfs-device-token")) !== null };
 }
 
 function base64url(value) {
@@ -75,16 +84,20 @@ export function verifyDeviceCredential(token) {
 }
 
 export function launcherAuthorized(req) {
+  const legacyPresent = headerPresent(req, "x-cfs-launcher-secret");
+  const devicePresent = headerPresent(req, "x-cfs-device-token");
+  if (legacyPresent && devicePresent) return false;
+
+  const deviceId = header(req, "x-cfs-device-id");
+  if (devicePresent) {
+    const credential = verifyDeviceCredential(header(req, "x-cfs-device-token"));
+    return Boolean(credential && UUID.test(deviceId) && credential.deviceId === deviceId.toLowerCase());
+  }
+
+  if (!legacyPresent || !legacyBridgeEnabled() || !UUID.test(deviceId)) return false;
   const expected = process.env.LAUNCHER_BRIDGE_SECRET;
   const supplied = header(req, "x-cfs-launcher-secret");
-  if (typeof expected === "string" && expected.length > 0 && supplied.length > 0 && safeEqualText(expected, supplied)) return true;
-
-  // The per-device credential is bound to the id header before any database
-  // access. This prevents a credential for device A from being replayed as
-  // device B. The database status check remains mandatory in each operation.
-  const credential = verifyDeviceCredential(header(req, "x-cfs-device-token"));
-  const deviceId = header(req, "x-cfs-device-id");
-  return Boolean(credential && UUID.test(deviceId) && credential.deviceId === deviceId.toLowerCase());
+  return typeof expected === "string" && expected.length > 0 && supplied.length > 0 && safeEqualText(expected, supplied);
 }
 
 export async function activeLauncherDevice(req) {

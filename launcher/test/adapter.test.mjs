@@ -16,13 +16,20 @@ const PAYLOAD = Buffer.from(`${DEVICE_ID}|${EXPIRY}`).toString("base64url");
 const TOKEN = `cfsd_${PAYLOAD}.${createHmac("sha256", SIGNING_KEY).update(PAYLOAD).digest("base64url")}`;
 
 function response(status, body) {
-  return { status, ok: status >= 200 && status < 300, async json() { return body; } };
+  const raw = JSON.stringify(body);
+  return {
+    status,
+    ok: status >= 200 && status < 300,
+    headers: { get(name) { return name.toLowerCase() === "content-length" ? String(Buffer.byteLength(raw, "utf8")) : null; } },
+    async text() { return raw; }
+  };
 }
 
 test("Website-3 client pairs, polls activation, claims only export jobs and never sends a global key", async () => {
   const store = createMemoryCredentialStore();
   const calls = [];
   let active = false;
+  let failNextUpdate = false;
   const fetchImpl = async (url, init) => {
     const parsed = new URL(url);
     calls.push({ path: parsed.pathname, init });
@@ -47,7 +54,12 @@ test("Website-3 client pairs, polls activation, claims only export jobs and neve
       ] });
     }
     if (parsed.pathname.endsWith("/123e4567-e89b-42d3-a456-426614174001")) {
-      return response(200, { ok: true, job: { id: "123e4567-e89b-42d3-a456-426614174001", status: "completed" } });
+      if (failNextUpdate) {
+        failNextUpdate = false;
+        throw new Error("simulated network interruption");
+      }
+      const requestBody = JSON.parse(init.body);
+      return response(200, { ok: true, job: { id: "123e4567-e89b-42d3-a456-426614174001", status: requestBody.status } });
     }
     throw new Error(`unexpected route ${parsed.pathname}`);
   };
@@ -63,7 +75,7 @@ test("Website-3 client pairs, polls activation, claims only export jobs and neve
     pollAfterSeconds: 1
   });
   assert.equal(Object.hasOwn(registration, "deviceToken"), false);
-  assert.deepEqual((await store.load()).deviceId, DEVICE_ID);
+  assert.deepEqual(await store.load(), { token: TOKEN, deviceId: DEVICE_ID, origin: "https://cfs-zockt.example" });
 
   assert.deepEqual(await client.heartbeat(), { status: "pending", device: null });
   active = true;
@@ -71,6 +83,10 @@ test("Website-3 client pairs, polls activation, claims only export jobs and neve
   assert.equal((await runtime.waitForPairing({ attempts: 1 })).status, "active");
   const job = await runtime.claimNextExportJob();
   assert.equal(job.kind, "cut_export");
+  await assert.rejects(() => client.claimNextExportJob(), error => error.code === "JOB_ALREADY_CLAIMED");
+  assert.equal(await runtime.reportJob("processing").then(result => result.status), "processing");
+  failNextUpdate = true;
+  await assert.rejects(() => runtime.reportJob("completed", { result: { output: "local-test" } }), error => error.code === "NETWORK_ERROR");
   assert.equal(await runtime.reportJob("completed", { result: { output: "local-test" } }).then(result => result.status), "completed");
 
   const authenticatedCalls = calls.filter(call => call.init.headers["x-cfs-device-token"]);
@@ -79,6 +95,8 @@ test("Website-3 client pairs, polls activation, claims only export jobs and neve
     assert.equal(call.init.headers["x-cfs-device-id"], DEVICE_ID);
     assert.equal(Object.hasOwn(call.init.headers, "x-cfs-launcher-secret"), false);
     assert.equal(String(call.init.body || "").includes(TOKEN), false);
+    assert.equal(call.init.redirect, "error");
+    assert.equal(typeof call.init.signal?.aborted, "boolean");
   }
 });
 
@@ -90,6 +108,36 @@ test("Website-3 client fails closed for insecure remote origins and missing secu
     fetchImpl: async () => response(500, { error: "NOPE" })
   });
   await assert.rejects(() => client.registerDevice(), error => error.code === "SECURE_STORE_REQUIRED");
+});
+
+test("Website-3 client binds credentials to the origin and enforces timeout/response limits", async () => {
+  const store = createMemoryCredentialStore();
+  await store.save({ token: TOKEN, deviceId: DEVICE_ID, origin: "https://another.example" });
+  const originClient = new Website3Client({
+    backendUrl: "https://cfs-zockt.example",
+    fetchImpl: async () => response(200, { ok: true, device: { status: "active" } }),
+    credentialStore: store,
+    requestTimeoutMs: 20
+  });
+  await assert.rejects(() => originClient.heartbeat(), error => error.code === "CREDENTIAL_ORIGIN_MISMATCH");
+
+  const timeoutClient = new Website3Client({
+    backendUrl: "https://cfs-zockt.example",
+    fetchImpl: async (_url, init) => new Promise((resolve, reject) => {
+      if (init.signal.aborted) reject(new Error("aborted"));
+      init.signal.addEventListener("abort", () => reject(new Error("aborted")), { once: true });
+    }),
+    credentialStore: createMemoryCredentialStore(),
+    requestTimeoutMs: 10
+  });
+  await assert.rejects(() => timeoutClient.registerDevice(), error => error.code === "REQUEST_TIMEOUT");
+
+  const oversized = new Website3Client({
+    backendUrl: "https://cfs-zockt.example",
+    fetchImpl: async () => ({ status: 200, ok: true, headers: { get: () => String(300_000) }, async text() { return "{}"; } }),
+    credentialStore: createMemoryCredentialStore()
+  });
+  await assert.rejects(() => oversized.registerDevice(), error => error.code === "RESPONSE_TOO_LARGE");
 });
 
 test("safeStorage adapter stores an encrypted record and never plaintext credential JSON", async () => {
@@ -105,10 +153,16 @@ test("safeStorage adapter stores an encrypted record and never plaintext credent
     encryptString(value) { return Buffer.from(value.split("").reverse().join(""), "utf8"); },
     decryptString(value) { return value.toString("utf8").split("").reverse().join(""); }
   };
-  const store = createSafeStorageCredentialStore({ safeStorage, fs, filePath: "credential.json" });
-  await store.save({ token: TOKEN, deviceId: DEVICE_ID });
-  assert.equal(files.get("credential.json").includes(TOKEN), false);
-  assert.deepEqual(await store.load(), { token: TOKEN, deviceId: DEVICE_ID });
+  const store = createSafeStorageCredentialStore({
+    safeStorage,
+    fs,
+    filePath: "C:\\cfs-test-user-data\\credential.json",
+    userDataPath: "C:\\cfs-test-user-data"
+  });
+  await store.save({ token: TOKEN, deviceId: DEVICE_ID, origin: "https://cfs-zockt.example" });
+  assert.equal(files.get("C:\\cfs-test-user-data\\credential.json").includes(TOKEN), false);
+  assert.deepEqual(await store.load(), { token: TOKEN, deviceId: DEVICE_ID, origin: "https://cfs-zockt.example" });
+  assert.throws(() => createSafeStorageCredentialStore({ safeStorage, fs, filePath: "C:\\outside\\credential.json", userDataPath: "C:\\cfs-test-user-data" }), /inside userDataPath/);
 });
 
 class FakeObsWebSocket {
@@ -175,6 +229,44 @@ test("OBS controller authenticates and reads state but rejects all write request
 test("OBS controller rejects URL credentials and remote plaintext WebSocket", () => {
   assert.throws(() => normalizeObsUrl("ws://remote.example:4455"), /wss/);
   assert.throws(() => normalizeObsUrl("wss://user:pass@remote.example:4455"), /credentials/);
+});
+
+class StaleThenLiveObsWebSocket {
+  static count = 0;
+
+  constructor() {
+    this.listeners = new Map();
+    this.index = ++StaleThenLiveObsWebSocket.count;
+    if (this.index === 1) {
+      setTimeout(() => this.emit("close", {}), 100);
+      return;
+    }
+    setTimeout(() => this.emit("message", { data: JSON.stringify({ op: 0, d: { obsWebSocketVersion: "5.5.0", rpcVersion: 1 } }) }), 0);
+  }
+
+  addEventListener(type, listener) { this.listeners.set(type, listener); }
+  emit(type, value) { this.listeners.get(type)?.(value); }
+
+  send(value) {
+    const message = JSON.parse(value);
+    if (message.op === 1) setTimeout(() => this.emit("message", { data: JSON.stringify({ op: 2, d: { negotiatedRpcVersion: 1 } }) }), 0);
+    if (message.op === 6) setTimeout(() => this.emit("message", { data: JSON.stringify({
+      op: 7,
+      d: { requestType: message.d.requestType, requestId: message.d.requestId, requestStatus: { result: true }, responseData: message.d.requestType === "GetSceneList" ? { scenes: [] } : message.d.requestType === "GetInputList" ? { inputs: [] } : message.d.requestType === "GetVersion" ? { obsVersion: "30.0.0" } : { currentProgramSceneName: null } }
+    }) }), 0);
+  }
+
+  close() { this.emit("close", {}); }
+}
+
+test("OBS handshake has a bounded timeout and stale sockets cannot change a new connection", async () => {
+  const controller = new ObsReadOnlyController({ WebSocketImpl: StaleThenLiveObsWebSocket, handshakeTimeoutMs: 50, requestTimeoutMs: 100 });
+  await assert.rejects(() => controller.connect(), /handshake timed out|disconnected/);
+  const snapshot = await controller.connect();
+  await new Promise(resolve => setTimeout(resolve, 120));
+  assert.equal(snapshot.connected, true);
+  assert.equal(controller.getSnapshot().connected, true);
+  await controller.disconnect();
 });
 
 console.log("Launcher adapter simulations: Website-3 pairing/auth, encrypted credential boundary, OBS read-only flow passed.");

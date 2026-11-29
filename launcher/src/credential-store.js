@@ -1,7 +1,21 @@
 "use strict";
 
+const path = require("node:path");
+
 const CREDENTIAL_PATTERN = /^cfsd_[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 const DEVICE_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+function normalizeOrigin(value) {
+  if (typeof value !== "string" || value.length === 0) throw new TypeError("Credential origin is required");
+  const url = new URL(value);
+  const local = LOCAL_HOSTS.has(url.hostname);
+  if (url.username || url.password || url.pathname !== "/" || url.search || url.hash ||
+      (url.protocol !== "https:" && !(local && url.protocol === "http:"))) {
+    throw new TypeError("Credential origin must be a secure origin");
+  }
+  return url.origin;
+}
 
 function assertRecord(record) {
   if (!record || typeof record !== "object" || Array.isArray(record)) {
@@ -15,7 +29,8 @@ function assertRecord(record) {
   }
   return {
     token: record.token,
-    deviceId: record.deviceId.toLowerCase()
+    deviceId: record.deviceId.toLowerCase(),
+    origin: normalizeOrigin(record.origin)
   };
 }
 
@@ -48,7 +63,7 @@ function createCredentialStore(adapter) {
  * Electron's safeStorage and fs/promises so this module remains dependency
  * free and testable without installing Electron.
  */
-function createSafeStorageCredentialStore({ safeStorage, fs, filePath }) {
+function createSafeStorageCredentialStore({ safeStorage, fs, filePath, userDataPath }) {
   if (!safeStorage || typeof safeStorage.isEncryptionAvailable !== "function" ||
       typeof safeStorage.encryptString !== "function" || typeof safeStorage.decryptString !== "function") {
     throw new TypeError("Electron safeStorage is required");
@@ -57,21 +72,30 @@ function createSafeStorageCredentialStore({ safeStorage, fs, filePath }) {
     throw new TypeError("fs/promises is required");
   }
   if (typeof filePath !== "string" || filePath.length === 0) throw new TypeError("Credential path is required");
+  if (typeof userDataPath !== "string" || !path.isAbsolute(userDataPath) || !path.isAbsolute(filePath)) {
+    throw new TypeError("Credential path must be absolute and rooted in userDataPath");
+  }
+  const rootPath = path.resolve(userDataPath);
+  const resolvedFilePath = path.resolve(filePath);
+  const relativePath = path.relative(rootPath, resolvedFilePath);
+  if (!relativePath || relativePath === ".." || relativePath.startsWith(`..${path.sep}`) || path.isAbsolute(relativePath)) {
+    throw new TypeError("Credential path must remain inside userDataPath");
+  }
   if (typeof fs.rename !== "function") throw new TypeError("fs/promises rename is required");
 
   return createCredentialStore({
     async save(record) {
       if (!safeStorage.isEncryptionAvailable()) throw new Error("OS credential encryption is unavailable");
       const encrypted = safeStorage.encryptString(JSON.stringify(assertRecord(record))).toString("base64");
-      const temporaryPath = `${filePath}.tmp`;
+      const temporaryPath = `${resolvedFilePath}.tmp`;
       await fs.writeFile(temporaryPath, JSON.stringify({ version: 1, encrypted }), { encoding: "utf8", mode: 0o600 });
-      await fs.rename(temporaryPath, filePath);
+      await fs.rename(temporaryPath, resolvedFilePath);
     },
     async load() {
       if (!safeStorage.isEncryptionAvailable()) throw new Error("OS credential encryption is unavailable");
       let raw;
       try {
-        raw = await fs.readFile(filePath, "utf8");
+        raw = await fs.readFile(resolvedFilePath, "utf8");
       } catch (error) {
         if (error?.code === "ENOENT") return null;
         throw error;
@@ -82,7 +106,7 @@ function createSafeStorageCredentialStore({ safeStorage, fs, filePath }) {
     },
     async clear() {
       try {
-        await fs.unlink(filePath);
+        await fs.unlink(resolvedFilePath);
       } catch (error) {
         if (error?.code !== "ENOENT") throw error;
       }

@@ -124,6 +124,18 @@ Die Entwürfe wurden gelesen und selektiv geprüft. Es wurde kein Pull Request b
 Der vollständige Nachweis steht in
 `docs/operations/LAUNCHER_ADAPTER_2026-11-29.md`.
 
+### Auftrag 07.1 – Review-Nachbesserung
+
+| Bereich | Status | Tatsächlicher Nachweis / Grenze |
+|---|---|---|
+| PostgreSQL-Widerruf | IMPLEMENTIERT / GETESTET | `processing`-Jobs werden bei Gerätewiderruf auf `failed` gesetzt und von `claimed_by_device` gelöst; der vorhandene PG18-E2E-Test deckt diesen Zustand ab |
+| Legacy-Downgrade | IMPLEMENTIERT / GETESTET | Dedizierter `LAUNCHER_DEVICE_SIGNING_SECRET`, explizites Legacy-Rolloutflag und fail-closed gemischte Header |
+| Netzwerk-/Credential-Schutz | IMPLEMENTIERT / GETESTET | Redirects verweigert, Timeout und Antwortgröße begrenzt, Credential an Backend-Origin gebunden, keine Geheimnisse in Fehlerdetails |
+| Exportjob-Lebenszyklus | IMPLEMENTIERT / GETESTET | Claim-ID bleibt bis Terminalstatus; Doppelclaim und Netzwerkunterbrechung werden getestet; keine automatische Wiederholung |
+| Heartbeat-Zustände | IMPLEMENTIERT / GETESTET | Pending, abgelaufener Link, widerrufenes Gerät und ungültiges Credential werden getrennt; fehlende Erfolgsdaten sind kein `active` |
+| OBS-Verbindungsaufbau | IMPLEMENTIERT / GETESTET | Handshake-Timeout, Generation-/Socket-Bindung und stale-close-Schutz; Read-only-Allowlist unverändert |
+| Realabnahme | BLOCKIERT | Synthetischer PG18-CI-Lauf und echte Windows-/OBS-Abnahme müssen noch unabhängig ausgeführt werden |
+
 ## Sicherheits- und Betriebsgrenzen
 
 - Keine produktive Neon-Datenbank, Render-Umgebungsvariable oder Produktionsbereitstellung wurde verändert.

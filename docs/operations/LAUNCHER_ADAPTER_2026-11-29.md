@@ -22,10 +22,10 @@ Secure-Store und prüft die Freischaltung über den bestehenden Heartbeat.
 |---|---|---|
 | Website-3 HTTP-Adapter | IMPLEMENTIERT / GETESTET | `launcher/src/website3-client.js`; Register, Heartbeat, Job-Claim und Job-Update |
 | Gerätecredential | IMPLEMENTIERT / GETESTET | Server-HMAC, Geräte-ID-Bindung, Ablauf; keine globalen Bridge-Schlüssel im Adapter |
-| Lokale Credential-Speicherung | IMPLEMENTIERT / GETESTET | `launcher/src/credential-store.js`; Electron-`safeStorage` wird injiziert, Klartext wird abgelehnt |
+| Lokale Credential-Speicherung | IMPLEMENTIERT / GETESTET | `launcher/src/credential-store.js`; Electron-`safeStorage` wird injiziert, Klartext und Pfade außerhalb von `app.getPath("userData")` werden abgelehnt |
 | Pairing-Runtime | IMPLEMENTIERT / GETESTET | `launcher/src/runtime.js`; Pairing, Heartbeat und expliziter Exportjob-Status |
 | OBS WebSocket | IMPLEMENTIERT / GETESTET | `launcher/src/obs-readonly-controller.js`; Challenge-Auth und fünf lesende Requests |
-| Simuliertes Backend/OBS | GETESTET | `launcher/test/adapter.test.mjs`, fünf Tests bestanden |
+| Simuliertes Backend/OBS | GETESTET | `launcher/test/adapter.test.mjs`, sieben Tests bestanden |
 | Electron-Produktpaket | BLOCKIERT | Keine ungeprüfte Electron-Abhängigkeit oder Veröffentlichung übernommen |
 | Realer OBS-/Windows-Lauf | BLOCKIERT | Keine isolierte lokale OBS-Testinstanz in dieser Umgebung |
 
@@ -34,19 +34,24 @@ Secure-Store und prüft die Freischaltung über den bestehenden Heartbeat.
 - Die Registrierungsroute erstellt nur eine rate-limitierte `pending`-Zeile.
   Ein Konto- oder Jobzugriff entsteht erst nach der einmaligen Bestätigung im
   angemeldeten Webkonto.
-- Der Server signiert ein `cfsd_...`-Credential mit
-  `LAUNCHER_DEVICE_SIGNING_SECRET` (während der gestaffelten Umstellung mit
-  `LAUNCHER_BRIDGE_SECRET` als serverseitigem Fallback). Beide Werte verlassen
-  den Server nicht.
+- Der Server signiert ein `cfsd_...`-Credential ausschließlich mit
+  `LAUNCHER_DEVICE_SIGNING_SECRET`. Der Legacy-Bridge-Schlüssel wird niemals
+  als Signierschlüssel wiederverwendet; die alte Authentifizierung ist nur mit
+  dem expliziten `LAUNCHER_LEGACY_BRIDGE_ENABLED=true`-Rolloutflag aktiv.
+  Kein Wert verlässt den Server.
 - Das Credential läuft nach 30 Tagen ab, ist an die UUID im Header gebunden
   und wird bei jedem Heartbeat, Job-Claim und Statusupdate zusätzlich gegen
   `launcher_devices.status='active'` und das zugeordnete Konto geprüft.
 - Ein Widerruf nutzt weiterhin die bestehende Transaktion: `claimed`-Jobs
-  gehen zurück auf `queued`, `processing`-Jobs werden fehlgeschlagen markiert.
+  gehen zurück auf `queued`, `processing`-Jobs werden fehlgeschlagen markiert
+  und von `claimed_by_device` gelöst. Ein Client behält die Claim-ID bis zum
+  bestätigten Terminalstatus; Netzwerkfehler lösen keinen automatischen
+  Wiederholungsversuch aus.
 - Die Erneuerung erfolgt bewusst über eine neue Geräteverknüpfung. Es gibt
   keine stille oder unkontrollierte Schlüsselrotation.
 - Die Website-3-Clientdateien enthalten weder `LAUNCHER_BRIDGE_SECRET` noch
-  `x-cfs-launcher-secret`. Unbekannte Jobarten werden ignoriert.
+  `x-cfs-launcher-secret`; Redirects, Timeouts, Antwortgrößen und Credential-
+  Origin werden fail-closed geprüft. Unbekannte Jobarten werden ignoriert.
 - OBS erlaubt nur `GetVersion`, `GetSceneList`, `GetCurrentProgramScene`,
   `GetInputList` und `GetInputSettings`. Schreiboperationen werden vor dem
   Versand abgelehnt; Passwörter erscheinen nicht in Snapshots oder Logs.
@@ -59,7 +64,7 @@ Secure-Store und prüft die Freischaltung über den bestehenden Heartbeat.
 Erfolgreich ausgeführt:
 
 - `npm.cmd --prefix launcher run check`
-- `npm.cmd --prefix launcher test` – 5/5 Tests PASS
+- `npm.cmd --prefix launcher test` – 7/7 Tests PASS
 - `node scripts/test-launcher-auth-playstation.mjs` – Legacy-Kompatibilität,
   HMAC-Gerätebindung, Ablauf und Manipulationsprüfung PASS
 - `npm.cmd run check` – vollständige Website-3-Testkette PASS

@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { getPool } from "./db.js";
 import { requireAccount } from "./projects.js";
-import { deviceCredentialForId, launcherAuthorized, launcherSigningSecret, UUID as LAUNCHER_UUID } from "./launcher-auth.js";
+import { deviceCredentialForId, deviceCredentialStatus, launcherAuthorized, launcherSigningSecret, UUID as LAUNCHER_UUID } from "./launcher-auth.js";
 import { launcherOnline } from "./creator-status-evidence.js";
 
 const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -95,6 +95,8 @@ export async function registerDevice(req, body) {
 }
 
 export async function launcherHeartbeat(req, body = {}) {
+  const credential = deviceCredentialStatus(req);
+  if (credential.present && !credential.valid) return { error: "LAUNCHER_CREDENTIAL_INVALID_OR_EXPIRED", status: 401 };
   if (!launcherAuthorized(req)) return { error: "LAUNCHER_UNAUTHORIZED", status: 401 };
   const id = String(req?.headers?.["x-cfs-device-id"] || "");
   if (!LAUNCHER_UUID.test(id)) return { error: "DEVICE_ID_REQUIRED", status: 400 };
@@ -120,7 +122,17 @@ export async function launcherHeartbeat(req, body = {}) {
   );
   return result.rows[0]
     ? { ok: true, device: view(result.rows[0]) }
-    : { error: "DEVICE_NOT_ACTIVE", status: 403 };
+    : await (async () => {
+      const state = await getPool().query(
+        "select status,account_id,(expires_at is not null and expires_at<=now()) as link_expired from launcher_devices where id=$1",
+        [id]
+      );
+      const row = state.rows[0];
+      if (!row) return { error: "DEVICE_NOT_FOUND", status: 404 };
+      if (row.status === "revoked") return { error: "DEVICE_REVOKED", status: 403 };
+      if (row.status === "pending" && row.link_expired) return { error: "DEVICE_LINK_EXPIRED", status: 410 };
+      return { error: "DEVICE_NOT_ACTIVE", status: 403 };
+    })();
 }
 
 export async function listDevices(req) {
@@ -185,7 +197,7 @@ export async function revokeDevice(req, id) {
       [account.id, id]
     );
     await client.query(
-      "update tool_jobs set status='failed',error='Launcher device revoked during processing',updated_at=now() where account_id=$1 and claimed_by_device=$2 and status='processing'",
+      "update tool_jobs set status='failed',claimed_by_device=null,error='Launcher device revoked during processing',updated_at=now() where account_id=$1 and claimed_by_device=$2 and status='processing'",
       [account.id, id]
     );
     await client.query("commit");
