@@ -1,0 +1,43 @@
+# Website-3 Launcher-Adapter
+
+Diese erste ausführbare Integrationsgrundlage ist absichtlich unabhängig von
+Electron und externen Laufzeitpaketen. Sie spricht ausschließlich die aktuellen
+Website-3-Launcherpfade an:
+
+- `POST /api/launcher/devices/register`
+- `POST /api/launcher/heartbeat`
+- `GET /api/launcher/jobs`
+- `PUT /api/launcher/jobs/:id`
+
+Die Bestätigung des einmaligen Codes bleibt eine Aktion des angemeldeten
+Website-Kontos über `/api/creator/launcher/device-link/confirm`. Der Adapter
+zeigt nur die vom Server gelieferte, auf dieselbe HTTPS-Origin geprüfte
+Bestätigungs-URL an und sendet keine globalen Bridge-Schlüssel.
+
+## Credential-Sicherheit
+
+Nach der Registrierung wird das per TLS gelieferte `cfsd_...`-Gerätecredential
+nicht geloggt und nicht in einer UI-Antwort weitergereicht. Ein ausgelieferter
+Electron-Host muss `createSafeStorageCredentialStore` mit Electron
+`safeStorage` und `fs/promises` injizieren. Der Adapter verweigert den Betrieb
+ohne einen solchen Secure-Store; der Memory-Store ist ausschließlich für Tests.
+
+Das Credential ist serverseitig HMAC-signiert, an die Geräte-ID gebunden und
+läuft ab. Jeder API-Aufruf prüft zusätzlich den aktiven Datenbankstatus; ein
+Widerruf wirkt daher sofort. Die Erneuerung erfolgt bewusst über eine neue
+Geräteverknüpfung und nicht über eine stille Schlüsselrotation.
+
+## OBS-Grundfunktionen
+
+`ObsReadOnlyController` erlaubt ausschließlich die lesenden OBS-WebSocket-
+Anfragen `GetVersion`, `GetSceneList`, `GetCurrentProgramScene`,
+`GetInputList` und `GetInputSettings`. Nicht-lokale `ws://`-Verbindungen,
+URLs mit Credentials/Query-Daten sowie Schreibanfragen werden abgelehnt.
+Passwörter verlassen nur die lokale OBS-Authentifizierungsnachricht und werden
+weder in Snapshots noch in Logs oder Website-Anfragen aufgenommen.
+
+Der Adapter claimt ausschließlich `cut_export`-Jobs. Er startet keine lokalen
+Programme, führt keine unbekannten Jobarten aus und ändert keine OBS-Szene.
+
+`npm test` simuliert Website-3 und OBS vollständig; `npm run check` prüft die
+Quellsyntax. Es werden keine neuen Abhängigkeiten installiert.

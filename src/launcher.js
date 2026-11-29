@@ -1,10 +1,53 @@
 import crypto from "node:crypto";
 import { getPool } from "./db.js";
 import { requireAccount } from "./projects.js";
-import { launcherAuthorized, UUID as LAUNCHER_UUID } from "./launcher-auth.js";
+import { deviceCredentialForId, launcherAuthorized, launcherSigningSecret, UUID as LAUNCHER_UUID } from "./launcher-auth.js";
 import { launcherOnline } from "./creator-status-evidence.js";
 
 const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
+const REGISTER_WINDOW_MS = 10 * 60 * 1000;
+const REGISTER_LIMIT = 20;
+const REGISTER_MAX_KEYS = 10_000;
+const CREDENTIAL_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000;
+const registerAttempts = new Map();
+
+function requestAddress(req) {
+  // Do not trust forwarding headers here. Render's socket address is the only
+  // address available to this rate limiter without introducing a new schema.
+  return req?.socket?.remoteAddress || "unknown";
+}
+
+function allowRegistration(req) {
+  const now = Date.now();
+  for (const [key, entry] of registerAttempts) {
+    if (entry.resetAt <= now) registerAttempts.delete(key);
+  }
+  const key = requestAddress(req);
+  const current = registerAttempts.get(key);
+  if (!current || current.resetAt <= now) {
+    if (!current && registerAttempts.size >= REGISTER_MAX_KEYS) return false;
+    registerAttempts.set(key, { count: 1, resetAt: now + REGISTER_WINDOW_MS });
+    return true;
+  }
+  if (current.count >= REGISTER_LIMIT) return false;
+  current.count += 1;
+  return true;
+}
+
+function verificationUrl(code) {
+  const configured = process.env.APP_BASE_URL;
+  if (typeof configured !== "string" || configured.length === 0) return null;
+  try {
+    const base = new URL(configured);
+    if (!['http:', 'https:'].includes(base.protocol) || base.username || base.password || base.search || base.hash) return null;
+    const path = `${base.pathname.replace(/\/$/, "")}/pages/launcher-connect.html`;
+    const result = new URL(path, base.origin);
+    result.searchParams.set("code", code);
+    return result.toString();
+  } catch {
+    return null;
+  }
+}
 
 function view(row) {
   return {
@@ -22,18 +65,31 @@ function view(row) {
 }
 
 export async function registerDevice(req, body) {
-  if (!launcherAuthorized(req)) return { error: "LAUNCHER_UNAUTHORIZED", status: 401 };
+  // Registration is a public, rate-limited pairing bootstrap. It creates only
+  // a pending row and grants no account access until the signed-in user
+  // confirms the one-time code in the website.
+  if (!launcherSigningSecret()) return { error: "LAUNCHER_NOT_CONFIGURED", status: 503 };
+  if (!allowRegistration(req)) return { error: "LAUNCHER_REGISTRATION_RATE_LIMITED", status: 429 };
   const input = isObject(body) ? body : {};
   const machine = String(input.machine_name || "Creator PC").trim().slice(0, 120) || "Creator PC";
   const version = String(input.client_version || "").trim().slice(0, 80) || null;
   const code = crypto.randomBytes(5).toString("hex").toUpperCase();
+  const credentialExpiresAt = Date.now() + CREDENTIAL_LIFETIME_MS;
   const result = await getPool().query(
     "insert into launcher_devices(machine_name,client_version,device_code,status,expires_at) values($1,$2,$3,'pending',now()+interval '15 minutes') returning id,machine_name,client_version,status,device_code,expires_at",
     [machine, version, code]
   );
+  const device = result.rows[0];
+  const deviceToken = deviceCredentialForId(device.id, credentialExpiresAt);
+  if (!deviceToken) return { error: "LAUNCHER_NOT_CONFIGURED", status: 503 };
   return {
     ok: true,
-    device: { ...result.rows[0], user_code: result.rows[0].device_code },
+    device: { ...device, user_code: device.device_code },
+    // This is returned only to the registering client. It is never part of a
+    // device view, web UI response, log line or job payload.
+    device_token: deviceToken,
+    credential_expires_at: new Date(credentialExpiresAt).toISOString(),
+    verification_url: verificationUrl(device.device_code),
     poll_after_seconds: 3
   };
 }

@@ -1,8 +1,8 @@
 # CFS Zockt – zentrale Entwicklungsübersicht
 
-Stand: 28.11.2026
+Stand: 29.11.2026
 Arbeitsbranch: `security/staging-neon-tls-20261125`
-Ausgangs-HEAD dieses Arbeitspakets: `3f9bd3a220890946def60ebb19604d2a36a4beb0`
+Ausgangs-HEAD dieses Arbeitspakets: `453c5a820ccd663cc27dc951f6d19ab8e1a79189`
 
 ## Statuswerte
 
@@ -105,6 +105,24 @@ Die Entwürfe wurden gelesen und selektiv geprüft. Es wurde kein Pull Request b
 | Browser-Screenshots | GETESTET | Tatsächliche lokale Browseransichten vor/nach der 768-px-Navigationskorrektur sowie bei den geforderten Breiten; der nachfolgende PNG-Export war nach einem Browserhost-Abbruch nicht wiederholbar und wurde nicht als vollständiger Nachweis ausgegeben. Keine neuen Markenassets oder CSS-Konkurrenzschicht |
 | Authentifizierte Creator-/Admin-Seiten | BLOCKIERT | Ohne isolierte synthetische PostgreSQL-18-Datenbank und Session keine verantwortbare praktische Abnahme; unauthentifizierte Aufrufe redirecten erwartungsgemäß zum Login |
 | Produktiv veröffentlicht | BLOCKIERT | Kein Produktionsdeployment und kein Merge in `main` im Rahmen dieses Auftrags |
+
+### Auftrag 07 – erste ausführbare Launcher-/OBS-Integration
+
+| Bereich | Status | Tatsächlicher Nachweis / Grenze |
+|---|---|---|
+| Website-3-API-Adapter | IMPLEMENTIERT / GETESTET | `launcher/src/website3-client.js` nutzt Register, Heartbeat, Jobs und Job-Update; keine `/api/bridge/*`-Route |
+| Individuelle Geräteauthentifizierung | IMPLEMENTIERT / GETESTET | HMAC-signiertes, ablaufendes `cfsd_`-Credential, Geräte-ID-Bindung, aktiver DB-Status, rate-limitierte Registrierung |
+| Einmaliges Pairing | IMPLEMENTIERT / GETESTET | Vorhandener Web-Confirm bleibt maßgeblich; Adapter pollt ausschließlich über den authentifizierten Heartbeat |
+| Widerruf und Jobbindung | IMPLEMENTIERT / GETESTET | Bestehende transaktionale Widerrufs-/Claim-Logik bleibt aktiv; Token-Test und simuliertes Job-Backend PASS |
+| Secure Credential Store | IMPLEMENTIERT / GETESTET | `safeStorage`-Adapter mit atomarem verschlüsseltem Datensatz; kein Klartext- oder UI-Leak im Simulationstest |
+| OBS read-only | IMPLEMENTIERT / GETESTET | Challenge-Auth, Version/Szenen/Quellen lesen; Schreibanfragen und unsichere URLs abgewiesen |
+| Electron/IPC/Installer | BLOCKIERT | Keine neue Laufzeitabhängigkeit, kein Installer und keine Veröffentlichung ohne separate Prüfung |
+| Echte OBS-/Windows-Abnahme | BLOCKIERT | Keine isolierte OBS-Testinstanz und kein signierter Desktoplauf verfügbar |
+| PostgreSQL-18-Launcher-E2E | BLOCKIERT | Positiver DB-/Paralleltest bleibt CI-/isolierter Testdatenbankaufgabe |
+| Migration 026 | BLOCKIERT | Unverändert und weiterhin Release-Blocker |
+
+Der vollständige Nachweis steht in
+`docs/operations/LAUNCHER_ADAPTER_2026-11-29.md`.
 
 ## Sicherheits- und Betriebsgrenzen
 
