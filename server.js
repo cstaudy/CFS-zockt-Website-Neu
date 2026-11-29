@@ -480,7 +480,7 @@ async function handle(req, res) {
       :kind==="cut"&&method==="PUT"?await saveCutProject(req,id,await readJson(req))
       :kind==="cut"&&method==="DELETE"?await archiveCutProject(req,id,await readJson(req))
       :kind==="stream"&&method==="PUT"?await saveToolProject(req,kind,id,await readJson(req))
-      :kind==="stream"&&method==="DELETE"?await deleteToolProject(req,kind,id)
+      :kind==="stream"&&method==="DELETE"?await deleteToolProject(req,kind,id,await readJson(req))
       :{error:"METHOD_NOT_ALLOWED",status:405};
     return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
   }
@@ -654,7 +654,7 @@ async function handle(req, res) {
     return result.error ? json(res, result.status, { error: result.error }) : json(res, 200, result);
   }
   if (projectMatch && method === "DELETE") {
-    const result = await deleteProject(req, decodeURIComponent(projectMatch[1]));
+    const result = await deleteProject(req, decodeURIComponent(projectMatch[1]), await readJson(req));
     return result.error ? json(res, result.status, { error: result.error }) : json(res, 200, result);
   }
 
