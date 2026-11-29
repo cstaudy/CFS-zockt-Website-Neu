@@ -23,3 +23,10 @@ Stand: 28.11.2026. **Nicht zur Produktion freigegeben.** Website 3 ist der einzi
 4. Merge in main erst nach Review, CI und ausdrücklicher Zustimmung. Produktion erst nach eigener Freigabe, aktuellem Backup/Restore, Wartungs-/Baseline-/Migrationstest, Operator-/MFA-Gate und dokumentiertem Deployment-/Rollback-Pfad. Produktionsbranch separat abgleichen, niemals blind main auf den Dienst umstellen.
 
 Dieser PR ist ein Entwurf, kein Rollout. Keine zusätzlichen Kosten, kein Merge, kein Render-Deploy, keine produktiven Migrationen, keine Änderung an Haushaltsapp/CFScord/Multi-Publisher.
+
+## Nachweis vom 29.11.2026 – Staging-Freigabe vorbereiten
+
+- [Release-CI 46198964830](https://github.com/cstaudy/CFS-zockt-Website-Neu/actions/runs/46198964830) auf e81907f gegen main vollständig PASS, GitHub mergeable/clean. Nicht auf spätere Commits übertragen. #05/#06-Commit 453c5a8 und separate Sicherungsbranch weiterhin nicht remote verfügbar.
+- Read-only Vergleich aller 25 vorhandenen Staging-Ledger-Einträge mit den abgerufenen Release-Migrationsdateien: **001–025 exakt identisch**, 026/027 nicht eingetragen. 0 aktive Launcher-Geräte, 0 laufende claimed/processing Cut-Exports. Genau ein passender Betreiber mit Admin-Rolle und bestätigter E-Mail, MFA noch nicht aktiv. Kein Kontozugriff und keine Schreiboperation. Ziel-DB-Verbindung des realen Render-Dienstes, Backup/Restore und praktische Auth-Abnahme weiterhin offen.
+- Neuer CI-Test scripts/test-staging-upgrade-pg18.mjs im bestehenden lokalen PG18-Service: echte synthetische 025→027-Upgradeprobe, Bestandserhalt einschließlich Alt-Claims, FK/ON DELETE SET NULL, Wiederholung, Preflight und unveränderte Sperre bei nachgestelltem historischem CRLF-026-Checksumkonflikt. Keine Produktions-/Staging-SQL-Ausführung, keine alternative registrierte Migration. Neue CI noch zu bestätigen.
+- Achtung: npm start führt bei gesetztem DATABASE_URL Migrationen aus. Staging-Deployment ist daher nicht nur ein Code-Update; vorab Zielidentität, Backups, Restore, Migrationsfreigabe, Admin/MFA und sicherer Rollback festlegen. Kein automatischer Start oder Deploy.
