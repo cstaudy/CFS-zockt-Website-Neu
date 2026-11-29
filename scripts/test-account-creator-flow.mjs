@@ -1766,10 +1766,16 @@ try {
       });
       assert.equal(registered.status, 201, 'Device registration requires configured bridge credential');
       const code = registered.data.device.user_code;
-      const linked = await request('POST', '/api/creator/launcher/device-link/confirm', {
-        cookie, body: { user_code: code }
-      });
-      assert.equal(linked.status, 200, 'Device pairing must be confirmed by its owner');
+      const confirmations = await Promise.all([
+        request('POST', '/api/creator/launcher/device-link/confirm', {
+          cookie, body: { user_code: code }
+        }),
+        request('POST', '/api/creator/launcher/device-link/confirm', {
+          cookie, body: { user_code: code }
+        })
+      ]);
+      assert.deepEqual(confirmations.map(result => result.status).sort((a, b) => a - b), [200, 400],
+        'A device code must be consumed atomically: exactly one concurrent confirmation succeeds');
       return registered.data.device.id;
     }
     const psCookie = disabledAccountLogin.cookie;
@@ -2303,9 +2309,51 @@ try {
       cookie: psCookie
     })).data.game_catalog.some(game => game.title === 'Private B Game'), false,
     'A paired launcher may write only to its own creator account');
+    // Revocation must handle both a queued claim and a currently processing
+    // export without allowing either job to remain bound to the revoked device.
+    const revokeClaimed = await request('POST', exportPathA, {
+      cookie: psCookie, body: { format: 'mp4' }
+    });
+    assert.equal(revokeClaimed.status, 202);
+    const revokeClaimedId = revokeClaimed.data.job.id;
+    const claimedBeforeRevoke = await request('GET', '/api/launcher/jobs', {
+      extraHeaders: bridge(deviceOne)
+    });
+    assert.equal(claimedBeforeRevoke.status, 200);
+    assert.equal(claimedBeforeRevoke.data.jobs.some(job => job.id === revokeClaimedId), true,
+      'The first revoke fixture must be claimed by device one');
+
+    const revokeProcessing = await request('POST', exportPathA, {
+      cookie: psCookie, body: { format: 'mp4' }
+    });
+    assert.equal(revokeProcessing.status, 202);
+    const revokeProcessingId = revokeProcessing.data.job.id;
+    const processingBeforeRevoke = await request('GET', '/api/launcher/jobs', {
+      extraHeaders: bridge(deviceOne)
+    });
+    assert.equal(processingBeforeRevoke.status, 200);
+    assert.equal(processingBeforeRevoke.data.jobs.some(job => job.id === revokeProcessingId), true,
+      'The second revoke fixture must be claimed by device one');
+    assert.equal((await request('PUT', '/api/launcher/jobs/' + revokeProcessingId, {
+      extraHeaders: bridge(deviceOne), body: { status: 'processing' }
+    })).status, 200);
+
     assert.equal((await request('DELETE', '/api/creator/launcher/devices/' + deviceOne, {
       cookie: psCookie
     })).status, 200);
+    const revokedJobs = (await testPool.query(
+      "select id,status,claimed_by_device,error from tool_jobs where id = any($1::uuid[])",
+      [[revokeClaimedId, revokeProcessingId]]
+    )).rows;
+    const revokedClaimedRow = revokedJobs.find(row => row.id === revokeClaimedId);
+    const revokedProcessingRow = revokedJobs.find(row => row.id === revokeProcessingId);
+    assert.equal(revokedClaimedRow.status, 'queued',
+      'A claimed job must return to the queue after device revocation');
+    assert.equal(revokedClaimedRow.claimed_by_device, null);
+    assert.equal(revokedProcessingRow.status, 'failed',
+      'A processing job must fail closed after device revocation');
+    assert.equal(revokedProcessingRow.claimed_by_device, null);
+    assert.match(revokedProcessingRow.error || '', /revoked/i);
     assert.equal((await request('POST', '/api/launcher/playstation/sync', {
       extraHeaders: bridge(deviceOne), body: { games: [] }
     })).status, 403, 'Revoked devices must not sync');
