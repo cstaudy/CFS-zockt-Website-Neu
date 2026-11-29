@@ -177,6 +177,21 @@ stehen in `docs/operations/AUFTRAG_07_3_WINDOWS_ELECTRON_ABNAHME.md`.
 Der vollständige Befund steht in
 `docs/operations/AUFTRAG_07_3_1_ELECTRON_INTEGRATION.md`.
 
+### Auftrag 07.3.2 - Windows-Electron-Laufzeitabnahme
+
+| Bereich | Status | Tatsaechlicher Nachweis / Grenze |
+|---|---|---|
+| Baseline und geschuetzte Referenzen | GETESTET | HEAD `a644ca6`; Branch korrekt; Remote-Staging bleibt auf `3f9bd3a`; sieben lokale Commits erhalten |
+| ACL-Diagnose | BLOCKIERT | CodexSandboxService und CodexSandboxUsers nachweisbar; Profilroot nicht lesbar ohne Administratorrechte; kein ACL-Eintrag wurde veraendert |
+| Temp-Test ausserhalb OneDrive | GETESTET | Exakter committed Checkout in `%TEMP%`; npm-Abhaengigkeiten installiert; derselbe Electron-ACL-Fatalfehler reproduziert |
+| Projektlokaler Electron-Bootstrap | IMPLEMENTIERT / GETESTET | `postinstall` ruft nur das vorhandene Electron-Installationsskript auf; `electron.exe` nach `npm ci` im Test vorhanden |
+| Bereinigte Smoke-Diagnose | GETESTET | Vollstaendiger relevanter stderr-Befund bis 12000 Zeichen; Benutzer-/Temp-Pfade werden bereinigt |
+| Echter Electron-Prozess, Renderer und safeStorage | BLOCKIERT | Start scheitert vor Main-/Renderer-/safeStorage-Abnahme mit Exitcode `2147483651` durch Windows-Sandbox-ACL |
+| Manuelle Realabnahme | OFFEN | Konkreter normaler Benutzerlauf ausserhalb der Codex-Ausfuehrungsumgebung dokumentiert |
+
+Der vollständige Befund steht in
+`docs/operations/AUFTRAG_07_3_2_WINDOWS_RUNTIME_ABNAHME.md`.
+
 ## Sicherheits- und Betriebsgrenzen
 
 - Keine produktive Neon-Datenbank, Render-Umgebungsvariable oder Produktionsbereitstellung wurde verändert.

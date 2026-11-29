@@ -41,6 +41,10 @@ verwendet. Der Main-Prozess besitzt die Website-Verbindungen und den
 Credential-Speicher; der Renderer erhält nur die explizite `cfsLauncher`-
 Preload-API. `contextIsolation`, `nodeIntegration=false`, `sandbox` und
 `webSecurity` bleiben aktiv. Navigation und neue Fenster sind fail-closed.
+`npm ci` führt zusätzlich `scripts/install-electron.cjs` aus, damit der
+projektlokale Runtime-Bestandteil vorhanden ist. Dieses Skript entfernt
+`ELECTRON_RUN_AS_NODE` ausschließlich aus dem Installations-Child-Prozess;
+es ändert keine globale Umgebung und verwendet keinen Sandbox-Bypass.
 
 Lokale Befehle:
 

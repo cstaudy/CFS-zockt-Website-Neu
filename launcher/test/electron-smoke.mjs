@@ -20,6 +20,14 @@ function json(res, status, body) {
   res.end(raw);
 }
 
+function cleanDiagnostic(value) {
+  return String(value)
+    .replace(/C:[\\/]Users[\\/][^\\/\s]+[\\/]AppData[\\/]Local[\\/]Temp[\\/]cfs-zockt-[^\\/\s]+/gi, "[TEMP_ARTIFACT]")
+    .replace(/C:[\\/]Users[\\/][^\\/\s]+/gi, "[USER_PATH]")
+    .replace(/[\r\n\t]+/g, " ")
+    .slice(0, 12000);
+}
+
 const server = createServer((req, res) => {
   const url = new URL(req.url || "/", `http://${req.headers.host}`);
   if (url.pathname === "/api/launcher/devices/register" && req.method === "POST") {
@@ -83,7 +91,7 @@ try {
   });
   const passLine = stdout.join("").split(/\r?\n/).find(line => line.startsWith("ELECTRON_SMOKE_PASS "));
   if (exit.code !== 0 || !passLine) {
-    const diagnostic = stderr.join("").replace(/[\r\n\t]+/g, " ").slice(0, 500);
+    const diagnostic = cleanDiagnostic(stderr.join(""));
     throw new Error(`Electron smoke failed (${exit.code ?? exit.signal}): ${diagnostic || "no PASS marker"}`);
   }
   const result = JSON.parse(passLine.slice("ELECTRON_SMOKE_PASS ".length));
