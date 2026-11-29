@@ -49,6 +49,7 @@ import { uploadRoot, persistentUploadsConfigured } from "./src/upload-storage.js
 import { uploadDeliveryHeaders } from "./src/upload-media-policy.js";
 import { launcherConfigured } from "./src/launcher-auth.js";
 import { launcherReleasePolicy } from "./src/launcher-release-policy.js";
+import { adminCreatorOverview } from "./src/admin-creator-suite.js";
 
 const root = resolve(fileURLToPath(new URL(".", import.meta.url)));
 const port = Number(process.env.PORT || 10000);
@@ -436,6 +437,7 @@ async function handle(req, res) {
   if(url.pathname==="/api/creator/games/rules"&&(method==="GET"||method==="POST")){const result=await gameRules(req,method,null,method==="POST"?await readJson(req):{});return result.error?json(res,result.status,{error:result.error}):json(res,method==="POST"?201:200,result);}
   const gameRule=url.pathname.match(/^\/api\/creator\/games\/rules\/([^/]+)$/);if(gameRule&&(method==="PUT"||method==="DELETE")){const result=await gameRules(req,method,decodeURIComponent(gameRule[1]),method==="PUT"?await readJson(req):{});return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/admin/creator-suite/support-reports"&&method==="GET"){const result=await listSupportReports(req,url);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/creator-suite/overview"&&method==="GET"){const result=await adminCreatorOverview(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/admin/control-center/summary"&&method==="GET"){const admin=await requireAdmin(req);if(admin.error)return json(res,admin.status,{error:admin.error});const pool=getPool(),counts=await Promise.all([pool.query("select count(*)::int as n from accounts"),pool.query("select count(*)::int as n from creator_projects where status<>'archived'"),pool.query("select count(*)::int as n from support_reports where status='new'")]);return json(res,200,{ok:true,summary:{accounts:counts[0].rows[0].n,projects:counts[1].rows[0].n,open_support:counts[2].rows[0].n}});}
   if(url.pathname==="/api/admin/store/checkout-readiness"&&method==="GET"){const admin=await requireAdmin(req);if(admin.error)return json(res,admin.status,{error:admin.error});const paypal=paypalStatus(),reasons=[];if(!paypal.configured)reasons.push("PayPal-Katalog oder PayPal-Variablen fehlen.");reasons.push("Produktfreigabe und Zahlungsstatus müssen vor kostenpflichtigen Käufen geprüft werden.");return json(res,200,{ok:true,paid_checkout_enabled:false,paid_preview_products:0,stripe_subscription_mode:"not_configured",paypal, reasons});}
   if(url.pathname==="/api/admin/creator-suite/audit-events"&&method==="GET"){const admin=await requireAdmin(req);if(admin.error)return json(res,admin.status,{error:admin.error});const rows=(await getPool().query("select id,event_name,account_id,metadata,created_at from audit_events order by created_at desc limit 200")).rows;return json(res,200,{ok:true,events:rows});}

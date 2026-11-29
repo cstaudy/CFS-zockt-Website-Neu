@@ -101,6 +101,22 @@ Die vollständige Seiten-/Flow-Zuordnung steht in
 `docs/WEBSITE_FUNKTIONSINVENTAR.csv`. Die fehlenden Admin-Creator-, Shop- und
 Providerbereiche werden nicht durch Scheinantworten freigeschaltet.
 
+## Fortschreibung Auftrag 09 – Creator Dashboard und Provider-Grundlagen
+
+| ID | Bereich | Nachweis | Status |
+|---|---|---|---|
+| CREATOR-009 | Creator Dashboard / Creator Suite | Bestehende accountgebundene Projekt-, Widget-, Szenen-, Stream-, Cut- und Modulpfade; keine zweite Projektverwaltung | IMPLEMENTIERT / GETESTET |
+| ADMIN-004 | Admin-Creator-Overview | `/api/admin/creator-suite/overview`, `src/admin-creator-suite.js`, `scripts/test-admin-creator-overview.mjs` | GETESTET |
+| PROVIDER-009 | Gemeinsamer Provider-Masterplan | `docs/PROVIDER_INTEGRATIONS_MASTERPLAN.md` mit tatsächlichen Lücken, Datenmodell und Folgeaufträgen | IMPLEMENTIERT |
+| PROVIDER-010 | Twitch / TikTok | OAuth-/Statuspfade vorhanden; Refresh, persistente Projektion und Realabnahme offen | BLOCKIERT |
+| PROVIDER-011 | YouTube / Discord | keine aktive Website-3-OAuth- bzw. Statistikquelle | BLOCKIERT |
+| PROVIDER-012 | PlayStation / OBS | Launcher-Import bzw. OBS-Read-only vorhanden; Quelle-/Realabnahme offen | BLOCKIERT |
+
+Der Admin-Creator-Overview projiziert keine Tokens, Provider-IDs oder
+unbestätigten Live-/Followerwerte. Beta-, Release-, CSP- und Shop-Operations
+bleiben mangels vorhandener Tabellen oder freigegebener Datenquellen
+unvollständig; es gibt hierfür keine Schein-APIs.
+
 ## Gesamtergebnis dieses Arbeitspakets
 
 Die technische lokale Konsolidierung ist nach den oben genannten Tests bereit.

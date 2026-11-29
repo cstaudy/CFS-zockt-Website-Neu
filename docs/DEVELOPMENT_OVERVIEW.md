@@ -3,6 +3,7 @@
 Stand: 29.11.2026
 Arbeitsbranch: `security/staging-neon-tls-20261125`
 Ausgangs-HEAD dieses Arbeitspakets: `453c5a820ccd663cc27dc951f6d19ab8e1a79189`
+Aktueller Auftrag-09-Stand: `ae136a6cb0b630f4c7b03f99bdb92660e01fc44b`
 
 ## Statuswerte
 
@@ -35,10 +36,10 @@ Ausgangs-HEAD dieses Arbeitspakets: `453c5a820ccd663cc27dc951f6d19ab8e1a79189`
 | Passwort-Recovery | GETESTET | Einmalige Tokenverwendung, Ablauf, transaktionaler Versand, Account-/IP-Limits und parallele Anfragen regressionsgetestet |
 | E-Mail-Verifizierung | GETESTET | Sichtbarer Status, erneuter Versand, Resend-Fehler, Ablauf, atomare einmalige Tokenverwendung und parallele Requests im Vertrags-/Concurrency-Test bestanden; Live-Mail-/DB-Abnahme bleibt stagingabhängig |
 | Admin-Navigation und Berechtigungen | GETESTET | Gemeinsame Account-Projektion; Admin nur bei übereinstimmender Betreiber-E-Mail, Rolle `admin` und bestätigter E-Mail. Browser-/Live-DB-Abnahme bleibt separat |
-| Creator Dashboard und Creator Suite | IMPLEMENTIERT | Werkzeuge, Projekte und API-Adapter vorhanden; authentifizierte Ende-zu-Ende-Abnahme ist ohne isolierte DB/Session BLOCKIERT |
+| Creator Dashboard und Creator Suite | IMPLEMENTIERT / GETESTET | Bestehende Projekt-/Studio-APIs erhalten; Admin-Creator-Overview ergänzt und synthetisch regressionsgetestet; authentifizierte Ende-zu-Ende-Abnahme bleibt ohne isolierte DB/Session BLOCKIERT |
 | Stream Studio, Widget, Scene, Cut, Audio | IMPLEMENTIERT | Website- und Persistenzpfade vorhanden; OBS-/Desktop-Funktionen werden nicht als Browserfunktion vorgetäuscht |
 | Streamdesign-Katalog | IMPLEMENTIERT | 31 Katalogwelten und 16 Varianten referenziert; vorhandene WebPs sind nur Vorschauen, echte animierte Originalmotive fehlen |
-| Twitch / TikTok / PlayStation / Discord | IMPLEMENTIERT | Websitepfade und neutrale Fallbacks vorhanden; reale Provider- bzw. Gerätedaten bleiben BLOCKIERT ohne autorisierte Konfiguration |
+| Twitch / TikTok / YouTube / PlayStation / Discord / OBS | IMPLEMENTIERT / BLOCKIERT | Tatsächliche Provider- und Launcher-Grundlagen je Plattform dokumentiert; YouTube-OAuth und Discord-Statistik fehlen, PSN nutzt sicheren Launcher-Import, OBS bleibt read-only |
 | Shop und Zahlungen | BLOCKIERT | Katalog-/PayPal-Vorbereitung vorhanden; kostenpflichtige Käufe bleiben bis Provider-, Rechts- und Abnahmetests gesperrt |
 | Datenschutz und Kontowerkzeuge | IMPLEMENTIERT | Sessions, Export, Kontolöschung, MFA- und Passkey-Oberflächen vorhanden; reale Accountabnahme bleibt DB-abhängig |
 | Responsive Design und Barrierefreiheit | GETESTET | Gemeinsames Designsystem, Fokus-/Skip-Mechanismen und Breakpoints 980/760/520 vorhanden; Startseiten-Shell nutzt bis 820 px das zugängliche mobile Menü |
@@ -239,16 +240,31 @@ Erwartungen, Evidenz, Realabnahme und Sicherheitsgrenzen steht in
 
 | Bereich | Status | Tatsaechlicher Nachweis / Grenze |
 |---|---|---|
-| HTML-Inventar | GETESTET | 60/60 HTML-Dateien und 23 Kernabläufe in `docs/WEBSITE_FUNKTIONSINVENTAR.csv` erfasst |
+| HTML-Inventar | GETESTET | 60/60 HTML-Dateien und aktuell 24 Kernabläufe in `docs/WEBSITE_FUNKTIONSINVENTAR.csv` erfasst; Auftrag-08-Baseline waren 23 |
 | Navigation und lokale Verlinkungen | GETESTET | Bestehende HTML-/Asset-/ID-Regression PASS; keine URL entfernt |
 | Creator-Launcher-Release-Policy | IMPLEMENTIERT / GETESTET | Authentifizierte `/api/creator/launcher/releases`-Route, accountgebundener Geräte-/Versionsstatus und fail-closed Releasezustand |
 | Öffentliche Launcher-Downloadseite | IMPLEMENTIERT / GETESTET | Veralteter `0.47.30`-Fallback entfernt; fehlender Katalog bleibt neutral |
 | Frontend-/API-Konsistenz | GETESTET | Launcher-Dashboard/Systemcheck-Vertrag ergänzt und isoliert getestet |
-| Admin Creator Suite | UNVOLLSTÄNDIG | Vorhandene Oberfläche ruft mehrere noch nicht implementierte Creator-/Beta-/Shop-Backendpfade auf; keine Schein-APIs ergänzt |
+| Admin Creator Suite | UNVOLLSTÄNDIG / GETESTET | Account-/Projekt-/Launcher-Overview ist nun echt und read-only; Beta-/Release-/Shop-/CSP-Pfade bleiben ohne vorhandene Tabellen bzw. Verträge blockiert; keine Schein-APIs ergänzt |
 | Shop/Billing, Provider und OBS-Realität | BEWUSST PAUSIERT / BLOCKIERT | Externe Zugänge, Releases und gemeinsame Realabnahmen bleiben offen |
 
 Der ausführliche Befund steht in
 `docs/operations/AUFTRAG_08_WEBSITE_FUNKTIONSVOLLSTAENDIGKEIT.md`.
+
+### Auftrag 09 – Creator Suite und Provider-Grundlagen
+
+| Bereich | Status | Tatsächlicher Nachweis / Grenze |
+|---|---|---|
+| Admin-Creator-Overview | GETESTET | `/api/admin/creator-suite/overview` liest ausschließlich bestehende Account-, Projekt-, Launcher- und Provider-Metadaten; `scripts/test-admin-creator-overview.mjs` PASS |
+| Creator Dashboard / Creator Suite | IMPLEMENTIERT / GETESTET | Bestehende accountgebundene Projekt-, Widget-, Szenen-, Stream-, Cut- und Modulpfade erhalten; keine zweite Projektverwaltung ergänzt |
+| Provider-Zielarchitektur | IMPLEMENTIERT | `docs/PROVIDER_INTEGRATIONS_MASTERPLAN.md` unterscheidet reale Implementierung, gespeicherte Verbindung, unbekannten Zustand und externe Abnahme |
+| Twitch / TikTok | IMPLEMENTIERT / BLOCKIERT | OAuth- und Statuspfade vorhanden; Refresh, persistente Projektionen und externe Providerabnahme offen |
+| YouTube / Discord | BLOCKIERT | YouTube-OAuth sowie eine autorisierte Discord-Statistikquelle fehlen im aktuellen Schema/Checkout |
+| PlayStation / OBS | IMPLEMENTIERT / BLOCKIERT | PSN-Import über authentifizierten Launcher vorhanden; OBS bleibt read-only und benötigt Realabnahme |
+| Beta / Release / Shop-Operations | BLOCKIERT | Keine freigegebenen Tabellen oder belastbaren Datenquellen; keine Schein-APIs oder Fake-Zustände ergänzt |
+
+Der Auftrag-09-Bericht steht in
+`docs/operations/AUFTRAG_09_CREATOR_SUITE.md`.
 
 ## Sicherheits- und Betriebsgrenzen
 
