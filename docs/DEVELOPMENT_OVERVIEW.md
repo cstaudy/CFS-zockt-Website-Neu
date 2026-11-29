@@ -2,7 +2,7 @@
 
 Stand: 28.11.2026
 Arbeitsbranch: `security/staging-neon-tls-20261125`
-Ausgangs-HEAD dieses Arbeitspakets: `0223110bf572779ab6759c13ee8fa3f6c6cec09b`
+Ausgangs-HEAD dieses Arbeitspakets: `3f9bd3a220890946def60ebb19604d2a36a4beb0`
 
 ## Statuswerte
 
@@ -71,6 +71,29 @@ Die Entwürfe wurden gelesen und selektiv geprüft. Es wurde kein Pull Request b
 | PR #119 Creator-Setup | IMPLEMENTIERT / GETESTET | Vorhandene `creator_settings`-Zeile, Account-Lock, Content-Version, Namespace-Schutz; statischer Vertrag PASS, positiver PG18-Lauf CI |
 | PR #120 Modulkatalog | IMPLEMENTIERT / GETESTET | 16 vorhandene Ziele, echte Quoten, getrennte Navigation/Runtime/Produktionsstatus; statischer Vertrag PASS |
 | Authentifizierte Browserabnahme | BLOCKIERT | Keine isolierte synthetische PostgreSQL-18-Session und kein verfügbarer Browser-Testlauf in dieser Umgebung; keine geschützten Screenshots als PASS ausgegeben |
+
+### Auftrag 05 – technische Restabnahme und Launcher-/OBS-Vorbereitung
+
+| Bereich | Status | Tatsächlicher Nachweis / Grenze |
+|---|---|---|
+| PR #123 | GETESTET | Read-only geprüft; zwei Test-/Dokumentationscommits, GitHub-Workflow `46152877978` vollständig erfolgreich |
+| Integrierte Creator-/Launcher-HTTP-Fälle | IMPLEMENTIERT / GETESTET | Setup-Validierung, Versionskonflikte, Konto-Isolation, exakte Geräte-Claims und fremde Jobtypen in `scripts/test-account-creator-flow.mjs` ergänzt |
+| Migration 026 Konsolidierungsstrategie | IMPLEMENTIERT / BLOCKIERT | Read-only-Befund aus PR #123 mit CRLF-Ledger-Hash `58f7d968…`, PR-103-LF-Hash `8890594f…` und aktueller Staging-Datei `86032e51…`; kein direkter Ledgerzugriff, keine Ledger-/SQL-Änderung |
+| Launcher-/OBS-Bestand | IMPLEMENTIERT / BLOCKIERT | Website-Device-Link, Heartbeat, OBS-Status, Browserquellen und Exportjobs nachgewiesen; echte Windows-/OBS-/Aufnahme-/Installer-Abnahme fehlt |
+| Geschützte Browserabnahme | BLOCKIERT | Browserhost und isolierte synthetische PG18-Session waren lokal nicht verfügbar; keine Screenshots als bestanden ausgegeben |
+
+### Auftrag 06 – Desktop-Launcher- und OBS-Grundintegration
+
+| Bereich | Status | Tatsächlicher Nachweis / Grenze |
+|---|---|---|
+| Ausgangscommit | GETESTET | Lokaler Ausgangs-HEAD `1d67ce9ef3c68e4430daaede4a309bdca0b12efb`; Branch `security/staging-neon-tls-20261125`; Arbeitsbaum vor Änderungen sauber |
+| Website-3-Launcher-Verträge | IMPLEMENTIERT / BLOCKIERT | Device-Registrierung, authentifizierte Bestätigung, Heartbeat, Widerruf und exakter Export-Claim; parallele Bestätigung und Widerruf laufender Jobs als PG18-E2E ergänzt, positiver Lauf wartet auf isolierte DB/CI |
+| Referenz-Launcher 0.47.31 | GEPRÜFT / BLOCKIERT | Referenzcommit `e6af25b9701ffaaf808e12d0e0c7300efe2a8fe5` erwartet anderen Device-Link- und `/api/bridge/*`-Vertrag; keine blinde Übernahme |
+| Electron-/IPC-Sicherheitsmuster | GEPRÜFT | Referenz nutzt `contextIsolation`, `nodeIntegration=false`, `sandbox` und begrenzte IPC-Methoden; aktuelles Website-Repository enthält keine Desktop-Laufzeit |
+| OBS read-only Grundintegration | VORBEREITET / BLOCKIERT | Referenz-Controller und Auth-/Allowlist-Verhalten dokumentiert; kein lokaler OBS-Testdienst und kein read-only Desktop-Controller im aktuellen Checkout |
+| Lokale Zugangsdaten | VORBEREITET | Referenz nutzt Electron `safeStorage`; Website 3 speichert keine Desktop-Provider-Secrets; vollständige Lizenz-/Desktopfreigabe vor Übernahme offen |
+| Migration 026 | BLOCKIERT | Unverändert; Ledger-/Prüfsummenklärung bleibt notwendiger Release-Gate |
+| Vollständige geschützte Browserabnahme | BLOCKIERT | Isolierte PG18-Session, authentifizierte Screenshots und echte OBS-/Windows-Abnahme fehlen |
 
 ## Aktuelles Arbeitspaket – Nachweis
 
