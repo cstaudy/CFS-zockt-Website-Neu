@@ -1,0 +1,180 @@
+import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
+import { test } from "node:test";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const { Website3Client, Website3HttpError } = require("../src/website3-client.js");
+const { createMemoryCredentialStore, createSafeStorageCredentialStore } = require("../src/credential-store.js");
+const { ObsReadOnlyController, normalizeObsUrl, obsAuthentication } = require("../src/obs-readonly-controller.js");
+const { Website3LauncherRuntime } = require("../src/runtime.js");
+
+const DEVICE_ID = "123e4567-e89b-42d3-a456-426614174000";
+const SIGNING_KEY = "test-only-device-signing-key-that-is-not-a-production-secret";
+const EXPIRY = Date.now() + 24 * 60 * 60 * 1000;
+const PAYLOAD = Buffer.from(`${DEVICE_ID}|${EXPIRY}`).toString("base64url");
+const TOKEN = `cfsd_${PAYLOAD}.${createHmac("sha256", SIGNING_KEY).update(PAYLOAD).digest("base64url")}`;
+
+function response(status, body) {
+  return { status, ok: status >= 200 && status < 300, async json() { return body; } };
+}
+
+test("Website-3 client pairs, polls activation, claims only export jobs and never sends a global key", async () => {
+  const store = createMemoryCredentialStore();
+  const calls = [];
+  let active = false;
+  const fetchImpl = async (url, init) => {
+    const parsed = new URL(url);
+    calls.push({ path: parsed.pathname, init });
+    if (parsed.pathname === "/api/launcher/devices/register") {
+      return response(201, {
+        ok: true,
+        device: { id: DEVICE_ID, user_code: "A1B2C3D4E5", expires_at: "2099-01-01T00:00:00.000Z" },
+        device_token: TOKEN,
+        credential_expires_at: "2099-01-31T00:00:00.000Z",
+        verification_url: "https://cfs-zockt.example/pages/launcher-connect.html?code=A1B2C3D4E5",
+        poll_after_seconds: 1
+      });
+    }
+    if (parsed.pathname === "/api/launcher/heartbeat") {
+      if (!active) return response(403, { error: "DEVICE_NOT_ACTIVE" });
+      return response(200, { ok: true, device: { id: DEVICE_ID, status: "active" } });
+    }
+    if (parsed.pathname === "/api/launcher/jobs" && init.method === "GET") {
+      return response(200, { ok: true, jobs: [
+        { id: "unknown", kind: "unknown_command", status: "claimed" },
+        { id: "123e4567-e89b-42d3-a456-426614174001", kind: "cut_export", status: "claimed" }
+      ] });
+    }
+    if (parsed.pathname.endsWith("/123e4567-e89b-42d3-a456-426614174001")) {
+      return response(200, { ok: true, job: { id: "123e4567-e89b-42d3-a456-426614174001", status: "completed" } });
+    }
+    throw new Error(`unexpected route ${parsed.pathname}`);
+  };
+
+  const client = new Website3Client({ backendUrl: "https://cfs-zockt.example", fetchImpl, credentialStore: store });
+  const registration = await client.registerDevice({ machineName: "Test-PC", clientVersion: "0.1.0" });
+  assert.deepEqual(registration, {
+    deviceId: DEVICE_ID,
+    userCode: "A1B2C3D4E5",
+    verificationUrl: "https://cfs-zockt.example/pages/launcher-connect.html?code=A1B2C3D4E5",
+    linkExpiresAt: "2099-01-01T00:00:00.000Z",
+    credentialExpiresAt: "2099-01-31T00:00:00.000Z",
+    pollAfterSeconds: 1
+  });
+  assert.equal(Object.hasOwn(registration, "deviceToken"), false);
+  assert.deepEqual((await store.load()).deviceId, DEVICE_ID);
+
+  assert.deepEqual(await client.heartbeat(), { status: "pending", device: null });
+  active = true;
+  const runtime = new Website3LauncherRuntime({ client });
+  assert.equal((await runtime.waitForPairing({ attempts: 1 })).status, "active");
+  const job = await runtime.claimNextExportJob();
+  assert.equal(job.kind, "cut_export");
+  assert.equal(await runtime.reportJob("completed", { result: { output: "local-test" } }).then(result => result.status), "completed");
+
+  const authenticatedCalls = calls.filter(call => call.init.headers["x-cfs-device-token"]);
+  assert.ok(authenticatedCalls.length >= 3);
+  for (const call of authenticatedCalls) {
+    assert.equal(call.init.headers["x-cfs-device-id"], DEVICE_ID);
+    assert.equal(Object.hasOwn(call.init.headers, "x-cfs-launcher-secret"), false);
+    assert.equal(String(call.init.body || "").includes(TOKEN), false);
+  }
+});
+
+test("Website-3 client fails closed for insecure remote origins and missing secure storage", async () => {
+  assert.throws(() => new Website3Client({ backendUrl: "http://remote.example" }), /HTTPS/);
+  assert.throws(() => normalizeObsUrl("ws://remote.example:4455"), /wss/);
+  const client = new Website3Client({
+    backendUrl: "https://cfs-zockt.example",
+    fetchImpl: async () => response(500, { error: "NOPE" })
+  });
+  await assert.rejects(() => client.registerDevice(), error => error.code === "SECURE_STORE_REQUIRED");
+});
+
+test("safeStorage adapter stores an encrypted record and never plaintext credential JSON", async () => {
+  const files = new Map();
+  const fs = {
+    async writeFile(path, value) { files.set(`${path}:tmp`, value); },
+    async rename(from, to) { files.set(to, files.get(`${from}:tmp`)); files.delete(`${from}:tmp`); },
+    async readFile(path) { if (!files.has(path)) { const error = new Error("missing"); error.code = "ENOENT"; throw error; } return files.get(path); },
+    async unlink(path) { files.delete(path); }
+  };
+  const safeStorage = {
+    isEncryptionAvailable: () => true,
+    encryptString(value) { return Buffer.from(value.split("").reverse().join(""), "utf8"); },
+    decryptString(value) { return value.toString("utf8").split("").reverse().join(""); }
+  };
+  const store = createSafeStorageCredentialStore({ safeStorage, fs, filePath: "credential.json" });
+  await store.save({ token: TOKEN, deviceId: DEVICE_ID });
+  assert.equal(files.get("credential.json").includes(TOKEN), false);
+  assert.deepEqual(await store.load(), { token: TOKEN, deviceId: DEVICE_ID });
+});
+
+class FakeObsWebSocket {
+  static last = null;
+
+  constructor(url) {
+    this.url = url;
+    this.listeners = new Map();
+    FakeObsWebSocket.last = this;
+    setTimeout(() => {
+      this.emit("open", {});
+      this.emit("message", { data: JSON.stringify({
+        op: 0,
+        d: { obsWebSocketVersion: "5.5.0", rpcVersion: 1, authentication: { salt: "salt", challenge: "challenge" } }
+      }) });
+    }, 0);
+  }
+
+  addEventListener(type, listener) {
+    this.listeners.set(type, listener);
+  }
+
+  emit(type, value) {
+    this.listeners.get(type)?.(value);
+  }
+
+  send(value) {
+    const message = JSON.parse(value);
+    if (message.op === 1) {
+      assert.equal(message.d.authentication, obsAuthentication("local-test-password", "salt", "challenge"));
+      setTimeout(() => this.emit("message", { data: JSON.stringify({ op: 2, d: { negotiatedRpcVersion: 1 } }) }), 0);
+      return;
+    }
+    if (message.op !== 6) return;
+    const responses = {
+      GetVersion: { obsVersion: "30.0.0", obsWebSocketVersion: "5.5.0" },
+      GetSceneList: { scenes: [{ sceneName: "Starting Soon" }, { sceneName: "Live" }] },
+      GetCurrentProgramScene: { currentProgramSceneName: "Live" },
+      GetInputList: { inputs: [{ inputName: "Camera", inputKind: "dshow_input" }, { inputName: "Overlay", inputKind: "browser_source" }] }
+    };
+    setTimeout(() => this.emit("message", { data: JSON.stringify({
+      op: 7,
+      d: { requestType: message.d.requestType, requestId: message.d.requestId, requestStatus: { result: true, code: 100 }, responseData: responses[message.d.requestType] }
+    }) }), 0);
+  }
+
+  close() {
+    this.emit("close", {});
+  }
+}
+
+test("OBS controller authenticates and reads state but rejects all write requests", async () => {
+  const controller = new ObsReadOnlyController({ WebSocketImpl: FakeObsWebSocket, password: "local-test-password" });
+  const snapshot = await controller.connect();
+  assert.equal(snapshot.connected, true);
+  assert.equal(snapshot.obsVersion, "30.0.0");
+  assert.deepEqual(snapshot.scenes, [{ sceneName: "Starting Soon" }, { sceneName: "Live" }]);
+  assert.deepEqual(snapshot.browserSources, [{ inputName: "Overlay", inputKind: "browser_source" }]);
+  assert.equal(JSON.stringify(snapshot).includes("local-test-password"), false);
+  await assert.rejects(() => controller.request("SetCurrentProgramScene"), /read-only/);
+  await controller.disconnect();
+});
+
+test("OBS controller rejects URL credentials and remote plaintext WebSocket", () => {
+  assert.throws(() => normalizeObsUrl("ws://remote.example:4455"), /wss/);
+  assert.throws(() => normalizeObsUrl("wss://user:pass@remote.example:4455"), /credentials/);
+});
+
+console.log("Launcher adapter simulations: Website-3 pairing/auth, encrypted credential boundary, OBS read-only flow passed.");

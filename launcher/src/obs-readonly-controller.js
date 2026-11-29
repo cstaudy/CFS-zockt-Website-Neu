@@ -1,0 +1,212 @@
+"use strict";
+
+const { createHash, randomUUID } = require("node:crypto");
+const { EventEmitter } = require("node:events");
+
+const READ_REQUESTS = new Set(["GetVersion", "GetSceneList", "GetCurrentProgramScene", "GetInputList", "GetInputSettings"]);
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+function normalizeObsUrl(value = "ws://127.0.0.1:4455") {
+  const url = new URL(value);
+  if (!['ws:', 'wss:'].includes(url.protocol)) throw new TypeError("OBS WebSocket URL must use ws or wss");
+  if (url.username || url.password || url.search || url.hash) throw new TypeError("OBS URL must not contain credentials or query data");
+  if (url.protocol === "ws:" && !LOCAL_HOSTS.has(url.hostname)) throw new TypeError("Remote OBS connections require wss");
+  return url.toString();
+}
+
+function obsAuthentication(password, salt, challenge) {
+  const secret = createHash("sha256").update(`${password}${salt}`).digest("base64");
+  return createHash("sha256").update(`${secret}${challenge}`).digest("base64");
+}
+
+function sanitizeComment(comment) {
+  return typeof comment === "string" ? comment.replace(/[\r\n\t]+/g, " ").slice(0, 240) : "OBS request failed";
+}
+
+class ObsReadOnlyController extends EventEmitter {
+  constructor({ url = "ws://127.0.0.1:4455", password = "", WebSocketImpl = globalThis.WebSocket, requestTimeoutMs = 5000 } = {}) {
+    super();
+    this.url = normalizeObsUrl(url);
+    if (typeof password !== "string") throw new TypeError("OBS password must be a string");
+    if (typeof WebSocketImpl !== "function") throw new TypeError("A WebSocket implementation is required");
+    this.password = password;
+    this.WebSocketImpl = WebSocketImpl;
+    this.requestTimeoutMs = requestTimeoutMs;
+    this.socket = null;
+    this.pending = new Map();
+    this.state = {
+      connected: false,
+      url: this.url,
+      obsVersion: null,
+      obsWebSocketVersion: null,
+      scenes: [],
+      sources: [],
+      browserSources: [],
+      currentScene: null,
+      lastError: null
+    };
+  }
+
+  getSnapshot() {
+    return JSON.parse(JSON.stringify(this.state));
+  }
+
+  async connect() {
+    if (this.socket) await this.disconnect();
+    const socket = new this.WebSocketImpl(this.url);
+    this.socket = socket;
+    const identified = new Promise((resolve, reject) => {
+      let settled = false;
+      const resolveIdentified = value => { settled = true; resolve(value); };
+      const rejectIdentified = error => { settled = true; reject(error); };
+      const onOpen = () => this.emit("transport-open");
+      const onMessage = event => this._handleMessage(event, resolveIdentified, rejectIdentified);
+      const onError = error => {
+        const failure = new Error("OBS WebSocket connection failed");
+        failure.cause = error;
+        this._failPending(failure);
+        if (!settled) rejectIdentified(failure);
+      };
+      const onClose = () => {
+        this.state.connected = false;
+        if (!this.state.lastError) this.state.lastError = "OBS WebSocket disconnected";
+        this._failPending(new Error("OBS WebSocket disconnected"));
+        if (!settled) rejectIdentified(new Error("OBS WebSocket disconnected"));
+        this.emit("status", this.getSnapshot());
+      };
+      if (typeof socket.addEventListener === "function") {
+        socket.addEventListener("open", onOpen);
+        socket.addEventListener("message", onMessage);
+        socket.addEventListener("error", onError);
+        socket.addEventListener("close", onClose);
+      } else if (typeof socket.on === "function") {
+        // Node ws-compatible implementations commonly expose EventEmitter APIs.
+        socket.on("open", onOpen);
+        socket.on("message", onMessage);
+        socket.on("error", onError);
+        socket.on("close", onClose);
+      } else {
+        rejectIdentified(new TypeError("WebSocket event API is unavailable"));
+      }
+    });
+    await identified;
+    return this.refresh();
+  }
+
+  async disconnect() {
+    const socket = this.socket;
+    this.socket = null;
+    this.state.connected = false;
+    this._failPending(new Error("OBS WebSocket disconnected"));
+    if (socket?.close) {
+      try { socket.close(); } catch { /* already closed */ }
+    }
+    this.emit("status", this.getSnapshot());
+  }
+
+  async refresh() {
+    if (!this.state.connected) throw new Error("OBS is not connected");
+    const [version, sceneList, current, inputList] = await Promise.all([
+      this.request("GetVersion"),
+      this.request("GetSceneList"),
+      this.request("GetCurrentProgramScene"),
+      this.request("GetInputList")
+    ]);
+    this.state.obsVersion = version.obsVersion || null;
+    this.state.obsWebSocketVersion = version.obsWebSocketVersion || null;
+    this.state.scenes = Array.isArray(sceneList.scenes) ? sceneList.scenes.map(scene => ({
+      sceneName: typeof scene.sceneName === "string" ? scene.sceneName : ""
+    })).filter(scene => scene.sceneName) : [];
+    this.state.currentScene = typeof current.currentProgramSceneName === "string" ? current.currentProgramSceneName : null;
+    this.state.sources = Array.isArray(inputList.inputs) ? inputList.inputs.map(input => ({
+      inputName: typeof input.inputName === "string" ? input.inputName : "",
+      inputKind: typeof input.inputKind === "string" ? input.inputKind : ""
+    })).filter(input => input.inputName) : [];
+    this.state.browserSources = this.state.sources.filter(input => /browser/i.test(input.inputKind));
+    this.state.lastError = null;
+    this.emit("status", this.getSnapshot());
+    return this.getSnapshot();
+  }
+
+  async request(requestType, requestData) {
+    if (!READ_REQUESTS.has(requestType)) throw new Error("OBS read-only controller rejected a non-read request");
+    if (!this.socket || !this.state.connected) throw new Error("OBS is not connected");
+    const requestId = randomUUID();
+    const payload = { op: 6, d: { requestType, requestId } };
+    if (requestData !== undefined) payload.d.requestData = requestData;
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.pending.delete(requestId);
+        reject(new Error(`OBS request timed out: ${requestType}`));
+      }, this.requestTimeoutMs);
+      this.pending.set(requestId, { resolve, reject, timer, requestType });
+      try {
+        this.socket.send(JSON.stringify(payload));
+      } catch (error) {
+        clearTimeout(timer);
+        this.pending.delete(requestId);
+        reject(error);
+      }
+    });
+  }
+
+  _handleMessage(event, identifyResolve, identifyReject) {
+    let message;
+    try {
+      const raw = typeof event === "string" || Buffer.isBuffer(event) ? event : event?.data;
+      message = JSON.parse(Buffer.isBuffer(raw) ? raw.toString("utf8") : raw);
+    } catch {
+      const error = new Error("OBS returned invalid WebSocket data");
+      this.state.lastError = error.message;
+      identifyReject?.(error);
+      return;
+    }
+    const data = message?.d || {};
+    if (message?.op === 0) {
+      if (data.authentication && !this.password) {
+        const error = new Error("OBS password is required");
+        this.state.lastError = error.message;
+        identifyReject?.(error);
+        return;
+      }
+      const identify = {
+        op: 1,
+        d: {
+          rpcVersion: 1,
+          eventSubscriptions: 1 | 4
+        }
+      };
+      if (data.authentication) identify.d.authentication = obsAuthentication(this.password, data.authentication.salt, data.authentication.challenge);
+      this.socket.send(JSON.stringify(identify));
+      return;
+    }
+    if (message?.op === 2) {
+      this.state.connected = true;
+      this.state.lastError = null;
+      this.emit("status", this.getSnapshot());
+      identifyResolve?.(this.getSnapshot());
+      return;
+    }
+    if (message?.op === 7) {
+      const pending = this.pending.get(data.requestId);
+      if (!pending) return;
+      clearTimeout(pending.timer);
+      this.pending.delete(data.requestId);
+      if (data.requestStatus?.result !== true) {
+        pending.reject(new Error(`OBS ${pending.requestType} failed: ${sanitizeComment(data.requestStatus?.comment)}`));
+      } else {
+        pending.resolve(data.responseData || {});
+      }
+    }
+  }
+
+  _failPending(error) {
+    for (const pending of this.pending.values()) {
+      clearTimeout(pending.timer);
+      pending.reject(error);
+    }
+    this.pending.clear();
+  }
+}
+
+module.exports = { ObsReadOnlyController, normalizeObsUrl, obsAuthentication, READ_REQUESTS };

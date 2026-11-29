@@ -75,3 +75,24 @@ Die Referenzmanifest-Datei wurde gelesen. Die vier genannten Electron-/Provider-
 4. Erst danach den Desktop-Launcher als getrenntes, signiertes Paket aufnehmen.
 
 Es wurden keine produktiven Datenbanken, Produktionsdienste, OBS-Konfigurationen, Launcher-Releases oder externen Zugangsdaten verändert.
+
+## Auftrag 07 – ausgeführter Website-3-Adapter
+
+Die geplante Adapterarbeit wurde am 2026-11-29 selektiv umgesetzt. Die
+ausführbaren Dateien liegen im aktuellen Hauptrepository unter `launcher/`;
+die alte Referenzimplementierung wurde nicht kopiert und Electron wurde nicht
+installiert.
+
+| Bereich | Ergebnis |
+|---|---|
+| Website-3-Register/Pairing | `Website3Client` ruft `/api/launcher/devices/register` auf, speichert das Credential sicher und verwendet die vom Server auf dieselbe Origin geprüfte Bestätigungs-URL. Die Webbestätigung bleibt `/api/creator/launcher/device-link/confirm`. |
+| Heartbeat/Jobs | Der Client verwendet `/api/launcher/heartbeat`, `/api/launcher/jobs` und `/api/launcher/jobs/:id`; nur `cut_export` wird geclaimt, unbekannte Jobarten werden verworfen. |
+| Geräteauthentifizierung | `cfsd_`-Credential mit Server-HMAC, Ablauf, UUID-Bindung und bestehender aktiver DB-Prüfung. Der Client enthält kein globales Bridge-Secret. |
+| Credential-Speicher | `safeStorage`-Injektionsgrenze mit atomarem verschlüsseltem Record; Memory-Store nur im Test. |
+| OBS | Read-only-Controller mit Challenge-Auth für Version, Szenen, aktuelle Szene, Inputs und Browserquellen; Schreibrequests, unsichere URLs und Passwort-Leaks werden abgewiesen. |
+| Tests | `npm.cmd --prefix launcher run check`, `npm.cmd --prefix launcher test` (5/5), Token-Regression und vollständiges `npm.cmd run check` PASS. |
+
+Die reale PostgreSQL-18-Parallelabnahme, eine echte OBS-Instanz, Windows-
+IPC/Sandbox, Electron-Lizenzprüfung und ein signierter Installer bleiben
+BLOCKIERT. Migration 026 bleibt Release-Blocker. Ein Push oder Deployment ist
+nicht Teil dieser lokalen Arbeit.
