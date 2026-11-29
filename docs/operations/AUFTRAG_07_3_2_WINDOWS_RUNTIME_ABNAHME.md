@@ -176,3 +176,30 @@ Die Nachbesserung ist ausschließlich lokal. Der Rollback erfolgt bei Bedarf
 reversibel mit `git revert <finaler-Commit-SHA>`; kein Reset und kein Force-Push.
 Geschützte Remote-Referenzen, Produktionsdienste, Datenbanken und Windows-
 Berechtigungen wurden nicht verändert.
+
+## Nachtrag Auftrag 07.3.3
+
+Der Benutzer hat den Smoke-Test am 2026-11-29 außerhalb der Codex-
+Ausführungsumgebung in Windows PowerShell 5.1 erneut ausgeführt. Die vorherige
+ACL-/AppContainer-Blockade trat dort nicht auf; Electron erreichte den IPC-
+Handler `launcher:get-state`. Der Test stoppte anschließend mit:
+
+```text
+TypeError: frame?.url is not a function
+trustedRendererEvent – launcher/main.js:93:33
+assertTrustedRendererEvent – launcher/main.js:98:8
+IPC-Handler – launcher/main.js:269:5
+ELECTRON_SMOKE_FAIL Error invoking remote method 'launcher:get-state'
+```
+
+Die Ursache war die falsche Annahme, `WebFrameMain.url` sei eine Methode. Die
+offizielle Electron-API beschreibt `frame.url` als readonly `string`:
+[WebFrameMain.url](https://www.electronjs.org/docs/latest/api/web-frame-main/#frameurl-readonly).
+Die Korrektur liest die Eigenschaft typgesichert und prüft zusätzlich Sender,
+Hauptframe, Zerstörungsstatus und exakte lokale Renderer-URL fail-closed.
+
+Die lokale Codex-Ausführung wurde danach erneut getestet. Dort tritt weiterhin
+der frühere ACL-Fehler mit Exitcode `2147483651` vor dem IPC-Handler auf; deshalb
+ist die externe Windows-Realabnahme nach der Korrektur noch offen. GPU-IPC-
+Meldungen wurden nicht als Ursache angenommen und nicht durch eine
+GPU-Deaktivierung umgangen.

@@ -12,6 +12,7 @@ const {
 const { Website3LauncherRuntime } = require("./src/runtime.js");
 const { createSafeStorageCredentialStore } = require("./src/credential-store.js");
 const { ObsReadOnlyController, normalizeObsUrl } = require("./src/obs-readonly-controller.js");
+const { trustedRendererEvent } = require("./src/ipc-trust.js");
 
 const SMOKE_TEST = process.argv.includes("--cfs-smoke-test") || process.env.CFS_LAUNCHER_SMOKE_TEST === "1";
 const SMOKE_BACKEND_URL = process.env.CFS_LAUNCHER_TEST_BACKEND_URL || "";
@@ -86,16 +87,8 @@ function inputString(value, name, maxLength, { optional = false } = {}) {
   return result;
 }
 
-function trustedRendererEvent(event) {
-  if (!mainWindow || event?.sender !== mainWindow.webContents) return false;
-  const frame = event.senderFrame;
-  if (frame && event.sender.mainFrame && frame !== event.sender.mainFrame) return false;
-  const senderUrl = frame?.url?.() || event.sender.getURL();
-  return senderUrl === TRUSTED_RENDERER_URL;
-}
-
 function assertTrustedRendererEvent(event) {
-  if (!trustedRendererEvent(event)) {
+  if (!trustedRendererEvent(event, mainWindow?.webContents, TRUSTED_RENDERER_URL)) {
     throw Object.assign(new Error("Untrusted renderer IPC sender"), { code: "IPC_UNTRUSTED_SENDER" });
   }
 }

@@ -192,6 +192,19 @@ Der vollständige Befund steht in
 Der vollständige Befund steht in
 `docs/operations/AUFTRAG_07_3_2_WINDOWS_RUNTIME_ABNAHME.md`.
 
+### Auftrag 07.3.3 - IPC-Laufzeitfehler
+
+| Bereich | Status | Tatsaechlicher Nachweis / Grenze |
+|---|---|---|
+| Manuell gemeldeter Windows-Befund | GETESTET / BLOCKIERT | Electron erreichte `launcher:get-state`; der Fehler `frame?.url is not a function` ist reproduzierbar beschrieben, aber nicht in dieser Codex-Umgebung ausgefuehrt |
+| WebFrameMain-API-Korrektur | IMPLEMENTIERT | `WebFrameMain.url` wird als String gelesen; keine Funktionserwartung bleibt bestehen |
+| IPC-Absenderpruefung | GETESTET | WebContents-, Mainframe-, URL-, Destroyed- und Exception-Faelle mit 7 API-realistischen Tests abgesichert |
+| Electron-Smoke in Codex | BLOCKIERT | Bekannter ACL-/AppContainer-Fehler beendet Electron weiterhin vor dem IPC-Handler |
+| Externe Realabnahme | OFFEN | Manueller Smoke-Test ausserhalb Codex muss nach dem Commit erneut ausgefuehrt werden |
+
+Der vollständige Nachtrag steht in
+`docs/operations/AUFTRAG_07_3_3_IPC_RUNTIME_FIX.md`.
+
 ## Sicherheits- und Betriebsgrenzen
 
 - Keine produktive Neon-Datenbank, Render-Umgebungsvariable oder Produktionsbereitstellung wurde verändert.
