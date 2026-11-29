@@ -15,8 +15,10 @@ const endpointTable = Object.freeze({
   tiktok: Object.freeze({
     authorize: "https://www.tiktok.com/v2/auth/authorize/",
     token: "https://open.tiktokapis.com/v2/oauth/token/",
+    revoke: "https://open.tiktokapis.com/v2/oauth/revoke/",
     userInfo: "https://open.tiktokapis.com/v2/user/info/",
-    videos: "https://open.tiktokapis.com/v2/video/list/"
+    videos: "https://open.tiktokapis.com/v2/video/list/",
+    videoQuery: "https://open.tiktokapis.com/v2/video/query/"
   })
 });
 
@@ -91,6 +93,32 @@ function responseError(status, headers) {
   return "PROVIDER_HTTP_ERROR";
 }
 
+function providerReasonFromPayload(payload) {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null;
+  const nested = payload.error;
+  const candidate = nested && typeof nested === "object" && !Array.isArray(nested)
+    ? (nested.code || nested.error || nested.error_code || nested.status || nested.message)
+    : (nested || payload.error_code || payload.code || payload.status || payload.message || payload.error_description);
+  if (typeof candidate !== "string" || !candidate) return null;
+  return candidate.toLowerCase().replace(/[^a-z0-9_-]/g, "_").slice(0, 64) || null;
+}
+
+function payloadFailureCode(providerReason) {
+  if (["rate_limit_exceeded", "rate_limited", "too_many_requests"].includes(providerReason)) return "PROVIDER_RATE_LIMITED";
+  if (["invalid_token", "access_token_invalid", "unauthorized", "authorization_required", "scope_not_authorized"].includes(providerReason)) return "PROVIDER_UNAUTHORIZED";
+  return "PROVIDER_HTTP_ERROR";
+}
+
+function responsePayload(text) {
+  if (!text) return null;
+  try {
+    const payload = JSON.parse(text);
+    return payload && typeof payload === "object" && !Array.isArray(payload) ? payload : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function providerRequest({
   provider,
   endpoint,
@@ -123,14 +151,7 @@ export async function providerRequest({
   const allowed = Array.isArray(expectedStatuses) && expectedStatuses.length ? expectedStatuses.includes(response.status) : response.status >= 200 && response.status < 300;
   if (!allowed) {
     const retryAfter = Number(response.headers?.get?.("retry-after"));
-    let providerReason = null;
-    try {
-      const payload = text ? JSON.parse(text) : null;
-      const candidate = payload && typeof payload === "object" && !Array.isArray(payload)
-        ? (payload.error || payload.error_code || payload.message || payload.status)
-        : null;
-      if (typeof candidate === "string") providerReason = candidate.toLowerCase().replace(/[^a-z0-9_-]/g, "_").slice(0, 64);
-    } catch {}
+    const providerReason = providerReasonFromPayload(responsePayload(text));
     throw new ProviderHttpError(responseError(response.status, response.headers), {
       status: response.status,
       retryAfterSeconds: Number.isFinite(retryAfter) ? Math.max(0, retryAfter) : null,
@@ -138,9 +159,12 @@ export async function providerRequest({
     });
   }
   if (!text) return { status: response.status, data: null, headers: response.headers };
-  let data;
-  try { data = JSON.parse(text); } catch { throw new ProviderHttpError("PROVIDER_INVALID_JSON", { status: response.status }); }
-  if (!data || typeof data !== "object" || Array.isArray(data)) throw new ProviderHttpError("PROVIDER_INVALID_JSON", { status: response.status });
+  const data = responsePayload(text);
+  if (!data) throw new ProviderHttpError("PROVIDER_INVALID_JSON", { status: response.status });
+  const providerReason = providerReasonFromPayload(data);
+  if (providerReason && providerReason !== "ok") {
+    throw new ProviderHttpError(payloadFailureCode(providerReason), { status: response.status, providerReason });
+  }
   return { status: response.status, data, headers: response.headers };
 }
 

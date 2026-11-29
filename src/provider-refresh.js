@@ -11,7 +11,8 @@ function expiryTime(value) {
 function refreshError(error) {
   if (error?.code === "PROVIDER_RATE_LIMITED") return { state: "rate_limited", error_code: error.code };
   if (isRetryableProviderError(error)) return { state: "temporarily_unavailable", error_code: error.code };
-  if (error?.providerReason && ["invalid_grant", "invalid_token", "invalid_refresh_token", "invalid_request"].includes(error.providerReason)) {
+  if (error?.code === "PROVIDER_IDENTITY_MISMATCH") return { state: "authorization_required", error_code: error.code };
+  if (error?.providerReason && ["invalid_grant", "invalid_token", "invalid_refresh_token", "invalid_request", "access_token_invalid", "scope_not_authorized", "unauthorized"].includes(error.providerReason)) {
     return { state: "authorization_required", error_code: "REFRESH_TOKEN_REJECTED" };
   }
   if (["PROVIDER_UNAUTHORIZED", "PROVIDER_HTTP_ERROR"].includes(error?.code) && Number(error.status) === 401) {
@@ -92,7 +93,21 @@ export async function withProviderAccess({
     await persist(client, { accountId, row, token, encryptedAccess, encryptedRefresh });
     await client.query("commit");
     transaction = false;
-    return { state: "ready", accessToken: token.access_token, row: { ...row, expires_at: new Date(now + Number(token.expires_in) * 1000).toISOString(), refresh_token: encryptedRefresh }, refreshed: true };
+    return {
+      state: "ready",
+      accessToken: token.access_token,
+      row: {
+        ...row,
+        open_id: token.open_id || row.open_id,
+        expires_at: new Date(now + Number(token.expires_in) * 1000).toISOString(),
+        refresh_expires_at: Number.isFinite(Number(token.refresh_expires_in)) && Number(token.refresh_expires_in) > 0
+          ? new Date(now + Number(token.refresh_expires_in) * 1000).toISOString()
+          : row.refresh_expires_at,
+        scope: Array.isArray(token.scope) ? token.scope.join(" ") : typeof token.scope === "string" && token.scope ? token.scope : row.scope,
+        refresh_token: encryptedRefresh
+      },
+      refreshed: true
+    };
   } catch (error) {
     if (transaction) {
       try { await client.query("rollback"); } catch {}

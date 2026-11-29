@@ -2,10 +2,11 @@
 
 Stand: 29.11.2026
 Arbeitsbranch: `security/staging-neon-tls-20261125`
+Ausgangs-HEAD Auftrag 11.3: `f6d6428f09c947e1fddcd13b1ad6fe4c6ec44f39`
 Ausgangs-HEAD Auftrag 11.2: `9869e7d791cf5fc72d3e9a06639cc935eddfb70f`
 Ausgangs-HEAD Auftrag 11.1: `ea1cf4b090a1fe8dcb14fa3a8b5d0c83c069b1ac`
-Aktueller dokumentierter Stand: Auftrag 11.1 lokal implementiert; finaler HEAD
-steht nach dem lokalen Commit fest.
+Aktueller dokumentierter Stand: Auftrag 11.3 lokal implementiert; finaler HEAD
+steht im lokalen Übergabe-Commit fest. Es wurde nichts gepusht.
 
 ## Statuswerte
 
@@ -20,7 +21,7 @@ steht nach dem lokalen Commit fest.
 
 | Bereich | Status | Tatsächlicher Nachweis / offene Grenze |
 |---|---|---|
-| Repository und Entwicklungsbranch | GETESTET | Checkout auf `security/staging-neon-tls-20261125`; dieser Auftrag startete bei `c84c549` |
+| Repository und Entwicklungsbranch | GETESTET | Checkout auf `security/staging-neon-tls-20261125`; Auftrag 11.3 startete bei `f6d6428` |
 | Website-3-Mastercode | IMPLEMENTIERT | `index.html`, `server.js`, `src/`, `pages/`, `migrations/` an der Projektwurzel; Archive unter `_codex_sources/` bleiben Read-only-Referenzen |
 | HTML-Seiten | IMPLEMENTIERT | 59 HTML-Dateien im Responsive-Vertrag geprüft |
 | Datenbankmigrationen | IMPLEMENTIERT | Migrationen 001–027; 026 ist Passwort-Recovery, 027 bindet Launcher-Jobs an das exakt claimende Gerät |
@@ -339,3 +340,20 @@ Der vollständige Befund steht in
 docs/operations/AUFTRAG_11_2_TWITCH_INTEGRATION.md. Nach der ausdrücklichen
 Twitch-Realabnahme wird als Folgeauftrag 11.3 TikTok – persistente
 Profil-/Video-Projektion empfohlen.
+
+### Auftrag 11.3 – technische TikTok-Vervollständigung
+
+| Bereich | Status | Nachweis / Grenze |
+|---|---|---|
+| TikTok OAuth und Accountbindung | GETESTET / EXTERNE ABNAHME OFFEN | State-Cookie, DB-State, Sessionbindung, einmaliger Verbrauch, exakte Redirect-URI; Login Kit Web dokumentiert für diesen Flow keinen PKCE-Parameter |
+| Token-Lebenszyklus | GETESTET / EXTERNE ABNAHME OFFEN | `open_id`, tatsächliche `expires_in`/`refresh_expires_in`, verschlüsselte Rotation, Lock, Revoke und lokaler Disconnect bei unbestätigtem Remote-Status |
+| Profil und Statistiken | GETESTET | Scope-getrennte `/v2/user/info/`-Felder, unbekannte Werte bleiben `null`, keine persistente Profilprojektion ohne Migration |
+| Videos und Cover | GETESTET | Cursor-/20er-Limit, List/Query, ID-Deduplizierung, Safe-URLs, flüchtige Cover-URLs, private Accountbindung |
+| Öffentliche Website / TikTok-Hub | GETESTET / EXTERNE ABNAHME OFFEN | explizite Public-Allowlist, Creator-Content-Route, Stale-/Rate-Limit-/Leerzustände, keine Fake-Daten |
+| TikTok LIVE / Publishing | BLOCKIERT / NICHT NACHGEWIESEN | Display API enthält keinen allgemeinen LIVE-/Encoder-/RTMP-Vertrag; Upload/Publish/OBS-Schreiben bleibt deaktiviert |
+| Schema / Migration | GETESTET | Migration 005 unverändert; additive Profil-/Sync-Projektion nur als freigabepflichtiger Entwurf dokumentiert |
+
+Der vollständige Befund steht in
+`docs/operations/AUFTRAG_11_3_TIKTOK_INTEGRATION.md`. Die offenen Twitch-
+EventSub-/Chat- und Ledger-Arbeiten bleiben erhalten. Als nächster Provider-
+auftrag wird 11.4 YouTube empfohlen.

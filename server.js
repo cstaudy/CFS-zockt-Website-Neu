@@ -26,7 +26,7 @@ import { createWidget, getWidget, listWidgets, updateWidget } from "./src/widget
 import { getPublicWidget } from "./src/widget-output.js";
 import { listAssets, uploadAsset } from "./src/assets.js";
 import { createPackage, listPackages, listShopCatalog, convertBundle } from "./src/packages.js";
-import { startTikTok, finishTikTok, tiktokConfigured, getTikTokStatus, disconnectTikTok, syncTikTok, publicTikTokVideos } from "./src/tiktok.js";
+import { startTikTok, finishTikTok, tiktokConfigured, getTikTokStatus, getTikTokContent, disconnectTikTok, syncTikTok, publicTikTokVideos } from "./src/tiktok.js";
 import { startTwitch, finishTwitch, twitchConfigured, getTwitchStatus, getTwitchContent, disconnectTwitch, syncTwitch } from "./src/twitch.js";
 import { getPlayStationState, publicPlayStationState, syncPlayStationFromLauncher } from "./src/playstation.js";
 import { publicGamesFromPlayStation } from "./src/public-games.js";
@@ -259,6 +259,7 @@ async function handle(req, res) {
   if (["/api/auth/twitch/callback", "/auth/twitch/callback"].includes(url.pathname) && method === "GET") { const result=await finishTwitch(req,res,url); if(result?.error)return json(res,result.status,{error:result.error}); return; }
   if (url.pathname === "/api/creator/playstation" && method === "GET") { const result=await getPlayStationState(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
   if (url.pathname === "/api/creator/tiktok/status" && method === "GET") { const result=await getTikTokStatus(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/tiktok/content" && method === "GET") { const result=await getTikTokContent(req,{cursor:url.searchParams.get("cursor"),maxCount:url.searchParams.get("max_count") || url.searchParams.get("maxCount") || 6}); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
   if (url.pathname === "/api/creator/tiktok/disconnect" && method === "POST") { const result=await disconnectTikTok(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
   if (url.pathname === "/api/creator/tiktok/sync" && method === "POST") { const result=await syncTikTok(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
   if (url.pathname === "/api/creator/twitch/status" && method === "GET") { const result=await getTwitchStatus(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
@@ -417,7 +418,7 @@ async function handle(req, res) {
   }
   if(url.pathname==="/api/public/support/report"&&method==="POST"){const result=await createSupportReport(await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,201,result);}
   if(url.pathname==="/api/public/reviews/merch"&&(method==="GET"||method==="POST")){const result=await publicReviews(req,method==="POST"?await readJson(req):null);return result.error?json(res,result.status,{error:result.error}):json(res,method==="POST"?201:200,result);}
-  if(url.pathname==="/api/public/tiktok/videos"&&method==="GET")return json(res,200,await publicTikTokVideos());
+  if(url.pathname==="/api/public/tiktok/videos"&&method==="GET")return json(res,200,await publicTikTokVideos({cursor:url.searchParams.get("cursor"),maxCount:url.searchParams.get("max_count") || url.searchParams.get("maxCount") || 6}));
   if(url.pathname==="/api/original-designs/catalog"&&method==="GET"){try{return json(res,200,{ok:true,...await originalDesignCatalog()});}catch(error){return json(res,503,{error:"ORIGINAL_DESIGN_CATALOG_UNAVAILABLE",message:"Der statische Originaldesign-Katalog konnte nicht geladen werden."});}}
   if(url.pathname==="/api/original-designs/status"&&method==="GET"){const catalog=await originalDesignCatalog();return json(res,200,{ok:true,available:true,version:catalog.version,designs:Array.isArray(catalog.designs)?catalog.designs.length:0,colors:Array.isArray(catalog.designs)?catalog.designs.reduce((n,d)=>n+(Array.isArray(d.colors)?d.colors.length:0),0):0});}
   const designPreview=url.pathname.match(/^\/api\/original-designs\/preview\/([a-z0-9-]+)\/([a-z0-9-]+)\.(?:jpg|webp)$/i);

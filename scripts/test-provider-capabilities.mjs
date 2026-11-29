@@ -11,7 +11,7 @@ assert.equal(empty.find(p => p.provider === "youtube").configured, false);
 assert.equal(empty.find(p => p.provider === "playstation").connection_type, "launcher_device");
 assert.equal(empty.find(p => p.provider === "obs").sync.state, "not_configured");
 const rows = [
-  { provider: "tiktok", scope: "user.info.basic,video.list video.upload,video.publish", expires_at: "2026-11-29T12:00:00Z", access_token: "never-emit-token", open_id: "never-emit-id" },
+  { provider: "tiktok", scope: "user.info.basic,user.info.profile,user.info.stats,video.list", expires_at: "2026-11-29T12:00:00Z", access_token: "never-emit-token", open_id: "never-emit-id" },
   { provider: "twitch", scope: "moderator:read:followers", expires_at: "2026-11-28T12:00:00Z", email: "never-emit-email" }
 ];
 const all = buildProviderCapabilities(rows, configured, now);
@@ -19,9 +19,11 @@ const tt = all.find(p => p.provider === "tiktok"), tw = all.find(p => p.provider
 assert.equal(tt.connection, "record_present");
 assert.equal(tt.token_status, "not_expired_unverified");
 assert.equal(tt.read.scope_recorded, true);
-assert.equal(tt.publishing.upload_scope_recorded, true);
-assert.equal(tt.publishing.publish_scope_recorded, true);
-assert.equal(tt.publishing.status, "planned");
+assert.equal(tt.followers.scope_recorded, true);
+assert.deepEqual(tt.sync.available_functions, ["profile_read", "stats_read", "video_read", "cover_refresh"]);
+assert.equal(tt.publishing.upload_scope_recorded, null);
+assert.equal(tt.publishing.publish_scope_recorded, null);
+assert.equal(tt.publishing.status, "not_supported");
 assert.equal(tt.sync.state, "connection_saved");
 assert.equal(tw.token_status, "expired");
 assert.equal(tw.live.scope_recorded, null);
@@ -31,7 +33,7 @@ assert(all.every(p => !p.live.ready && !p.publishing.ready && !p.read.verified))
 assert.doesNotMatch(JSON.stringify(all), /never-emit|channel:read:stream_key|user:read:email|video\.publish/);
 const partial = buildProviderCapabilities([{provider:"tiktok",scope:"video.publish.extra",expires_at:null}], {}, now)[0];
 assert.equal(partial.token_status, "expiry_unknown");
-assert.equal(partial.publishing.publish_scope_recorded, false);
+assert.equal(partial.publishing.publish_scope_recorded, null);
 assert.equal(partial.configured, false);
 assert.equal(partial.sync.state, "not_configured");
 assert.equal(empty.find(p => p.provider === "playstation").sync.state, "not_configured");

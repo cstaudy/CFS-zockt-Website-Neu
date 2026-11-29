@@ -77,22 +77,22 @@
       <strong id="ttProofUpdated">–</strong><small>Letzte bestätigte Synchronisierung</small>
     </article>
     <article class="tiktok-proof">
-      <div class="tiktok-proof-top"><span class="tiktok-proof-label">LIVE-Daten</span><span class="tiktok-proof-state ok">SEPARAT</span></div>
-      <strong>Launcher &amp; LIVE-Schicht</strong><small>Gifts, Likes, Viewer und Shares</small>
+      <div class="tiktok-proof-top"><span class="tiktok-proof-label">LIVE-Daten</span><span class="tiktok-proof-state warn">NICHT NACHGEWIESEN</span></div>
+      <strong>Offizieller LIVE-Nachweis fehlt</strong><small>Display API liefert Profil und Videos, keinen allgemeinen LIVE-Status.</small>
     </article>
   </div>
-  <div class="tiktok-confirmation-note"><span aria-hidden="true">ℹ</span><span><b>Wichtig:</b> Profil-Verbindung und LIVE-Verbindung sind getrennt. Ein bestätigtes TikTok-Profil bedeutet, dass Follower/Profilwerte verbunden sind. LIVE-Events laufen weiterhin separat über Launcher und Bridge.</span></div>
+  <div class="tiktok-confirmation-note"><span aria-hidden="true">ℹ</span><span><b>Wichtig:</b> Ein bestätigtes TikTok-Profil bedeutet nicht, dass ein offizieller LIVE-Status oder Encoder-Zugang verfügbar ist. Profil und Videos werden nur mit erteilten Display-API-Scopes angezeigt.</span></div>
 </section>
 
 <details class="r117-details r117-tiktok-guide"><summary>Einrichtung & weiterführende Tools <span>3 Schritte</span></summary><section class="creator-tool-entry" data-tool-entry="tiktok" aria-label="TikTok Einstieg">
   <div class="creator-tool-entry-head">
-    <div><span class="creator-tool-kicker">DEIN EINSTIEG</span><strong>Profil-Verbindung und LIVE-Daten bleiben bewusst getrennt.</strong><p>Die TikTok-Verbindung liefert Profilwerte wie Follower und Profil-Likes. LIVE-Events wie Gifts, Shares oder Viewer kommen separat über die LIVE-Schicht und den Launcher.</p></div>
+    <div><span class="creator-tool-kicker">DEIN EINSTIEG</span><strong>Profil-Verbindung und LIVE-Nachweis bleiben bewusst getrennt.</strong><p>Die TikTok-Verbindung liefert Profilwerte und öffentliche Videos über die Display API. Ein allgemeiner offizieller LIVE-Status ist dort nicht enthalten.</p></div>
     <span class="creator-tool-status available">VERFÜGBAR</span>
   </div>
   <div class="creator-tool-path">
     <article><b>01</b><span><strong>TikTok verbinden</strong><small>Deinen eigenen Creator-Account autorisieren.</small></span></article>
     <article><b>02</b><span><strong>Profil synchronisieren</strong><small>Follower, Profil-Likes und Videos deinem Konto zuordnen.</small></span></article>
-    <article><b>03</b><span><strong>LIVE ergänzen</strong><small>Für LIVE-Events anschließend den Launcher und die Bridge einrichten.</small></span></article>
+    <article><b>03</b><span><strong>LIVE separat prüfen</strong><small>Ein allgemeiner offizieller TikTok-LIVE-Nachweis ist in der Display API nicht enthalten.</small></span></article>
   </div>
   <div class="creator-tool-entry-actions"><a class="btn" href="/pages/launcher.html">LAUNCHER EINRICHTEN</a><a class="btn" href="/pages/widget-studio.html">WIDGET STUDIO</a></div>
 </section></details>
@@ -103,7 +103,12 @@
 <article class="card"><div class="meta">PROFIL-LIKES</div><div class="kpi" id="ttLikes">–</div><p>Profil-Likes, getrennt von LIVE-Likes.</p></article>
 <article class="card"><div class="meta">VIDEOS</div><div class="kpi" id="ttVideos">–</div><p>Aktueller Profilwert.</p></article>
 </section>
-<section class="section"><div class="section-head"><div><div class="eyebrow">SYNC STATUS</div><h2 id="ttName">NOCH NICHT VERBUNDEN.</h2></div><p id="ttUpdated">–</p></div><div class="notice">Profil-Synchronisation und TikTok LIVE Events bleiben technisch getrennt. Follower/Profil-Likes kommen aus dem verbundenen Profil; LIVE Likes, Gifts, Viewer und Shares aus der LIVE-Schicht.</div></section>
+<section class="section"><div class="section-head"><div><div class="eyebrow">SYNC STATUS</div><h2 id="ttName">NOCH NICHT VERBUNDEN.</h2></div><p id="ttUpdated">–</p></div><div class="notice" id="ttScopeNotice">Profil-Synchronisation und Videoabruf verwenden ausschließlich erteilte TikTok-Scopes. Unbekannte Zahlen bleiben unbekannt.</div><div class="notice" id="ttLiveNotice">LIVE-Status: offizieller Nachweis über die verwendete TikTok Display API nicht verfügbar.</div></section>
+<section class="section tiktok-content-section" aria-labelledby="ttContentTitle">
+  <div class="section-head"><div><div class="eyebrow">DISPLAY API · VIDEO LIST &amp; QUERY</div><h2 id="ttContentTitle">BESTÄTIGTE VIDEOS</h2></div><p id="ttContentState">Noch keine Videos abgerufen.</p></div>
+  <div id="ttContentVideos" class="ref-video-grid"><p class="notice">Verbinde TikTok und synchronisiere dein Profil, um bestätigte Videos zu laden.</p></div>
+  <button class="btn" id="ttContentMore" type="button" hidden>MEHR VIDEOS LADEN</button>
+</section>
 </main>
 <script src="/assets/js/app.js"></script><script src="/assets/js/page-tiktok.js"></script><script src="/assets/js/cfs-creator-ux-v189.js"></script>
 <script src="/assets/js/cfs-product-v199.js" defer></script>

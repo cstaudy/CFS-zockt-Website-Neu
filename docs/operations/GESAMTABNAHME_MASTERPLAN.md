@@ -176,3 +176,21 @@ Die Details, Konfiguration und der Rollback stehen in
 docs/operations/AUFTRAG_11_2_TWITCH_INTEGRATION.md. EventSub-Subscriptions,
 Chat-Ingestion und Widget-Liveevents bleiben bis zu einem eigenen
 Freigabeauftrag deaktiviert.
+
+## Fortschreibung Auftrag 11.3 – TikTok
+
+| ID | Bereich / Testfall | Lokaler Nachweis | Status | Restbedingung |
+|---|---|---|---|---|
+| TIKTOK-OAUTH-016 | OAuth-Start, State-/Sessionbindung, Redirect und Teil-Scopes | `src/tiktok.js`, `src/provider-oauth.js`, `scripts/test-tiktok-integration.mjs` | GETESTET | echte App-/Callback-Abnahme |
+| TIKTOK-TOKEN-017 | Ablauf, Refresh-Rotation, `open_id`, Revoke und Disconnect | `src/tiktok.js`, `src/provider-refresh.js`, synthetischer Rotationstest | GETESTET / EXTERNE ABNAHME OFFEN | echte Tokenantworten und Provider-Revoke |
+| TIKTOK-PROFILE-018 | Basic-/Profile-/Stats-Read-Model ohne Fake-Nullen | `src/tiktok-contracts.js`, Status-/Sync-Routen | GETESTET | echte Scope- und Profilantwort |
+| TIKTOK-VIDEO-019 | List/Query, Cursor, 20er-Limit, Dedupe und Cover-Refresh | `src/tiktok.js`, Creator-/Public-Route, TikTok-Regression | GETESTET | echte Videos, TTL-/429-Soak |
+| TIKTOK-PUBLIC-020 | explizite öffentliche Account-Allowlist und Stale-/Leerzustände | `TIKTOK_PUBLIC_ACCOUNT_ID/EMAIL`, `cfs-home-tiktok.js` | GETESTET / EXTERNE ABNAHME OFFEN | Zielumgebung konfigurieren und Browserabnahme |
+| TIKTOK-LIVE-021 | offizieller LIVE-/Encoder-/RTMP-Nachweis | Display-API-Vertragsprüfung, UI `not_available` | BLOCKIERT / NICHT NACHGEWIESEN | keine zulässige offizielle Schnittstelle im geprüften Vertrag |
+| TIKTOK-SCHEMA-022 | keine ungeprüfte Migration, konkreter späterer Entwurf | Migration 005 unverändert, Auftrag-11.3-Bericht | GETESTET | additive Migration und PG18-Freigabe |
+
+Die Details, Konfiguration und der Rollback stehen in
+`docs/operations/AUFTRAG_11_3_TIKTOK_INTEGRATION.md`. Keine echte Provider-
+Abnahme, Datenbankänderung, Veröffentlichung oder Deployment wurde in diesem
+Auftrag durchgeführt. Auftrag 11.4 wird für YouTube empfohlen; Twitch-
+EventSub-/Chat-Restarbeiten bleiben ein separates Gate.

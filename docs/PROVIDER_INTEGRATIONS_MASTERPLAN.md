@@ -293,3 +293,28 @@ docs/operations/AUFTRAG_11_2_TWITCH_INTEGRATION.md. Die externe Twitch-
 Credential-, Callback-, Refresh-, Rate-Limit- und LIVE-Abnahme bleibt offen.
 Als nächster fachlicher Auftrag wird 11.3 TikTok – persistente
 Profil-/Video-Projektion empfohlen.
+
+### Fortschreibung Auftrag 11.3 – TikTok Read-Model und öffentliche Allowlist
+
+`src/tiktok-contracts.js`, `src/tiktok.js` und `src/provider-http.js` bilden
+jetzt den offiziellen TikTok Login-Kit-/Display-API-Pfad ab. Profilfelder sind
+nach `user.info.basic`, `user.info.profile` und `user.info.stats` getrennt;
+Videos werden über `video.list` paginiert und über `video.query` mit erneuerten
+Cover-URLs geprüft. `open_id`, tatsächliche Tokenlaufzeiten, Refresh-Rotation,
+Provider-Revoke, 429/JSON-Fehler, Deduplizierung, Safe-URLs und ein
+accountgebundener Prozess-Cache sind lokal getestet.
+
+Die bestehende `tiktok_connections`-Tabelle bleibt unverändert. Eine dauerhafte
+Profil-/Statistik-/Sync-Projektion ist deshalb weiterhin bewusst nicht
+behauptet; der konkrete additive Entwurf steht im Auftrag-11.3-Bericht. Die
+öffentliche Website liest ausschließlich das explizit über
+`TIKTOK_PUBLIC_ACCOUNT_ID` oder `TIKTOK_PUBLIC_ACCOUNT_EMAIL` zugeordnete
+CFS-Konto. TikTok LIVE bleibt mangels offiziellem Display-API-LIVE-Vertrag
+`not_available`; es gibt keinen Upload-, Publish-, Streamkey- oder OBS-
+Schreibpfad.
+
+Der lokale Nachweis steht in
+`docs/operations/AUFTRAG_11_3_TIKTOK_INTEGRATION.md`. Echte TikTok-Credentials,
+Callback-/Scope-Freigaben, Refresh-/Revoke-/Rate-Limit-Abnahme und authentifizierte
+Browser-Screenshots bleiben offen. Als nächster fachlicher Providerauftrag wird
+11.4 YouTube empfohlen. Twitch EventSub-/Chat-Restarbeiten bleiben separat.

@@ -138,13 +138,20 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   try {
     const tt = await CFS.json("/api/creator/tiktok/status");
+    const ttDetails = document.getElementById("tiktokIntegrationDetails");
     const betaBlocked = tt?.beta_access?.required === true && tt?.beta_access?.allowed !== true;
-    ttStatus.textContent = betaBlocked ? "BETA AUSSTEHEND" : tt.connected ? "VERBUNDEN" : "OFFLINE";
+    ttStatus.textContent = betaBlocked ? "BETA AUSSTEHEND" : tt?.authorization_required ? "NEUAUTORISIERUNG" : tt.verified ? "BESTÄTIGT" : tt.connected ? "GESPEICHERT" : "OFFLINE";
     ttText.textContent = betaBlocked
       ? (tt?.beta_access?.email_verified === false ? "E-Mail zuerst bestätigen; danach kann der Admin TikTok freigeben." : "TikTok wartet auf deine Beta-Freigabe im Admin Control.")
       : tt.connected
-        ? `${tt.profile?.display_name || "TikTok"} · Followerzahl wird erst nach verifizierter Synchronisierung angezeigt`
+        ? `${tt.profile?.display_name || tt.profile?.username || "TikTok"} · ${tt.verified ? "Provider-Identität bestätigt" : "Provider-Identität noch nicht bestätigt"}`
         : "TikTok ist aktuell nicht verbunden.";
+    if (ttDetails) {
+      const missing = Array.isArray(tt?.scopes?.missing) && tt.scopes.missing.length ? `Fehlende Scopes: ${tt.scopes.missing.join(", ")}.` : "Alle angeforderten Lese-Scopes vorhanden.";
+      const followers = Number.isSafeInteger(Number(tt?.stats?.follower_count)) ? `${Number(tt.stats.follower_count).toLocaleString("de-DE")} Follower bestätigt.` : "Followerzahl unbekannt.";
+      const live = tt?.live?.status === "not_available" ? "Offizieller LIVE-Status über die Display API nicht verfügbar." : "LIVE nicht bestätigt.";
+      ttDetails.textContent = `${missing} ${followers} ${live}`;
+    }
   } catch(error) {
     ttStatus.textContent = "FEHLER";
     ttText.textContent = error.message;
