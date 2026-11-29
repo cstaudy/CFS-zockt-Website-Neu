@@ -12,7 +12,7 @@ assert.equal(empty.find(p => p.provider === "playstation").connection_type, "lau
 assert.equal(empty.find(p => p.provider === "obs").sync.state, "not_configured");
 const rows = [
   { provider: "tiktok", scope: "user.info.basic,video.list video.upload,video.publish", expires_at: "2026-11-29T12:00:00Z", access_token: "never-emit-token", open_id: "never-emit-id" },
-  { provider: "twitch", scope: "user:read:email channel:read:stream_key", expires_at: "2026-11-28T12:00:00Z", email: "never-emit-email" }
+  { provider: "twitch", scope: "moderator:read:followers", expires_at: "2026-11-28T12:00:00Z", email: "never-emit-email" }
 ];
 const all = buildProviderCapabilities(rows, configured, now);
 const tt = all.find(p => p.provider === "tiktok"), tw = all.find(p => p.provider === "twitch");
@@ -24,10 +24,11 @@ assert.equal(tt.publishing.publish_scope_recorded, true);
 assert.equal(tt.publishing.status, "planned");
 assert.equal(tt.sync.state, "connection_saved");
 assert.equal(tw.token_status, "expired");
-assert.equal(tw.live.scope_recorded, true);
+assert.equal(tw.live.scope_recorded, null);
+assert.equal(tw.followers.scope_recorded, true);
 assert.equal(tw.publishing.status, "not_supported");
 assert(all.every(p => !p.live.ready && !p.publishing.ready && !p.read.verified));
-assert.doesNotMatch(JSON.stringify(all), /never-emit|channel:read:stream_key|video\.publish/);
+assert.doesNotMatch(JSON.stringify(all), /never-emit|channel:read:stream_key|user:read:email|video\.publish/);
 const partial = buildProviderCapabilities([{provider:"tiktok",scope:"video.publish.extra",expires_at:null}], {}, now)[0];
 assert.equal(partial.token_status, "expiry_unknown");
 assert.equal(partial.publishing.publish_scope_recorded, false);

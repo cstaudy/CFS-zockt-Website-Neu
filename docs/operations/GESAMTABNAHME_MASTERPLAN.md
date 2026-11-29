@@ -159,3 +159,20 @@ Multi-Publisher bleibt pausiert und Migration 026 bleibt Release-Blocker.
 Die technische Dokumentation steht in
 `docs/operations/AUFTRAG_11_1_PROVIDER_ARCHITEKTUR.md`. Keine Migration wurde
 geändert; YouTube-OAuth und Discord-OAuth-Login bleiben nicht implementiert.
+
+## Fortschreibung Auftrag 11.2 – Twitch-Read-Model
+
+| ID | Bereich / Testfall | Nachweis | Status | Restbedingung |
+|---|---|---|---|---|
+| TWITCH-OAUTH-009 | OAuth-Start, PKCE, Validate-Bindung und minimale Scopes | src/twitch.js, src/twitch-contracts.js, test-twitch-integration.mjs | GETESTET | autorisierte Twitch-Callback-Abnahme |
+| TWITCH-READ-010 | Kanal-/Profil-, LIVE-, VOD- und Clip-Allowlist | Twitch contracts, creator/content und public/twitch/media | GETESTET | echte Providerantworten, Rate-Limits und Cache-Soak |
+| TWITCH-FOLLOW-011 | Followerzahl nur mit moderator:read:followers | Creator-Read-Model und neutrale öffentliche Community-Projektion | GETESTET | echte Scope-/Moderator-Abnahme |
+| TWITCH-STATE-012 | Unknown/Stale statt falschem Offline oder Nullwert | public-twitch.js, Homepage-Projektion und Integrations-UI | GETESTET | Browserabnahme mit autorisiertem Testkonto |
+| TWITCH-EVENTSUB-013 | HMAC, Raw-Body, Replay-Guard, Contracts und Revocation | twitch-eventsub-verification.js, EventSub-Tests | GETESTET / BLOCKIERT | persistenter Ledger, dedizierter Webhook und Betreiberfreigabe |
+| TWITCH-SCHEMA-014 | Keine ungeprüfte Migration oder Produktionsänderung | bestehende twitch_connections; keine neue Migration | GETESTET | additive Migration erst in eigenem Auftrag |
+| TWITCH-REAL-015 | Twitch Credentials, LIVE, Refresh, VOD/Clip und Disconnect | externer Testlauf | BLOCKIERT | echte Secrets, Callback-Registrierung und Testkonto |
+
+Die Details, Konfiguration und der Rollback stehen in
+docs/operations/AUFTRAG_11_2_TWITCH_INTEGRATION.md. EventSub-Subscriptions,
+Chat-Ingestion und Widget-Liveevents bleiben bis zu einem eigenen
+Freigabeauftrag deaktiviert.

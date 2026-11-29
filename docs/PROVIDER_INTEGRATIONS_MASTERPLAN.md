@@ -2,6 +2,7 @@
 
 Stand: 29.11.2026 – Fortschreibung Auftrag 11.1
 Website-3-Branch: `security/staging-neon-tls-20261125`
+Ausgangs-HEAD Auftrag 11.2: `9869e7d791cf5fc72d3e9a06639cc935eddfb70f`
 Ausgangs-HEAD Auftrag 11.1: `ea1cf4b090a1fe8dcb14fa3a8b5d0c83c069b1ac`
 
 Dieses Dokument beschreibt den tatsächlich vorhandenen Stand und die
@@ -264,3 +265,31 @@ Schreiboperation und keine unautorisierte PSN-Schnittstelle.
 
 Der vollständige Befund, die offenen externen Abnahmen und der Rollback-Pfad
 stehen in `docs/operations/AUFTRAG_11_1_PROVIDER_ARCHITEKTUR.md`.
+
+## Fortschreibung Auftrag 11.2 – Twitch Read-Model und Sicherheitsverträge
+
+Der Twitch-Pfad bleibt in der gemeinsamen Providerarchitektur und ist lokal
+technisch vervollständigt. src/twitch.js validiert Access-Tokens über Twitch
+/validate, bindet Client-ID und User-ID, nutzt die vorhandene Refresh-/Lock-
+Grundlage und widerruft Tokens vor dem lokalen Disconnect. Die OAuth-Anfrage
+verlangt nur moderator:read:followers; channel:read:stream_key und
+user:read:email werden nicht mehr angefordert.
+
+Kanal-, LIVE-, Follower-, VOD- und Clip-Lesewege sind als allowlistbasierte
+Projektionen in src/twitch-contracts.js, src/twitch.js und
+src/public-twitch.js gebündelt. Die öffentliche Website nutzt dieselbe
+Twitch-Projektion für live-session, creator-state und die neue
+public/twitch/media-Route. Fehler, Stale-Zustände und fehlende Berechtigungen
+bleiben neutral; öffentliche App-Tokens werden nicht als Follower-
+Autorisierung ausgegeben.
+
+EventSub ist nur als Vertrag, Replay-Guard, Signaturprüfung und Cleanup-Hilfe
+vorbereitet. Es gibt keine aktive Webhook-Route, keine Subscription-Erstellung,
+keine Chat-Ingestion und keine neue EventSub-Tabelle. Ein persistenter
+Event-/Sync-Ledger ist ein eigener Folgeauftrag.
+
+Der lokale Nachweis steht in
+docs/operations/AUFTRAG_11_2_TWITCH_INTEGRATION.md. Die externe Twitch-
+Credential-, Callback-, Refresh-, Rate-Limit- und LIVE-Abnahme bleibt offen.
+Als nächster fachlicher Auftrag wird 11.3 TikTok – persistente
+Profil-/Video-Projektion empfohlen.

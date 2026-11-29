@@ -27,7 +27,7 @@ import { getPublicWidget } from "./src/widget-output.js";
 import { listAssets, uploadAsset } from "./src/assets.js";
 import { createPackage, listPackages, listShopCatalog, convertBundle } from "./src/packages.js";
 import { startTikTok, finishTikTok, tiktokConfigured, getTikTokStatus, disconnectTikTok, syncTikTok, publicTikTokVideos } from "./src/tiktok.js";
-import { startTwitch, finishTwitch, twitchConfigured, getTwitchStatus, disconnectTwitch, syncTwitch } from "./src/twitch.js";
+import { startTwitch, finishTwitch, twitchConfigured, getTwitchStatus, getTwitchContent, disconnectTwitch, syncTwitch } from "./src/twitch.js";
 import { getPlayStationState, publicPlayStationState, syncPlayStationFromLauncher } from "./src/playstation.js";
 import { publicGamesFromPlayStation } from "./src/public-games.js";
 import { builderState, saveBundle, renameBundle, deleteBundle } from "./src/universal-builder.js";
@@ -41,7 +41,7 @@ import { createCutProject, saveCutProject, archiveCutProject } from "./src/cut-p
 import { listJobs, createJob, cancelJob, claimJobs, updateLauncherJob } from "./src/tool-jobs.js";
 import { listUserMedia, uploadUserMedia, deleteUserMedia } from "./src/user-media.js";
 import { listPresets, savePreset, deletePreset } from "./src/creator-presets.js";
-import { publicTwitchState, publicTwitchCommunity } from "./src/public-twitch.js";
+import { publicTwitchState, publicTwitchCommunity, publicTwitchMedia } from "./src/public-twitch.js";
 import { paypalStatus, createPayPalOrder, capturePayPalOrder } from "./src/paypal.js";
 import { publicLiveControl } from "./src/public-live.js";
 import { creatorSettings } from "./src/creator-settings.js";
@@ -262,6 +262,7 @@ async function handle(req, res) {
   if (url.pathname === "/api/creator/tiktok/disconnect" && method === "POST") { const result=await disconnectTikTok(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
   if (url.pathname === "/api/creator/tiktok/sync" && method === "POST") { const result=await syncTikTok(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
   if (url.pathname === "/api/creator/twitch/status" && method === "GET") { const result=await getTwitchStatus(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/twitch/content" && method === "GET") { const result=await getTwitchContent(req,{first:url.searchParams.get("first")}); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
   if (url.pathname === "/api/creator/twitch/disconnect" && method === "POST") { const result=await disconnectTwitch(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
   if (url.pathname === "/api/creator/twitch/sync" && method === "POST") { const result=await syncTwitch(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
 
@@ -300,12 +301,51 @@ async function handle(req, res) {
     return json(res, 200, await publicTwitchState());
   }
 
+  if (url.pathname === "/api/public/twitch/media" && ["GET", "HEAD"].includes(method)) {
+    return json(res, 200, await publicTwitchMedia({ first: url.searchParams.get("first") }));
+  }
+
   if (url.pathname === "/api/public/community-stats" && ["GET", "HEAD"].includes(method)) {
     return json(res, 200, {...await publicTwitchCommunity(),tiktok_followers:null,discord_members:null,message:"Nur bestätigte Providerdaten werden angezeigt."});
   }
 
   if (url.pathname === "/api/public/creator-state" && ["GET", "HEAD"].includes(method)) {
-    return json(res, 200, { ok: true, available: false, online: false, status: "unavailable", source: "fallback" });
+    const twitch = await publicTwitchState();
+    const knownStatus = ["live", "offline"].includes(twitch?.status);
+    return json(res, 200, {
+      ok: true,
+      available: knownStatus,
+      online: twitch?.live === true,
+      status: twitch?.status || "unknown",
+      source: twitch?.source || "unavailable",
+      stale: twitch?.stale === true,
+      creator: {
+        name: twitch?.channel_name || twitch?.channel || "cfs_zockt",
+        profile_url: twitch?.channel_url || "https://www.twitch.tv/cfs_zockt",
+        channels: twitch?.channels || {}
+      },
+      live: {
+        active: twitch?.live === true,
+        status: twitch?.status || "unknown",
+        provider: twitch?.source === "twitch" ? "twitch" : "none",
+        title: twitch?.title || "",
+        viewers: twitch?.viewer_count ?? null,
+        started_at: twitch?.started_at || null,
+        updated_at: twitch?.last_success_at || null,
+        last_live_at: null
+      },
+      game: {
+        current: twitch?.game ? { name: twitch.game, platform: "twitch", source: "twitch_api", started_at: twitch?.started_at || null, elapsed_seconds: twitch?.duration_seconds ?? 0 } : null,
+        recent: [],
+        games: [],
+        source: twitch?.source || "unavailable",
+        updated_at: twitch?.last_success_at || null
+      },
+      social: {
+        tiktok: { available: false, followers: null },
+        discord: { available: false, members: null, online: null }
+      }
+    });
   }
 
   if (["/api/public/games", "/api/public/recent-games"].includes(url.pathname) && ["GET", "HEAD"].includes(method)) {

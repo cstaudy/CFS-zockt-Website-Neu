@@ -4,8 +4,13 @@ const endpointTable = Object.freeze({
     token: "https://id.twitch.tv/oauth2/token",
     validate: "https://id.twitch.tv/oauth2/validate",
     users: "https://api.twitch.tv/helix/users",
+    channels: "https://api.twitch.tv/helix/channels",
     streams: "https://api.twitch.tv/helix/streams",
-    followers: "https://api.twitch.tv/helix/channels/followers"
+    followers: "https://api.twitch.tv/helix/channels/followers",
+    videos: "https://api.twitch.tv/helix/videos",
+    clips: "https://api.twitch.tv/helix/clips",
+    eventsub: "https://api.twitch.tv/helix/eventsub/subscriptions",
+    revoke: "https://id.twitch.tv/oauth2/revoke"
   }),
   tiktok: Object.freeze({
     authorize: "https://www.tiktok.com/v2/auth/authorize/",
@@ -122,7 +127,7 @@ export async function providerRequest({
     try {
       const payload = text ? JSON.parse(text) : null;
       const candidate = payload && typeof payload === "object" && !Array.isArray(payload)
-        ? (payload.error || payload.error_code || payload.status)
+        ? (payload.error || payload.error_code || payload.message || payload.status)
         : null;
       if (typeof candidate === "string") providerReason = candidate.toLowerCase().replace(/[^a-z0-9_-]/g, "_").slice(0, 64);
     } catch {}

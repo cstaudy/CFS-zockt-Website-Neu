@@ -4,7 +4,7 @@ import { PROVIDER_CONNECTION_TYPES, PROVIDER_SYNC_STATES, buildProviderSyncMetad
 // publishing are performed here. A row proves storage only, never verification.
 const definitions = Object.freeze([
   { provider: "tiktok", connection_type: PROVIDER_CONNECTION_TYPES.OAUTH_USER, oauth: true, implementation_status: "implemented", source: "tiktok_display_api", live: "not_available", publish: "planned", readScopes: ["user.info.basic"], uploadScopes: ["video.upload"], publishScopes: ["video.publish"], functions: ["profile_read", "video_read"] },
-  { provider: "twitch", connection_type: PROVIDER_CONNECTION_TYPES.OAUTH_USER, oauth: true, implementation_status: "implemented", source: "twitch_helix", live: "runtime_acceptance_required", publish: "not_supported", readScopes: ["user:read:email"], liveScopes: ["channel:read:stream_key"], functions: ["profile_read", "live_read"] },
+  { provider: "twitch", connection_type: PROVIDER_CONNECTION_TYPES.OAUTH_USER, oauth: true, implementation_status: "implemented", source: "twitch_helix", live: "runtime_acceptance_required", publish: "not_supported", readScopes: [], liveScopes: [], followerScopes: ["moderator:read:followers"], functions: ["profile_read", "channel_read", "live_read", "follower_read", "video_read", "clip_read"] },
   { provider: "youtube", connection_type: PROVIDER_CONNECTION_TYPES.OAUTH_USER, oauth: false, implementation_status: "planned", source: "not_implemented", live: "planned", publish: "planned", functions: [] },
   { provider: "playstation", connection_type: PROVIDER_CONNECTION_TYPES.LAUNCHER_DEVICE, oauth: false, implementation_status: "implemented", source: "launcher_playstation", live: "launcher_acceptance_required", publish: "not_supported", functions: ["authorized_import", "catalog_read"] },
   { provider: "discord", connection_type: PROVIDER_CONNECTION_TYPES.SERVER_SERVICE, oauth: false, implementation_status: "planned", source: "not_configured", live: "planned", publish: "not_supported", functions: [] },
@@ -84,6 +84,7 @@ export function buildProviderCapabilities(rows, configured = {}, now = Date.now(
       token_status: tokenStatus,
       sync: publicProviderProjection(sync),
       read: { scope_recorded: isOAuth ? scopeState(def.readScopes, metadata.scopes) : null, verified: isOAuth && metadata.verified },
+      followers: { scope_recorded: isOAuth ? scopeState(def.followerScopes, metadata.scopes) : null, available: false },
       live: { status: def.live, scope_recorded: isOAuth ? scopeState(def.liveScopes, metadata.scopes) : null, ready: false },
       publishing: { status: def.publish, upload_scope_recorded: isOAuth ? scopeState(def.uploadScopes, metadata.scopes) : false, publish_scope_recorded: isOAuth ? scopeState(def.publishScopes, metadata.scopes) : false, ready: false },
       external_acceptance: "open"

@@ -11,6 +11,98 @@ document.addEventListener("DOMContentLoaded", async () => {
     console.error(title, error);
   };
 
+  const twitchIntegrationBadge = document.getElementById("twitchIntegrationBadge");
+  const twitchIntegrationStatus = document.getElementById("twitchIntegrationStatus");
+  const twitchConnect = document.getElementById("twitchConnect");
+  const twitchSync = document.getElementById("twitchSync");
+  const twitchDisconnect = document.getElementById("twitchDisconnect");
+  const twitchContentPanel = document.getElementById("twitchContentPanel");
+  const twitchContentState = document.getElementById("twitchContentState");
+  const twitchContentProfile = document.getElementById("twitchContentProfile");
+  const twitchContentVideos = document.getElementById("twitchContentVideos");
+  const twitchContentClips = document.getElementById("twitchContentClips");
+
+  const twitchLink = value => {
+    try {
+      const url = new URL(String(value || ""));
+      if (url.protocol !== "https:" || url.search || url.hash) return "";
+      const target = url.hostname + url.pathname;
+      if (/^www\.twitch\.tv\/videos\/[0-9]+$/i.test(target)) return url.href;
+      if (/^clips\.twitch\.tv\/[A-Za-z0-9_-]+$/i.test(target)) return url.href;
+      if (/^www\.twitch\.tv\/[a-z0-9_]{3,25}$/i.test(target)) return url.href;
+      return "";
+    } catch { return ""; }
+  };
+
+  function renderTwitchContentList(root, items, kind) {
+    if (!root) return;
+    root.replaceChildren();
+    const list = Array.isArray(items) ? items : [];
+    const valid = list.filter(item => twitchLink(item?.url));
+    if (!valid.length) {
+      const empty = document.createElement("small");
+      empty.textContent = `Keine bestätigten Twitch-${kind} verfügbar.`;
+      root.append(empty);
+      return;
+    }
+    for (const item of valid) {
+      const link = document.createElement("a");
+      link.href = twitchLink(item.url);
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = typeof item.title === "string" && item.title.trim() ? item.title : `Twitch-${kind}`;
+      const meta = document.createElement("small");
+      const views = Number.isSafeInteger(Number(item.view_count)) ? `${item.view_count} Aufrufe` : "Öffentlicher Inhalt";
+      meta.textContent = views;
+      const wrapper = document.createElement("div");
+      wrapper.append(link, meta);
+      root.append(wrapper);
+    }
+  }
+
+  function renderTwitchContent(data) {
+    if (!twitchContentPanel || !data?.ok) return;
+    twitchContentPanel.hidden = false;
+    if (twitchContentState) {
+      const liveStatus = data.live?.status === "live" ? "LIVE bestätigt" : data.live?.status === "offline" ? "Offline bestätigt" : "LIVE-Status nicht bestätigt";
+      const followerStatus = data.followers?.available && Number.isSafeInteger(Number(data.followers.total))
+        ? ` · ${data.followers.total} Follower bestätigt`
+        : " · Followerzahl nur mit passender Berechtigung verfügbar";
+      twitchContentState.textContent = `${liveStatus}${followerStatus}`;
+    }
+    if (twitchContentProfile) {
+      twitchContentProfile.replaceChildren();
+      const name = document.createElement("strong");
+      name.textContent = data.channel?.display_name || data.channel?.login || "Twitch-Kanal";
+      twitchContentProfile.append(name);
+      if (data.channel?.url) {
+        const link = document.createElement("a");
+        link.href = twitchLink(data.channel.url) || "https://www.twitch.tv/cfs_zockt";
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "Kanal öffnen →";
+        twitchContentProfile.append(link);
+      }
+      if (data.live?.game) {
+        const game = document.createElement("span");
+        game.textContent = `Aktuelles Spiel: ${data.live.game}`;
+        twitchContentProfile.append(game);
+      }
+    }
+    renderTwitchContentList(twitchContentVideos, data.videos, "VODs");
+    renderTwitchContentList(twitchContentClips, data.clips, "Clips");
+  }
+
+  async function loadTwitchContent() {
+    try {
+      const content = await CFS.json("/api/creator/twitch/content?first=6");
+      renderTwitchContent(content);
+    } catch (error) {
+      if (twitchContentPanel) twitchContentPanel.hidden = true;
+      if (error?.status !== 401) console.warn("Twitch content unavailable", error);
+    }
+  }
+
   function renderPlatformCapabilities(caps) {
     const grid = document.getElementById("platformCapabilitiesGrid");
     const status = document.getElementById("platformCapabilitiesStatus");
@@ -67,7 +159,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (twitch && twitchIntegrationStatus && !twitchIntegrationStatus.dataset.liveStatus) {
       const cfg = twitch.configuration || {};
       const configured = cfg.client_id && cfg.client_secret && cfg.redirect_uri;
-      twitchIntegrationStatus.textContent = `${twitch.oauth_implemented ? "OAuth implementiert" : "OAuth-Grundlage vorbereitet"} · ${configured ? "Server-Konfiguration vorhanden" : "Server-Konfiguration noch offen"} · EventSub + Chat sind code-seitig implementiert; reale Twitch-Abnahme bleibt offen.`;
+      twitchIntegrationStatus.textContent = `${twitch.oauth_implemented ? "OAuth implementiert" : "OAuth-Grundlage vorbereitet"} · ${configured ? "Server-Konfiguration vorhanden" : "Server-Konfiguration noch offen"} · EventSub-Verträge und Chat-Berechtigung sind vorbereitet; reale Subscriptions und Chat-Ingestion bleiben deaktiviert.`;
     }
     if (obsIntegrationStatus && caps?.integrations?.obs_websocket) {
       obsIntegrationStatus.textContent = "OBS WebSocket ist code-seitig als lokaler Read-only-Leser vorbereitet: Version, Szenen und Quellen. Schreibende Szenen- oder Browser-Source-Änderungen bleiben gesperrt; reale OBS-Abnahme bleibt offen.";
@@ -93,13 +185,14 @@ document.addEventListener("DOMContentLoaded", async () => {
       twitchIntegrationStatus.textContent = betaBlocked
         ? (tw?.beta_access?.email_verified === false ? "E-Mail zuerst bestätigen; danach kann der cfs_zockt Admin Twitch freigeben." : "Twitch wartet auf deine Beta-Freigabe im Admin Control.")
         : tw.connected
-          ? `${name} ist verbunden · Token validiert${tw.validated_at ? " · " + new Date(tw.validated_at).toLocaleString("de-DE") : ""}. EventSub + Chat sind eingerichtet, sobald alle Twitch-Berechtigungen bestätigt wurden; reale Twitch-Abnahme bleibt offen.`
+          ? `${name} ist verbunden · ${tw.verified ? "Token validiert" : "Token nicht bestätigt"}. EventSub-Verträge und Chat-Berechtigung sind vorbereitet; reale Subscriptions und Chat-Ingestion bleiben deaktiviert.`
           : (tw.configured ? "Bereit zum Verbinden. Twitch OAuth ist auf dem Server konfiguriert." : "Twitch OAuth-Code ist vorhanden, aber TWITCH_CLIENT_ID / TWITCH_CLIENT_SECRET / TWITCH_REDIRECT_URI sind noch nicht vollständig gesetzt.");
     }
     if (twitchIntegrationBadge) twitchIntegrationBadge.textContent = betaBlocked ? "BETA AUSSTEHEND" : tw.connected ? "VERBUNDEN" : (tw.configured ? "BEREIT" : "KONFIG FEHLT");
     if (twitchConnect) twitchConnect.hidden = betaBlocked || tw.connected || !tw.configured;
     if (twitchSync) twitchSync.hidden = betaBlocked || !tw.connected;
     if (twitchDisconnect) twitchDisconnect.hidden = !tw.connected;
+    if (tw.verified === true) await loadTwitchContent();
     if (twitchSync) twitchSync.onclick = async () => {
       twitchSync.disabled = true;
       try { await CFS.json("/api/creator/twitch/sync",{method:"POST",body:"{}"}); location.reload(); }

@@ -2,6 +2,7 @@
 
 Stand: 29.11.2026
 Arbeitsbranch: `security/staging-neon-tls-20261125`
+Ausgangs-HEAD Auftrag 11.2: `9869e7d791cf5fc72d3e9a06639cc935eddfb70f`
 Ausgangs-HEAD Auftrag 11.1: `ea1cf4b090a1fe8dcb14fa3a8b5d0c83c069b1ac`
 Aktueller dokumentierter Stand: Auftrag 11.1 lokal implementiert; finaler HEAD
 steht nach dem lokalen Commit fest.
@@ -322,3 +323,19 @@ Der vollständige Auftrag-11.1-Bericht steht in
 `docs/operations/AUFTRAG_11_1_PROVIDER_ARCHITEKTUR.md`. Die verwendeten
 offiziellen OAuth-Vertragsgrundlagen und die Folgeaufträge sind dort sowie im
 Provider-Masterplan vermerkt.
+
+### Auftrag 11.2 – technische Twitch-Vervollständigung
+
+| Bereich | Status | Nachweis / Grenze |
+|---|---|---|
+| Twitch OAuth, Validate, Refresh und Revoke | GETESTET / EXTERNE ABNAHME OFFEN | src/twitch.js; PKCE, client_id-/user_id-Bindung, verschlüsselte Rotation und sicherer Disconnect |
+| Twitch Kanal, LIVE, Follower, VODs und Clips | GETESTET / EXTERNE ABNAHME OFFEN | twitch-contracts.js, creator/content-Route und öffentliche media-Route; echte Providerantworten fehlen |
+| Öffentliche Startseite | GETESTET | creator-state/live-session-Projektion, Twitch VOD-/Clip-Sektion und unknown/stale ohne Fake-Offline |
+| EventSub und Chat | GETESTET / BLOCKIERT | Vertragsplan, HMAC, Replay-Guard und Cleanup; keine aktive Subscription, Webhook-Route oder Chat-Ingestion |
+| Schema / Migration | GETESTET | keine Migration; bestehende twitch_connections-Tabelle bleibt Master |
+| Echte Twitch-Abnahme | BLOCKIERT | keine Credentials, Callback-Freigabe, Testkonto oder Provider-Schreibaktion in diesem Auftrag |
+
+Der vollständige Befund steht in
+docs/operations/AUFTRAG_11_2_TWITCH_INTEGRATION.md. Nach der ausdrücklichen
+Twitch-Realabnahme wird als Folgeauftrag 11.3 TikTok – persistente
+Profil-/Video-Projektion empfohlen.

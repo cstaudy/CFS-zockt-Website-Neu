@@ -15,25 +15,27 @@ function mockProvider({ authStatus = 200, deleteStatus = 204,
     assert(options?.signal, "Every network request must be time-bounded");
     if (String(url) === "https://id.twitch.tv/oauth2/token") {
       assert.equal(options.method, "POST");
-      assert.equal(options.headers["content-type"], "application/x-www-form-urlencoded");
+    assert.equal(options.headers.get("content-type"), "application/x-www-form-urlencoded");
       const form = new URLSearchParams(options.body);
       assert.equal(form.get("client_id"), "ci-client-id");
       assert.equal(form.get("client_secret"), "ci-application-secret");
       assert.equal(form.get("grant_type"), "client_credentials",
         "Webhook deletion must use an app access token");
       if (failure === "oauth") throw new Error("OAuth unavailable");
+      const payload = invalidToken ? { access_token: "" } : { access_token: "ci-app-token" };
       return {
         ok: authStatus === 200, status: authStatus,
-        json: async () => invalidToken ? { access_token: "" } :
-          { access_token: "ci-app-token" }
+        headers: new Headers({ "content-type": "application/json" }),
+        text: async () => JSON.stringify(payload)
       };
     }
     if (String(url) === "https://api.twitch.tv/helix/eventsub/subscriptions?id=" + id) {
       assert.equal(options.method, "DELETE");
-      assert.equal(options.headers.Authorization, "Bearer ci-app-token");
-      assert.equal(options.headers["Client-Id"], "ci-client-id");
+      assert.equal(options.headers.get("authorization"), "Bearer ci-app-token");
+      assert.equal(options.headers.get("client-id"), "ci-client-id");
       if (failure === "delete") throw new Error("Twitch unavailable");
-      return { status: deleteStatus, ok: deleteStatus >= 200 && deleteStatus < 300 };
+      return { status: deleteStatus, ok: deleteStatus >= 200 && deleteStatus < 300,
+        headers: new Headers(), text: async () => "" };
     }
     throw new Error("Unexpected endpoint " + url);
   };

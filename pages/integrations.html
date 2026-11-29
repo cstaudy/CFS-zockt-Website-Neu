@@ -84,7 +84,15 @@
           <button class="btn ghost" id="twitchDisconnect" type="button" hidden>VERBINDUNG TRENNEN</button>
           <button class="btn ghost" id="twitchRetry" type="button" hidden>STATUS ERNEUT PRÜFEN</button>
         </div>
-        <details class="r117-details r117-tech-note"><summary>Technische Hinweise</summary><p class="muted small">OAuth, Token-Lifecycle, LIVE-Events und Chat sind implementiert. Der Streaming-Key wird nur bei bewusster Launcher-Anfrage bezogen und nicht dauerhaft in der Cloud gespeichert.</p></details>
+        <div id="twitchContentPanel" class="twitch-content-panel" hidden>
+          <p id="twitchContentState" role="status" aria-live="polite">Bestätigte Twitch-Daten werden geladen.</p>
+          <div id="twitchContentProfile" class="twitch-content-profile"></div>
+          <div class="twitch-content-columns">
+            <div><h3>VODs</h3><div id="twitchContentVideos" class="twitch-content-list"></div></div>
+            <div><h3>Clips</h3><div id="twitchContentClips" class="twitch-content-list"></div></div>
+          </div>
+        </div>
+        <details class="r117-details r117-tech-note"><summary>Technische Hinweise</summary><p class="muted small">OAuth, Token-Validierung, Refresh, Kanal-/LIVE-/VOD-/Clip-Lesewege und Provider-Revoke sind vorbereitet. EventSub-Verträge und Chat-Berechtigung sind nur als sichere Vorbereitung dokumentiert; reale Subscriptions und Chat-Ingestion bleiben deaktiviert. Es werden keine Stream-Keys bezogen.</p></details>
       </article>
 
       </div>
