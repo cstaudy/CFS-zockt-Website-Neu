@@ -235,6 +235,21 @@ Die vollständige ID-basierte Matrix mit Voraussetzungen, Befehlen,
 Erwartungen, Evidenz, Realabnahme und Sicherheitsgrenzen steht in
 `docs/operations/GESAMTABNAHME_MASTERPLAN.md`.
 
+### Auftrag 08 - Website-3-Funktionsvollständigkeit
+
+| Bereich | Status | Tatsaechlicher Nachweis / Grenze |
+|---|---|---|
+| HTML-Inventar | GETESTET | 60/60 HTML-Dateien und 23 Kernabläufe in `docs/WEBSITE_FUNKTIONSINVENTAR.csv` erfasst |
+| Navigation und lokale Verlinkungen | GETESTET | Bestehende HTML-/Asset-/ID-Regression PASS; keine URL entfernt |
+| Creator-Launcher-Release-Policy | IMPLEMENTIERT / GETESTET | Authentifizierte `/api/creator/launcher/releases`-Route, accountgebundener Geräte-/Versionsstatus und fail-closed Releasezustand |
+| Öffentliche Launcher-Downloadseite | IMPLEMENTIERT / GETESTET | Veralteter `0.47.30`-Fallback entfernt; fehlender Katalog bleibt neutral |
+| Frontend-/API-Konsistenz | GETESTET | Launcher-Dashboard/Systemcheck-Vertrag ergänzt und isoliert getestet |
+| Admin Creator Suite | UNVOLLSTÄNDIG | Vorhandene Oberfläche ruft mehrere noch nicht implementierte Creator-/Beta-/Shop-Backendpfade auf; keine Schein-APIs ergänzt |
+| Shop/Billing, Provider und OBS-Realität | BEWUSST PAUSIERT / BLOCKIERT | Externe Zugänge, Releases und gemeinsame Realabnahmen bleiben offen |
+
+Der ausführliche Befund steht in
+`docs/operations/AUFTRAG_08_WEBSITE_FUNKTIONSVOLLSTAENDIGKEIT.md`.
+
 ## Sicherheits- und Betriebsgrenzen
 
 - Keine produktive Neon-Datenbank, Render-Umgebungsvariable oder Produktionsbereitstellung wurde verändert.

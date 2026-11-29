@@ -51,8 +51,8 @@ async function testCheck(check,index){
     if(response.status===403)return setResult(index,"warn","PLAN / RECHTE",data?.error||"Für diesen Account nicht freigeschaltet.");
     if(check.type==="launcher"){
       if(!response.ok||!data)return setResult(index,"bad",`HTTP ${response.status}`,"Launcher-Policy konnte nicht gelesen werden.");
-      const target=String(data.policy?.build_target_version||data.build_target_version||"");const ok=Boolean(target&&target===EXPECTED.launcher&&data.release);
-      return setResult(index,ok?"ok":"warn",ok?"POLICY OK":"TARGET DRIFT",`Launcher-Ziel ${target||"?"} · erwartet ${EXPECTED.launcher}`);
+      const target=String(data.policy?.build_target_version||data.build_target_version||"");const releaseAvailable=Boolean(data.release);const versionMatches=Boolean(target&&target===EXPECTED.launcher);const ok=versionMatches&&releaseAvailable;
+      return setResult(index,ok?"ok":"warn",ok?"POLICY OK":releaseAvailable?"TARGET DRIFT":"RELEASE OFFEN",`Launcher-Ziel ${target||"?"} · erwartet ${EXPECTED.launcher}`);
     }
     if(check.type==="release"){
       if(!data)return setResult(index,"bad","KEIN JSON","Release-Readiness antwortet nicht mit JSON.");

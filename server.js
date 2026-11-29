@@ -48,6 +48,7 @@ import { creatorSettings } from "./src/creator-settings.js";
 import { uploadRoot, persistentUploadsConfigured } from "./src/upload-storage.js";
 import { uploadDeliveryHeaders } from "./src/upload-media-policy.js";
 import { launcherConfigured } from "./src/launcher-auth.js";
+import { launcherReleasePolicy } from "./src/launcher-release-policy.js";
 
 const root = resolve(fileURLToPath(new URL(".", import.meta.url)));
 const port = Number(process.env.PORT || 10000);
@@ -387,6 +388,17 @@ async function handle(req, res) {
   if((url.pathname==="/api/creator/billing/checkout"||url.pathname==="/api/creator/billing/portal")&&method==="POST"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});return json(res,503,{error:"BILLING_NOT_CONFIGURED",message:"Kostenpflichtige Billing-Funktionen sind bis zur Produkt- und Providerfreigabe gesperrt."});}
   if(url.pathname==="/api/creator/public-live-control"&&(method==="GET"||method==="POST")){const result=await publicLiveControl(req,method==="POST"?await readJson(req):null);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/creator/stream-studio/runtime"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});const evidence=await readLauncherEvidence(getPool(),account.id);return json(res,200,{ok:true,runtime:{connected:evidence.online,paired:evidence.paired,launcher:evidence.device?{machine_name:evidence.device.machine_name,client_version:evidence.device.client_version}:null,obs_connected:evidence.obs_connected,status:evidence.status,live_ready:false}});}
+  if(url.pathname==="/api/creator/launcher/releases"&&method==="GET"){
+    const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});
+    const evidence=await readLauncherEvidence(getPool(),account.id);
+    return json(res,200,launcherReleasePolicy({
+      channel:url.searchParams.get("channel"),
+      targetVersion:process.env.LAUNCHER_VERSION,
+      currentVersion:evidence.device?.client_version,
+      configured:launcherConfigured(),
+      evidence
+    }));
+  }
   if(url.pathname==="/api/creator/universal-builder/live-readiness"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});return json(res,200,{ok:true,ready:false,providers:{tiktok:tiktokConfigured(),twitch:twitchConfigured()},message:"Live-Daten erscheinen nach Provider-Verbindung und Veröffentlichung des Widgets."});}
   // Creator's private Stream Maker workspace only. Public OBS token serving and
   // template/shop publication remain disabled pending separate acceptance.

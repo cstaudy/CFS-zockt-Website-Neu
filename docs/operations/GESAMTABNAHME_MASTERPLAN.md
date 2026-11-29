@@ -87,6 +87,20 @@ Docker/PostgreSQL 18 nicht verfügbar ist.
 - Ein Rollback der Codeänderungen bleibt über `git revert <Commit-SHA>` möglich;
   ein Datenbank-Rollback ist ein separater, freigabepflichtiger Vorgang.
 
+## Fortschreibung Auftrag 08
+
+| ID | Bereich | Nachweis | Status |
+|---|---|---|---|
+| WEB3-001 | Vollständiges Website-Inventar | `scripts/test-website-function-inventory.mjs`: 60/60 HTML-Dateien und 23 Kernabläufe | GETESTET |
+| WEB3-002 | Navigation und lokale Ziele | bestehende HTML-/Asset-/ID-Regression im Root-Check | GETESTET |
+| LAUNCH-003 | Creator-Launcher-Release-Policy | authentifizierte Route, accountgebundene Evidence, Version mismatch und no-release Regression | GETESTET |
+| LAUNCH-004 | Öffentlicher Launcher-Download | kein hartcodierter veralteter Fallback; neutraler Zustand bei fehlendem Katalog | GETESTET |
+| ADMIN-003 | Admin Creator Suite Backend | mehrere von `admin-creators.js` erwartete Routen fehlen weiterhin | UNVOLLSTÄNDIG |
+
+Die vollständige Seiten-/Flow-Zuordnung steht in
+`docs/WEBSITE_FUNKTIONSINVENTAR.csv`. Die fehlenden Admin-Creator-, Shop- und
+Providerbereiche werden nicht durch Scheinantworten freigeschaltet.
+
 ## Gesamtergebnis dieses Arbeitspakets
 
 Die technische lokale Konsolidierung ist nach den oben genannten Tests bereit.
