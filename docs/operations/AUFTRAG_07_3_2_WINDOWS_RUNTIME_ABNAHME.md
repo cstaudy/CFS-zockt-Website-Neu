@@ -177,6 +177,21 @@ reversibel mit `git revert <finaler-Commit-SHA>`; kein Reset und kein Force-Push
 Geschützte Remote-Referenzen, Produktionsdienste, Datenbanken und Windows-
 Berechtigungen wurden nicht verändert.
 
+## Nachtrag Auftrag 07.4
+
+Der Benutzer hat den bestehenden Smoke-Test außerhalb der Codex-
+Ausführungsumgebung erfolgreich ausgeführt:
+
+```text
+Electron smoke PASS: Electron 45.5.0, Chromium 156.0.8078.109,
+safeStorage/IPC/renderer checks passed.
+$LASTEXITCODE = 0
+```
+
+Dieser Lauf ist ein tatsächlicher externer Windows-Nachweis und wird nicht als
+vollständige GUI- oder OBS-Abnahme überinterpretiert. Die Codex-interne
+ACL-/AppContainer-Blockade bleibt für diese Umgebung dokumentiert.
+
 ## Nachtrag Auftrag 07.3.3
 
 Der Benutzer hat den Smoke-Test am 2026-11-29 außerhalb der Codex-

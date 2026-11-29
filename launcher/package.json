@@ -6,7 +6,7 @@
   "type": "commonjs",
   "scripts": {
     "postinstall": "node scripts/install-electron.cjs",
-    "check": "node --check main.js && node --check preload.js && node --check renderer/renderer.js && node --check scripts/install-electron.cjs && node --check scripts/run-electron.cjs && node --check src/credential-store.js && node --check src/ipc-trust.js && node --check src/website3-client.js && node --check src/obs-readonly-controller.js && node --check src/runtime.js",
+    "check": "node --check main.js && node --check preload.js && node --check renderer/renderer.js && node --check scripts/install-electron.cjs && node --check scripts/run-electron.cjs && node --check test/obs-real-smoke.mjs && node --check src/credential-store.js && node --check src/ipc-trust.js && node --check src/website3-client.js && node --check src/obs-readonly-controller.js && node --check src/runtime.js",
     "test": "node --test test/*.test.mjs",
     "start": "node scripts/run-electron.cjs main.js",
     "smoke": "node test/electron-smoke.mjs"

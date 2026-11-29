@@ -74,3 +74,10 @@ Programme, führt keine unbekannten Jobarten aus und ändert keine OBS-Szene.
 Quellsyntax. Electron wird nur projektlokal und reproduzierbar aus dem
 Launcher-Lockfile installiert. Es gibt weiterhin keine automatische
 Aufnahme, Streamveröffentlichung, Szenenänderung oder unbekannte Jobausführung.
+
+Für eine echte lokale OBS-Abnahme stellt `test/obs-real-smoke.mjs` nur ein
+synthetisches Passwort über die temporäre Prozessumgebung
+`CFS_OBS_TEST_PASSWORD` bereit. Das Passwort wird nicht ausgegeben oder
+gespeichert. Der Harness prüft Authentifizierung, Read-only-Requests,
+Disconnect und Reconnect; OBS muss lokal auf `127.0.0.1:4455` mit einem
+separaten Testprofil laufen.

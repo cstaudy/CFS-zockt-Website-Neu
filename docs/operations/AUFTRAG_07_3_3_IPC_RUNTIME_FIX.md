@@ -92,6 +92,18 @@ npm.cmd --prefix launcher run smoke
 
 Erst eine Ausgabe mit `ELECTRON_SMOKE_PASS` gilt als reale Abnahme.
 
+Der Benutzer hat diesen externen Smoke-Test anschließend tatsächlich mit
+Exitcode 0 ausgeführt. Die Ausgabe lautete:
+
+```text
+Electron smoke PASS: Electron 45.5.0, Chromium 156.0.8078.109,
+safeStorage/IPC/renderer checks passed.
+```
+
+Damit ist der zuvor beobachtete `frame?.url is not a function`-Fehler im
+bestätigten manuellen Lauf nicht mehr aufgetreten. Eine unabhängige OBS-
+WebSocket-Abnahme ist davon getrennt und bleibt Gegenstand von Auftrag 07.4.
+
 ## Änderungen und Grenzen
 
 - Neues Trust-Modul: `launcher/src/ipc-trust.js`

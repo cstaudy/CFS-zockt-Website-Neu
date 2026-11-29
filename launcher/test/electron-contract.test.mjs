@@ -9,6 +9,8 @@ const installer = await readFile(new URL("../scripts/install-electron.cjs", impo
 const ipcTrust = await readFile(new URL("../src/ipc-trust.js", import.meta.url), "utf8");
 const runner = await readFile(new URL("../scripts/run-electron.cjs", import.meta.url), "utf8");
 const html = await readFile(new URL("../renderer/index.html", import.meta.url), "utf8");
+const renderer = await readFile(new URL("../renderer/renderer.js", import.meta.url), "utf8");
+const obsRealSmoke = await readFile(new URL("./obs-real-smoke.mjs", import.meta.url), "utf8");
 const packageJson = require("../package.json");
 
 assert.equal(packageJson.devDependencies.electron, "45.5.0");
@@ -38,5 +40,9 @@ assert.doesNotMatch(installer, /--no-sandbox/);
 assert.match(html, /connect-src 'none'/);
 assert.match(html, /object-src 'none'/);
 assert.match(html, /cfs-zockt-mark-clean\.png/);
+assert.match(renderer, /const visibleError = website\.error \|\| obs\.error/);
+assert.match(renderer, /globalStatus\.textContent = visibleError/);
+assert.match(obsRealSmoke, /CFS_OBS_TEST_PASSWORD/);
+assert.match(obsRealSmoke, /replaceAll\(password, "\[REDACTED\]"\)/);
 
 console.log("Electron security contract: local-only renderer, restricted preload bridge and Electron 45.5.0 pin passed.");

@@ -28,6 +28,7 @@ function renderState(result) {
   const website = state.website || {};
   const obs = state.obs || {};
   const job = state.job || null;
+  const visibleError = website.error || obs.error || null;
   setPill(websiteStatus, website.status);
   setPill(obsStatus, obs.status);
   setPill(jobStatus, job?.status || "kein_job");
@@ -48,8 +49,8 @@ function renderState(result) {
     $("registration").classList.add("hidden");
     $("userCode").textContent = "—";
   }
-  globalStatus.textContent = website.error ? `${website.error.code}: ${website.error.message}` : "Bereit. Netzwerkaktionen werden nur auf ausdrückliche Bedienung ausgeführt.";
-  globalStatus.dataset.state = website.error ? "error" : "ready";
+  globalStatus.textContent = visibleError ? `${visibleError.code}: ${visibleError.message}` : "Bereit. Netzwerkaktionen werden nur auf ausdrückliche Bedienung ausgeführt.";
+  globalStatus.dataset.state = visibleError ? "error" : "ready";
 }
 
 async function refresh() {

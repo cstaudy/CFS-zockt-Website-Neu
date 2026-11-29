@@ -6,7 +6,7 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { Website3Client, Website3HttpError, safeVerificationUrl } = require("../src/website3-client.js");
 const { createMemoryCredentialStore, createSafeStorageCredentialStore } = require("../src/credential-store.js");
-const { ObsReadOnlyController, normalizeObsUrl, obsAuthentication } = require("../src/obs-readonly-controller.js");
+const { ObsReadOnlyController, normalizeObsUrl, obsAuthentication, READ_REQUESTS } = require("../src/obs-readonly-controller.js");
 const { Website3LauncherRuntime } = require("../src/runtime.js");
 
 const DEVICE_ID = "123e4567-e89b-42d3-a456-426614174000";
@@ -271,6 +271,7 @@ test("async safeStorage fails closed and rewrites rotated records", async () => 
 
 class FakeObsWebSocket {
   static last = null;
+  static requests = [];
 
   constructor(url) {
     this.url = url;
@@ -301,6 +302,7 @@ class FakeObsWebSocket {
       return;
     }
     if (message.op !== 6) return;
+    FakeObsWebSocket.requests.push(message);
     const responses = {
       GetVersion: { obsVersion: "30.0.0", obsWebSocketVersion: "5.5.0" },
       GetSceneList: { scenes: [{ sceneName: "Starting Soon" }, { sceneName: "Live" }] },
@@ -319,6 +321,7 @@ class FakeObsWebSocket {
 }
 
 test("OBS controller authenticates and reads state but rejects all write requests", async () => {
+  FakeObsWebSocket.requests = [];
   const controller = new ObsReadOnlyController({ WebSocketImpl: FakeObsWebSocket, password: "local-test-password" });
   const snapshot = await controller.connect();
   assert.equal(snapshot.connected, true);
@@ -326,6 +329,10 @@ test("OBS controller authenticates and reads state but rejects all write request
   assert.deepEqual(snapshot.scenes, [{ sceneName: "Starting Soon" }, { sceneName: "Live" }]);
   assert.deepEqual(snapshot.browserSources, [{ inputName: "Overlay", inputKind: "browser_source" }]);
   assert.equal(JSON.stringify(snapshot).includes("local-test-password"), false);
+  assert.deepEqual([...READ_REQUESTS].sort(), ["GetCurrentProgramScene", "GetInputList", "GetInputSettings", "GetSceneList", "GetVersion"]);
+  assert.deepEqual([...new Set(FakeObsWebSocket.requests.map(message => message.d.requestType))].sort(), ["GetCurrentProgramScene", "GetInputList", "GetSceneList", "GetVersion"]);
+  assert.equal(FakeObsWebSocket.requests.every(message => message.op === 6 && READ_REQUESTS.has(message.d.requestType)), true);
+  await controller.request("GetInputSettings", { inputName: "Overlay" });
   await assert.rejects(() => controller.request("SetCurrentProgramScene"), /read-only/);
   await controller.disconnect();
 });

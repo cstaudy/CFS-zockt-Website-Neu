@@ -205,6 +205,20 @@ Der vollständige Befund steht in
 Der vollständige Nachtrag steht in
 `docs/operations/AUFTRAG_07_3_3_IPC_RUNTIME_FIX.md`.
 
+### Auftrag 07.4 - OBS-Realabnahme und Windows-Laufzeitnachweis
+
+| Bereich | Status | Tatsaechlicher Nachweis / Grenze |
+|---|---|---|
+| Externer Windows-Electron-Smoke | GETESTET | Benutzerbefund: Electron 45.5.0, Chromium 156.0.8078.109, safeStorage/IPC/Renderer PASS, `$LASTEXITCODE=0` |
+| OBS-Installation | INVENTARISIERT | OBS Studio 33.0.1 unter `C:\Program Files\obs-studio`; Prozess nicht gestartet |
+| obs-websocket | TEILWEISE VERIFIZIERT | DLL vorhanden; Binärstring 5.7.6; kein Live-Handshake in Codex |
+| Read-only-Request-Allowlist | GETESTET | `GetVersion`, `GetSceneList`, `GetCurrentProgramScene`, `GetInputList`, `GetInputSettings`; Mock-Allowlist und Schreibablehnung PASS |
+| OBS-Fehleranzeige | IMPLEMENTIERT / GETESTET | Renderer zeigt `obs.error` jetzt im globalen Status, ohne Credentials zu projizieren |
+| Echte OBS-WebSocket-Abnahme | OFFEN | Kein laufendes isoliertes OBS-Testprofil in der Codex-Umgebung; manueller Harness dokumentiert |
+
+Der vollständige Befund steht in
+`docs/operations/AUFTRAG_07_4_OBS_REALABNAHME.md`.
+
 ## Sicherheits- und Betriebsgrenzen
 
 - Keine produktive Neon-Datenbank, Render-Umgebungsvariable oder Produktionsbereitstellung wurde verändert.
