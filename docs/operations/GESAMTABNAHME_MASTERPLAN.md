@@ -5,6 +5,10 @@ Repository: `CFS-zockt-Website-Neu`
 Branch: `security/staging-neon-tls-20261125`
 Ausgangs-HEAD dieses Arbeitspakets: `c3321d7d0d9bc8298ce87625c5251c16458d4ed1`
 
+## Auftrag 14.7.4 Guide-/AI-Stand
+
+Der CFS Guide ist lokal regelbasiert aktiv, diskret über ein manuell zu öffnendes Hilfe-Symbol erreichbar und auf technische Laufzeitseiten ausgeschlossen. CFS AI ist bewusst pausiert: keine aktive Navigation, keine Providerverbindung und keine API-Nutzung; die direkten API-Pfade liefern `410 CFS_AI_DISABLED`. Die spätere KI-Entscheidung bleibt eine separate Sicherheits-, Datenschutz- und Providerabnahme.
+
 ## Zweck und Statusmodell
 
 Dieses Dokument ist die zentrale technische Abnahmematrix für die Website-3-

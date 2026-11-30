@@ -22,7 +22,6 @@
     "/pages/audio-studio.html",
     "/pages/games.html",
     "/pages/shop.html",
-    "/pages/cfs-ai.html"
   ]);
 
   const specializedCreatorPages = new Set([
@@ -36,7 +35,6 @@
   function brandContextLabel(creator = false) {
     if (!creator) return "GAMING · STREAMS · COMMUNITY";
     if (path === "/pages/admin.html" || path === "/pages/admin-creators.html") return "ADMIN CONTROL";
-    if (path === "/pages/cfs-ai.html") return "CFS AI";
     return "CREATOR SUITE";
   }
 
@@ -130,7 +128,7 @@
     // Editors, links and account JS are preserved, not cloned into the sidebar.
     const items = [
       ["Dashboard", "/pages/dashboard.html", "dashboard", ["/pages/dashboard.html"]],
-      ["Meine Tools", "/pages/creator-suite.html", "widgets", ["/pages/creator-suite.html", "/pages/universal-builder.html", "/pages/widget-studio.html", "/pages/stream-maker.html", "/pages/scene-studio.html", "/pages/editor.html", "/pages/cut-studio.html", "/pages/audio-studio.html", "/pages/games.html", "/pages/shop.html", "/pages/launcher.html", "/pages/cfs-ai.html"]],
+      ["Meine Tools", "/pages/creator-suite.html", "widgets", ["/pages/creator-suite.html", "/pages/universal-builder.html", "/pages/widget-studio.html", "/pages/stream-maker.html", "/pages/scene-studio.html", "/pages/editor.html", "/pages/cut-studio.html", "/pages/audio-studio.html", "/pages/games.html", "/pages/shop.html", "/pages/launcher.html"]],
       ["Streams & Content", "/pages/stream-studio.html", "stream", ["/pages/stream-studio.html", "/pages/tiktok.html", "/pages/integrations.html"]],
       ["Community", "/#community", "overview", []],
       ["Account & Einstellungen", "/pages/account.html", "account", ["/pages/account.html", "/pages/settings.html", "/pages/setup.html", "/pages/launcher-connect.html"]]

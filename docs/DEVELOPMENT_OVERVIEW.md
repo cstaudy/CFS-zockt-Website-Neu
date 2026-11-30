@@ -8,6 +8,12 @@ Ausgangs-HEAD Auftrag 11.1: `ea1cf4b090a1fe8dcb14fa3a8b5d0c83c069b1ac`
 Aktueller dokumentierter Stand: Auftrag 11.3 lokal implementiert; finaler HEAD
 steht im lokalen Übergabe-Commit fest. Es wurde nichts gepusht.
 
+## Auftrag 14.7.4: Guide aktiv, CFS AI pausiert
+
+Der CFS Guide ist die aktive, lokale und regelbasierte Hilfe. Er öffnet sich nur nach einer bewussten Nutzeraktion, speichert die Anzeigeeinstellung lokal und bleibt von technischen OBS-, Launcher- und Studio-Laufzeitseiten ausgeschlossen. Journeys bleiben lokale, manuell startbare Hilfen.
+
+CFS AI ist kein aktives Websitefeature: Navigation, Chat-, Bridge-, Proposal- und Designfactory-Oberflächen sind deaktiviert bzw. aus aktiven Einstiegen entfernt. Alle Creator- und Admin-CFS-AI-API-Pfade antworten fail-closed mit `410 CFS_AI_DISABLED`. Eine spätere KI darf nur als optionale, sicher getrennte Guide-Erweiterung nach eigener Sicherheits-, Datenschutz-, Kosten- und Providerentscheidung entstehen.
+
 ## Statuswerte
 
 - **OFFEN** – noch nicht begonnen oder nicht ausreichend spezifiziert

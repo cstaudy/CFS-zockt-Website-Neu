@@ -19,7 +19,7 @@
   <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
   <link rel="stylesheet" href="/assets/css/cfs-brand-v198.css" data-cfs-brand-v198>
   <link rel="stylesheet" href="/assets/css/cfs-product-v199.css" data-cfs-product-v199>
-  <link rel="stylesheet" href="/assets/css/admin-cfs-ai-design-v32070.css">
+  <!-- CFS AI is deliberately paused; no AI design UI is loaded. -->
   <link rel="stylesheet" href="/assets/css/cfs-neon-redesign-v32071.css" data-cfs-neon-redesign>
   <link rel="stylesheet" href="/assets/css/cfs-surface-v32073.css" data-cfs-surface="v32073">
 <link rel="stylesheet" href="/assets/css/cfs-r14-redesign.css?v=R14"><script src="/assets/js/cfs-r14-shell.js?v=R14" defer></script>  <link rel="stylesheet" href="/assets/css/cfs-r51-design-system.css?v=R51" data-cfs-r51-design>
@@ -101,7 +101,7 @@
       <p>Öffne nur den Bereich, den du gerade brauchst. Technische Details bleiben sonst eingeklappt.</p>
     </div>
     <div class="admin-start-grid">
-      <button class="admin-start-card" type="button" data-admin-open="adminAiDesignPanel">
+      <button class="admin-start-card" type="button" data-admin-open="adminAiDesignPanel" hidden>
         <span class="admin-start-icon">AI</span><strong>CFS AI Designs</strong>
         <small>Entwürfe, Freigaben, Export und lokale KI steuern</small>
       </button>
@@ -187,7 +187,7 @@
   </section>
 
 
-  <details class="admin-workspace cfs-admin-ai" id="adminAiDesignPanel">
+  <details class="admin-workspace cfs-admin-ai" id="adminAiDesignPanel" hidden>
     <summary class="admin-workspace-summary"><span class="admin-workspace-number">AI</span>
       <span class="admin-workspace-copy"><strong>CFS AI Designproduktion</strong><small>Lokale KI überwachen, Entwürfe prüfen und manuelle Shop-Exporte erstellen.</small></span>
       <span class="admin-workspace-toggle">ÖFFNEN</span></summary>
@@ -535,7 +535,6 @@
 <script src="/assets/js/admin-shop-checkout-gate-v32072.js"></script>
 <script src="/assets/js/admin-control-center-v181.js"></script>
 <script src="/assets/js/admin-bundle-factory-v178.js"></script>
-<script src="/assets/js/admin-cfs-ai-design-v32070.js" defer></script>
 <script src="/assets/js/cfs-product-v199.js" defer></script>
 </body>
 </html>

@@ -1895,7 +1895,7 @@
     const settings = byPath("/pages/settings.html");
     const support = byPath("/pages/support.html");
 
-    [setup,settings,byPath("/pages/cfs-ai.html"),byPath("/pages/admin.html"),support].filter(Boolean).forEach(link => {
+    [setup,settings,byPath("/pages/admin.html"),support].filter(Boolean).forEach(link => {
       link.classList.add("cfs-sidebar-secondary");
       aside.appendChild(link);
     });

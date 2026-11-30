@@ -24,7 +24,6 @@ const definitions=[
   ["twitch","Twitch","/pages/integrations.html","setup","OAuth-Verbindung verwalten"],
   ["obs","OBS","/pages/obs-setup.html","setup","Lokale Browserquellen und Geräteprüfung"],
   ["playstation","PlayStation","/pages/playstation.html","setup","Launcher-Synchronisierung; Geräteabnahme offen"],
-  ["cfs_ai","CFS AI","/pages/cfs-ai.html","planned","KI-Bridge nicht abgenommen"],
   ["cfson","CFSON","/pages/cfson-lab.html","planned","Privater Alpha-Entwurf; nicht aktiviert"]
 ];
 export function buildCreatorCatalog(account,evidence={}){

@@ -7,7 +7,7 @@
     '/pages/creator-suite.html','/pages/admin.html',
     '/pages/admin-creators.html','/pages/widget-studio.html','/pages/stream-studio.html',
     '/pages/universal-builder.html','/pages/integrations.html','/pages/settings.html',
-    '/pages/setup.html','/pages/cfs-ai.html','/pages/cut-studio.html',
+    '/pages/setup.html','/pages/cut-studio.html',
     '/pages/launcher-download.html','/pages/merch.html','/pages/login.html',
     '/pages/account.html','/pages/support.html','/pages/games.html',
     '/pages/scene-studio.html','/pages/roadmap.html',

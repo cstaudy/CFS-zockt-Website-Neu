@@ -2,6 +2,10 @@
 
 Stand 28.11.2026. CORE-01, Folge zu #119. Bestehender /api/creator/modules liefert 16 vorhandene Modulziele; keine neue Route, Tabelle oder kommerzielle Freigabe.
 
+## Auftrag 14.7.4 Statuszusatz
+
+CFS AI ist bewusst pausiert und aus der aktiven Navigation entfernt. Eine spätere KI-Erweiterung wird innerhalb des CFS Guide entschieden. CFSON bleibt geplant; kein Multi-Publisher-Ausbau.
+
 - Eine serverseitige Definition für Titel, vorhandene Seitenpfade, Entwicklungsstand (workspace/preview/setup/planned), Beschreibung und openable. Openable ist nur Navigation, keine Autorisierung oder Freigabe der Modul-Funktionen. Alle production_ready=false; tatsächliche Provider-/Launcher-/OBS-Meldungen aus #118 getrennt als runtime_status. Historisches status-Feld bleibt für vorhandene API-Konsumenten erhalten, neue UI verwendet stage.
 - Account-Plan aus bestehender Datenbank nur als recorded_plan (free/creator/pro oder unknown). Keine neuen Plan-Entitlements, keine Beta-Erhöhung, keine Abos oder Billing-Freigabe. CFS AI/CFSON bleiben geplant. Kein Multi-Publisher-Ausbau.
 - Bereits implementierte Widget-Limits 3/25/100, Szenenlimit 50, Exportjoblimit 3, Stream-Konfigurationslimit 1 werden zentral definiert und an bisherigen Stellen wiederverwendet. Media-/Asset-Quotas aus bestehenden Modulen gelesen. **Bewusste Sicherheitskorrektur:** unbekannter Widget-Plan erhält 3 statt bisher 100; vorhandene Widgets nicht löschen, kein automatischer Tarifwechsel. Stream-Limit beschreibt bestehenden Konfigurationsvertrag, nicht nachgewiesene Live-Engine. Keine zusätzlichen Quotas erfunden (z.B. Games-Rules noch separat prüfen).
