@@ -1,0 +1,21 @@
+ID;Bereich;Prüfverfahren;Ergebnis;Nachweis;Offene Grenze
+UX-001;Öffentliche Startseite;Lokaler Server plus Edge-Laufzeitprüfung;PASS;Startseiten-Desktop-Screenshot und AX-Prüfung;vollständige mobile Matrix offen
+UX-002;Hauptnavigation;AX-Prüfung und HTML-Integrität;PASS;Startseite, Login und Support;authentifizierte Unterbereiche offen
+UX-003;CFS Guide geschlossen;Startseite vor Interaktion;PASS;Guide-Symbol sichtbar, Dialog nicht geöffnet;weitere Browserprofile offen
+UX-004;CFS Guide geöffnet;bewusste lokale Interaktion;PASS;Startseite-Guide-Screenshot;Screenreader-Realabnahme offen
+UX-005;Support und Fehlerweg;Edge-Laufzeitprüfung;PASS;Support-Screenshot und AX-Text;Formularübermittlung nicht ausgeführt
+UX-006;CFS AI;direkte Statusseite und API-Vertrag;BEWUSST DEAKTIVIERT;CFS AI Status-Screenshot, 410-Test;keine KI-Funktion vorgesehen
+UX-007;Integrationen;direkter Seitenaufruf ohne Session;BLOCKED;authentischer Redirect zu Login dokumentiert;synthetisches Testkonto erforderlich
+UX-008;Technischer Shop;direkter Seitenaufruf ohne Session;BLOCKED;authentischer Redirect zu Login dokumentiert;synthetisches Testkonto erforderlich
+UX-009;Creator Dashboard;lokale Vertrags- und HTML-Prüfung;NICHT GETESTET;Root-/Creator-Tests bestanden;authentifizierter Browserlauf fehlt
+UX-010;Creator Studios;Creator-Studio-Verträge;PASS;test-creator-studios und Root-Regression;Ende-zu-Ende-Bedienung offen
+UX-011;Launcher;Launcher-Verträge und Sicherheitsprüfung;PASS;Launcher-Claim-/Security-Tests;GUI-/native Smoke offen
+UX-012;OBS;statische Ausgabe- und Renderer-Verträge;PASS;OBS-Output-/Renderer-Tests;lesende Geräteabnahme offen
+UX-013;Providerprojektionen;Twitch/TikTok/YouTube/Discord/PlayStation-Verträge;PASS;Root- und Providerregressionen;echte Providerkonten offen
+UX-014;Responsive;Responsive Contract;PASS;58 Seiten, Breakpoints 980/760/520;manuelle Geräteprüfung offen
+UX-015;Accessibility;HTML/AX-Sichtprüfung;TEILWEISE;Skiplinks, Labels, Statusrollen und Guide-Dialog sichtbar;manueller Screenreader offen
+UX-016;Assets;lokaler Assetcheck;PASS;49 HTML-Seiten ohne fehlende lokale Assets;visuelle Einzelprüfung aller Seiten offen
+UX-017;Projektgrenze;Boundary- und Static-Boundary-Test;PASS;CFS-only markers, keine Haushaltsbestandteile;keine
+UX-018;Root-Regressionslauf;`npm.cmd run check`;PASS;vollständiger Testlauf ohne Fehler;Bash-/Docker-PG18 bleibt hostbedingt separat
+UX-019;Git;Diffcheck und Status;PASS;sauberer Stand vor Screenshots;Screenshot-Artefakte werden mit diesem Nachweiscommit ausgeliefert
+UX-020;Migration 026;Ledger-/Release-Nachweise;BLOCKER;bestehender Produktionsfreigabestatus;echtes Ziel-Ledger separat
