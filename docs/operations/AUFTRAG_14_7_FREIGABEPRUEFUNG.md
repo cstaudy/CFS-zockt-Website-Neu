@@ -4,7 +4,8 @@ Stand: 30.11.2026
 Repository: `cstaudy/CFS-zockt-Website-Neu`  
 Branch: `security/staging-neon-tls-20261125`  
 Alter vollständiger HEAD: `99d1431edd2c76314900d5b981db741ca53cf8e4`  
-Neuer vollständiger Commit: nach dem lokalen Commit einzutragen  
+Neuer vollständiger Commit: `216b9add876525e76ab60ca1ce7a58097fb01e5f`  
+Neue lokale Commits in diesem Auftrag: 1  
 
 ## Bewertung
 
@@ -73,7 +74,7 @@ Vor dem Commit wurden Branch, HEAD, staged/unstaged/untracked Dateien, Löschung
 - `docs/operations/archives/STREAMDESIGNS_VOLLSTAENDIGKEITSMATRIX_BEFORE_14_6_2.csv` – SHA-256 `E2651E6F7431097FEA14904791DE078E1B456F57CE2985A69E3226D53F4086D7`
 - Manifest: `docs/operations/archives/STREAMDESIGNS_14_6_2_SHA256.txt`
 
-Der Commit wird ausschließlich lokal auf `security/staging-neon-tls-20261125` erstellt. Push, Merge, Deployment und Historienumschreibung bleiben verboten.
+Der Commit `216b9add876525e76ab60ca1ce7a58097fb01e5f` mit der Nachricht `chore: commit Website 3 technical completion baseline` wurde ausschließlich lokal auf `security/staging-neon-tls-20261125` erstellt. Der Commit enthält 701 geprüfte Pfade. Der committed Stand wurde anschließend in einem separaten lokalen Worktree reproduziert; Root-Regression und Launcher-Tests waren dort ebenfalls erfolgreich. Push, Merge, Deployment und Historienumschreibung bleiben verboten.
 
 ## Freigabeempfehlung
 
