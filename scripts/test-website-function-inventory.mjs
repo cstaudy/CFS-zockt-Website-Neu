@@ -32,14 +32,19 @@ const records = lines.map((line, index) => {
 });
 const pages = records.filter(record => record.record_type === "PAGE");
 const flows = records.filter(record => record.record_type === "FLOW");
+const expectedPages = new Set((await htmlFiles(root)).map(file => relative(root, file).replaceAll("\\", "/")));
+// TECHNISCH IMPLEMENTIERT means that implementation/contracts exist while
+// explicitly listed browser, provider, device, mail, production, or other
+// acceptance evidence remains open. It is not production-ready.
 const statuses = new Set(["IMPLEMENTIERT", "LOKAL GETESTET", "DEFEKT", "UNVOLLSTÄNDIG", "FEHLEND", "EXTERNE ABNAHME OFFEN", "BEWUSST PAUSIERT"]);
+statuses.add("TECHNISCH IMPLEMENTIERT");
+statuses.add("ENTFERNT");
 assert.equal(new Set(pages.map(record => record.page_or_flow)).size, pages.length, "page inventory must not duplicate paths");
-assert(pages.length >= 60, "all current HTML pages must be inventoried");
+assert.equal(pages.length, expectedPages.size, "all current HTML pages must be inventoried");
 assert(flows.length >= 20, "core user flows must be inventoried");
 assert(records.every(record => statuses.has(record.status)), "inventory uses only documented status values");
 assert(records.every(record => record.user_action && record.javascript_handler && record.api && record.permission && record.persistenz && record.result && record.test_evidence), "inventory rows must contain the complete mapping fields");
 
-const expectedPages = new Set((await htmlFiles(root)).map(file => relative(root, file).replaceAll("\\", "/")));
 const inventoriedPages = new Set(pages.map(record => record.page_or_flow));
 assert.deepEqual([...expectedPages].sort(), [...inventoriedPages].sort(), "inventory must cover every HTML file exactly");
 const roadmap = await readFile(new URL("../pages/roadmap.html", import.meta.url), "utf8");
