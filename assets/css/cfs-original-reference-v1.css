@@ -1,0 +1,148 @@
+/* CFS Originaldesign practical alignment · Auftrag 14.8.2
+   Only values directly observable in the six approved references are adjusted.
+   No missing landscape or font is invented here. */
+:root{
+  --cfs-ref-cyan:#14d9f4;
+  --cfs-ref-blue:#159df0;
+  --cfs-ref-navy:#03101c;
+  --cfs-ref-panel:rgba(5,22,37,.9);
+  --cfs-ref-line:rgba(34,174,222,.72);
+}
+
+/* Public shell: compact, quiet header with an underline active state. */
+body[data-cfs-brand-v198].public-home :is(.site-header,.gaming-header){
+  min-height:72px!important;
+  background:rgba(2,10,21,.92)!important;
+  border-bottom-color:rgba(53,174,219,.28)!important;
+}
+body[data-cfs-brand-v198].public-home .r104-header-inner{
+  width:min(1230px,calc(100% - 96px))!important;
+  max-width:1230px!important;
+  min-height:72px!important;
+  gap:28px!important;
+}
+body[data-cfs-brand-v198].public-home .r104-nav{
+  gap:26px!important;
+}
+body[data-cfs-brand-v198].public-home .r104-nav a{
+  min-height:46px!important;
+  padding:0!important;
+  border:0!important;
+  border-bottom:2px solid transparent!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  color:#e1edf4!important;
+  font-size:15px!important;
+  font-weight:650!important;
+  letter-spacing:0!important;
+}
+body[data-cfs-brand-v198].public-home .r104-nav a:hover,
+body[data-cfs-brand-v198].public-home .r104-nav a.active,
+body[data-cfs-brand-v198].public-home .r104-nav a[aria-current="page"]{
+  color:#fff!important;
+  border-bottom-color:var(--cfs-ref-cyan)!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+body[data-cfs-brand-v198].public-home :is(.r104-login,.r104-discord){
+  min-height:42px!important;
+  padding:0 18px!important;
+  border:1px solid var(--cfs-ref-cyan)!important;
+  border-radius:10px!important;
+  background:rgba(4,31,48,.66)!important;
+  color:#fff!important;
+  letter-spacing:0!important;
+}
+
+/* Public hero: use the currently approved local background without claiming it
+   is the missing mountain/lake original. */
+body[data-cfs-brand-v198].public-home .gaming-hero{
+  min-height:440px!important;
+  background:
+    linear-gradient(90deg,rgba(2,10,22,.95) 0%,rgba(2,12,25,.75) 43%,rgba(2,10,21,.35) 100%),
+    url('/assets/img/brand/cfs-site-background-r110.webp') center 43% / cover no-repeat!important;
+  border-bottom-color:rgba(41,181,228,.26)!important;
+}
+body[data-cfs-brand-v198].public-home .r104-hero-inner{
+  min-height:440px!important;
+  padding:64px 0 42px!important;
+}
+body[data-cfs-brand-v198].public-home .r104-hero-copy h1{
+  max-width:650px!important;
+  font-size:clamp(48px,5.6vw,76px)!important;
+  line-height:.98!important;
+  letter-spacing:-.055em!important;
+}
+body[data-cfs-brand-v198].public-home .r104-hero-copy>p{
+  max-width:560px!important;
+  font-size:17px!important;
+  line-height:1.55!important;
+}
+body[data-cfs-brand-v198].public-home :is(.r104-button,.r104-login,.r104-discord){
+  border-radius:9px!important;
+}
+body[data-cfs-brand-v198].public-home .r104-button-primary{
+  background:linear-gradient(135deg,var(--cfs-ref-cyan),var(--cfs-ref-blue))!important;
+  color:#02121b!important;
+}
+body[data-cfs-brand-v198].public-home .r104-button-outline{
+  background:rgba(3,18,31,.46)!important;
+  border-color:var(--cfs-ref-cyan)!important;
+}
+
+/* Reference cards: thin cyan outline, calm navy surface, no heavy glow. */
+body[data-cfs-brand-v198] :is(.card,.panel,.r104-panel,.r104-feature,.account-card,.creator-tool-entry,.internal-status-shell){
+  border-color:var(--cfs-ref-line)!important;
+  border-radius:12px!important;
+  background:linear-gradient(145deg,rgba(8,31,49,.95),rgba(4,16,29,.95))!important;
+  box-shadow:none!important;
+}
+body[data-cfs-brand-v198] :is(.btn,.gaming-btn,button:not(.mobile-toggle):not(.gaming-mobile-toggle):not(.creator-mobile-toggle)){
+  border-radius:9px!important;
+}
+body[data-cfs-brand-v198] :is(.btn.primary,.gaming-btn-primary){
+  background:linear-gradient(135deg,var(--cfs-ref-cyan),var(--cfs-ref-blue))!important;
+  border-color:var(--cfs-ref-cyan)!important;
+}
+
+/* Creator shell: the reference uses a stable sidebar and a brighter active row. */
+body[data-cfs-brand-v198].creator-workspace .cfs-global-sidebar{
+  width:248px!important;
+  background:rgba(3,15,28,.94)!important;
+  border-right-color:rgba(47,159,207,.42)!important;
+}
+body[data-cfs-brand-v198].creator-workspace .cfs-sidebar-link.active{
+  border-color:var(--cfs-ref-cyan)!important;
+  background:linear-gradient(100deg,rgba(14,150,210,.3),rgba(5,38,61,.86))!important;
+}
+body[data-cfs-brand-v198].creator-workspace .cfs-sidebar-link.active::before{
+  background:var(--cfs-ref-cyan)!important;
+}
+body[data-cfs-brand-v198].creator-workspace :is(.creator-dashboard-hero,.beginner-hero){
+  border-radius:16px!important;
+  background:
+    linear-gradient(90deg,rgba(3,15,29,.94),rgba(3,15,29,.62)),
+    url('/assets/img/brand/cfs-site-background-r110.webp') center / cover no-repeat!important;
+}
+body[data-cfs-brand-v198].creator-workspace :is(.creator-dashboard-actions-v166,.creator-dashboard-actions-grid-v166>a,.creator-tool-entry){
+  border-radius:12px!important;
+}
+
+/* The six references show explicit focus visibility and restrained mobile flow. */
+body[data-cfs-brand-v198] :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible{
+  outline:2px solid var(--cfs-ref-cyan)!important;
+  outline-offset:3px!important;
+}
+@media(max-width:760px){
+  body[data-cfs-brand-v198].public-home .r104-header-inner{
+    width:calc(100% - 32px)!important;
+    min-height:64px!important;
+  }
+  body[data-cfs-brand-v198].public-home .r104-nav{gap:16px!important}
+  body[data-cfs-brand-v198].public-home .r104-nav a{font-size:14px!important}
+  body[data-cfs-brand-v198].public-home .gaming-hero,
+  body[data-cfs-brand-v198].public-home .r104-hero-inner{min-height:520px!important}
+  body[data-cfs-brand-v198].public-home .r104-hero-inner{padding:52px 20px 36px!important}
+  body[data-cfs-brand-v198].creator-workspace .cfs-global-sidebar{width:100%!important}
+}

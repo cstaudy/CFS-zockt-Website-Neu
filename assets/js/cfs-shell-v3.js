@@ -262,6 +262,15 @@
     document.head.appendChild(link);
   }
 
+  function ensureOriginalReferenceFinish() {
+    if (document.querySelector('link[data-cfs-original-reference-v1]')) return;
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = "/assets/css/cfs-original-reference-v1.css";
+    link.dataset.cfsOriginalReferenceV1 = "1";
+    document.head.appendChild(link);
+  }
+
   function injectFallbackBrandHeader() {
     // Spezialseiten besitzen eigene Header oder eine eigenständige kompakte Navigation.
     // Kein zweites Header-Element darüber legen.
@@ -357,6 +366,7 @@
     installUiBundleAssets();
     ensureBrandV198();
     ensureSuiteV203();
+    ensureOriginalReferenceFinish();
     ensureSkipLink();
     // Wrapped desktop navigation changes the actual sticky header height.
     const header = document.querySelector(".site-header, .gaming-header, header.top");
