@@ -5,7 +5,7 @@ Repository: `cstaudy/CFS-zockt-Website-Neu`
 Branch: `security/staging-neon-tls-20261125`  
 Alter vollständiger HEAD: `99d1431edd2c76314900d5b981db741ca53cf8e4`  
 Neuer vollständiger Commit: `216b9add876525e76ab60ca1ce7a58097fb01e5f`  
-Neue lokale Commits in diesem Auftrag: 1  
+Neue lokale Commits in diesem Auftrag: 3 (Implementierung, Bericht, Paketnachweis)  
 
 ## Bewertung
 
@@ -75,6 +75,8 @@ Vor dem Commit wurden Branch, HEAD, staged/unstaged/untracked Dateien, Löschung
 - Manifest: `docs/operations/archives/STREAMDESIGNS_14_6_2_SHA256.txt`
 
 Der Commit `216b9add876525e76ab60ca1ce7a58097fb01e5f` mit der Nachricht `chore: commit Website 3 technical completion baseline` wurde ausschließlich lokal auf `security/staging-neon-tls-20261125` erstellt. Der Commit enthält 701 geprüfte Pfade. Der committed Stand wurde anschließend in einem separaten lokalen Worktree reproduziert; Root-Regression und Launcher-Tests waren dort ebenfalls erfolgreich. Push, Merge, Deployment und Historienumschreibung bleiben verboten.
+
+Der Bericht wurde mit dem Dokumentationscommit `d595b24` fortgeschrieben. Das kompakte Freigabepaket liegt außerhalb des Repositorys unter `C:\Users\cstau\OneDrive\Desktop\CFS-Zockt-AUFTRAG-14-7-Freigabepaket-d595b24.zip` und hat SHA-256 `F26312B04D9B81CF2E0E431D2CEA8945AC6A10808E96E853617B5670F03BCDBF`.
 
 ## Freigabeempfehlung
 
