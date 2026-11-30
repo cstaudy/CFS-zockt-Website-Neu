@@ -21,6 +21,7 @@ import {
   createEventSubReplayGuard,
   verifyEventSubMessage
 } from "../src/twitch-eventsub-verification.js";
+import { hashEventSubBody, normalizeChatMessage } from "../src/twitch-eventsub-ingestion.js";
 
 const clientId = "clientid1234567890";
 const secret = "ci-twitch-eventsub-random-local-secret-2026-11-14";
@@ -32,6 +33,8 @@ const originalEnv = {
 const originalFetch = globalThis.fetch;
 
 assert.deepEqual(TWITCH_REQUIRED_OAUTH_SCOPES, ["moderator:read:followers"]);
+assert.equal(hashEventSubBody(Buffer.from("event")).length, 64);
+assert.equal(normalizeChatMessage({ event: {}, subscription: { condition: {} } }), null);
 assert.equal(normalizeTwitchDuration("1h2m3s"), 3723);
 assert.equal(normalizeTwitchDuration("invalid"), null);
 assert.equal(twitchChannelUrl("CFS_ZOCKT"), "https://www.twitch.tv/cfs_zockt");

@@ -41,6 +41,7 @@
   <script src="/assets/js/cfs-home-playstation.js?v=1" defer></script>
   <script src="/assets/js/cfs-home-tiktok.js?v=2" defer></script>
   <script src="/assets/js/cfs-home-twitch.js?v=1" defer></script>
+  <script src="/assets/js/cfs-home-youtube.js?v=1" defer></script>
   <link rel="stylesheet" href="/assets/css/cfs-r111-atmosphere.css?v=R111" data-cfs-r111>
   <link rel="stylesheet" href="/assets/css/cfs-r112-interface.css?v=R112" data-cfs-r112>
   <link rel="stylesheet" href="/assets/css/cfs-r152-community.css?v=R152">
@@ -102,9 +103,9 @@
   <section class="ref-current-streams" aria-labelledby="refStreamsTitle">
     <div class="ref-section-head"><div><span class="ref-kicker">AUSGEWÄHLTE INHALTE · CFS_ZOCKT</span><h2 id="refStreamsTitle">Designs &amp; Highlights</h2></div><a href="#community">Community ansehen →</a></div>
     <div class="ref-stream-grid">
-      <a class="ref-stream-card" href="#streams"><img src="/assets/img/cfs-original-design-previews/abendstudio/blau.webp" alt="Vorschaubild Abendstudio in Blau"><div><span class="ref-status">● KATALOGVORSCHAU</span><strong>Abendstudio · Blau</strong><small>Vorschau · Originalmotiv nicht bestätigt</small></div></a>
-      <a class="ref-stream-card" href="/pages/stream-maker.html?pack=futuristisch&amp;color=lila"><img src="/assets/img/cfs-original-design-previews/futuristisch/lila.webp" alt="Vorschaubild Futuristisch in Lila"><div><span class="ref-status">● KATALOGVORSCHAU</span><strong>Futuristisch · Lila</strong><small>Vorschau · Originalmotiv nicht bestätigt</small></div></a>
-      <a class="ref-stream-card" href="/pages/stream-maker.html?pack=eiskristall&amp;color=tuerkis"><img src="/assets/img/cfs-original-design-previews/eiskristall/tuerkis.webp" alt="Vorschaubild Eiskristall in Türkis"><div><span class="ref-status">● KATALOGVORSCHAU</span><strong>Eiskristall · Türkis</strong><small>Vorschau · Originalmotiv nicht bestätigt</small></div></a>
+      <a class="ref-stream-card" href="/pages/stream-maker.html"><div class="ref-stream-card-art" aria-hidden="true">CFS</div><div><span class="ref-status">● EIGENE DESIGNS</span><strong>Dein Stream-Set</strong><small>Eigenes Bild hochladen und im Stream Maker gestalten</small></div></a>
+      <a class="ref-stream-card" href="/pages/universal-builder.html"><div class="ref-stream-card-art" aria-hidden="true">UB</div><div><span class="ref-status">● CREATOR TOOL</span><strong>Universal Builder</strong><small>Eigene Overlays, Widgets und Szenen bearbeiten</small></div></a>
+      <a class="ref-stream-card" href="/pages/widget-studio.html"><div class="ref-stream-card-art" aria-hidden="true">LIVE</div><div><span class="ref-status">● CREATOR TOOL</span><strong>Widget Studio</strong><small>Eigene Live-Elemente für deine Ausgabe erstellen</small></div></a>
     </div>
   </section>
 
@@ -119,6 +120,11 @@
       <div><h3>VODs</h3><div id="refTwitchVideos" class="ref-video-grid"><p>Öffentliche Twitch-Videos werden geladen …</p></div></div>
       <div><h3>Clips</h3><div id="refTwitchClips" class="ref-video-grid"><p>Öffentliche Twitch-Clips werden geladen …</p></div></div>
     </div>
+  </section>
+
+  <section class="ref-tiktok" aria-labelledby="refYoutubeTitle">
+    <div class="ref-section-head"><div><span class="ref-kicker">YOUTUBE · CFS_ZOCKT</span><h2 id="refYoutubeTitle">YouTube-Videos</h2><p id="refYoutubeMeta" class="ref-tiktok-meta">Bestätigte YouTube-Daten werden geladen.</p></div><a href="https://www.youtube.com/@cfs_zockt" target="_blank" rel="noopener noreferrer">Kanal öffnen →</a></div>
+    <div id="refYoutubeVideos" class="ref-video-grid"><p>YouTube-Videos werden geladen …</p></div>
   </section>
 
   <section class="ref-playstation" aria-labelledby="refPlaystationTitle">
@@ -185,7 +191,7 @@
         <div class="r104-feature-copy"><span class="r104-feature-icon" aria-hidden="true">◇</span><h2>Creator Suite</h2><p>Eigene Overlays gestalten.</p><a href="/pages/creator-suite.html">Zur Creator Suite <span aria-hidden="true">→</span></a></div>
       </article>
       <article class="r104-feature r104-feature-designs"><div class="r104-art r104-art-design" aria-hidden="true">DEIN<br>STREAM.<br>DEIN STYLE.</div>
-        <div class="r104-feature-copy"><span class="r104-feature-icon" aria-hidden="true">✎</span><h2>Designs</h2><p>Overlays, Banner und mehr.</p><a href="#designs">Designs entdecken <span aria-hidden="true">→</span></a></div>
+        <div class="r104-feature-copy"><span class="r104-feature-icon" aria-hidden="true">✎</span><h2>Eigene Designs</h2><p>Overlays, Banner und mehr.</p><a href="/pages/stream-maker.html">Eigenes Design gestalten <span aria-hidden="true">→</span></a></div>
       </article>
     </section>
 
@@ -244,14 +250,6 @@
     </section>
 
     <section class="r104-lower-grid" aria-label="Creator Tools">
-      <article class="r104-panel r104-design-panel" id="designs" hidden aria-hidden="true"><div class="r104-panel-head"><h2>Designs</h2><a href="/pages/shop.html#originalDesigns">Zum Designbereich →</a></div>
-        <div class="r104-design-grid">
-          <a href="/pages/shop.html#originalDesigns"><img src="/assets/img/cfs-original-design-previews/orbitkommando/blau.webp" alt="Designvorschau Orbitkommando" loading="lazy"><span>Orbitkommando</span></a>
-          <a href="/pages/shop.html#originalDesigns"><img src="/assets/img/cfs-original-design-previews/futuristisch/lila.webp" alt="Designvorschau Futuristisch" loading="lazy"><span>Futuristisch</span></a>
-          <a href="/pages/shop.html#originalDesigns"><img src="/assets/img/cfs-original-design-previews/eiskristall/tuerkis.webp" alt="Designvorschau Eiskristall" loading="lazy"><span>Eiskristall</span></a>
-          <a href="/pages/shop.html#originalDesigns"><img src="/assets/img/cfs-original-design-previews/mecha/blau.webp" alt="Designvorschau Mecha" loading="lazy"><span>Mecha</span></a>
-        </div>
-      </article>
       <article class="r104-panel r104-tools-panel"><div class="r104-panel-head"><h2>Creator Tools</h2><a href="/pages/creator-suite.html">Creator Suite →</a></div>
         <div class="r104-mini-links"><a href="/pages/universal-builder.html"><span aria-hidden="true">▣</span>Overlay-Editor</a><a href="/pages/creator-suite.html"><span aria-hidden="true">◇</span>Vorlagen</a><a href="/pages/creator-suite.html"><span aria-hidden="true">⇩</span>OBS-Export</a></div>
       </article>
@@ -266,7 +264,7 @@
 <footer class="gaming-footer r104-footer">
   <div class="container r104-footer-main">
     <a class="r104-footer-brand" href="/" aria-label="cfs_zockt Startseite"><img src="/assets/img/brand/cfs-zockt-mark-clean-lossless.webp" alt="" width="45" height="45"><span><strong>cfs_zockt</strong><small>Gaming. Streams. Designs.</small></span></a>
-    <nav aria-label="Footer-Navigation"><a href="#start">Start</a><a href="#streams">Live</a><a href="#community">Community</a><a href="/pages/shop.html#originalDesigns">Shop</a><a href="/pages/creator-suite.html">Creator Suite</a><a href="#games">Meine Spiele</a><a href="/pages/login.html">Creator Bereich</a><a href="/pages/support.html">Hilfe</a></nav>
+    <nav aria-label="Footer-Navigation"><a href="#start">Start</a><a href="#streams">Live</a><a href="#community">Community</a><a href="/pages/shop.html">Shop</a><a href="/pages/creator-suite.html">Creator Suite</a><a href="#games">Meine Spiele</a><a href="/pages/login.html">Creator Bereich</a><a href="/pages/support.html">Hilfe</a></nav>
   </div>
   <div class="container r104-footer-bottom"><span>© <span data-cfs-current-year>2026</span> CFS Zockt</span><nav aria-label="Rechtliches und Hilfe"><a href="/pages/impressum.html">Impressum</a><a href="/pages/datenschutz.html">Datenschutz</a><a href="/pages/nutzungsbedingungen.html">Nutzungsbedingungen</a><a href="/pages/security.html">Sicherheit</a><a href="/pages/roadmap.html">Roadmap</a><a href="/pages/support.html#support-report">Problem melden</a><a href="/.well-known/security.txt">security.txt</a><a href="/api/public/status">Status</a></nav></div>
 </footer>

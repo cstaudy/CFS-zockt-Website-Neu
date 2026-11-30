@@ -7,7 +7,7 @@
   // Eigenständige Werkzeuge behalten bewusst ihr eigenes Layout; sie nutzen
   // aus der gemeinsamen Hülle nur Tastatur-Sprunglink und Jahreszahl.
   const standaloneTools = new Set([
-    "/pages/design-vorschau.html", "/pages/obs-setup.html", "/pages/stream-maker.html"
+    "/pages/obs-setup.html", "/pages/stream-maker.html"
   ]);
 
   const generalCreatorPages = new Set([

@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="/assets/css/styles.css">
   <link rel="stylesheet" href="/assets/css/cfs-brand-v198.css?v=global">
   <link rel="stylesheet" href="/assets/css/playstation.css">
+  <link rel="stylesheet" href="/assets/css/playstation-import.css">
   <link rel="stylesheet" href="/assets/css/cfs-reference-system.css?v=4">
 </head>
 <body data-cfs-brand-v198="1" class="creator-workspace">
@@ -53,6 +54,11 @@
           <div><span>SPIELEKATALOG</span><h2>Im Katalog gemeldet</h2></div>
           <b id="psnPurchasedCount">0</b>
         </div>
+        <div class="psn-catalog-controls" aria-label="Spielekatalog filtern und sortieren">
+          <label><span class="sr-only">Spiele suchen</span><input id="psnCatalogSearch" type="search" maxlength="80" placeholder="Spiel suchen…" autocomplete="off"></label>
+          <label><span class="sr-only">Plattform filtern</span><select id="psnCatalogPlatform"><option value="all">Alle Plattformen</option><option value="playstation_5">PlayStation 5</option><option value="playstation_4">PlayStation 4</option></select></label>
+          <label><span class="sr-only">Katalog sortieren</span><select id="psnCatalogSort"><option value="title">Titel A–Z</option><option value="recent">Zuletzt gespielt</option><option value="platform">Plattform</option></select></label>
+        </div>
         <div id="psnPurchased" class="psn-list"><p class="psn-empty">Noch keine Spiele im synchronisierten Katalog.</p></div>
       </article>
       <article class="psn-card psn-videos">
@@ -63,9 +69,23 @@
         <div id="psnVideos" class="psn-list"><p class="psn-empty">Noch keine bestätigten Videolinks verfügbar.</p></div>
       </article>
     </section>
+    <section class="psn-import psn-card" aria-labelledby="psnImportTitle">
+      <div class="psn-card-head"><div><span>DATENIMPORT</span><h2 id="psnImportTitle">Autorisierte JSON-Bibliothek importieren</h2></div><b>V1</b></div>
+      <p>Unterstützt wird ausschließlich das CFS-Zockt-Format <code>cfs_playstation_export_v1</code>. Es werden keine Sony-Zugangsdaten abgefragt. Die Vorschau schreibt noch nichts; beim Import bleiben vorhandene Werte erhalten, wenn die Datei keinen neuen Wert liefert.</p>
+      <div class="psn-import-controls">
+        <label for="psnImportFile">JSON-Datei auswählen</label>
+        <input id="psnImportFile" type="file" accept="application/json,.json">
+        <button class="btn" id="psnImportPreview" type="button">VORSCHAU PRÜFEN</button>
+        <button class="btn primary" id="psnImportCommit" type="button" disabled>IMPORT SPEICHERN</button>
+      </div>
+      <p id="psnImportStatus" class="psn-import-status" role="status" aria-live="polite">Noch keine Importdatei geprüft.</p>
+      <label class="psn-visibility"><input id="psnPublicVisibility" type="checkbox"> PlayStation-Daten auf der öffentlichen Website anzeigen</label>
+      <p id="psnVisibilityStatus" class="psn-import-status" role="status" aria-live="polite">Öffentliche Sichtbarkeit wird geprüft.</p>
+    </section>
     <section class="psn-next">
       <strong>Woher kommen die Daten?</strong>
       <p>Diese Übersicht zeigt die zuletzt über deinen gekoppelten Launcher gespeicherten Informationen. „Im Katalog“ bestätigt keine Käufe, und „Zuletzt gespielt“ bedeutet nicht „jetzt aktiv“. Eine direkte Live-Abfrage von PlayStation Network ist nicht eingerichtet.</p>
+      <p class="psn-data-limit"><strong>Spielzeiten, Trophäen und Platinfortschritt:</strong> Diese Werte erscheinen nur, wenn sie im autorisierten Import oder Launcher-Datensatz tatsächlich enthalten sind. Eine direkte Live-Abfrage von PlayStation Network bleibt deaktiviert.</p>
       <a class="btn" href="/pages/integrations.html">VERBINDUNGEN ÖFFNEN</a>
     </section>
   </main>

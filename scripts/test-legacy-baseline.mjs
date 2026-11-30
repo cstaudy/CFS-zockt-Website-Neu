@@ -12,7 +12,15 @@ assert.deepEqual(pendingLegacyUpgradeFiles, [
   "024_mfa_totp_replay.sql",
   "025_mfa_challenge_issuance_limit.sql",
   "026_password_recovery_rate_limit.sql",
-  "027_launcher_job_claims.sql"
+  "027_launcher_job_claims.sql",
+  "028_provider_sync_schema.sql",
+  "029_twitch_eventsub_playstation_metrics.sql",
+  "030_creator_public_visibility.sql",
+  "031_beta_cohorts.sql",
+  "032_shop_catalog.sql",
+  "033_youtube_channel_projection.sql",
+  "034_twitch_eventsub_ingestion.sql",
+  "035_admin_elevation.sql"
 ]);
 assert.deepEqual([...legacyBaselineFiles, ...pendingLegacyUpgradeFiles], migrationFiles);
 

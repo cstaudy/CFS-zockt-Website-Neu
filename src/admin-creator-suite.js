@@ -67,6 +67,14 @@ export const adminCreatorOverviewSql = `
   order by a.created_at desc
 `;
 
+// Migration 031 is additive and may not exist on an older installation. The
+// enriched query is attempted first; adminCreatorOverview falls back to the
+// legacy read model on 42P01 instead of turning missing optional schema into a
+// false beta state or a hard outage.
+export const adminCreatorOverviewWithBetaSql = adminCreatorOverviewSql
+  .replace("    ld.updated_at as launcher_updated_at,\n", "    ld.updated_at as launcher_updated_at,\n    beta.member_status as beta_member_status,\n    beta.cohort_status as beta_cohort_status,\n    beta.cohort_name as beta_cohort_name,\n")
+  .replace("  order by a.created_at desc\n", "  left join lateral (\n    select bcm.status as member_status, bc.status as cohort_status, bc.name as cohort_name\n      from beta_cohort_members bcm\n      join beta_cohorts bc on bc.id = bcm.cohort_id\n     where bcm.account_id = a.id\n     order by case bc.status when 'active' then 0 when 'paused' then 1 when 'draft' then 2 else 3 end, bc.created_at desc\n     limit 1\n  ) beta on true\n  order by a.created_at desc\n");
+
 function timeValue(value) {
   if (value instanceof Date) return value.getTime();
   if (typeof value === "number") return Number.isFinite(value) ? value : NaN;
@@ -173,6 +181,17 @@ function creatorReadiness(row, tiktok, launcher) {
   };
 }
 
+function betaState(row) {
+  const member = String(row.beta_member_status || "");
+  const cohort = String(row.beta_cohort_status || "");
+  if (!["invited", "active", "revoked"].includes(member)) {
+    return { status: "none", notes: "", available: row.beta_member_status !== undefined || row.beta_cohort_status !== undefined };
+  }
+  if (member === "revoked") return { status: "paused", notes: "Mitgliedschaft widerrufen", available: true, cohort_status: cohort, cohort_name: row.beta_cohort_name || null };
+  if (member === "active" && cohort === "active") return { status: "active", notes: "Beta-Mitgliedschaft aktiv", available: true, cohort_status: cohort, cohort_name: row.beta_cohort_name || null };
+  return { status: "pending", notes: "Beta-Einladung wartet auf Aktivierung", available: true, cohort_status: cohort, cohort_name: row.beta_cohort_name || null };
+}
+
 export function buildAdminCreatorOverview(rows, now = Date.now()) {
   if (!Array.isArray(rows) || !Number.isFinite(now)) throw new Error("INVALID_CREATOR_OVERVIEW_ROWS");
   const creators = rows.map(row => {
@@ -195,10 +214,7 @@ export function buildAdminCreatorOverview(rows, now = Date.now()) {
       launcher,
       widgets: { total: widgetTotal, live: widgetLive },
       scenes: { total: sceneTotal, live: sceneLive },
-      // No beta table exists in the approved 001–027 schema. Keep the UI
-      // filter usable while making the absence explicit rather than inventing
-      // a beta state or test result.
-      beta: { status: "none", notes: "", available: false },
+      beta: betaState(row),
       readiness: creatorReadiness(row, tiktok, launcher)
     };
   });
@@ -208,20 +224,20 @@ export function buildAdminCreatorOverview(rows, now = Date.now()) {
     tiktok_connected: creators.filter(creator => creator.tiktok.connected).length,
     sync_fresh: creators.filter(creator => ["fresh", "recent"].includes(creator.tiktok.sync.key)).length,
     launcher_online: creators.filter(creator => creator.launcher.connection.key === "online").length,
-    // These states have no backing table or verified runtime signal in this
-    // schema. null keeps the admin UI from presenting a false zero.
-    beta_pending: null,
-    beta_active: null,
+    beta_pending: creators.some(creator => creator.beta.available) ? creators.filter(creator => creator.beta.status === "pending").length : null,
+    beta_active: creators.some(creator => creator.beta.available) ? creators.filter(creator => creator.beta.status === "active").length : null,
     live_now: null
   };
 
   return {
     ok: true,
     generated_at: new Date(now).toISOString(),
-    source: "accounts + creator_projects + launcher_devices + tiktok_connections",
+    source: creators.some(creator => creator.beta.available)
+      ? "accounts + creator_projects + launcher_devices + tiktok_connections + beta_cohort_members"
+      : "accounts + creator_projects + launcher_devices + tiktok_connections",
     limitations: {
       provider_profile: "not_projected",
-      beta_state: "not_available_in_schema",
+      beta_state: creators.some(creator => creator.beta.available) ? "account_scoped_cohort_membership" : "not_available_in_schema",
       live_state: "not_verified_by_this_read_model"
     },
     summary,
@@ -234,6 +250,12 @@ export async function adminCreatorOverview(req) {
   if (admin.error) return admin;
   const pool = getPool();
   if (!pool) return { error: "DATABASE_NOT_CONFIGURED", status: 503 };
-  const result = await pool.query(adminCreatorOverviewSql);
-  return buildAdminCreatorOverview(result.rows);
+  try {
+    const result = await pool.query(adminCreatorOverviewWithBetaSql);
+    return buildAdminCreatorOverview(result.rows);
+  } catch (error) {
+    if (error?.code !== "42P01") throw error;
+    const legacy = await pool.query(adminCreatorOverviewSql);
+    return buildAdminCreatorOverview(legacy.rows);
+  }
 }

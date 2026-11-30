@@ -64,6 +64,17 @@ assert.equal(missing.connected, false);
 assert.equal(missing.online, false);
 assert.equal(missing.recent_games.length, 0);
 
+const imported = projectPlayStationState({
+  now, profile: { provider: "manual_import", connected: true, updated_at: timestamp(60_000) },
+  games: [{ title: "Imported", platform: "PS5", in_catalog: true, playtime_minutes: 90,
+    trophy_count: 20, earned_trophy_count: 8, platinum_count: 1, progress_percent: 40,
+    metrics_source: "manual_import" }]
+});
+assert.equal(imported.sync_state, "imported");
+assert.equal(imported.online, false);
+assert.equal(imported.game_catalog[0].playtime_minutes, 90);
+assert.equal(imported.game_catalog[0].trophy_count, 20);
+
 const publicView = projectPlayStationState({
   now, profile, games, videos, lastLauncherSeenAt: timestamp(0), publicView: true
 });
@@ -71,6 +82,7 @@ assert.equal(publicView.game_catalog[0].id, undefined,
   "Public PlayStation data must not expose private project IDs");
 assert.equal(publicView.videos[0].id, undefined);
 assert.equal(publicView.game_catalog[0].source, undefined);
+assert.equal(publicView.game_catalog[0].playtime_minutes, undefined, "Private metrics must not leak into the public projection");
 
 const browser = await readFile(new URL("../assets/js/playstation.js", import.meta.url), "utf8");
 assert.match(browser, /fetch\("\/api\/creator\/playstation"/,

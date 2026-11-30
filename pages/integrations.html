@@ -93,9 +93,22 @@
             <div><h3>Clips</h3><div id="twitchContentClips" class="twitch-content-list"></div></div>
           </div>
         </div>
-        <details class="r117-details r117-tech-note"><summary>Technische Hinweise</summary><p class="muted small">OAuth, Token-Validierung, Refresh, Kanal-/LIVE-/VOD-/Clip-Lesewege und Provider-Revoke sind vorbereitet. EventSub-Verträge und Chat-Berechtigung sind nur als sichere Vorbereitung dokumentiert; reale Subscriptions und Chat-Ingestion bleiben deaktiviert. Es werden keine Stream-Keys bezogen.</p></details>
+        <details class="r117-details r117-tech-note"><summary>Technische Hinweise</summary><p class="muted small">OAuth, Token-Validierung, Refresh, Kanal-/LIVE-/VOD-/Clip-Lesewege und Provider-Revoke sind vorbereitet. Der signaturgeprüfte EventSub-Empfang ist als opt-in Ledger-Projektion vorbereitet; reale Subscriptions werden niemals automatisch angelegt. Chat bleibt read-only, befristet und ohne Senden, Löschen oder Moderation. Es werden keine Stream-Keys bezogen.</p></details>
       </article>
 
+      <article class="management-summary-card" id="youtubeIntegrationCard">
+        <span class="badge" id="youtubeIntegrationBadge">PRÜFE…</span>
+        <h2>YouTube</h2>
+        <p id="youtubeIntegrationStatus" role="status" aria-live="polite" aria-atomic="true">YouTube-Verbindung wird geprüft.</p>
+        <div class="card-actions">
+          <a class="btn primary" id="youtubeConnect" href="/api/integrations/youtube/start">YOUTUBE VERBINDEN</a>
+          <button class="btn ghost" id="youtubeSync" type="button" hidden>PROFIL SYNCHRONISIEREN</button>
+          <button class="btn ghost" id="youtubeDisconnect" type="button" hidden>VERBINDUNG TRENNEN</button>
+        </div>
+        <label class="integration-visibility"><input id="youtubePublicVisibility" type="checkbox"> YouTube-Daten auf der öffentlichen Website anzeigen</label>
+        <p id="youtubeVisibilityStatus" class="provider-content-summary" role="status" aria-live="polite"></p>
+        <details class="r117-details r117-tech-note"><summary>Technische Hinweise</summary><p class="muted small">Nur YouTube-Lesezugriff über OAuth. Upload, Veröffentlichung und Streamstart bleiben deaktiviert; die öffentliche Anzeige erfordert eine ausdrückliche Freigabe.</p></details>
+      </article>
       </div>
   </section>
 

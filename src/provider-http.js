@@ -19,6 +19,18 @@ const endpointTable = Object.freeze({
     userInfo: "https://open.tiktokapis.com/v2/user/info/",
     videos: "https://open.tiktokapis.com/v2/video/list/",
     videoQuery: "https://open.tiktokapis.com/v2/video/query/"
+  }),
+  youtube: Object.freeze({
+    authorize: "https://accounts.google.com/o/oauth2/v2/auth",
+    token: "https://oauth2.googleapis.com/token",
+    revoke: "https://oauth2.googleapis.com/revoke",
+    channels: "https://www.googleapis.com/youtube/v3/channels",
+    playlistItems: "https://www.googleapis.com/youtube/v3/playlistItems",
+    playlists: "https://www.googleapis.com/youtube/v3/playlists",
+    videos: "https://www.googleapis.com/youtube/v3/videos"
+  }),
+  discord: Object.freeze({
+    widget: "https://discord.com/api/guilds"
   })
 });
 
@@ -39,6 +51,11 @@ export class ProviderHttpError extends Error {
 export function providerEndpoint(provider, endpoint, search = {}) {
   const base = endpointTable[provider]?.[endpoint];
   if (!base) throw new ProviderHttpError("PROVIDER_ENDPOINT_NOT_ALLOWED");
+  if (provider === "discord" && endpoint === "widget") {
+    const guildId = String(search?.guild_id || "").trim();
+    if (!/^\d{5,25}$/.test(guildId)) throw new ProviderHttpError("PROVIDER_QUERY_INVALID");
+    return new URL(`https://discord.com/api/guilds/${guildId}/widget.json`);
+  }
   const url = new URL(base);
   if (!search || typeof search !== "object" || Array.isArray(search)) throw new ProviderHttpError("PROVIDER_QUERY_INVALID");
   for (const [key, value] of Object.entries(search)) {

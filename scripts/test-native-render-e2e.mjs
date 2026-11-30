@@ -1,0 +1,71 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { mkdtemp, rm, stat } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { spawn } from "node:child_process";
+import { renderNative, probeMedia } from "../launcher/src/native-renderer.js";
+
+if (process.env.CFS_NATIVE_MEDIA_ACCEPTANCE !== "yes") {
+  throw new Error("Native media acceptance is blocked: set CFS_NATIVE_MEDIA_ACCEPTANCE=yes explicitly.");
+}
+const ffmpegPath = process.env.CFS_FFMPEG_PATH;
+const ffprobePath = process.env.CFS_FFPROBE_PATH;
+if (!ffmpegPath || !ffprobePath) throw new Error("CFS_FFMPEG_PATH and CFS_FFPROBE_PATH are required.");
+
+function run(executable, args) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(executable, args, { shell: false, windowsHide: true, stdio: ["ignore", "ignore", "pipe"] });
+    let stderr = "";
+    child.stderr.on("data", chunk => { stderr = (stderr + String(chunk)).slice(-4000); });
+    child.on("error", reject);
+    child.on("close", code => code === 0 ? resolve() : reject(new Error(`${executable} exited ${code}: ${stderr}`)));
+  });
+}
+
+const root = await mkdtemp(join(tmpdir(), "cfs-zockt-native-14-3-"));
+try {
+  const source = join(root, "synthetic-source.mp4");
+  const outputDirectory = join(root, "outputs");
+  await run(ffmpegPath, [
+    "-hide_banner", "-nostdin", "-y", "-f", "lavfi", "-i", "testsrc2=size=640x360:rate=25",
+    "-f", "lavfi", "-i", "sine=frequency=880:sample_rate=48000", "-t", "4",
+    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", source
+  ]);
+  const sourceProbe = await probeMedia(source, { ffprobePath });
+  assert(sourceProbe.streams.some(stream => stream.codec_type === "video"));
+  assert(sourceProbe.streams.some(stream => stream.codec_type === "audio"));
+
+  const rendered = await renderNative({
+    source_path: source, output_directory: outputDirectory, output_prefix: "acceptance-14-3", format: "vertical",
+    clips: [{ in_ms: 0, out_ms: 1500 }, { in_ms: 2000, out_ms: 3500 }]
+  }, { ffmpegPath, ffprobePath, timeoutMs: 120000 });
+  assert.equal(rendered.outputs.length, 2);
+  for (const output of rendered.outputs) {
+    const digest = createHash("sha256").update(await (await import("node:fs/promises")).readFile(output.path)).digest("hex");
+    const video = output.probe.streams.find(stream => stream.codec_type === "video");
+    const audio = output.probe.streams.find(stream => stream.codec_type === "audio");
+    assert.equal(video.codec_name, "h264");
+    assert.equal(audio.codec_name, "aac");
+    assert.equal(`${video.width}x${video.height}`, "1080x1920");
+    assert(Number(output.probe.format.duration) > 1.2 && Number(output.probe.format.duration) < 1.8);
+    assert.match(digest, /^[a-f0-9]{64}$/);
+    await run(ffmpegPath, ["-hide_banner", "-nostdin", "-v", "error", "-i", output.path, "-f", "null", "-"]);
+  }
+  await assert.rejects(() => renderNative({
+    source_path: join(root, "does-not-exist.mp4"), output_directory: outputDirectory, output_prefix: "acceptance-14-3", format: "vertical",
+    clips: [{ in_ms: 0, out_ms: 1000 }]
+  }, { ffmpegPath, ffprobePath, timeoutMs: 120000 }), /ENOENT|no such file|access/i);
+  const abortController = new AbortController();
+  const abortRun = renderNative({
+    source_path: source, output_directory: join(root, "abort-output"), output_prefix: "acceptance-abort", format: "vertical",
+    clips: [{ in_ms: 0, out_ms: 3000 }]
+  }, { ffmpegPath, ffprobePath, timeoutMs: 120000, signal: abortController.signal });
+  await new Promise(resolve => setTimeout(resolve, 50));
+  abortController.abort();
+  await assert.rejects(abortRun, /canceled|cancelled/i);
+  const sourceSize = (await stat(source)).size;
+  console.log(JSON.stringify({ ok: true, source_bytes: sourceSize, outputs: rendered.outputs.map(({ clip, path, bytes, probe }) => ({ clip, path, bytes, duration: probe.format.duration, streams: probe.streams.map(stream => ({ type: stream.codec_type, codec: stream.codec_name, width: stream.width, height: stream.height })) })) }, null, 2));
+} finally {
+  await rm(root, { recursive: true, force: true });
+}

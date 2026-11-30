@@ -4,13 +4,13 @@
   const path = location.pathname.toLowerCase();
   const supported = new Set([
     '/', '/index.html', '/pages/shop.html', '/pages/dashboard.html',
-    '/pages/creator-suite.html','/pages/admin.html','/pages/design-vorschau.html',
+    '/pages/creator-suite.html','/pages/admin.html',
     '/pages/admin-creators.html','/pages/widget-studio.html','/pages/stream-studio.html',
     '/pages/universal-builder.html','/pages/integrations.html','/pages/settings.html',
     '/pages/setup.html','/pages/cfs-ai.html','/pages/cut-studio.html',
     '/pages/launcher-download.html','/pages/merch.html','/pages/login.html',
     '/pages/account.html','/pages/support.html','/pages/games.html',
-    '/pages/original-design.html','/pages/scene-studio.html','/pages/roadmap.html',
+    '/pages/scene-studio.html','/pages/roadmap.html',
     '/pages/stream-maker.html','/pages/editor.html','/pages/launcher.html',
     '/pages/tiktok.html','/pages/launcher-connect.html','/pages/system-check.html',
     '/pages/obs-setup.html'

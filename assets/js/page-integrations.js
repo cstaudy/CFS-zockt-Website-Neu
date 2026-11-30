@@ -21,6 +21,13 @@ document.addEventListener("DOMContentLoaded", async () => {
   const twitchContentProfile = document.getElementById("twitchContentProfile");
   const twitchContentVideos = document.getElementById("twitchContentVideos");
   const twitchContentClips = document.getElementById("twitchContentClips");
+  const youtubeIntegrationBadge = document.getElementById("youtubeIntegrationBadge");
+  const youtubeIntegrationStatus = document.getElementById("youtubeIntegrationStatus");
+  const youtubeConnect = document.getElementById("youtubeConnect");
+  const youtubeSync = document.getElementById("youtubeSync");
+  const youtubeDisconnect = document.getElementById("youtubeDisconnect");
+  const youtubePublicVisibility = document.getElementById("youtubePublicVisibility");
+  const youtubeVisibilityStatus = document.getElementById("youtubeVisibilityStatus");
 
   const twitchLink = value => {
     try {
@@ -222,6 +229,63 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
   if (twitchRetryButton) twitchRetryButton.addEventListener("click", checkTwitchStatus);
   await checkTwitchStatus();
+
+  async function loadYouTubeVisibility() {
+    if (!youtubePublicVisibility || !youtubeVisibilityStatus) return;
+    try {
+      const visibility = await CFS.json("/api/creator/youtube/visibility");
+      youtubePublicVisibility.checked = visibility.youtube_enabled === true;
+      youtubeVisibilityStatus.textContent = youtubePublicVisibility.checked ? "Öffentliche YouTube-Anzeige ist aktiviert." : "Privat: öffentliche YouTube-Anzeige ist deaktiviert.";
+    } catch (error) {
+      youtubePublicVisibility.checked = false;
+      youtubePublicVisibility.disabled = true;
+      youtubeVisibilityStatus.textContent = error?.message === "PUBLIC_VISIBILITY_SCHEMA_REQUIRED" ? "Öffentliche Sichtbarkeit benötigt Migration 030." : "Sichtbarkeit derzeit nicht prüfbar; privat bleibt aktiv.";
+    }
+  }
+
+  async function checkYouTubeStatus() {
+    if (youtubeIntegrationBadge) youtubeIntegrationBadge.textContent = "PRÜFE…";
+    for (const button of [youtubeConnect, youtubeSync, youtubeDisconnect]) if (button) button.hidden = true;
+    try {
+      const yt = await CFS.json("/api/creator/youtube/status");
+      if (youtubeIntegrationStatus) youtubeIntegrationStatus.textContent = yt.connected
+        ? `${yt.channel?.title || "YouTube-Kanal"} ist verbunden · ${yt.verified ? "Kanal bestätigt" : "Bestätigung offen"}.`
+        : (yt.configured ? "Bereit zum Verbinden. YouTube-OAuth ist serverseitig konfiguriert." : "YouTube-OAuth ist vorhanden, aber Server-Konfiguration oder Migration fehlt.");
+      if (youtubeIntegrationBadge) youtubeIntegrationBadge.textContent = yt.connected ? "VERBUNDEN" : (yt.configured ? "BEREIT" : "KONFIG FEHLT");
+      if (youtubeConnect) youtubeConnect.hidden = yt.connected || !yt.configured;
+      if (youtubeSync) youtubeSync.hidden = !yt.connected;
+      if (youtubeDisconnect) youtubeDisconnect.hidden = !yt.connected;
+      if (yt.connected) await loadYouTubeVisibility();
+      if (youtubeSync) youtubeSync.onclick = async () => {
+        youtubeSync.disabled = true;
+        try { await CFS.json("/api/creator/youtube/sync", { method: "POST", body: "{}" }); location.reload(); }
+        catch (error) { actionError(error, "YouTube-Synchronisierung fehlgeschlagen"); youtubeSync.disabled = false; }
+      };
+      if (youtubeDisconnect) youtubeDisconnect.onclick = async () => {
+        if (!confirm("YouTube-Verbindung für dein Creator-Konto wirklich trennen?")) return;
+        youtubeDisconnect.disabled = true;
+        try { await CFS.json("/api/creator/youtube/disconnect", { method: "POST", body: "{}" }); location.reload(); }
+        catch (error) { actionError(error, "YouTube konnte nicht getrennt werden"); youtubeDisconnect.disabled = false; }
+      };
+      if (youtubePublicVisibility) youtubePublicVisibility.onchange = async () => {
+        const next = youtubePublicVisibility.checked;
+        youtubePublicVisibility.disabled = true;
+        try {
+          const result = await CFS.json("/api/creator/youtube/visibility", { method: "POST", body: JSON.stringify({ youtube_enabled: next }) });
+          youtubePublicVisibility.checked = result.youtube_enabled === true;
+          youtubeVisibilityStatus.textContent = youtubePublicVisibility.checked ? "Öffentliche YouTube-Anzeige ist aktiviert." : "Privat: öffentliche YouTube-Anzeige ist deaktiviert.";
+        } catch (error) {
+          youtubePublicVisibility.checked = !next;
+          youtubeVisibilityStatus.textContent = "Änderung nicht gespeichert; YouTube bleibt privat.";
+          actionError(error, "YouTube-Sichtbarkeit konnte nicht geändert werden");
+        } finally { youtubePublicVisibility.disabled = false; }
+      };
+    } catch (error) {
+      if (youtubeIntegrationBadge) youtubeIntegrationBadge.textContent = "NICHT ERREICHBAR";
+      if (youtubeIntegrationStatus) youtubeIntegrationStatus.textContent = error?.message === "YOUTUBE_SCHEMA_REQUIRED" ? "YouTube benötigt die geprüfte additive Migration 028/033." : "YouTube-Status derzeit nicht prüfbar; keine Verbindung wurde geändert.";
+    }
+  }
+  await checkYouTubeStatus();
 
 
 

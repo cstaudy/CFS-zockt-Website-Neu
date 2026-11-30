@@ -43,6 +43,8 @@ assert.match(stateCalls[0].sql, /expires_at > now\(\)/);
 // Provider HTTP is allowlisted, HTTPS-only, bounded, non-following and does
 // not retry token exchange/refresh requests.
 assert.equal(providerEndpoint("twitch", "token").origin, "https://id.twitch.tv");
+assert.equal(providerEndpoint("discord", "widget", { guild_id: "123456789012345678" }).href, "https://discord.com/api/guilds/123456789012345678/widget.json");
+assert.throws(() => providerEndpoint("discord", "widget", { guild_id: "not-a-guild" }), error => error instanceof ProviderHttpError && error.code === "PROVIDER_QUERY_INVALID");
 assert.throws(() => providerEndpoint("twitch", "missing"), error => error instanceof ProviderHttpError && error.code === "PROVIDER_ENDPOINT_NOT_ALLOWED");
 const originalFetch = globalThis.fetch;
 try {
@@ -77,7 +79,7 @@ try {
 const capabilities = buildProviderCapabilities([], { tiktok: true, twitch: true, playstation: true, obs: true }, Date.parse("2026-11-29T12:00:00Z"));
 assert.equal(capabilities.find(item => item.provider === "playstation").connection_type, PROVIDER_CONNECTION_TYPES.LAUNCHER_DEVICE);
 assert.equal(capabilities.find(item => item.provider === "playstation").sync.state, PROVIDER_SYNC_STATES.NOT_CONNECTED);
-assert.equal(capabilities.find(item => item.provider === "youtube").sync.state, PROVIDER_SYNC_STATES.NOT_IMPLEMENTED);
+assert.equal(capabilities.find(item => item.provider === "youtube").sync.state, PROVIDER_SYNC_STATES.NOT_CONFIGURED);
 const sync = buildProviderSyncMetadata({ provider: "twitch", configured: true, connection: "record_present", tokenStatus: "not_expired_unverified", scopes: ["user:read:email"], now: Date.now() });
 const publicView = publicProviderProjection(sync);
 assert.equal(publicView.provider, "twitch");
@@ -155,3 +157,5 @@ assert.match(twitchSource, /TWITCH_OAUTH_PKCE_INVALID/);
 assert.match(twitchSource, /body\.code_verifier = verifier/);
 
 console.log("Provider architecture: OAuth binding, token compatibility, safe HTTP, projections and cross-process refresh contracts passed.");
+await import("./test-youtube-integration.mjs");
+await import("./test-discord-integration.mjs");

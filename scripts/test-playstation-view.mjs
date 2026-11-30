@@ -11,9 +11,12 @@ assert.doesNotMatch(privateJs, /fetch\("\/api\/public\/playstation"/,
   "Creator workspace must not show the operator public feed");
 for (const id of ["psnStatus", "psnLastSync", "psnActiveTitle",
   "psnActiveMeta", "psnRecentCount", "psnRecent", "psnPurchasedCount",
-  "psnPurchased", "psnVideoCount", "psnVideos"]) {
+  "psnPurchased", "psnCatalogSearch", "psnCatalogPlatform", "psnCatalogSort",
+  "psnVideoCount", "psnVideos"]) {
   assert.match(privatePage, new RegExp('id="' + id + '"'), "Missing private UI node " + id);
 }
+assert.match(privateJs, /filteredCatalog/);
+assert.match(privateJs, /safeImageUrl/);
 function node(tagName = "div") {
   const classes = new Set();
   return {

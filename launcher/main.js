@@ -1,6 +1,6 @@
 "use strict";
 
-const { app, BrowserWindow, ipcMain, safeStorage, shell } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, safeStorage, shell } = require("electron");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
@@ -98,7 +98,16 @@ function sanitizeJob(job) {
   return {
     id: typeof job.id === "string" ? job.id.slice(0, 120) : null,
     kind: typeof job.kind === "string" ? job.kind.slice(0, 80) : null,
-    status: typeof job.status === "string" ? job.status.slice(0, 40) : null
+    status: typeof job.status === "string" ? job.status.slice(0, 40) : null,
+    payload: job.payload && typeof job.payload === "object" ? {
+      manifest: job.payload.manifest && typeof job.payload.manifest === "object" ? {
+        project_id: typeof job.payload.manifest.project_id === "string" ? job.payload.manifest.project_id : null,
+        project_title: typeof job.payload.manifest.project_title === "string" ? job.payload.manifest.project_title : null,
+        format: typeof job.payload.manifest.format === "string" ? job.payload.manifest.format : null,
+        source_name: typeof job.payload.manifest.source_name === "string" ? job.payload.manifest.source_name : null,
+        clips: Array.isArray(job.payload.manifest.clips) ? job.payload.manifest.clips.slice(0, 100) : []
+      } : null
+    } : null
   };
 }
 
@@ -245,6 +254,40 @@ async function claimExportJob() {
   return safeState();
 }
 
+async function renderClaimedExport() {
+  const activeRuntime = requireRuntime();
+  if (state.website.status !== "active") throw Object.assign(new Error("An active Website-3 device is required"), { code: "WEBSITE_NOT_ACTIVE" });
+  const manifest = state.job?.payload?.manifest;
+  if (!manifest) throw Object.assign(new Error("The claimed job has no render manifest"), { code: "RENDER_MANIFEST_MISSING" });
+  const source = await dialog.showOpenDialog(mainWindow, { title: "Lokale Videodatei wählen", properties: ["openFile"], filters: [{ name: "Video", extensions: ["mp4", "mov", "mkv", "webm"] }] });
+  if (source.canceled || !source.filePaths[0]) throw Object.assign(new Error("Render canceled"), { code: "RENDER_CANCELED" });
+  const destination = await dialog.showOpenDialog(mainWindow, { title: "Exportordner wählen", properties: ["openDirectory", "createDirectory"] });
+  if (destination.canceled || !destination.filePaths[0]) throw Object.assign(new Error("Render canceled"), { code: "RENDER_CANCELED" });
+  const result = await activeRuntime.renderClaimedJob({ ...manifest, source_path: source.filePaths[0], output_directory: destination.filePaths[0] }, { ffmpegPath: process.env.CFS_FFMPEG_PATH });
+  const job = await activeRuntime.reportJob("completed", { result });
+  state.job = sanitizeJob(job);
+  return safeState();
+}
+
+const renderClaimedExportBase = renderClaimedExport;
+renderClaimedExport = async function renderClaimedExportWithTerminalStatus() {
+  try {
+    return await renderClaimedExportBase();
+  } catch (error) {
+    // A claimed job must never remain stuck when the local file choice or
+    // native renderer fails. Preserve the original error for the UI even if
+    // the best-effort terminal status update also fails.
+    const status = error?.code === "RENDER_CANCELED" ? "canceled" : "failed";
+    try {
+      const job = await requireRuntime().reportJob(status, { error: String(error?.message || "Native render failed").slice(0, 500) });
+      state.job = sanitizeJob(job);
+    } catch (reportError) {
+      error.reportError = String(reportError?.message || "Job status update failed").slice(0, 500);
+    }
+    throw error;
+  }
+};
+
 async function reportExportJob(payload = {}) {
   const activeRuntime = requireRuntime();
   const status = inputString(payload.status, "Job status", 20);
@@ -277,6 +320,7 @@ function registerIpcHandlers() {
   registerIpc("launcher:obs-connect", connectObs);
   registerIpc("launcher:obs-disconnect", disconnectObs);
   registerIpc("launcher:claim-export", claimExportJob);
+  registerIpc("launcher:render-export", renderClaimedExport);
   registerIpc("launcher:report-job", reportExportJob);
   registerIpc("launcher:open-verification", async () => {
     const url = verificationUrlForOpen();

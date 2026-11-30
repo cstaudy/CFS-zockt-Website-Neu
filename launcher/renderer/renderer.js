@@ -81,6 +81,7 @@ $("connectObs").addEventListener("click", () => {
 });
 $("disconnectObs").addEventListener("click", () => call(() => api.disconnectObs()));
 $("claimJob").addEventListener("click", () => call(() => api.claimExport()));
+$("renderJob").addEventListener("click", () => call(() => api.renderExport()));
 $("failJob").addEventListener("click", () => call(() => api.reportJob({ status: "failed", error: "Manuell als fehlgeschlagen gemeldet" })));
 
 refresh();

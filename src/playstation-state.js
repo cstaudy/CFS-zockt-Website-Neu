@@ -14,6 +14,7 @@ const cleanImage = value => value ? safePlayStationUrl(value, 500) : null;
 export function projectPlayStationState({ profile = null, games = [], videos = [],
   lastLauncherSeenAt = null, now = Date.now(), publicView = false } = {}) {
   const connected = profile?.connected === true;
+  const manualImport = profile?.provider === "manual_import";
   const lastSyncMs = validTime(profile?.updated_at);
   const lastSeenMs = validTime(lastLauncherSeenAt);
   const syncAgeMs = lastSyncMs === null ? null : Math.max(0, now - lastSyncMs);
@@ -23,11 +24,12 @@ export function projectPlayStationState({ profile = null, games = [], videos = [
     lastSeenMs <= now + 60_000 && now - lastSeenMs <= LAUNCHER_ONLINE_MS;
   const online = fresh && launcherOnline;
   const syncState = !connected || lastSyncMs === null ? "unavailable"
-    : !fresh ? "stale" : !launcherOnline ? "offline" : "current";
+    : !fresh ? "stale" : manualImport ? "imported" : !launcherOnline ? "offline" : "current";
   const message = {
     unavailable: "Noch keine bestätigte PlayStation-Synchronisierung vorhanden.",
     stale: "PlayStation-Daten sind veraltet. Letzte gespeicherte Daten werden angezeigt.",
     offline: "Launcher offline. Letzte gespeicherte PlayStation-Daten werden angezeigt.",
+    imported: "Autorisierter PlayStation-Import gespeichert. Die Daten sind nicht mit einem Launcher-Heartbeat verbunden.",
     current: "PlayStation-Daten vom verbundenen Launcher aktuell."
   }[syncState];
   const normalizedGames = (Array.isArray(games) ? games : []).slice(0, 500)
@@ -38,6 +40,15 @@ export function projectPlayStationState({ profile = null, games = [], videos = [
       cover_url: cleanImage(game.cover_url),
       last_played_at: game.last_played_at || null,
       in_catalog: game.in_catalog === true,
+      ...(!publicView ? {
+        playtime_minutes: Number.isSafeInteger(game.playtime_minutes) && game.playtime_minutes >= 0 ? game.playtime_minutes : null,
+        trophy_count: Number.isSafeInteger(game.trophy_count) && game.trophy_count >= 0 ? game.trophy_count : null,
+        earned_trophy_count: Number.isSafeInteger(game.earned_trophy_count) && game.earned_trophy_count >= 0 ? game.earned_trophy_count : null,
+        platinum_count: Number.isSafeInteger(game.platinum_count) && game.platinum_count >= 0 ? game.platinum_count : null,
+        progress_percent: typeof game.progress_percent === "number" && Number.isFinite(game.progress_percent) && game.progress_percent >= 0 && game.progress_percent <= 100 ? game.progress_percent : null,
+        metrics_source: game.metrics_source || null,
+        metrics_updated_at: game.metrics_updated_at || null
+      } : {}),
       ...(!publicView ? { source: game.source || "launcher" } : {})
     }));
   const catalog = normalizedGames.filter(game => game.in_catalog);

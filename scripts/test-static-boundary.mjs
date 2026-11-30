@@ -205,3 +205,11 @@ try {
   await unlink(join(uploadRoot, 'probe.txt'));
   await rmdir(uploadRoot);
 }
+
+// Keep the project boundary guard in the regular root check without
+// broadening its marker list to ordinary CFS terms such as budget/account.
+await import('./test-project-boundaries.mjs');
+await import('./test-additive-migration-package.mjs');
+await import('./test-playstation-import.mjs');
+await import('./test-tiktok-persistence.mjs');
+await import('./test-youtube-oauth.mjs');

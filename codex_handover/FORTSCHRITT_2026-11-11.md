@@ -22,3 +22,12 @@ Der in `brand/cfs-site-background-r110.webp` gelieferte Hintergrund ist geometri
 
 ## Nächste Abnahme
 Ein nichtproduktives Testkonto und eine nichtproduktive DB sind nötig, um Dashboard, Account, Admin, MFA, Projekte und Rollenaktionen zu prüfen. Für die Berg-/See-Optik wird ein freistehendes freigegebenes Asset benötigt. Die sechs Mockups belegen die Designrichtung, enthalten aber eingebrannte UI und Demo-Daten.
+
+## Auftrag 14.4
+
+Die beiden dokumentierten Admin-Responsive-Überläufe wurden mit expliziten
+`minmax(0,1fr)`-Rastern und umbrechbaren Karteninhalten behoben. Die
+authentifizierte Matrix meldet 408/408, 0 DOM-Accessibility-Funde und keine
+Layout-Overflow-Datensätze. Der Auftrag-15-Abnahmeplan ist erstellt; externe
+Provider, Migration-026-Zielledger, OBS-Geräte und manuelle Accessibility bleiben
+offen.

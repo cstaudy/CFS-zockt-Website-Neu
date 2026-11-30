@@ -59,7 +59,7 @@ Docker/PostgreSQL 18 nicht verfügbar ist.
 | OBS-001 | OBS Read-only-Allowlist | Fake-WebSocket | `npm.cmd --prefix launcher test` | nur fünf lesende Requests; Schreibrequests werden abgelehnt | Auth, Timeout, stale Socket, Disconnect und Allowlist PASS | keine, solange nur Mock-Vertrag bewertet wird | keine Szenen-, Stream-, Aufnahme- oder Audio-Schreiboperation | GETESTET |
 | OBS-002 | OBS echter WebSocket-Handschlag | separates lokales OBS-Profil, synthetisches Passwort | `node launcher/test/obs-real-smoke.mjs` über den geschützten Wrapper | Hello/Identify, falsches Passwort, Lesen, Disconnect/Reconnect PASS | Harness vorhanden; letzter manueller Versuch endete mit `OBS WebSocket connection failed:` ohne abschließende Ursachenklärung | echter lokaler OBS-Lauf mit protokolliertem PASS-Nachweis | nur `ws://127.0.0.1:4455` oder verifiziertes `wss`; Passwort redigieren | BLOCKIERT |
 | OBS-003 | Sensitive `GetInputSettings`-Daten | Fake-WebSocket und Renderer-State | Launcher-Test und Electron-Vertrag | Rohantworten/Einstellungen erscheinen nicht in Snapshot, Renderer oder Logs | explizite Regression auf `inputSettings`/`rawResponse`; Fehlerredaction ergänzt | keine Schreibabnahme | Allowlist bedeutet nicht Projektion sensibler Felder | GETESTET |
-| PG18-001 | Migrationen, Account und Creator | isolierte PostgreSQL-18-Instanz | CI-Workflow `check.yml` | 001–027 und Account-/Creator-Tests laufen ohne produktive Daten | unabhängiger CI-Testpfad vorhanden; lokaler PG18-Lauf nicht behauptet | frischer und bestehender PG18-Schema-Lauf | keine Ledger-Manipulation, keine Produktionsmigration | BLOCKIERT |
+| PG18-001 | Migrationen, Account und Creator | isolierte PostgreSQL-18-Instanz | CI-Workflow `check.yml` | 001–032 und Account-/Creator-Tests laufen ohne produktive Daten | statischer Runner-/Baseline-Nachweis PASS; lokaler PG18-Start in dieser Windows-Sandbox blockiert | frischer und bestehender PG18-Schema-Lauf inklusive 028–032 | keine Ledger-Manipulation, keine Produktionsmigration | BLOCKIERT |
 | PG18-002 | Recovery-, Passwort- und Launcher-Parallelität | isolierte PostgreSQL-18-Instanz | CI-Workflow; lokale Vertragsläufe wie oben | atomare Einmalverwendung, Sperrreihenfolge und Isolation | CI-Testpfad und lokale Sicherheitsverträge vorhanden | vollständiger lokaler/CI-Log mit PG18 | gleiche Sperrreihenfolge, Rollback bei Mailfehler | BLOCKIERT |
 | MIG-001 | Migrationsprüfsummen und Baseline | Repository-Migrationsledger | `npm.cmd run check` | Checksummen-/Baseline-Prüfungen fail-closed | Root-Check PASS | keine zusätzliche Realabnahme, aber Release-Gate | Migration 026 wird nicht umgeschrieben | GETESTET |
 | MIG-026 | Recovery-Migrationshistorie | geklärter Neon-Recovery-Ledger | Release-Preflight und CI | bekannte Variante und Indexnamen bleiben reproduzierbar | technische Dokumentation vorhanden | Ledger-/Produktfreigabe außerhalb dieses Auftrags | keine Ledger-Manipulation, keine pauschale Checksum-Deaktivierung | BLOCKIERT |
@@ -69,7 +69,7 @@ Docker/PostgreSQL 18 nicht verfügbar ist.
 | ACCOUNT-001 | Konto, E-Mail, Recovery, MFA/Passkeys | synthetische Benutzer und Mail-Testadapter | Root-Regressionen und isolierte Auth-Tests | öffentliche Antworten gleich, Tokens atomar/einmalig, Status korrekt | bestehende Auth-/Recovery-Regressionen PASS | authentifizierter Browserlauf mit Mailadapter | keine Verifizierung vortäuschen; keine echten Mails | GETESTET |
 | ADMIN-001 | Admin-Navigation und Endpunkte | synthetisches Admin-Konto mit allen Bedingungen | Auth-/Admin-Verträge und Browserlauf | nur übereinstimmende Admin-E-Mail, Rolle und bestätigte E-Mail gewähren Zugriff | Sicherheitsverträge PASS; echte UI-Abnahme offen | Browser-/API-Endabnahme in isolierter Umgebung | kein Aussperren durch Testdaten, keine Rechteausweitung | BLOCKIERT |
 | INTEGR-001 | Twitch, TikTok, PlayStation, Discord | konfigurierte Test-Provider oder explizit unkonfiguriert | Integrationsverträge und Statusprüfung | realer Zustand oder klarer `unconfigured`-Status, keine Fake-Daten | PlayStation-Launcher-Vertrag; übrige Provider-Realabnahme offen | je Provider autorisierte Testverbindung | keine Discord-OAuth-Anmeldung, keine Tokens in Logs | BLOCKIERT |
-| UI-001 | Responsive Zielbreiten | laufende Website, Referenzbilder | 320, 375, 390, 430, 768, 1280, 1920 px | kein Overflow, abgeschnittene Controls oder unbedienbare Navigation | CSS-/Frontend-Regressionen PASS; vollständige Screenshot-Serie offen | tatsächliche Browser-Screenshots je Prioritätsseite | Originaldesign und Logo erhalten | BLOCKIERT |
+| UI-001 | Responsive Zielbreiten | laufende Website, Referenzbilder | 320, 375, 390, 430, 768, 1280, 1920 px | kein Overflow, abgeschnittene Controls oder unbedienbare Navigation | CSS-/Frontend-Regressionen PASS; vollständige Screenshot-Serie offen | tatsächliche Browser-Screenshots je Prioritätsseite | Originallogo und Markenassets erhalten; vorgefertigte Streamdesignpakete durch Auftrag 14.6.2 entfernt | BLOCKIERT |
 | A11Y-001 | Tastatur, Fokus, Kontrast, Statusmeldungen | Browser-Testumgebung | Root-/Frontend-Checks plus manuelle Tastaturprüfung | sichtbarer Fokus, verständliche Fehler, semantische Controls | Teilprüfungen vorhanden; Vollabnahme offen | manuelle assistive/keyboard Abnahme | keine rein visuellen Statusinformationen | OFFEN |
 | SEC-001 | Sicherheits- und Secret-Regressionen | sauberer Checkout | Root-Check, Launcher-Check, Secret-Scan, `git diff --check` | keine Secrets/Dumps, TLS/Origin/IPC fail-closed | lokale Prüfungen PASS | unabhängiger CI-Lauf und Release-Review | keine TLS-Abschwächung, kein Secret-Logging | GETESTET |
 | REL-001 | Release-Readiness | alle Blocker geschlossen | CI, Migrations-Preflight, Abnahmematrix | reproduzierbarer Build und dokumentierter Rollback | technisch vorbereitet, Migration 026/Realabnahmen offen | explizite Releasefreigabe | kein Deployment oder Merge in diesem Auftrag | BLOCKIERT |
@@ -95,11 +95,12 @@ Docker/PostgreSQL 18 nicht verfügbar ist.
 | WEB3-002 | Navigation und lokale Ziele | bestehende HTML-/Asset-/ID-Regression im Root-Check | GETESTET |
 | LAUNCH-003 | Creator-Launcher-Release-Policy | authentifizierte Route, accountgebundene Evidence, Version mismatch und no-release Regression | GETESTET |
 | LAUNCH-004 | Öffentlicher Launcher-Download | kein hartcodierter veralteter Fallback; neutraler Zustand bei fehlendem Katalog | GETESTET |
-| ADMIN-003 | Admin Creator Suite Backend | mehrere von `admin-creators.js` erwartete Routen fehlen weiterhin | UNVOLLSTÄNDIG |
+| ADMIN-003 | Admin Creator Suite Backend | Read-/Moderations-/Incident-/Evidence-/Konfigurationsrouten, Audit-Export und Step-up-Schutz; Provider-Sync bleibt creator-sessiongebunden | TECHNISCH IMPLEMENTIERT / BROWSER OFFEN |
 
 Die vollständige Seiten-/Flow-Zuordnung steht in
-`docs/WEBSITE_FUNKTIONSINVENTAR.csv`. Die fehlenden Admin-Creator-, Shop- und
-Providerbereiche werden nicht durch Scheinantworten freigeschaltet.
+`docs/WEBSITE_FUNKTIONSINVENTAR.csv`. Nicht verfügbare Provideraktionen,
+Billing und CSP-Telemetrie bleiben explizit deaktiviert; sie werden nicht durch
+Scheinzustände freigeschaltet.
 
 ## Fortschreibung Auftrag 09 – Creator Dashboard und Provider-Grundlagen
 
@@ -109,13 +110,14 @@ Providerbereiche werden nicht durch Scheinantworten freigeschaltet.
 | ADMIN-004 | Admin-Creator-Overview | `/api/admin/creator-suite/overview`, `src/admin-creator-suite.js`, `scripts/test-admin-creator-overview.mjs` | GETESTET |
 | PROVIDER-009 | Gemeinsamer Provider-Masterplan | `docs/PROVIDER_INTEGRATIONS_MASTERPLAN.md` mit tatsächlichen Lücken, Datenmodell und Folgeaufträgen | IMPLEMENTIERT |
 | PROVIDER-010 | Twitch / TikTok | OAuth-/Statuspfade vorhanden; Refresh, persistente Projektion und Realabnahme offen | BLOCKIERT |
-| PROVIDER-011 | YouTube / Discord | keine aktive Website-3-OAuth- bzw. Statistikquelle | BLOCKIERT |
+| PROVIDER-011 | YouTube / Discord | YouTube-OAuth bleibt offen; Discord-Widget-Read lokal vorhanden, Realabnahme offen | BLOCKIERT |
 | PROVIDER-012 | PlayStation / OBS | Launcher-Import bzw. OBS-Read-only vorhanden; Quelle-/Realabnahme offen | BLOCKIERT |
 
 Der Admin-Creator-Overview projiziert keine Tokens, Provider-IDs oder
-unbestätigten Live-/Followerwerte. Beta-, Release-, CSP- und Shop-Operations
-bleiben mangels vorhandener Tabellen oder freigegebener Datenquellen
-unvollständig; es gibt hierfür keine Schein-APIs.
+unbestätigten Live-/Followerwerte. Beta-, Release-, Review-, Incident- und
+Evidence-Operations verwenden jetzt vorhandene Tabellen beziehungsweise
+Audit-Ereignisse; CSP, Billing und Provider-Sync bleiben neutral bzw.
+ausdrücklich gesperrt, wenn keine Quelle oder Freigabe vorhanden ist.
 
 ## Gesamtergebnis dieses Arbeitspakets
 
@@ -168,14 +170,15 @@ geändert; YouTube-OAuth und Discord-OAuth-Login bleiben nicht implementiert.
 | TWITCH-READ-010 | Kanal-/Profil-, LIVE-, VOD- und Clip-Allowlist | Twitch contracts, creator/content und public/twitch/media | GETESTET | echte Providerantworten, Rate-Limits und Cache-Soak |
 | TWITCH-FOLLOW-011 | Followerzahl nur mit moderator:read:followers | Creator-Read-Model und neutrale öffentliche Community-Projektion | GETESTET | echte Scope-/Moderator-Abnahme |
 | TWITCH-STATE-012 | Unknown/Stale statt falschem Offline oder Nullwert | public-twitch.js, Homepage-Projektion und Integrations-UI | GETESTET | Browserabnahme mit autorisiertem Testkonto |
-| TWITCH-EVENTSUB-013 | HMAC, Raw-Body, Replay-Guard, Contracts und Revocation | twitch-eventsub-verification.js, EventSub-Tests | GETESTET / BLOCKIERT | persistenter Ledger, dedizierter Webhook und Betreiberfreigabe |
-| TWITCH-SCHEMA-014 | Keine ungeprüfte Migration oder Produktionsänderung | bestehende twitch_connections; keine neue Migration | GETESTET | additive Migration erst in eigenem Auftrag |
+| TWITCH-EVENTSUB-013 | HMAC, Raw-Body, Replay-Guard, Contracts und Revocation | twitch-eventsub-verification.js, EventSub-Tests | GETESTET | autorisierte Callback-Abnahme |
+| TWITCH-EVENTSUB-014 | Opt-in Webhook, atomare Deduplizierung, Subscription-Status und befristete Chat-Leseprojektion | twitch-eventsub-ingestion.js, Migration 034, Ingestion-Test | GETESTET / OPT-IN | Betreiberfreigabe, PG18-/Restore-Abnahme und externer Twitch-Callback |
+| TWITCH-SCHEMA-015 | Keine ungeprüfte Migration oder Produktionsänderung | bestehende `twitch_connections`; additive Migrationen 029 und 034 nur lokal vorbereitet | GETESTET | PG18-/Restore-Abnahme und Zielsystemfreigabe |
 | TWITCH-REAL-015 | Twitch Credentials, LIVE, Refresh, VOD/Clip und Disconnect | externer Testlauf | BLOCKIERT | echte Secrets, Callback-Registrierung und Testkonto |
 
 Die Details, Konfiguration und der Rollback stehen in
 docs/operations/AUFTRAG_11_2_TWITCH_INTEGRATION.md. EventSub-Subscriptions,
-Chat-Ingestion und Widget-Liveevents bleiben bis zu einem eigenen
-Freigabeauftrag deaktiviert.
+Chat-Ingestion bleibt über `TWITCH_EVENTSUB_INGESTION_ENABLED=false` standardmäßig
+deaktiviert; Subscription-Erstellung und Widget-Liveevents bleiben deaktiviert.
 
 ## Fortschreibung Auftrag 11.3 – TikTok
 
@@ -184,13 +187,90 @@ Freigabeauftrag deaktiviert.
 | TIKTOK-OAUTH-016 | OAuth-Start, State-/Sessionbindung, Redirect und Teil-Scopes | `src/tiktok.js`, `src/provider-oauth.js`, `scripts/test-tiktok-integration.mjs` | GETESTET | echte App-/Callback-Abnahme |
 | TIKTOK-TOKEN-017 | Ablauf, Refresh-Rotation, `open_id`, Revoke und Disconnect | `src/tiktok.js`, `src/provider-refresh.js`, synthetischer Rotationstest | GETESTET / EXTERNE ABNAHME OFFEN | echte Tokenantworten und Provider-Revoke |
 | TIKTOK-PROFILE-018 | Basic-/Profile-/Stats-Read-Model ohne Fake-Nullen | `src/tiktok-contracts.js`, Status-/Sync-Routen | GETESTET | echte Scope- und Profilantwort |
+| TIKTOK-PERSIST-018A | Accountgebundene Profilprojektion und gemeinsamer Sync-Status | `src/tiktok.js`, `scripts/test-tiktok-persistence.mjs`, Migration 028 | GETESTET / PG18 OFFEN | isolierter Transaktionslauf mit vorhandenem Schema 028 |
 | TIKTOK-VIDEO-019 | List/Query, Cursor, 20er-Limit, Dedupe und Cover-Refresh | `src/tiktok.js`, Creator-/Public-Route, TikTok-Regression | GETESTET | echte Videos, TTL-/429-Soak |
 | TIKTOK-PUBLIC-020 | explizite öffentliche Account-Allowlist und Stale-/Leerzustände | `TIKTOK_PUBLIC_ACCOUNT_ID/EMAIL`, `cfs-home-tiktok.js` | GETESTET / EXTERNE ABNAHME OFFEN | Zielumgebung konfigurieren und Browserabnahme |
 | TIKTOK-LIVE-021 | offizieller LIVE-/Encoder-/RTMP-Nachweis | Display-API-Vertragsprüfung, UI `not_available` | BLOCKIERT / NICHT NACHGEWIESEN | keine zulässige offizielle Schnittstelle im geprüften Vertrag |
-| TIKTOK-SCHEMA-022 | keine ungeprüfte Migration, konkreter späterer Entwurf | Migration 005 unverändert, Auftrag-11.3-Bericht | GETESTET | additive Migration und PG18-Freigabe |
+| TIKTOK-SCHEMA-022 | keine ungeprüfte Migration, konkreter Additivblock | Migration 005 unverändert, Migration 028 lokal vorbereitet | GETESTET | PG18-/Restore-Abnahme und Zielsystemfreigabe |
 
 Die Details, Konfiguration und der Rollback stehen in
 `docs/operations/AUFTRAG_11_3_TIKTOK_INTEGRATION.md`. Keine echte Provider-
 Abnahme, Datenbankänderung, Veröffentlichung oder Deployment wurde in diesem
 Auftrag durchgeführt. Auftrag 11.4 wird für YouTube empfohlen; Twitch-
 EventSub-/Chat-Restarbeiten bleiben ein separates Gate.
+
+## Fortschreibung Auftrag 11.3A – Projektgrenze Haushalts-App
+
+| ID | Bereich / Testfall | Lokaler Nachweis | Status | Restbedingung |
+|---|---|---|---|---|
+| BOUNDARY-001 | Bekannte Haushalts-App-Pfade und -Marker | `npm.cmd run test:project-boundaries` | GETESTET | Test bewusst auf hochsignifikante Marker begrenzt |
+| BOUNDARY-002 | CFS-Funktionsinventar nach Prüfung | `scripts/test-website-function-inventory.mjs`, 60 HTML-Seiten / 24 Kernabläufe | GETESTET | geschützte Browserabnahme bleibt separat |
+| BOUNDARY-003 | Datenbank-, Migrations- und Secret-Grenze | `docs/operations/PROJEKTGRENZEN_HAUSHALTSAPP.md` | GETESTET | keine produktive oder Staging-Datenbank öffnen |
+
+Der Bericht dokumentiert, dass im aktuellen Checkout kein bestätigter
+Haushalts-App-Fremdcode gefunden wurde. Es wurde daher nichts aus dem
+CFS-Quellbaum gelöscht; legitime CFS-Finanz-, Account-, Shop- und
+Commerce-Bestandteile bleiben geschützt.
+
+## Fortschreibung Gesamtauftrag 11.3A.1–14 – YouTube Read-Only
+
+| ID | Bereich / Testfall | Lokaler Nachweis | Status | Restbedingung |
+|---|---|---|---|---|
+| YOUTUBE-PUBLIC-001 | Öffentlichen Kanal laden | `src/youtube-public.js`, `scripts/test-youtube-integration.mjs` | GETESTET | API-Key und Kanalzuordnung in Testumgebung |
+| YOUTUBE-PUBLIC-002 | Uploads-Playlist, Dedupe, Stats und sichere Links | `src/youtube-contracts.js`, `assets/js/cfs-home-youtube.js` | GETESTET | echte Providerantwort und Rate-Limit-Abnahme |
+| YOUTUBE-OAUTH-003 | Autorisierte Kanalverbindung | `youtube_connections` in Migration 028 lokal vorbereitet; kein OAuth-Code | BLOCKIERT | Google-OAuth-Freigabe, PG18-/Restore-Test und Zielsystemfreigabe |
+| YOUTUBE-LIVE-004 | bestätigter YouTube-LIVE-Status | öffentliche Read-Only-Projektion bleibt `unknown`, kein Fake-Offline | BLOCKIERT | offizieller Live-Datenpfad und gesonderte Quota-/Realabnahme |
+
+## Fortschreibung Gesamtauftrag 11.3A.1–14 – Discord Read-Only
+
+| ID | Bereich / Testfall | Lokaler Nachweis | Status | Restbedingung |
+|---|---|---|---|---|
+| DISCORD-PUBLIC-001 | Öffentliches Widget sicher laden | `src/discord-public.js`, `scripts/test-discord-integration.mjs` | GETESTET | freigegebene Guild-ID und Widget-Aktivierung |
+| DISCORD-PUBLIC-002 | Onlinezahl, Invite-URL und neutrale Zähler | `src/discord-contracts.js`, `/api/public/community-stats` | GETESTET | echte Widgetantwort und Rate-Limit-Abnahme |
+| DISCORD-OAUTH-003 | Discord-OAuth-Login | bewusst nicht implementiert | NICHT VORGESEHEN | keine Discord-Anmeldung ohne gesonderte Produktfreigabe |
+
+## Fortschreibung Gesamtauftrag 11.5/11.6 – PlayStation-Katalog
+
+| ID | Bereich / Testfall | Lokaler Nachweis | Status | Restbedingung |
+|---|---|---|---|---|
+| PSN-CATALOG-001 | Accountgebundener Launcher-Import und sichere Projektion | `src/playstation.js`, `src/playstation-state.js` | GETESTET | autorisierte Launcher-Realabnahme |
+| PSN-CATALOG-002 | Letzte drei Spiele, Cover und Offline-/Stale-Zustände | `assets/js/playstation.js`, `assets/js/cfs-home-playstation.js` | GETESTET | echte Launcherdaten und Browserabnahme |
+| PSN-CATALOG-003 | Suche, Plattformfilter und Sortierung | `pages/playstation.html`, `assets/js/playstation.js` | GETESTET | manuelle Bedienabnahme |
+| PSN-METRICS-004 | Spielzeiten, Trophäen, Platin und Fortschritt | versionierter accountgeschützter JSON-Import, `src/playstation-import.js`, Migration 029 lokal vorbereitet | GETESTET / PG18 OFFEN | autorisierte Quelle, PG18-/Restore-Freigabe und Zielsystemlauf |
+| PSN-IMPORT-006 | Vorschau, Deduplizierung, geschützter Merge und öffentliche Sichtbarkeit | `src/playstation.js`, `scripts/test-playstation-import.mjs` | GETESTET | authentifizierter Browserlauf mit synthetischem Konto |
+| PSN-SOURCE-005 | Automatische PSN-Datenquelle ohne Passwortspeicherung | bestehender Quellenbefund | BLOCKIERT | offizielle zulässige Quelle nicht nachgewiesen |
+
+## Fortschreibung YouTube-OAuth und Sichtbarkeit
+
+| ID | Bereich / Testfall | Lokaler Nachweis | Status | Restbedingung |
+|---|---|---|---|---|
+| YOUTUBE-OAUTH-005 | Autorisierte Kanalverbindung mit State/S256-PKCE | `src/youtube.js`, `scripts/test-youtube-oauth.mjs`, Migration 028 | GETESTET / EXTERNE ABNAHME OFFEN | Google-OAuth-Freigabe, PG18-/Restore-Test und Zielsystemfreigabe |
+| YOUTUBE-READ-006 | Kanal, Uploads, Playlists, Videos und Statistiken | `src/youtube.js`, Migration 033 | GETESTET / QUOTA-ABNAHME OFFEN | echte Providerantwort, Quota- und Browserlauf |
+| YOUTUBE-LIVE-007 | Bestätigter LIVE-Zustand ohne Fake-Offline | private Read-only-Projektion; unbekannt bleibt `unknown` | GETESTET / EXTERNE ABNAHME OFFEN | offizieller Live-Datenpfad und gesonderte Quota-Abnahme |
+| YOUTUBE-PUBLIC-008 | Ausdrückliche Freigabe und Cacheinvalidierung | Migration 030, Sichtbarkeitsroute, `clearYoutubePublicCache` | GETESTET / PG18 OFFEN | authentifizierter Browserlauf und isolierter Datenbanktest |
+
+## Auftrag 14.3 – authentifizierte Browser- und Medienabnahme
+
+| ID | Bereich / Testfall | Lokaler Nachweis | Status | Restbedingung |
+|---|---|---|---|---|
+| BROWSER-AUTH-0143 | Creator-/Admin-Sitzungen, Admin-Elevation und Beta-Kohorte | `scripts/test-authenticated-browser.mjs`, isoliertes PG18 | GETESTET | externe Provider und produktive Freigaben bleiben ausgeschlossen |
+| BROWSER-MATRIX-0143 | 51 Seiten, 4 Viewports, zwei synthetische Rollen | `authenticated-browser-results.json`, 408 Punkte | GETESTET | Auftrag 14.4 bestätigt die Korrektur ohne Layout-Overflow |
+| A11Y-DOM-0143 | Sichtbare Controls, Alttexte, Fokusziele und Fehlerzustände | Browserbericht | GETESTET | Screenreader-/manuelle WCAG-Prüfung offen |
+| MEDIA-NATIVE-0143 | Synthetischer Video-/Audiolauf mit zwei Clips | `scripts/test-native-render-e2e.mjs`, FFprobe | GETESTET | echter Windows-/OBS-/Installerlauf offen |
+| RELEASE-0143 | Produktionsfreigabe und Migration-026-Zielledger | bestehende Release-Gates | BLOCKIERT | ausdrückliche Betreiberfreigabe erforderlich |
+
+## Fortschreibung Gesamtauftrag – lokale Browserprüfung
+
+| ID | Bereich / Testfall | Lokaler Nachweis | Status | Restbedingung |
+|---|---|---|---|---|
+| BROWSER-HOME-001 | Tatsächliche Startseite lokal öffnen | Edge unter `http://127.0.0.1:10000/`, Screenshot und Accessibility-Baum | GETESTET | weitere Seiten-/Viewportabnahme |
+| BROWSER-HOME-002 | Navigation und Community-Anker | CFS-Hauptnavigation, `#community`, Footer und Rechtstexte | GETESTET | manuelle Tastatur-/Screenreader-Gesamtabnahme |
+| BROWSER-HOME-003 | Neutrale Provider-/Leerzustände | YouTube, PlayStation, Twitch, TikTok und Discord ohne Konfiguration | GETESTET | echte Providerkonfiguration und Realabnahme |
+
+## Auftrag 14.4 – Abschluss und Auftrag-15-Vorbereitung
+
+| ID | Bereich / Testfall | Lokaler Nachweis | Status | Restbedingung |
+|---|---|---|---|---|
+| RESPONSIVE-0144 | Admin-Grids bei 1280/1024/768/390 px | `assets/css/admin-creators.css`, Browserreport | GETESTET / BEHOBEN | manuelle Tastatur- und Screenreaderabnahme |
+| PRIVACY-0144 | Browserartefakte ohne Betreiberadresse | redigierter JSON-Report, keine kontobezogenen Adminbilder | GETESTET | keine echte PII in Abnahmeartefakten |
+| PLAN-015 | Gemeinsame Gesamtabnahme | `docs/operations/AUFTRAG_15_GEMEINSAME_GESAMTABNAHME.md` | VORBEREITET | gesonderte Durchführung und Freigabe |

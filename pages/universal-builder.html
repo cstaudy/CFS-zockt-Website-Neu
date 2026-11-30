@@ -86,27 +86,6 @@
       <label>Farbvariante<select id="ub65Palette"></select></label>
       <label>Eigene Akzentfarbe<input type="color" id="ub65Color" value="#28b7ff"></label>
       </div>
-      <details class="ub90-import" id="ub90Import"><summary>Originaldesign importieren · 31 Designs / 16 Farben</summary>
-        <p>Geschützte PNG-Ebenen als bearbeitbaren Entwurf übernehmen. Szenen als bearbeitbare PNG-/Text-Entwürfe übernehmen. Countdown, Ziel und Ticker sind manuelle Offline-Anzeigen; keine Live-Events.</p>
-        <label>Designwelt<select id="ub90World"><option value="">Design wählen …</option></select></label>
-        <label>Farbe<select id="ub90Color" disabled><option value="">Farbe wählen …</option></select></label>
-        <button type="button" class="ub65-secondary ub65-full" id="ub90Load">Original-Ebenen anzeigen</button>
-        <div class="ub90-layer-list" id="ub90Layers" role="group" aria-label="Importierbare PNG-Ebenen"></div>
-        <button type="button" class="ub65-primary ub65-full" id="ub90Apply" disabled>Ausgewählte Ebenen übernehmen</button>
-        <div class="ub91-scene-block" id="ub91SceneBlock" hidden>
-          <strong class="ub65-group-title">Original-Szenenvorlage · Texte &amp; Bewegung bearbeiten</strong>
-          <p>Übernimmt eine geprüfte Szenenart mit Original-PNG und editierbarem Text. Keine Ausführung der alten HTML-Engine; Darstellung ist eine neue Builder-Adaption.</p>
-          <label>Szenentyp<select id="ub91Scene"><option value="">Szene wählen …</option></select></label>
-          <label>Überschrift<input id="ub91Title" maxlength="180" value="GLEICH GEHT’S LOS"></label>
-          <label>Untertitel<input id="ub91Subtitle" maxlength="180" value="Willkommen im Stream"></label>
-          <label>Bewegung<select id="ub91Motion"><option value="none">Keine</option><option value="soft">Dezent</option><option value="pulse">Pulsieren</option><option value="glow">Leuchten</option><option value="slide">Einblenden</option></select></label>
-          <div class="ub92-special" id="ub92CountdownFields" hidden><label>Countdown (Sekunden, statisch)<input id="ub92Countdown" type="number" min="0" max="359999" step="1" value="300"></label><p>Im ZIP bleibt der Wert als Momentaufnahme stehen; kein laufender Timer.</p></div>
-          <div class="ub92-special" id="ub92GoalFields" hidden><div class="ub65-2col"><label>Aktueller Stand<input id="ub92Current" type="number" min="0" max="1000000000" step="1" value="25"></label><label>Zielwert<input id="ub92Target" type="number" min="1" max="1000000000" step="1" value="100"></label></div><p>Manuelle Anzeige, keine automatische Twitch-/TikTok-Aktualisierung.</p></div>
-          <div class="ub92-special" id="ub92TickerFields" hidden><label>Textmeldung<input id="ub92Ticker" type="text" maxlength="180" value="Willkommen im Stream"></label><p>Statische Meldung; Bewegung nur über die gewählte Animation.</p></div>
-          <button type="button" class="ub65-primary ub65-full" id="ub91ApplyScene" disabled>Szene als bearbeitbaren Entwurf öffnen</button>
-        </div>
-        <p id="ub90Status" role="status" aria-live="polite">Das Originalarchiv ist nur für den Eigentümer und ausdrücklich freigeschaltete Beta-Tester zugänglich. Die Beta wird nicht automatisch gestartet.</p>
-      </details>
       <div class="ub65-group"><strong class="ub65-group-title">02 · Elemente &amp; Inhalte</strong>
       <label>Neues Element wählen<select id="ub65Mode"></select></label>
       <button id="ub65Add" type="button" class="ub65-secondary ub65-full">+ Element zum Bundle hinzufügen</button>
@@ -285,7 +264,6 @@
 </main>
 <section class="ub-file-dock container" id="ubFileDock"><div><span>DATEIEN</span><strong>Dateien direkt in den Builder ziehen</strong><small>PNG, JPG, WebP, GIF, MP4 oder WebM · wird in deiner bestehenden Medienbibliothek gespeichert.</small></div><div id="ubDropzone" class="ub-dropzone" tabindex="0"><strong>Datei hier ablegen</strong><button type="button" id="ubChooseFiles">DATEIEN AUSWÄHLEN</button><input id="ubFileInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm" multiple hidden></div><label class="ub-asset-target"><span>VERWENDEN ALS</span><select id="ubAssetTarget"><option value="logo_source">Logo / Branding</option><option value="background_source">Hintergrund</option><option value="active_element">Aktives Bild-Element</option></select></label><div id="ubAssetShelf" class="ub-asset-shelf"></div></section>
 <script src="/assets/js/cfs-r26-image-converter.js?v=R64" defer></script>
-<script src="/assets/js/cfs-r90-original-import.js?v=R90" defer></script>
 <script src="/assets/js/cfs-r69-templates.js?v=R69" defer></script>
 <script src="/assets/js/universal-builder.js?v=R99" defer></script>
 <script src="/assets/js/cfs-r64-universal.js?v=R68" defer></script>

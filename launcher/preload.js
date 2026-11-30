@@ -15,6 +15,7 @@ contextBridge.exposeInMainWorld("cfsLauncher", Object.freeze({
   connectObs: payload => invoke("launcher:obs-connect", payload),
   disconnectObs: () => invoke("launcher:obs-disconnect"),
   claimExport: () => invoke("launcher:claim-export"),
+  renderExport: payload => invoke("launcher:render-export", payload),
   reportJob: payload => invoke("launcher:report-job", payload),
   openVerification: () => invoke("launcher:open-verification")
 }));

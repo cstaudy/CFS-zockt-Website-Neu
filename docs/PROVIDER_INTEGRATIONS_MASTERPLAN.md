@@ -27,8 +27,10 @@ Die bestehende Website-3-Struktur bleibt die einzige Implementierung:
    nur die für die Website erforderliche Projektion.
 6. Öffentliche Daten werden aus einer allowlist-Projektion erzeugt. Private
    IDs, Secrets, Rohantworten und unbestätigte Live-Zahlen bleiben außen vor.
-7. Neue Tabellen oder Migrationen werden erst in einem eigenen Arbeitspaket
-   mit additive-only SQL, Rollback-Konzept und isoliertem PG18-Test eingeführt.
+7. Neue Tabellen oder Migrationen werden in einem eigenen Arbeitspaket mit
+   additive-only SQL, Rollback-Konzept und isoliertem PG18-Test eingeführt.
+   Dieses Arbeitspaket enthält lokal die Migrationen 028–032; ein Zielsystem-
+   Lauf ist weiterhin gesperrt, bis die PG18-/Restore-Abnahme vorliegt.
 
 Die gemeinsame Capability-Basis ist `src/provider-capabilities.js` mit
 `/api/creator/integration-capabilities`. Die wiederverwendbaren Verträge
@@ -65,7 +67,7 @@ Folgeauftrag: `Twitch-Provider-Refresh-and-Read-Model`. Erst Capability-
 Vertrag, Refresh-Rollback und Cache-/Rate-Limit-Tests ergänzen, danach die
 reale Verbindung abnehmen.
 
-### TikTok – vorhanden, Synchronisierung und Providerabnahme offen
+### TikTok – vorhanden, persistente Synchronisierung lokal angeschlossen
 
 Vorhanden:
 
@@ -76,17 +78,20 @@ Vorhanden:
 
 Lücken und Grenzen:
 
-- `syncTikTok` liest und validiert das Profil; eine dauerhafte
-  allowlistbasierte Profilprojektion ist ohne additive Migration weiterhin
-  bewusst nicht vorgetäuscht.
+- `syncTikTok` liest und validiert das Profil; bei vorhandenem Additivschema 028
+  schreibt der Lauf die allowlistbasierte `tiktok_profiles`-Projektion und
+  `provider_sync_states` gemeinsam in einer Transaktion.
+- Fehlt das additive Schema noch, fällt der Lauf ohne Datenverlust auf den
+  bisherigen Verbindungspfad zurück und meldet `migration_required`; es werden
+  keine Tokenwerte in die Profilprojektion kopiert.
 - Follower-/LIVE-Daten sind ohne aktuelle Providerantwort unbekannt.
 - Scope `video.list`, Tokenablauf, Rate Limits und reale Providerfreigabe sind
   nicht vollständig abgenommen.
 - Die neue Admin-Übersicht markiert eine gespeicherte Verbindung deshalb als
   `record_present_unverified`; fehlende Profilwerte bleiben `null`.
 
-Folgeauftrag: `TikTok-Profile-and-Video-Sync`. Persistente, allowlistbasierte
-Projektion mit ETag/Backoff, Ablaufbehandlung und Provider-Testadapter.
+Folgeauftrag: `TikTok-Profile-and-Video-Sync`. ETag/Backoff, Ablaufbehandlung,
+persistente Video-Projektion und Provider-Testadapter bleiben offen.
 
 ### YouTube – noch keine Website-3-OAuth-Implementierung
 
@@ -102,7 +107,9 @@ Zielumfang für einen eigenen Folgeauftrag:
 - Ablauf, Refresh, Widerruf, Cache, Rate Limits und öffentliche Allowlist.
 
 Bis dahin zeigt die Integrationsoberfläche keinen aktiven YouTube-
-Verbindungsbutton und keine Zahlen.
+Verbindungsbutton und keine Zahlen. Migration 028 stellt nur die
+serverseitige Persistenzgrundlage bereit; OAuth-Code und Zielsystem-Abnahme
+bleiben offen.
 
 ### PlayStation Network – sichere Launcher-Importquelle vorhanden
 
@@ -120,29 +127,71 @@ Technische Lücke:
   Website-3-Code nicht vorhanden. Die belastbare Quelle ist derzeit der
   validierte Launcher-Import.
 - Spielzeiten, Trophäen und Platinfortschritt werden nicht behauptet, solange
-  keine zulässige Quelle und kein Datenmodell dafür vorliegen.
+  keine zulässige Quelle vorliegt. Die nullable Felder und Identitätsindizes
+  sind in Migration 029 lokal vorbereitet.
 
 Folgeauftrag: `PlayStation-Source-Decision`. Zuerst autorisierte Quelle oder
 manuellen Import mit sichtbarem Ursprung, dann additive Datenmodellierung für
 Spielzeiten/Trophäen und vollständige Synchronisierungsregression.
 
-### Discord – Community-Link vorhanden, Statistikquelle fehlt
+Die Katalogansicht unterstützt Suche, Plattformfilter, Sortierung und sichere
+Coverdarstellung. Der konkrete additive Schemaentwurf ist als
+`docs/operations/PLAYSTATION_ADDITIVE_MIGRATION_DRAFT.sql` vorbereitet, aber
+nicht aktiviert. Ohne autorisierte Quelle bleiben die Metrikfelder leer.
+
+### Discord – Community-Link und öffentliches Widget-Read-Model
 
 Vorhanden:
 
 - Öffentliche Discord-Verlinkung.
-- `/api/public/community-stats` gibt `discord_members: null` aus, wenn keine
-  bestätigte Quelle konfiguriert ist.
+- `/api/public/community-stats` übernimmt `presence_count` nur bei bestätigter
+  Widgetantwort; `discord_members` bleibt mangels Gesamtwert `null`.
 - Kein Discord-OAuth-Login für die Website.
 
-Fehlt:
+Bewusst nicht enthalten:
 
-- Autorisierte Server-/Bot-Datenquelle, Mitgliederzahl und Online-Projektion.
-- Cache, Berechtigungsumfang, Rate Limits und Widerrufsablauf.
+- Gesamtmitgliederzahl, Mitgliederliste, Bot-Token und Discord-OAuth-Login.
 
-Folgeauftrag: `Discord-Community-Read-Model`. Nur eine serverseitig
-konfigurierte, minimal berechtigte Bot-/Serverquelle; bis dahin bleiben Werte
-neutral unbekannt.
+Die öffentliche Widgetquelle ist in `src/discord-public.js` implementiert;
+Server-/Widgetfreigabe und Browserabnahme bleiben extern offen.
+
+### Discord – öffentliches Widget-Read-Model vorhanden, Serverfreigabe offen
+
+`src/discord-public.js` liest ausschließlich das öffentliche Discord-Widget-
+JSON für die über `DISCORD_GUILD_ID` konfigurierte Guild. Der Pfad ist auf
+`discord.com` allowlistet, begrenzt die Antwort, cached kurz und liefert bei
+Fehlern einen neutralen Zustand. `presence_count` darf als bestätigte
+Onlinezahl erscheinen; eine Gesamtmitgliederzahl wird nicht aus der
+Widgetantwort abgeleitet. Es gibt keinen Discord-OAuth-Login, kein Bot-Token,
+keine Mitgliederliste und keine Schreiboperation. Die lokale Prüfung steht in
+`scripts/test-discord-integration.mjs`; die echte Server-/Widgetfreigabe bleibt
+eine externe Abnahme.
+
+### YouTube – öffentlicher Read-Only-Kanal vorhanden, OAuth offen
+
+Vorhanden:
+
+- `src/youtube-contracts.js` normalisiert Kanal-, Playlist- und Videodaten.
+- `src/youtube-public.js` nutzt ausschließlich die offizielle YouTube Data API
+  v3 mit serverseitigem API-Key, Uploads-Playlist und begrenztem Prozesscache.
+- `/api/public/youtube` und `assets/js/cfs-home-youtube.js` zeigen nur den
+  ausdrücklich über `YOUTUBE_PUBLIC_CHANNEL_ID` oder
+  `YOUTUBE_PUBLIC_CHANNEL_HANDLE` zugeordneten öffentlichen Kanal.
+
+Grenzen:
+
+- Ohne API-Key und Kanalzuordnung bleibt der Zustand neutral `NOT CONFIGURED`.
+- Subscriber-, Like-, Kommentar- und Livewerte bleiben unbekannt, wenn die
+  offizielle Antwort sie nicht liefert; unbekannt wird nicht zu `0`.
+- Private autorisierte Kanalverwaltung, Playlists außerhalb der Uploads,
+  OAuth-Refresh, Kontotrennung und Analytics benötigen eine additive
+  `youtube_connections`-Projektion und bleiben ein eigener Schemaauftrag.
+- Upload, Publishing, Streamstart und private Daten sind nicht implementiert.
+
+Die API-Auswahl folgt dem offiziellen Vertrag: `channels.list` für Kanal und
+Uploads-Playlist, `playlistItems.list` für die neuesten Uploads und
+`videos.list` für Dauer/Statistiken. Die teure `search.list`-Abfrage wird für
+den normalen Uploads-Feed vermieden.
 
 ### OBS Studio – lokale Read-only-Integration
 
@@ -217,7 +266,7 @@ Jeder spätere Provider-Folgeauftrag benötigt zusätzlich:
 | TikTok | IMPLEMENTIERT / SYNC OFFEN | persistente Profil-/Video-Projektion |
 | YouTube | FEHLEND | eigener offizieller OAuth-Folgeauftrag |
 | PlayStation | LAUNCHER-IMPORT IMPLEMENTIERT | Quelle für automatische PSN-Daten klären |
-| Discord | LINK IMPLEMENTIERT / STATS OFFEN | autorisierte Community-Quelle |
+| Discord | WIDGET-READ IMPLEMENTIERT / REALABNAHME OFFEN | `DISCORD_GUILD_ID`, öffentliche Widgetfreigabe |
 | OBS | READ-ONLY IMPLEMENTIERT | lokale Realabnahme |
 
 Keine Plattform wird produktiv freigeschaltet, nur weil eine UI-Karte oder ein
@@ -283,16 +332,34 @@ public/twitch/media-Route. Fehler, Stale-Zustände und fehlende Berechtigungen
 bleiben neutral; öffentliche App-Tokens werden nicht als Follower-
 Autorisierung ausgegeben.
 
-EventSub ist nur als Vertrag, Replay-Guard, Signaturprüfung und Cleanup-Hilfe
-vorbereitet. Es gibt keine aktive Webhook-Route, keine Subscription-Erstellung,
-keine Chat-Ingestion und keine neue EventSub-Tabelle. Ein persistenter
-Event-/Sync-Ledger ist ein eigener Folgeauftrag.
+EventSub ist als signaturgeprüfte, ausdrücklich opt-in geschaltete Webhook-
+Route umgesetzt. Migration 034 ergänzt Subscription-Status, atomare
+Deduplizierung und eine befristete Chat-Leseprojektion. Es gibt weiterhin keine
+Subscription-Erstellung, kein Senden, keine Moderation und keine öffentliche
+Chat-Projektion; der Standard bleibt deaktiviert.
 
 Der lokale Nachweis steht in
 docs/operations/AUFTRAG_11_2_TWITCH_INTEGRATION.md. Die externe Twitch-
 Credential-, Callback-, Refresh-, Rate-Limit- und LIVE-Abnahme bleibt offen.
 Als nächster fachlicher Auftrag wird 11.3 TikTok – persistente
 Profil-/Video-Projektion empfohlen.
+
+### Fortschreibung YouTube-OAuth und accountgebundene Read-Projektion
+
+YouTube ist im aktuellen Arbeitsbaum als serverseitiger OAuth-Code-Flow mit
+`youtube.readonly`, State-/Sessionbindung, S256-PKCE, Offline-Refresh und
+verschlüsselter Tokenpersistenz angeschlossen. Der Callback bindet das
+bestätigte `mine=true`-Kanalprofil an das CFS-Konto; Migration 033 ergänzt die
+allowlistbasierte Kanalprojektion. Videos, Uploads-Playlist, eigene Playlists,
+Statistiken und ein ausdrücklich bestätigter LIVE-Zustand werden lesend und
+quota-begrenzt geladen. Shorts bleiben `null`, solange die API keine belastbare
+Kennzeichnung liefert.
+
+Upload, Publishing und Streamstart werden nicht angefordert oder aktiviert.
+Die öffentliche OAuth-Projektion benötigt zusätzlich `youtube_enabled=true` in
+Migration 030; Sichtbarkeitswechsel, Disconnect und Revoke leeren die lokale
+öffentliche Cache-Projektion. Google-OAuth-, PG18-, Quota- und Browser-
+Realabnahmen bleiben offen; echte Zugangsdaten wurden nicht verwendet.
 
 ### Fortschreibung Auftrag 11.3 – TikTok Read-Model und öffentliche Allowlist
 
@@ -304,9 +371,10 @@ Cover-URLs geprüft. `open_id`, tatsächliche Tokenlaufzeiten, Refresh-Rotation,
 Provider-Revoke, 429/JSON-Fehler, Deduplizierung, Safe-URLs und ein
 accountgebundener Prozess-Cache sind lokal getestet.
 
-Die bestehende `tiktok_connections`-Tabelle bleibt unverändert. Eine dauerhafte
-Profil-/Statistik-/Sync-Projektion ist deshalb weiterhin bewusst nicht
-behauptet; der konkrete additive Entwurf steht im Auftrag-11.3-Bericht. Die
+Die bestehende `tiktok_connections`-Tabelle bleibt unverändert. Die additive
+Profil-/Statistik-/Sync-Projektion wird bei vorhandenem Schema 028 transaktional
+beschrieben; der konkrete Fallback für ältere Schemas bleibt im Code fail-safe.
+Die
 öffentliche Website liest ausschließlich das explizit über
 `TIKTOK_PUBLIC_ACCOUNT_ID` oder `TIKTOK_PUBLIC_ACCOUNT_EMAIL` zugeordnete
 CFS-Konto. TikTok LIVE bleibt mangels offiziellem Display-API-LIVE-Vertrag
@@ -318,3 +386,13 @@ Der lokale Nachweis steht in
 Callback-/Scope-Freigaben, Refresh-/Revoke-/Rate-Limit-Abnahme und authentifizierte
 Browser-Screenshots bleiben offen. Als nächster fachlicher Providerauftrag wird
 11.4 YouTube empfohlen. Twitch EventSub-/Chat-Restarbeiten bleiben separat.
+
+## Auftrag 14.4 – Providerstatus für die gemeinsame Abnahme
+
+Die lokalen Providerverträge, Accountbindung, sicheren Fallbacks, Token-/Scope-
+Grenzen und Regressionstests sind Bestandteil des technischen Abnahmekandidaten.
+Echte Twitch-, TikTok-, YouTube- und Discord-Konfigurationen wurden weiterhin
+nicht aktiviert. Die externe Realabnahme ist als eigener Abschnitt in
+`docs/operations/AUFTRAG_15_GEMEINSAME_GESAMTABNAHME.md` vorbereitet. Kein
+Discord-OAuth, kein Upload/Publish und kein Streamstart wird aus lokalen Tests
+abgeleitet.

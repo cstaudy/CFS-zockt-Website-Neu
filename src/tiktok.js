@@ -83,6 +83,52 @@ function publicProfile(info) {
   };
 }
 
+function profilePersistenceValues(info, openId, scope) {
+  const flags = tikTokScopeFlags(scope);
+  return [
+    openId,
+    info?.profile?.display_name || null,
+    info?.profile?.avatar_url || null,
+    info?.profile?.bio_description || null,
+    info?.stats?.follower_count ?? null,
+    info?.stats?.following_count ?? null,
+    info?.stats?.likes_count ?? null,
+    info?.stats?.video_count ?? null,
+    flags.profile ? scopeText(scope) : "",
+    flags.stats ? scopeText(scope) : ""
+  ];
+}
+
+async function persistTikTokProjection(client, accountId, info, openId, scope, state = "sync_success", errorCode = null) {
+  const now = new Date().toISOString();
+  const values = profilePersistenceValues(info, openId, scope);
+  await client.query(
+    `insert into tiktok_profiles
+      (account_id,open_id,display_name,avatar_url,bio_description,follower_count,
+       following_count,likes_count,video_count,profile_scope,stats_scope,source,
+       last_success_at,last_attempt_at,last_error_code,updated_at)
+     values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'tiktok_display_api',$12,$12,$13,now())
+     on conflict(account_id) do update set open_id=excluded.open_id,
+       display_name=excluded.display_name,avatar_url=excluded.avatar_url,
+       bio_description=excluded.bio_description,follower_count=excluded.follower_count,
+       following_count=excluded.following_count,likes_count=excluded.likes_count,
+       video_count=excluded.video_count,profile_scope=excluded.profile_scope,
+       stats_scope=excluded.stats_scope,last_success_at=excluded.last_success_at,
+       last_attempt_at=excluded.last_attempt_at,last_error_code=excluded.last_error_code,
+       updated_at=now()`,
+    [accountId, ...values.slice(0, 11), now, errorCode]
+  );
+  await client.query(
+    `insert into provider_sync_states(account_id,provider,state,source,last_success_at,last_attempt_at,last_error_code,updated_at)
+     values($1,'tiktok',$2,'tiktok_display_api',$3,$3,$4,now())
+     on conflict(account_id,provider) do update set state=excluded.state,
+       source=excluded.source,last_success_at=excluded.last_success_at,
+       last_attempt_at=excluded.last_attempt_at,last_error_code=excluded.last_error_code,
+       updated_at=now()`,
+    [accountId, state, now, errorCode]
+  );
+}
+
 function tokenResponse(data, { requireRefresh = true } = {}) {
   try {
     return normalizeTikTokTokenResponse(data, { requireRefresh, requireRefreshExpiry: true });
@@ -554,8 +600,28 @@ export async function syncTikTok(req) {
   if (access.state !== "ready") return accessFailure(access);
   try {
     const info = await userInfo(access.accessToken, access.row.scope, access.row.open_id);
-    const saved = await pool.query("update tiktok_connections set updated_at=now(),scope=$2 where account_id=$1", [account.id, scopeText(access.row.scope)]);
-    if (saved.rowCount !== 1) return { error: "TIKTOK_NOT_CONNECTED", status: 404 };
+    let persistence = "profile_and_sync_ledger";
+    const client = await pool.connect();
+    try {
+      await client.query("begin");
+      const saved = await client.query("update tiktok_connections set updated_at=now(),scope=$2 where account_id=$1", [account.id, scopeText(access.row.scope)]);
+      if (saved.rowCount !== 1) {
+        await client.query("rollback");
+        return { error: "TIKTOK_NOT_CONNECTED", status: 404 };
+      }
+      await persistTikTokProjection(client, account.id, info, access.row.open_id, access.row.scope);
+      await client.query("commit");
+    } catch (error) {
+      await client.query("rollback").catch(() => {});
+      if (error?.code !== "42P01") throw error;
+      // Migration 028 is additive and may not yet exist on an older local
+      // schema. Preserve the prior connection-only sync contract there.
+      const saved = await pool.query("update tiktok_connections set updated_at=now(),scope=$2 where account_id=$1", [account.id, scopeText(access.row.scope)]);
+      if (saved.rowCount !== 1) return { error: "TIKTOK_NOT_CONNECTED", status: 404 };
+      persistence = "connection_metadata_only_migration_required";
+    } finally {
+      client.release();
+    }
     invalidateTikTokCaches(account.id);
     return {
       ok: true,
@@ -567,7 +633,7 @@ export async function syncTikTok(req) {
       live: tiktokLiveProjection(),
       sync_state: "sync_success",
       synced_at: new Date().toISOString(),
-      persistence: "connection_metadata_only"
+      persistence
     };
   } catch (error) {
     return providerError(error, "TIKTOK_SYNC_FAILED");

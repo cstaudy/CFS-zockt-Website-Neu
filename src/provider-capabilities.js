@@ -5,9 +5,9 @@ import { PROVIDER_CONNECTION_TYPES, PROVIDER_SYNC_STATES, buildProviderSyncMetad
 const definitions = Object.freeze([
   { provider: "tiktok", connection_type: PROVIDER_CONNECTION_TYPES.OAUTH_USER, oauth: true, implementation_status: "implemented", source: "tiktok_display_api", live: "not_available", publish: "not_supported", readScopes: ["user.info.basic", "user.info.profile", "user.info.stats", "video.list"], followerScopes: ["user.info.stats"], uploadScopes: [], publishScopes: [], functions: ["profile_read", "stats_read", "video_read", "cover_refresh"] },
   { provider: "twitch", connection_type: PROVIDER_CONNECTION_TYPES.OAUTH_USER, oauth: true, implementation_status: "implemented", source: "twitch_helix", live: "runtime_acceptance_required", publish: "not_supported", readScopes: [], liveScopes: [], followerScopes: ["moderator:read:followers"], functions: ["profile_read", "channel_read", "live_read", "follower_read", "video_read", "clip_read"] },
-  { provider: "youtube", connection_type: PROVIDER_CONNECTION_TYPES.OAUTH_USER, oauth: false, implementation_status: "planned", source: "not_implemented", live: "planned", publish: "planned", functions: [] },
+  { provider: "youtube", connection_type: PROVIDER_CONNECTION_TYPES.OAUTH_USER, oauth: true, implementation_status: "implemented", source: "youtube_data_api", live: "public_read_only", publish: "not_supported", readScopes: ["https://www.googleapis.com/auth/youtube.readonly"], followerScopes: ["https://www.googleapis.com/auth/youtube.readonly"], liveScopes: ["https://www.googleapis.com/auth/youtube.readonly"], uploadScopes: [], publishScopes: [], functions: ["channel_read", "profile_read", "playlist_read", "video_read", "video_stats_read", "live_read"] },
   { provider: "playstation", connection_type: PROVIDER_CONNECTION_TYPES.LAUNCHER_DEVICE, oauth: false, implementation_status: "implemented", source: "launcher_playstation", live: "launcher_acceptance_required", publish: "not_supported", functions: ["authorized_import", "catalog_read"] },
-  { provider: "discord", connection_type: PROVIDER_CONNECTION_TYPES.SERVER_SERVICE, oauth: false, implementation_status: "planned", source: "not_configured", live: "planned", publish: "not_supported", functions: [] },
+  { provider: "discord", connection_type: PROVIDER_CONNECTION_TYPES.SERVER_SERVICE, oauth: false, implementation_status: "implemented", source: "discord_public_widget", live: "public_presence_read", publish: "not_supported", functions: ["public_server_read", "presence_count_read"] },
   { provider: "obs", connection_type: PROVIDER_CONNECTION_TYPES.LOCAL_OBS, oauth: false, implementation_status: "implemented", source: "launcher_obs_local", live: "read_only_local", publish: "not_supported", functions: ["version_read", "scenes_read", "sources_read"] },
   { provider: "instagram", connection_type: PROVIDER_CONNECTION_TYPES.OAUTH_USER, oauth: false, implementation_status: "planned", source: "not_implemented", live: "not_supported", publish: "planned", functions: [] },
   { provider: "facebook", connection_type: PROVIDER_CONNECTION_TYPES.OAUTH_USER, oauth: false, implementation_status: "planned", source: "not_implemented", live: "manual_setup", publish: "planned", functions: [] },
@@ -96,11 +96,32 @@ export function buildProviderCapabilities(rows, configured = {}, now = Date.now(
 // Select only expiry/scope/timing metadata; never read profile IDs or tokens.
 export async function readProviderCapabilities(db, accountId, configured, now = Date.now()) {
   if (typeof accountId !== "string" || !accountId || !db || typeof db.query !== "function") throw new Error("PROVIDER_ACCOUNT_REQUIRED");
-  const result = await db.query(
+  const legacySql =
     "select 'tiktok' as provider, scope, expires_at, updated_at from tiktok_connections where account_id=$1 " +
-    "union all select 'twitch' as provider, scope, expires_at, updated_at from twitch_connections where account_id=$1",
-    [accountId]
-  );
+    "union all select 'twitch' as provider, scope, expires_at, updated_at from twitch_connections where account_id=$1";
+  let result;
+  try {
+    result = await db.query(
+      "select 'tiktok' as provider, c.scope, c.expires_at, c.updated_at, s.source, s.state as sync_state, " +
+      "s.last_success_at, s.last_attempt_at, s.freshness_at, s.last_error_code, case when s.state='authorization_required' then true else false end as authorization_required " +
+      "from tiktok_connections c left join provider_sync_states s " +
+      "on s.account_id=c.account_id and s.provider='tiktok' where c.account_id=$1 " +
+      "union all select 'twitch' as provider, c.scope, c.expires_at, c.updated_at, s.source, s.state as sync_state, " +
+      "s.last_success_at, s.last_attempt_at, s.freshness_at, s.last_error_code, case when s.state='authorization_required' then true else false end as authorization_required " +
+      "from twitch_connections c left join provider_sync_states s " +
+      "on s.account_id=c.account_id and s.provider='twitch' where c.account_id=$1 " +
+      "union all select 'youtube' as provider, c.scope, c.expires_at, c.updated_at, s.source, s.state as sync_state, " +
+      "s.last_success_at, s.last_attempt_at, s.freshness_at, s.last_error_code, case when s.state='authorization_required' then true else false end as authorization_required " +
+      "from youtube_connections c left join provider_sync_states s " +
+      "on s.account_id=c.account_id and s.provider='youtube' where c.account_id=$1",
+      [accountId]
+    );
+  } catch (error) {
+    // Deployments that have not applied additive migration 028 keep the old
+    // read-only capability contract. Do not hide unrelated database outages.
+    if (error?.code !== "42P01") throw error;
+    result = await db.query(legacySql, [accountId]);
+  }
   return buildProviderCapabilities(result?.rows, configured, now);
 }
 

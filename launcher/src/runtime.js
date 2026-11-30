@@ -1,6 +1,7 @@
 "use strict";
 
 const { Website3Client } = require("./website3-client.js");
+const { renderNative } = require("./native-renderer.js");
 
 /**
  * Small executable orchestration boundary for a future Electron main
@@ -37,6 +38,11 @@ class Website3LauncherRuntime {
 
   async reportJob(status, details = {}) {
     return this.client.updateClaimedJob(status, details);
+  }
+
+  async renderClaimedJob(manifest, options = {}) {
+    if (!this.client.claimedJobId) throw Object.assign(new Error("No claimed export job"), { code: "JOB_NOT_CLAIMED" });
+    return renderNative(manifest, options);
   }
 
   async disconnect() {

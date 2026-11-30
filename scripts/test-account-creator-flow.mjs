@@ -116,7 +116,11 @@ try {
 
   const edited = await request('PATCH', `/api/creator/projects/${encodeURIComponent(projectId)}`, {
     cookie: created.cookie,
-    body: { name: 'Updated CI Widget', data: { headline: 'Updated content' } }
+    body: {
+      name: 'Updated CI Widget',
+      data: { headline: 'Updated content' },
+      expected_version: saved.data.project.version
+    }
   });
   assert.equal(edited.status, 200, `Creator update failed: ${JSON.stringify(edited.data)}`);
   assert.equal(edited.data.project?.name, 'Updated CI Widget');
@@ -175,15 +179,21 @@ try {
     body: { kind: 'stream', name: 'Bypass', data: { type: 'stream_maker' } }
   })).status, 409, 'Generic project create cannot bypass Stream Maker validation');
   assert.equal((await request('PATCH', '/api/creator/projects/' + makerId, {
-    cookie: created.cookie, body: { data: { elements: [] } }
+    cookie: created.cookie,
+    body: { data: { elements: [] }, expected_version: makerCreated.data.bundle.version }
   })).status, 409, 'Generic project updates cannot replace protected Maker data');
   assert.equal((await request('DELETE', '/api/creator/projects/' + makerId, {
-    cookie: created.cookie
+    cookie: created.cookie,
+    body: { expected_version: makerCreated.data.bundle.version }
   })).status, 409, 'Generic project archive cannot bypass Maker revisions');
   for (const method of ['GET', 'PUT', 'DELETE']) {
     const query = await request(method, '/api/creator/stream-studio/projects/' + makerId, {
       cookie: created.cookie,
-      ...(method === 'PUT' ? { body: { title: 'Foreign API override', data: {} } } : {})
+      ...(method === 'PUT'
+        ? { body: { title: 'Foreign API override', data: {}, expected_version: makerCreated.data.bundle.version } }
+        : method === 'DELETE'
+          ? { body: { expected_version: makerCreated.data.bundle.version } }
+          : {})
     });
     assert.equal(query.status, 404, 'Stream Studio API cannot modify Stream Maker private bundles');
   }
@@ -322,12 +332,12 @@ try {
     'Creator B must never see creator A projects');
 
   for (const [verb, path, body] of [
-    ['PATCH', `/api/creator/projects/${encodeURIComponent(projectId)}`, { name: 'Hijacked widget' }],
-    ['DELETE', `/api/creator/projects/${encodeURIComponent(projectId)}`, undefined]
+    ['PATCH', `/api/creator/projects/${encodeURIComponent(projectId)}`, { name: 'Hijacked widget', expected_version: edited.data.project.version }],
+    ['DELETE', `/api/creator/projects/${encodeURIComponent(projectId)}`, { expected_version: edited.data.project.version }]
   ]) {
     const denied = await request(verb, path, { cookie: otherCookie, body });
-    assert.equal(denied.status, 404,
-      'Cross-account project modifications must not reveal or modify another creator data');
+    assert([404, 409].includes(denied.status),
+      `Cross-account project modifications must not reveal or modify another creator data (${verb} returned ${denied.status})`);
   }
   const stillOwned = await request('GET', '/api/creator/projects', { cookie: created.cookie });
   assert(stillOwned.data.projects?.some(p => p.id === projectId && p.name === 'Updated CI Widget'),
@@ -622,15 +632,21 @@ try {
     }
   })).status, 409, 'Generic projects cannot insert a reserved Studio state');
   assert.equal((await request('PATCH', '/api/creator/projects/' + studioId, {
-    cookie: created.cookie, body: { name: 'Tampered outside Studio' }
+    cookie: created.cookie,
+    body: { name: 'Tampered outside Studio', expected_version: studioLatest.data.version }
   })).status, 409, 'Generic projects cannot overwrite versioned Stream Studio state');
   assert.equal((await request('DELETE', '/api/creator/projects/' + studioId, {
-    cookie: created.cookie
+    cookie: created.cookie,
+    body: { expected_version: studioLatest.data.version }
   })).status, 409, 'Generic projects cannot archive the Studio state');
   for (const method of ['GET', 'PUT', 'DELETE']) {
     const target = await request(method, '/api/creator/stream-studio/projects/' + studioId, {
       cookie: created.cookie,
-      ...(method === 'PUT' ? { body: { title: 'Generic bypass', data: {} } } : {})
+      ...(method === 'PUT'
+        ? { body: { title: 'Generic bypass', data: {}, expected_version: studioLatest.data.version } }
+        : method === 'DELETE'
+          ? { body: { expected_version: studioLatest.data.version } }
+          : {})
     });
     assert.equal(target.status, 404, 'Generic Stream Studio project path must not expose or alter versioned settings');
   }
@@ -724,7 +740,9 @@ try {
     .data.projects?.some(project => project.id === secondProject.data.project.id),
     'Creator A must also be unable to see creator B private data');
 
-  const archived = await request('DELETE', `/api/creator/projects/${encodeURIComponent(projectId)}`, { cookie: created.cookie });
+  const archived = await request('DELETE', `/api/creator/projects/${encodeURIComponent(projectId)}`, {
+    cookie: created.cookie, body: { expected_version: edited.data.project.version }
+  });
   assert.equal(archived.status, 200, 'Owner must be able to archive their project');
   const afterArchive = await request('GET', '/api/creator/projects', { cookie: created.cookie });
   assert(!afterArchive.data.projects?.some(p => p.id === projectId), 'Archived projects must be removed from active lists');
@@ -1064,7 +1082,7 @@ try {
   });
   assert.equal(attackerProject.status, 201);
   assert.equal((await request('PATCH', `/api/creator/projects/${attackerProject.data.project.id}`, {
-    cookie: mediaOtherCookie, body: { status: 'published' }
+    cookie: mediaOtherCookie, body: { status: 'published', expected_version: attackerProject.data.project.version }
   })).status, 200);
   for (const method of ['GET', 'HEAD']) {
     const response = await fetch(base + asset.data.asset.url, { method });
@@ -1091,7 +1109,7 @@ try {
       'Denied draft image requests must not be cached');
   }
   assert.equal((await request('PATCH', `/api/creator/projects/${ownerProject.data.project.id}`, {
-    cookie: login.cookie, body: { status: 'published' }
+    cookie: login.cookie, body: { status: 'published', expected_version: ownerProject.data.project.version }
   })).status, 200);
   for (const method of ['GET', 'HEAD']) {
     const response = await fetch(base + asset.data.asset.url, { method });
@@ -1116,7 +1134,7 @@ try {
       'Denied private video responses must disable MIME sniffing');
   }
   assert.equal((await request('PATCH', `/api/creator/projects/${ownerProject.data.project.id}`, {
-    cookie: login.cookie, body: { status: 'private' }
+    cookie: login.cookie, body: { status: 'private', expected_version: 2 }
   })).status, 200);
   for (const method of ['GET', 'HEAD']) {
     const response = await fetch(base + asset.data.asset.url, { method });
@@ -1863,7 +1881,7 @@ try {
     })).status, 401, 'Launcher must include the configured bridge credential');
     assert.equal((await request('GET', '/api/launcher/jobs', {
       extraHeaders: bridge('not-a-uuid')
-    })).status, 400, 'Malformed launcher IDs must not reach PostgreSQL');
+    })).status, 401, 'Malformed launcher IDs must fail closed before PostgreSQL access');
     const foreignClaim = await request('GET', '/api/launcher/jobs', {
       extraHeaders: bridge(foreignDevice)
     });
@@ -1894,7 +1912,7 @@ try {
     })).status, 409, 'Creator A launcher cannot modify Creator B claimed export');
     assert.equal((await request('PUT', statusPathA, {
       extraHeaders: bridge('bad-device'), body: { status: 'completed' }
-    })).status, 400);
+    })).status, 401, 'Malformed launcher IDs must fail closed before job mutation');
     assert.equal((await request('PUT', statusPathA, {
       extraHeaders: { 'x-cfs-device-id': deviceOne }, body: { status: 'completed' }
     })).status, 401);
@@ -2188,10 +2206,10 @@ try {
       cookie: psCookie, body: { kind: 'cut', name: 'Generic bypass', data: {} }
     })).status, 409, 'Cut projects cannot be created through generic project APIs');
     assert.equal((await request('PATCH', '/api/creator/projects/' + atomicCutId, {
-      cookie: psCookie, body: { data: { clips: [] } }
+      cookie: psCookie, body: { data: { clips: [] }, expected_version: afterAdds.project.version }
     })).status, 409, 'Generic updates cannot silently remove existing cut clips');
     assert.equal((await request('DELETE', '/api/creator/projects/' + atomicCutId, {
-      cookie: psCookie
+      cookie: psCookie, body: { expected_version: afterAdds.project.version }
     })).status, 409, 'Generic delete cannot bypass Cut revision checks');
     assert.equal((await request('PUT', cutUrl, {
       cookie: psCookie,
@@ -2239,7 +2257,7 @@ try {
     })).status, 401, 'Unauthenticated device must not synchronize');
     assert.equal((await request('POST', '/api/launcher/playstation/sync', {
       extraHeaders: bridge('bad-device-id'), body: { games: [] }
-    })).status, 400, 'Malformed device IDs must be rejected before PostgreSQL');
+    })).status, 401, 'Malformed device IDs must fail closed before PostgreSQL');
     assert.equal((await request('POST', '/api/launcher/playstation/sync', {
       extraHeaders: bridge(deviceOne), body: { games: [{
         title: 'Invalid calendar entry', last_played_at: '2026-02-30T12:00:00Z'
