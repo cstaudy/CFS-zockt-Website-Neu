@@ -278,6 +278,14 @@ function renderStreamPreflight(){const host=$("#streamPreflightList");if(!host)r
 function runStreamPreflight(){renderStreamPreflight();const checks=streamPreflightChecks(),passed=checks.filter(item=>item.ok).length;toast(passed===checks.length?"Stream-Check vollständig. Launcher kann jetzt den lokalen Hardware-/Zieltest übernehmen.":`${checks.length-passed} Punkt${checks.length-passed===1?"":"e"} vor dem Livegang prüfen.`,passed!==checks.length)}
 
 
+async function runLocalMultistreamTest(){
+  const button=$("#runLocalMultistreamTest"),status=$("#localMultistreamStatus");if(!button||!status)return;
+  const targets=(state.config?.multistream?.destinations||[]).filter(target=>target.enabled).map(target=>({id:String(target.id),label:String(target.label||target.id)}));
+  const selected=targets.length>=2?targets.slice(0,4):[{id:"local_twitch",label:"Lokales Twitch-Testziel"},{id:"local_tiktok",label:"Lokales TikTok-Testziel"}];
+  button.disabled=true;status.textContent="Loopback-Test läuft …";
+  try{const result=await CFS.json("/api/creator/multistream/local-test",{method:"POST",body:JSON.stringify({targets:selected,payload_bytes:48*1024})});const completed=(result.targets||[]).filter(target=>target.state==="completed").length;status.textContent=`${completed}/${result.targets?.length||0} lokale Ziele übertragen · ${result.payload_bytes||0} Bytes · kein externer Stream.`;toast("Lokaler Multistream-Loopback erfolgreich.")}catch(error){status.textContent=error.message||"Lokaler Loopback-Test fehlgeschlagen.";toast(status.textContent,true)}finally{button.disabled=false}
+}
+
 const ACTIVITY_FILTERS=new Set(["all","chat","follow","gift","share","like"]);
 const ACTIVITY_PROVIDERS=new Set(["all","tiktok","twitch","kick","facebook","custom_rtmp","launcher_bridge","simulator"]);
 function activityProvider(event){const raw=String(event?.payload?.source_provider||event?.provider||"launcher_bridge").toLowerCase();return ACTIVITY_PROVIDERS.has(raw)&&raw!=="all"?raw:"launcher_bridge"}
@@ -602,6 +610,7 @@ function bind(){
   $$(`[data-scene-preset]`).forEach(button=>button.onclick=()=>Promise.resolve(createScenePreset(button.dataset.scenePreset)).catch(error=>toast(error.message||"Schnellstart-Scene konnte nicht erstellt werden.",true)));
   $$(`[data-output-preset]`).forEach(button=>button.onclick=()=>applyOutputPreset(button.dataset.outputPreset));
   $("#runStreamPreflight").onclick=runStreamPreflight;
+  $("#runLocalMultistreamTest").onclick=runLocalMultistreamTest;
   $("#composerSaveScene").onclick=()=>saveComposerScene().catch(error=>toast(error.message||"Scene konnte nicht gespeichert werden.",true));
   $("#composerPublishScene").onclick=()=>publishComposerScene().catch(error=>toast(error.message||"Scene konnte nicht veröffentlicht werden.",true));
   $("#composerDuplicateScene").onclick=()=>duplicateComposerScene().catch(error=>toast(error.message||"Scene konnte nicht dupliziert werden.",true));

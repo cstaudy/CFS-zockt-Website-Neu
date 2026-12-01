@@ -151,9 +151,14 @@
       <label><input type="checkbox" id="publisherCaptions" checked> Untertitel für spätere Aufbereitung vorsehen</label>
       <label for="publisherBrand">Geplanter Branding-Stil</label><select id="publisherBrand"><option value="none">Ohne</option><option value="clean">Clean</option><option value="gaming">Gaming</option></select>
       <div class="card-actions"><button class="btn primary" id="publisherPreviewSubmit" type="submit" disabled>VORSCHAU PRÜFEN</button><button class="btn ghost" id="publisherDraftSave" type="button" disabled>ENTWURF SPEICHERN</button></div>
+      <label for="publisherCaption">Plattform-Caption (optional)</label><textarea id="publisherCaption" maxlength="5000" rows="2" placeholder="Wird als Caption-Metadatum vorbereitet"></textarea>
+      <label for="publisherPrivacy">Standard-Sichtbarkeit</label><select id="publisherPrivacy"><option value="default">Providerstandard</option><option value="public">Öffentlich</option><option value="unlisted">Nicht gelistet</option><option value="private">Privat</option></select>
+      <label for="publisherSchedule">Lokale Planung (optional)</label><input id="publisherSchedule" type="datetime-local">
+      <div class="card-actions"><button class="btn ghost" id="publisherQueueSubmit" type="button" disabled>VORBEREITUNGSJOB EINREIHEN</button></div>
       <p id="publisherPreviewStatus" role="status" aria-live="polite">Noch keine Vorschau erstellt.</p>
       <div id="publisherPreviewResults"></div>
       <div id="publisherDraftList" class="provider-content-summary" aria-live="polite"></div>
+      <div id="publisherQueueList" class="provider-content-summary" aria-live="polite">Noch kein Vorbereitungsjob eingereiht.</div>
     </form>
   </section>
 

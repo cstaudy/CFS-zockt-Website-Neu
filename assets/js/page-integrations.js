@@ -240,11 +240,12 @@ document.addEventListener("DOMContentLoaded", async () => {
   async function setupPublisherPreview() {
     const form = document.getElementById("publisherPreviewForm");
     if (!form) return;
-    const media = document.getElementById("publisherMedia"), preview = document.getElementById("publisherPreviewSubmit"), save = document.getElementById("publisherDraftSave");
-    const status = document.getElementById("publisherPreviewStatus"), results = document.getElementById("publisherPreviewResults"), drafts = document.getElementById("publisherDraftList");
-    let generation = 0, lastRequest = null, lastPreview = null, busy = false;
+    const media = document.getElementById("publisherMedia"), preview = document.getElementById("publisherPreviewSubmit"), save = document.getElementById("publisherDraftSave"), queue = document.getElementById("publisherQueueSubmit");
+    const status = document.getElementById("publisherPreviewStatus"), results = document.getElementById("publisherPreviewResults"), drafts = document.getElementById("publisherDraftList"), queueList = document.getElementById("publisherQueueList");
+    let generation = 0, lastRequest = null, lastPreview = null, lastQueueJob = null, busy = false;
     const invalidate = () => { generation++; lastPreview = null; save.disabled = true; results.replaceChildren(); status.textContent = "Einstellungen geändert. Vorschau erneut prüfen."; };
     form.addEventListener("input", invalidate);
+    form.addEventListener("input", () => { queue.disabled = true; lastQueueJob = null; });
     try {
       const lists = await Promise.all(["videos", "clips"].map(folder => CFS.json("/api/creator/media/" + folder)));
       const entries = lists.flatMap(list => Array.isArray(list?.media) ? list.media : []);
@@ -263,7 +264,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       try {
         const data = await CFS.json("/api/creator/publisher/preview", { method: "POST", body: JSON.stringify(body) });
         if (ticket !== generation || data?.mode !== "preview_only" || data.can_publish !== false || data.job_created !== false || !Array.isArray(data.targets)) throw Error("INVALID_PREVIEW");
-        lastRequest = body; lastPreview = data; results.replaceChildren();
+        lastRequest = body; lastPreview = data; queue.disabled = false; results.replaceChildren();
         for (const target of data.targets) { const card = document.createElement("article"); card.className = "management-summary-card"; const title = document.createElement("h3"); title.textContent = names[target.target] || "Zielprofil"; card.append(title); const format = document.createElement("p"); format.textContent = `${target.format} · ${target.width} × ${target.height} · geplanter MP4-Export`; card.append(format); const list = document.createElement("ul"); for (const blocker of target.blockers || []) { const item = document.createElement("li"); item.textContent = labels[blocker] || "Weitere Prüfung erforderlich"; list.append(item); } card.append(list); results.append(card); }
         save.disabled = false; status.textContent = "Vorschau erstellt. Kein Auftrag gespeichert, kein Video veröffentlicht.";
       } catch { if (ticket === generation) status.textContent = "Vorschau fehlgeschlagen. Keine Veröffentlichung ausgelöst."; }
@@ -271,7 +272,22 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
     save.onclick = async () => { if (!lastPreview || !lastRequest) return; save.disabled = true; try { const result = await CFS.json("/api/creator/publisher/drafts", { method: "POST", body: JSON.stringify({ request_id: crypto.randomUUID(), draft: lastRequest }) }); status.textContent = result.created ? "Lokaler Multi-Publisher-Entwurf gespeichert." : "Vorhandener Entwurf wiederverwendet."; await loadDrafts(); } catch (error) { status.textContent = error.message || "Entwurf konnte nicht gespeichert werden."; } finally { save.disabled = false; } };
     async function loadDrafts() { try { const data = await CFS.json("/api/creator/publisher/drafts"); drafts.textContent = data.drafts?.length ? `${data.drafts.length} lokale Entwürfe gespeichert. Veröffentlichungsstatus: deaktiviert.` : "Noch kein lokaler Entwurf gespeichert."; } catch { drafts.textContent = "Lokale Entwürfe derzeit nicht abrufbar."; } }
+    queue.onclick = async () => {
+      if (!lastPreview || !lastRequest) return;
+      queue.disabled = true;
+      const schedule = document.getElementById("publisherSchedule").value;
+      const targetMetadata = Object.fromEntries(lastRequest.targets.map(target => [target, { caption: document.getElementById("publisherCaption").value, privacy: document.getElementById("publisherPrivacy").value }]));
+      try {
+        const result = await CFS.json("/api/creator/publisher/jobs", { method: "POST", body: JSON.stringify({ request_id: crypto.randomUUID(), draft: lastRequest, schedule_at: schedule ? new Date(schedule).toISOString() : null, target_metadata: targetMetadata }) });
+        lastQueueJob = result.job;
+        status.textContent = result.created ? "Vorbereitungsjob eingereiht. Kein externer Upload." : "Vorhandener Vorbereitungsjob wiederverwendet.";
+        await loadQueue();
+      } catch (error) { status.textContent = error.message || "Vorbereitungsjob konnte nicht eingereiht werden."; }
+      finally { queue.disabled = false; }
+    };
+    async function loadQueue() { try { const data = await CFS.json("/api/creator/publisher/jobs"); const jobs = Array.isArray(data.jobs) ? data.jobs : []; queueList.textContent = jobs.length ? `${jobs.length} lokale Vorbereitungsjobs. Externe Uploads: deaktiviert. Letzter Status: ${jobs[0].status}.` : "Noch kein Vorbereitungsjob eingereiht."; } catch { queueList.textContent = "Lokale Vorbereitungsjobs derzeit nicht abrufbar."; } }
     await loadDrafts();
+    await loadQueue();
   }
   await setupPublisherPreview();
 

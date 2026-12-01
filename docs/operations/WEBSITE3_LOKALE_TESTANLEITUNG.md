@@ -27,6 +27,11 @@ npm.cmd run test:creator-studios
 npm.cmd run test:technical-shop-catalog
 npm.cmd run test:local-instagram-persistence
 npm.cmd run test:website-inventory
+npm.cmd run test:publisher-pipeline
+npm.cmd run test:local-multistream
+
+# Mit den bereits laufenden lokalen PG18-Variablen und explizitem CI-Opt-in:
+npm.cmd run test:publisher-routes
 ```
 
 Für Launcher/OBS werden ausschließlich statische Sicherheits-, Claim-, Output- und Read-only-Verträge ausgeführt. Eine echte OBS-Verbindung, ein Streamstart oder ein Provider-Upload gehört nicht in diesen lokalen Test.
@@ -39,6 +44,11 @@ Für Launcher/OBS werden ausschließlich statische Sicherheits-, Claim-, Output-
 4. Pro Ziel die Formatdaten und die ehrlichen Blocker prüfen.
 5. `ENTWURF SPEICHERN` ausführen und die Wiederaufnahme/Entwurfsanzahl prüfen.
 6. Erwartet: `mode=preview_only` beziehungsweise `draft_only`, `can_publish=false`, kein Upload, kein Provider-Request.
+7. Mit der Schaltfläche `VORBEREITUNGSJOB EINREIHEN` einen lokalen Queue-Job anlegen. Erwartet: per-Ziel-Metadaten, `status=queued`, danach lokale Mock-Vorbereitung mit `status=completed`; `publish_enabled=false` und `external_upload_attempted=false`.
+
+## Lokaler Multistream-Test
+
+Im Stream Studio `LOOPBACK-TEST AUSFÜHREN` ausführen. Die Anwendung sendet nur synthetische Daten an isolierte `127.0.0.1`-Ziele. Erwartet werden drei abgeschlossene Ziele, ein Payload-Hash und kein externer Live- oder OBS-Schreibzugriff. Der Test `test:local-multistream` prüft zusätzlich die Fehlerisolation eines künstlich ausgefallenen Ziels.
 
 ## Aufräumen
 

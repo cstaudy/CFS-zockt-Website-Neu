@@ -57,6 +57,8 @@ import { launcherReleasePolicy } from "./src/launcher-release-policy.js";
 import { adminCreatorOverview } from "./src/admin-creator-suite.js";
 import { previewPublisher } from "./src/publisher-preview.js";
 import { listPublisherDrafts, persistPublisherDraft, cancelPublisherDraft } from "./src/publisher-draft-store.js";
+import { createPublisherQueueJob, listPublisherQueue, cancelPublisherQueueJob, preparePublisherQueueJob } from "./src/publisher-pipeline.js";
+import { runLocalMultistreamTest } from "./src/local-multistream.js";
 import { releaseOperations, createReleaseCohort, saveCohortMember, saveReleaseAcceptance, saveReleaseDecision, creatorBetaFeedback, adminBetaFeedback, ownerBetaTesters, ownerBetaCandidates, ownerBetaGate, ownerBetaPreview, ownerBetaInvitations, ownerBetaCancel } from "./src/admin-beta.js";
 import { listAdminCatalog, createAdminCatalogProduct, updateAdminCatalogProduct, duplicateAdminCatalogProduct, setAdminCatalogStatus, bumpAdminCatalogVersion } from "./src/admin-catalog.js";
 import { readAdminElevation, grantAdminElevation, revokeAdminElevation } from "./src/admin-elevation.js";
@@ -275,6 +277,38 @@ async function handle(req, res) {
     const body = await readJson(req);
     const result = await cancelPublisherDraft(req, decodeURIComponent(publisherDraftMatch[1]), body?.expected_version);
     return result.error ? json(res, result.status || 400, { error: result.error }) : json(res, 200, result);
+  }
+  if (url.pathname === "/api/creator/publisher/jobs" && method === "GET") {
+    const result = await listPublisherQueue(req);
+    return result.error ? json(res, result.status || 401, { error: result.error }) : json(res, 200, result);
+  }
+  if (url.pathname === "/api/creator/publisher/jobs" && method === "POST") {
+    const account = await currentAccount(req);
+    if (!account) return json(res, 401, { error: "AUTHENTICATION_REQUIRED" });
+    const body = await readJson(req);
+    const { request_id: requestId, ...queueBody } = body || {};
+    const result = await createPublisherQueueJob(getPool(), account.id, requestId, queueBody);
+    return result.error ? json(res, result.status || 400, { error: result.error }) : json(res, result.created ? 201 : 200, result);
+  }
+  const publisherJobAction = url.pathname.match(/^\/api\/creator\/publisher\/jobs\/([^/]+)\/(prepare|cancel)$/);
+  if (publisherJobAction && method === "POST") {
+    const jobId = decodeURIComponent(publisherJobAction[1]);
+    if (publisherJobAction[2] === "cancel") {
+      const result = await cancelPublisherQueueJob(req, jobId);
+      return result.error ? json(res, result.status || 400, { error: result.error }) : json(res, 200, result);
+    }
+    const account = await currentAccount(req);
+    if (!account) return json(res, 401, { error: "AUTHENTICATION_REQUIRED" });
+    const body = await readJson(req);
+    const result = await preparePublisherQueueJob(getPool(), account.id, jobId, { mock: body?.mock === true });
+    return result.error ? json(res, result.status || 400, { error: result.error }) : json(res, 200, result);
+  }
+  if (url.pathname === "/api/creator/multistream/local-test" && method === "POST") {
+    const account = await currentAccount(req);
+    if (!account) return json(res, 401, { error: "AUTHENTICATION_REQUIRED" });
+    const body = await readJson(req);
+    const result = await runLocalMultistreamTest({ targets: body?.targets, payloadBytes: body?.payload_bytes, failureTarget: body?.failure_target ?? null });
+    return result.error ? json(res, 400, { error: result.error }) : json(res, 200, result);
   }
 
   if (url.pathname === "/api/integrations/tiktok/start" && method === "GET") {
