@@ -55,6 +55,7 @@ import { uploadDeliveryHeaders } from "./src/upload-media-policy.js";
 import { launcherConfigured } from "./src/launcher-auth.js";
 import { launcherReleasePolicy } from "./src/launcher-release-policy.js";
 import { adminCreatorOverview } from "./src/admin-creator-suite.js";
+import { recordRequest, runtimeSnapshot } from "./src/runtime-metrics.js";
 import { previewPublisher } from "./src/publisher-preview.js";
 import { listPublisherDrafts, persistPublisherDraft, cancelPublisherDraft } from "./src/publisher-draft-store.js";
 import { createPublisherQueueJob, listPublisherQueue, cancelPublisherQueueJob, preparePublisherQueueJob } from "./src/publisher-pipeline.js";
@@ -632,6 +633,7 @@ async function handle(req, res) {
   if(adminReview&&method==="PUT"){const result=await moderateAdminReview(req,decodeURIComponent(adminReview[1]),await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/admin/creator-suite/csp-reports"&&method==="GET"){const result=await adminCspReports(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/admin/creator-suite/config-doctor"&&method==="GET"){const result=await adminConfigDoctor(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/creator-suite/runtime"&&method==="GET"){const admin=await requireAdmin(req);if(admin.error)return json(res,admin.status,{error:admin.error});return json(res,200,runtimeSnapshot());}
   if(url.pathname==="/api/admin/creator-suite/billing-center"&&method==="GET"){const result=await adminBillingCenter(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/admin/creator-suite/production-readiness"&&method==="GET"){const result=await adminProductionReadiness(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/admin/creator-suite/production-evidence"&&(method==="GET"||method==="POST")){const result=await adminProductionEvidence(req,method==="POST"?await readJson(req):null);return result.error?json(res,result.status,{error:result.error}):json(res,method==="POST"?201:200,result);}
@@ -655,7 +657,7 @@ async function handle(req, res) {
 
   if(url.pathname==="/api/creator/stream-studio"&&method==="GET"){const result=await getStreamStudioState(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/creator/stream-studio"&&method==="PUT"){const result=await saveStreamStudioState(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
-  if(url.pathname==="/api/creator/cut-studio/projects"&&method==="GET"){const result=await listToolProjects(req,"cut");return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/creator/cut-studio/projects"&&method==="GET"){const result=await listToolProjects(req,"cut",url);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/creator/cut-studio/projects"&&method==="POST"){const result=await createCutProject(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,201,result);}
   const cutAtomicSave = url.pathname.match(/^\/api\/creator\/cut-studio\/projects\/([^/]+)\/save$/);
   if (cutAtomicSave && method === "PUT") {
@@ -682,7 +684,7 @@ async function handle(req, res) {
   }
   if(url.pathname==="/api/creator/cut-studio/jobs"&&method==="GET"){const result=await listJobs(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   const mediaList=url.pathname.match(/^\/api\/creator\/media\/(videos|clips)$/);
-  if(mediaList&&method==="GET"){const result=await listUserMedia(req,mediaList[1]);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(mediaList&&method==="GET"){const result=await listUserMedia(req,mediaList[1],url);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(mediaList&&method==="POST"){
     if (!await requireAccount(req)) return json(res,401,{error:"AUTHENTICATION_REQUIRED"});
     const result=await uploadUserMedia(req,await readRaw(req),mediaList[1]);
@@ -871,11 +873,12 @@ async function handle(req, res) {
 const server = createServer((req, res) => {
   const contentLength = Number(req.headers["content-length"] || 0);
   if (contentLength > maxBodyBytes) return json(res, 413, { error: "PAYLOAD_TOO_LARGE" });
+  const started = performance.now();
   handle(req, res).catch(error => {
     console.error("request_failed", error);
     if (!res.headersSent) json(res, error.status || 500, { error: error.message === "INVALID_JSON" ? "INVALID_JSON" : error.status === 413 ? "PAYLOAD_TOO_LARGE" : "INTERNAL_SERVER_ERROR" });
     else res.destroy();
-  });
+  }).finally(() => recordRequest(req.url, req.method, res.statusCode, performance.now() - started));
 });
 
 server.listen(port, host, () => console.log(`CFS Zockt server listening on ${host}:${port}`));

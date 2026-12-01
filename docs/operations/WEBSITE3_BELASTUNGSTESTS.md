@@ -1,0 +1,22 @@
+# Website 3 – Belastungs- und Stabilitätsnachweise
+
+Stand: 01.12.2026. Alle Tests verwenden ausschließlich lokale oder synthetische Daten.
+
+## Durchgeführt
+
+- 100 parallele HTTP-Anfragen in Batches zu 20 an `/` und `/api/ready`: alle Antworten HTTP 200; Median/P95 siehe Performance-Audit.
+- Repräsentative PostgreSQL-EXPLAIN-Analysen auf der isolierten PG18.6-Datenbank für accountgefilterte Projekte, Medien und Jobs. Die vorhandenen Account-/Zeitindizes wurden bestätigt; bei der kleinen synthetischen Datenmenge wählte PostgreSQL erwartungsgemäß teilweise SeqScan/Sort.
+- PostgreSQL-18.6-Backup und Restore, Creator-End-to-End-Flows, Publisher-Idempotenz, Mock-Vorbereitung, lokaler Multistream-Failure-Isolation und native Medienverarbeitung wurden bereits bestanden.
+- Pagination-, Prozess-Timeout- und Laufzeitdiagnose-Verträge bestanden.
+
+## Bewusste Grenzen
+
+Kein externer Lasttest, kein bezahlter Dienst, kein Provider-Upload, kein Live-Stream, keine OBS-Schreibaktion und keine Produktions- oder Staging-Datenbank. Ein echter Langzeitlauf mit realen Providerkonten ist deshalb `UNGETESTET`, nicht simuliert als bestanden.
+
+## Beobachtung im lokalen Betrieb
+
+Der geschützte Admin-Endpunkt `GET /api/admin/creator-suite/runtime` zeigt die seit Prozessstart aggregierten Requestdaten. Der Speicher- und Latenzstatus ist flüchtig und wird beim Neustart zurückgesetzt; es werden keine neuen Tabellen oder Migrationen benötigt.
+
+## Fehler- und Aufräumpfade
+
+Native Medienjobs begrenzen die Prozesslaufzeit und geben Fehlerzustände zurück. Vorhandene Job-, Upload- und lokale Multistream-Logik behält ihre bestehende Aufräum- und Account-Isolation bei. Ein echter OBS-/Provider-Reconnect bleibt eine persönliche externe Abnahme.

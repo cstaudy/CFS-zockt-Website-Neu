@@ -9,6 +9,8 @@ import { normalizePublisherPreview, PUBLISHER_PROFILES } from "./publisher-previ
 export const PUBLISHER_JOB_KIND = "publisher_prepare";
 export const MAX_PUBLISHER_JOBS = 50;
 export const MAX_PUBLISHER_ATTEMPTS = 3;
+export const DEFAULT_MEDIA_PROCESS_TIMEOUT_MS = 15 * 60 * 1000;
+export const MAX_MEDIA_PROCESS_TIMEOUT_MS = 30 * 60 * 1000;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -138,14 +140,39 @@ function safeStoragePath(storagePath) {
 function ffmpegBinary() { return typeof process.env.CFS_FFMPEG_PATH === "string" && process.env.CFS_FFMPEG_PATH ? process.env.CFS_FFMPEG_PATH : null; }
 function ffprobeBinary() { return typeof process.env.CFS_FFPROBE_PATH === "string" && process.env.CFS_FFPROBE_PATH ? process.env.CFS_FFPROBE_PATH : null; }
 
+export function mediaProcessTimeoutMs() {
+  const configured = Number(process.env.CFS_MEDIA_PROCESS_TIMEOUT_MS);
+  if (!Number.isFinite(configured)) return DEFAULT_MEDIA_PROCESS_TIMEOUT_MS;
+  return Math.min(MAX_MEDIA_PROCESS_TIMEOUT_MS, Math.max(1_000, Math.floor(configured)));
+}
+
 function escapeFilterPath(value) {
   return String(value).replaceAll("\\", "/").replaceAll(":", "\\:").replaceAll("'", "\\'");
 }
 
-function runProcess(binary, args, onProgress) {
+export function runMediaProcess(binary, args, onProgress, timeoutMs = mediaProcessTimeoutMs()) {
   return new Promise((resolveProcess, rejectProcess) => {
-    const child = spawn(binary, args, { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+    let child;
+    try { child = spawn(binary, args, { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }); }
+    catch { const failure = new Error("MEDIA_PROCESSOR_FAILED"); failure.code = "MEDIA_PROCESSOR_FAILED"; rejectProcess(failure); return; }
     let stdout = "", stderr = "";
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      child.kill();
+      const failure = new Error("MEDIA_PROCESSOR_TIMEOUT");
+      failure.code = "MEDIA_PROCESSOR_TIMEOUT";
+      rejectProcess(failure);
+    }, timeoutMs);
+    const finish = callback => value => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      callback(value);
+    };
+    const resolveOnce = finish(resolveProcess);
+    const rejectOnce = finish(rejectProcess);
     child.stdout.on("data", chunk => {
       const text = String(chunk);
       stdout = (stdout + text).slice(-20_000);
@@ -155,8 +182,10 @@ function runProcess(binary, args, onProgress) {
       }
     });
     child.stderr.on("data", chunk => { stderr = (stderr + String(chunk)).slice(-4_000); });
-    child.once("error", error => { const failure = new Error("MEDIA_PROCESSOR_UNAVAILABLE"); failure.code = error.code === "ENOENT" ? "MEDIA_PROCESSOR_UNAVAILABLE" : "MEDIA_PROCESSOR_FAILED"; rejectProcess(failure); });
-    child.once("exit", code => code === 0 ? resolveProcess({ stdout }) : Object.assign(new Error("MEDIA_PROCESSOR_FAILED"), { code: "MEDIA_PROCESSOR_FAILED", exitCode: code, detail: stderr.replace(/[\r\n\t]+/g, " ").slice(0, 240) }));
+    child.once("error", error => { const failure = new Error("MEDIA_PROCESSOR_UNAVAILABLE"); failure.code = error.code === "ENOENT" ? "MEDIA_PROCESSOR_UNAVAILABLE" : "MEDIA_PROCESSOR_FAILED"; rejectOnce(failure); });
+    child.once("exit", code => code === 0
+      ? resolveOnce({ stdout })
+      : rejectOnce(Object.assign(new Error(code === null ? "MEDIA_PROCESSOR_TERMINATED" : "MEDIA_PROCESSOR_FAILED"), { code: code === null ? "MEDIA_PROCESSOR_TERMINATED" : "MEDIA_PROCESSOR_FAILED", exitCode: code, detail: stderr.replace(/[\r\n\t]+/g, " ").slice(0, 240) })));
   });
 }
 
@@ -186,11 +215,11 @@ async function prepareVariant({ inputPath, outputPath, target, brandStyle, subti
   if (!ffmpegBinary() || !ffprobeBinary()) throw Object.assign(new Error("FFMPEG_NOT_CONFIGURED"), { code: "FFMPEG_NOT_CONFIGURED" });
   await mkdir(dirname(outputPath), { recursive: true });
   let progress = 0;
-  await runProcess(ffmpegBinary(), buildPublisherFfmpegArgs({ inputPath, outputPath, profile, branding: brandStyle, subtitlePath }), value => {
+  await runMediaProcess(ffmpegBinary(), buildPublisherFfmpegArgs({ inputPath, outputPath, profile, branding: brandStyle, subtitlePath }), value => {
     if (mediaDurationMs > 0) progress = Math.min(99, Math.max(progress, Math.round(value / (mediaDurationMs * 1000) * 100)));
   });
   await access(outputPath);
-  const probe = await runProcess(ffprobeBinary(), ["-v", "error", "-show_entries", "stream=codec_type,codec_name,width,height:format=duration", "-of", "json", outputPath]);
+  const probe = await runMediaProcess(ffprobeBinary(), ["-v", "error", "-show_entries", "stream=codec_type,codec_name,width,height:format=duration", "-of", "json", outputPath]);
   const parsed = JSON.parse(probe.stdout || "{}");
   const streams = Array.isArray(parsed.streams) ? parsed.streams : [];
   const video = streams.find(stream => stream.codec_name === "h264") || streams.find(stream => Number(stream.width) > 0);

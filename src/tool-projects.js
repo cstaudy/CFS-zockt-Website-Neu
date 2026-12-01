@@ -1,11 +1,12 @@
 import { getPool } from "./db.js";
 import { randomUUID } from "node:crypto";
 import { requireAccount } from "./projects.js";
+import { pageResult, parsePagination, paginationLimits } from "./pagination.js";
 
 const streamFilter = kind => kind === "stream" ? " and coalesce(data->>'type','') not in ('stream_maker','stream_studio')" : "";
 function view(row){const data=row.data&&typeof row.data==="object"&&!Array.isArray(row.data)?row.data:{};return{...data,id:row.id,title:row.name,name:row.name,kind:row.kind,status:row.status,data,version:row.version||1,updated_at:row.updated_at,created_at:row.created_at};}
 const validVersion=value=>Number.isSafeInteger(value)&&value>=1;
-export async function listToolProjects(req,kind){const a=await requireAccount(req);if(!a)return{error:"AUTHENTICATION_REQUIRED",status:401};const r=await getPool().query(`select id,name,kind,status,data,version,created_at,updated_at from creator_projects where account_id=$1 and kind=$2 and status <> 'archived'${streamFilter(kind)} order by updated_at desc`,[a.id,kind]);return{ok:true,projects:r.rows.map(view),limits:{max_projects:50,max_clips_per_project:100,max_pending_jobs:3}};}
+export async function listToolProjects(req,kind,url){const a=await requireAccount(req);if(!a)return{error:"AUTHENTICATION_REQUIRED",status:401};const page=parsePagination(url);const r=await getPool().query(`select id,name,kind,status,data,version,created_at,updated_at from creator_projects where account_id=$1 and kind=$2 and status <> 'archived'${streamFilter(kind)} order by updated_at desc limit $3 offset $4`,[a.id,kind,page.limit+1,page.offset]);const result=pageResult(r.rows,page);return{ok:true,projects:result.rows.map(view),pagination:result.pagination,pagination_limits:paginationLimits,limits:{max_projects:50,max_clips_per_project:100,max_pending_jobs:3}};}
 export async function getToolProject(req,kind,id){const a=await requireAccount(req);if(!a)return{error:"AUTHENTICATION_REQUIRED",status:401};const r=await getPool().query(`select id,name,kind,status,data,version,created_at,updated_at from creator_projects where id=$1 and account_id=$2 and kind=$3 and status <> 'archived'${streamFilter(kind)}`,[id,a.id,kind]);return r.rows[0]?{ok:true,project:view(r.rows[0]),...(kind==="cut"?{clips:Array.isArray(r.rows[0].data?.clips)?r.rows[0].data.clips:[]}:{})}:{error:"PROJECT_NOT_FOUND",status:404};}
 export async function saveToolProject(req,kind,id,body){
   const a=await requireAccount(req);if(!a)return{error:"AUTHENTICATION_REQUIRED",status:401};

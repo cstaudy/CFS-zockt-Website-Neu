@@ -1,6 +1,7 @@
 import { getPool } from "./db.js";
 import { currentAccount } from "./auth.js";
 import { accountAccessView } from "./admin-access.js";
+import { pageResult, parsePagination, paginationLimits } from "./pagination.js";
 
 const kinds = new Set(["widget", "scene", "stream", "cut", "audio", "design"]);
 const statuses = new Set(["draft", "private", "published", "archived"]);
@@ -27,12 +28,15 @@ export async function listProjects(req, url) {
   const account = await requireAccount(req);
   if (!account) return { error: "AUTHENTICATION_REQUIRED", status: 401 };
   const pool = getPool();
+  const page = parsePagination(url);
   const kind = url.searchParams.get("kind");
   const values = [account.id];
   let filter = "";
   if (kind && kinds.has(kind)) { values.push(kind); filter = ` and kind = $${values.length}`; }
-  const result = await pool.query(`select id, kind, name, data, status, version, created_at, updated_at from creator_projects where account_id = $1${filter} and status <> 'archived' order by updated_at desc`, values);
-  return { projects: result.rows };
+  values.push(page.limit + 1, page.offset);
+  const result = await pool.query(`select id, kind, name, data, status, version, created_at, updated_at from creator_projects where account_id = $1${filter} and status <> 'archived' order by updated_at desc limit $${values.length - 1} offset $${values.length}`, values);
+  const resultPage = pageResult(result.rows, page);
+  return { projects: resultPage.rows, pagination: resultPage.pagination, pagination_limits: paginationLimits };
 }
 
 export async function createProject(req, body) {
