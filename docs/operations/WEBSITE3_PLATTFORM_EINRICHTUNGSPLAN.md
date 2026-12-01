@@ -16,7 +16,7 @@ Dieser Plan enth채lt nur Schritte, die sp채ter gemeinsam und ausdr체cklich best�
 Ergaenzung fuer Auftrag 14.13:
 
 | Instagram | Meta-Business-Login, OAuth-Callback, verschluesselte Tokens, Profil-/Medien-Readmodel und Sichtbarkeit vorhanden | Meta-Testkonto autorisieren, Business-/Professional-Konto, Scopes und App-Review pruefen | kein Publishing, keine erfundenen Reach-/Interaktionswerte |
-| Facebook | kein freigegebener Backend-Adapter | keine reale Einrichtung vortaeuschen; gesonderte Scopeentscheidung erforderlich | bleibt `false`, keine erfundenen Credentials oder Callback-URLs |
+| Facebook | Graph-Page-Read-Adapter, OAuth-State/Callback, verschl체sselte Tokenablage, Feed/Insights-Projektion und Sichtbarkeit vorbereitet | nach Schemafreigabe Meta-App/Page-Aufgaben, Read-Scopes und getrenntes Creator-Testkonto gemeinsam autorisieren | Read-only bleibt getrennt von Publishing/Reels-Schreibpfad und Streaming; ohne echte Pr체fung keine Verbindung als funktionsf채hig anzeigen |
 
 ## Vorbereitung vor jeder externen Autorisierung
 

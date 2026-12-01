@@ -126,6 +126,26 @@
       </div>
   </section>
 
+  <section class="integration-group" aria-labelledby="facebookIntegrationTitle">
+    <div class="integration-group-head"><div><span>04 Â· VERBINDEN</span><h2 id="facebookIntegrationTitle">Facebook Page und Analytics</h2><p>Lesende Page-Daten werden getrennt von Reels-Publishing und Live-Rechten behandelt.</p></div></div>
+    <div class="management-summary-grid integrations-management-grid integrations-provider-grid">
+      <article class="management-summary-card" id="facebookIntegrationCard">
+        <span class="badge" id="facebookIntegrationBadge">PRÜFE…</span>
+        <h2>Facebook Page</h2>
+        <p id="facebookIntegrationStatus" role="status" aria-live="polite" aria-atomic="true">Facebook-Status wird geprüft.</p>
+        <div class="card-actions">
+          <a class="btn primary" id="facebookConnect" href="/api/integrations/facebook/start">FACEBOOK VERBINDEN</a>
+          <button class="btn ghost" id="facebookSync" type="button" hidden>PAGE SYNCHRONISIEREN</button>
+          <button class="btn ghost" id="facebookDisconnect" type="button" hidden>VERBINDUNG TRENNEN</button>
+        </div>
+        <label class="integration-visibility"><input id="facebookPublicVisibility" type="checkbox"> Facebook-Page-Daten auf der öffentlichen Website anzeigen</label>
+        <p id="facebookVisibilityStatus" class="provider-content-summary" role="status" aria-live="polite"></p>
+        <div id="facebookAnalyticsSummary" class="provider-content-summary" aria-live="polite"></div>
+        <details class="r117-details r117-tech-note"><summary>Technische Hinweise</summary><p class="muted small">Lesender Page-Adapter über Graph API mit getrennten Read-/Publishing-/Streaming-Scopes. Feed und Page Insights werden nur bei echter Berechtigung angezeigt. Reels-Publishing ist vorbereitet, bleibt aber ohne externe Schreibfreigabe blockiert.</p></details>
+      </article>
+      </div>
+  </section>
+
   <section class="integration-group" aria-labelledby="integrationCapabilitiesTitle">
     <div class="integration-group-head">
       <div><span>05 · PLATTFORMEN</span><h2 id="integrationCapabilitiesTitle">Live &amp; Veröffentlichung</h2><p>Kontoverbindung, Berechtigungen und tatsächliche Funktionsfreigaben sind getrennt. Multi-Publisher ist in Vorbereitung; hier werden keine Videos veröffentlicht.</p></div>

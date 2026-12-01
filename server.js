@@ -33,6 +33,7 @@ import { publicGamesFromPlayStation } from "./src/public-games.js";
 import { clearYoutubePublicCache, publicYoutube, youtubePublicConfigured } from "./src/youtube-public.js";
 import { startYouTube, finishYouTube, youtubeConfigured, getYouTubeStatus, getYouTubeContent, disconnectYouTube, syncYouTube, getYouTubeVisibility, setYouTubeVisibility } from "./src/youtube.js";
 import { startInstagram, finishInstagram, instagramConfigured, getInstagramStatus, getInstagramContent, disconnectInstagram, syncInstagram, getInstagramVisibility, setInstagramVisibility, publicInstagram } from "./src/instagram.js";
+import { startFacebook, finishFacebook, facebookConfigured, getFacebookStatus, getFacebookContent, disconnectFacebook, syncFacebook, getFacebookVisibility, setFacebookVisibility, publicFacebook } from "./src/facebook.js";
 import { discordPublicConfigured, publicDiscordCommunity } from "./src/discord-public.js";
 import { builderState, saveBundle, renameBundle, deleteBundle } from "./src/universal-builder.js";
 import { listDevices, getDeviceLink, confirmDevice, revokeDevice, registerDevice, launcherHeartbeat } from "./src/launcher.js";
@@ -236,7 +237,7 @@ async function handle(req, res) {
     return json(res, 200, { ok: true, service: "cfs-zockt", status: "healthy", started_at: startedAt, uptime_seconds: Math.floor(process.uptime()), version });
   }
   if (url.pathname === "/api/integrations/status" && ["GET", "HEAD"].includes(method)) {
-    return json(res, 200, { ok: true, integrations: { database: Boolean(process.env.DATABASE_URL), session_secret: Boolean(process.env.SESSION_SECRET), twitch: twitchConfigured(), twitch_eventsub_ingestion: eventSubIngestionConfigured(), tiktok: tiktokConfigured(), youtube: youtubeConfigured() || youtubePublicConfigured(), instagram: instagramConfigured(), discord: discordPublicConfigured(), facebook: false, launcher: launcherConfigured(), obs: Boolean(process.env.OBS_WEBSOCKET_URL || process.env.OBS_WS_URL), email: mailStatus().email_verification_available, paypal: Boolean(process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_CLIENT_SECRET), playstation: Boolean(process.env.PSN_PROVIDER && process.env.PSN_CLIENT_ID), storage: Boolean(process.env.ASSET_STORAGE_BUCKET) || (process.env.ASSET_STORAGE_PROVIDER || "local") === "local", persistent_upload_path: persistentUploadsConfigured }, note: "Nur Konfigurationsstatus; keine Secrets werden ausgegeben. Ein Upload-Pfad ist erst mit persistentem Mount dauerhaft." });
+    return json(res, 200, { ok: true, integrations: { database: Boolean(process.env.DATABASE_URL), session_secret: Boolean(process.env.SESSION_SECRET), twitch: twitchConfigured(), twitch_eventsub_ingestion: eventSubIngestionConfigured(), tiktok: tiktokConfigured(), youtube: youtubeConfigured() || youtubePublicConfigured(), instagram: instagramConfigured(), discord: discordPublicConfigured(), facebook: facebookConfigured(), launcher: launcherConfigured(), obs: Boolean(process.env.OBS_WEBSOCKET_URL || process.env.OBS_WS_URL), email: mailStatus().email_verification_available, paypal: Boolean(process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_CLIENT_SECRET), playstation: Boolean(process.env.PSN_PROVIDER && process.env.PSN_CLIENT_ID), storage: Boolean(process.env.ASSET_STORAGE_BUCKET) || (process.env.ASSET_STORAGE_PROVIDER || "local") === "local", persistent_upload_path: persistentUploadsConfigured }, note: "Nur Konfigurationsstatus; keine Secrets werden ausgegeben. Ein Upload-Pfad ist erst mit persistentem Mount dauerhaft." });
   }
   if (url.pathname === "/api/creator/integration-capabilities" && method === "GET") {
     const account=await currentAccount(req); if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});
@@ -244,6 +245,7 @@ async function handle(req, res) {
       tiktok:tiktokConfigured(),
       twitch:twitchConfigured(),
       instagram:instagramConfigured(),
+      facebook:facebookConfigured(),
       discord:discordPublicConfigured(),
       youtube:youtubeConfigured(),
       playstation:Boolean(process.env.PSN_PROVIDER&&process.env.PSN_CLIENT_ID),
@@ -252,13 +254,13 @@ async function handle(req, res) {
     let platforms = null;
     try { platforms = await readProviderCapabilities(getPool(), account.id, providerConfig); }
     catch { /* Preserve the route contract; metadata failure never implies readiness. */ }
-    return json(res,200,{ok:true,integrations:{platforms,platforms_status:platforms === null ? "unavailable" : "ok",oauth:[{provider:"tiktok",configured:tiktokConfigured(),oauth_implemented:true,configuration:{client_id:Boolean(process.env.TIKTOK_CLIENT_KEY),client_secret:Boolean(process.env.TIKTOK_CLIENT_SECRET),redirect_uri:Boolean(process.env.TIKTOK_REDIRECT_URI||process.env.APP_BASE_URL),session_secret:Boolean(process.env.SESSION_SECRET),provider_token_key:Boolean(process.env.PROVIDER_TOKEN_KEY)}},{provider:"twitch",configured:twitchConfigured(),oauth_implemented:true,configuration:{client_id:Boolean(process.env.TWITCH_CLIENT_ID),client_secret:Boolean(process.env.TWITCH_CLIENT_SECRET),redirect_uri:Boolean(process.env.TWITCH_REDIRECT_URI||process.env.APP_BASE_URL),session_secret:Boolean(process.env.SESSION_SECRET),provider_token_key:Boolean(process.env.PROVIDER_TOKEN_KEY)}},{provider:"youtube",configured:youtubeConfigured(),oauth_implemented:true,configuration:{client_id:Boolean(process.env.YOUTUBE_CLIENT_ID),client_secret:Boolean(process.env.YOUTUBE_CLIENT_SECRET),redirect_uri:Boolean(process.env.YOUTUBE_REDIRECT_URI||process.env.APP_BASE_URL),session_secret:Boolean(process.env.SESSION_SECRET),provider_token_key:Boolean(process.env.PROVIDER_TOKEN_KEY)}},{provider:"instagram",configured:instagramConfigured(),oauth_implemented:true,configuration:{client_id:Boolean(process.env.INSTAGRAM_APP_ID),client_secret:Boolean(process.env.INSTAGRAM_APP_SECRET),redirect_uri:Boolean(process.env.INSTAGRAM_REDIRECT_URI||process.env.APP_BASE_URL),session_secret:Boolean(process.env.SESSION_SECRET),provider_token_key:Boolean(process.env.PROVIDER_TOKEN_KEY)}}],provider_config:providerConfig,obs_websocket:providerConfig.obs,launcher:launcherConfigured(),paypal:paypalStatus(),playstation:providerConfig.playstation}});
+    return json(res,200,{ok:true,integrations:{platforms,platforms_status:platforms === null ? "unavailable" : "ok",oauth:[{provider:"tiktok",configured:tiktokConfigured(),oauth_implemented:true,configuration:{client_id:Boolean(process.env.TIKTOK_CLIENT_KEY),client_secret:Boolean(process.env.TIKTOK_CLIENT_SECRET),redirect_uri:Boolean(process.env.TIKTOK_REDIRECT_URI||process.env.APP_BASE_URL),session_secret:Boolean(process.env.SESSION_SECRET),provider_token_key:Boolean(process.env.PROVIDER_TOKEN_KEY)}},{provider:"twitch",configured:twitchConfigured(),oauth_implemented:true,configuration:{client_id:Boolean(process.env.TWITCH_CLIENT_ID),client_secret:Boolean(process.env.TWITCH_CLIENT_SECRET),redirect_uri:Boolean(process.env.TWITCH_REDIRECT_URI||process.env.APP_BASE_URL),session_secret:Boolean(process.env.SESSION_SECRET),provider_token_key:Boolean(process.env.PROVIDER_TOKEN_KEY)}},{provider:"youtube",configured:youtubeConfigured(),oauth_implemented:true,configuration:{client_id:Boolean(process.env.YOUTUBE_CLIENT_ID),client_secret:Boolean(process.env.YOUTUBE_CLIENT_SECRET),redirect_uri:Boolean(process.env.YOUTUBE_REDIRECT_URI||process.env.APP_BASE_URL),session_secret:Boolean(process.env.SESSION_SECRET),provider_token_key:Boolean(process.env.PROVIDER_TOKEN_KEY)}},{provider:"instagram",configured:instagramConfigured(),oauth_implemented:true,configuration:{client_id:Boolean(process.env.INSTAGRAM_APP_ID),client_secret:Boolean(process.env.INSTAGRAM_APP_SECRET),redirect_uri:Boolean(process.env.INSTAGRAM_REDIRECT_URI||process.env.APP_BASE_URL),session_secret:Boolean(process.env.SESSION_SECRET),provider_token_key:Boolean(process.env.PROVIDER_TOKEN_KEY)}},{provider:"facebook",configured:facebookConfigured(),oauth_implemented:true,configuration:{client_id:Boolean(process.env.FACEBOOK_APP_ID),client_secret:Boolean(process.env.FACEBOOK_APP_SECRET),redirect_uri:Boolean(process.env.FACEBOOK_REDIRECT_URI||process.env.APP_BASE_URL),session_secret:Boolean(process.env.SESSION_SECRET),provider_token_key:Boolean(process.env.PROVIDER_TOKEN_KEY),read_scopes:true,publish_scopes:false,stream_scopes:false}}],provider_config:providerConfig,obs_websocket:providerConfig.obs,launcher:launcherConfigured(),paypal:paypalStatus(),playstation:providerConfig.playstation}});
   }
 
   if (url.pathname === "/api/creator/publisher/preview" && method === "POST") {
     const account = await currentAccount(req);
     if (!account) return json(res, 401, { error: "AUTHENTICATION_REQUIRED" });
-    const configured = { tiktok: tiktokConfigured(), twitch: twitchConfigured(), youtube: youtubeConfigured(), instagram: instagramConfigured(), facebook: false };
+    const configured = { tiktok: tiktokConfigured(), twitch: twitchConfigured(), youtube: youtubeConfigured(), instagram: instagramConfigured(), facebook: facebookConfigured() };
     const result = await previewPublisher(getPool(), account.id, await readJson(req), configured);
     return result.error ? json(res, result.status || 400, { error: result.error }) : json(res, 200, result);
   }
@@ -322,6 +324,8 @@ async function handle(req, res) {
   if (["/api/auth/youtube/callback", "/auth/youtube/callback"].includes(url.pathname) && method === "GET") { const result = await finishYouTube(req,res,url); if(result?.error)return json(res,result.status,{error:result.error}); return; }
   if (url.pathname === "/api/integrations/instagram/start" && method === "GET") { const result = await startInstagram(req, res); if (result?.error) return json(res, result.status || 500, { error: result.error }); return; }
   if (["/api/auth/instagram/callback", "/auth/instagram/callback"].includes(url.pathname) && method === "GET") { const result=await finishInstagram(req,res,url); if(result?.redirect){res.writeHead(302,{location:result.redirect});res.end();return;} if(result?.error)return json(res,result.status,{error:result.error}); return; }
+  if (url.pathname === "/api/integrations/facebook/start" && method === "GET") { const result = await startFacebook(req, res); if (result?.error) return json(res, result.status || 500, { error: result.error }); return; }
+  if (["/api/auth/facebook/callback", "/auth/facebook/callback"].includes(url.pathname) && method === "GET") { const result=await finishFacebook(req,res,url); if(result?.redirect){res.writeHead(302,{location:result.redirect});res.end();return;} if(result?.error)return json(res,result.status,{error:result.error}); return; }
   if (url.pathname === "/api/integrations/twitch/start" && method === "GET") {
     const result = await startTwitch(req, res);
     if (result?.error) return json(res, result.status || 500, { error: result.error });
@@ -355,6 +359,12 @@ async function handle(req, res) {
   if (url.pathname === "/api/creator/instagram/sync" && method === "POST") { const result=await syncInstagram(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
   if (url.pathname === "/api/creator/instagram/visibility" && method === "GET") { const result=await getInstagramVisibility(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
   if (url.pathname === "/api/creator/instagram/visibility" && method === "POST") { const result=await setInstagramVisibility(req,await readJson(req)); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/facebook/status" && method === "GET") { const result=await getFacebookStatus(req); return result.error ? json(res,result.status || 503,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/facebook/content" && method === "GET") { const result=await getFacebookContent(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/facebook/disconnect" && method === "POST") { const result=await disconnectFacebook(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/facebook/sync" && method === "POST") { const result=await syncFacebook(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/facebook/visibility" && method === "GET") { const result=await getFacebookVisibility(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/facebook/visibility" && method === "POST") { const result=await setFacebookVisibility(req,await readJson(req)); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
   if (url.pathname === "/api/creator/twitch/status" && method === "GET") { const result=await getTwitchStatus(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
   if (url.pathname === "/api/creator/twitch/content" && method === "GET") { const result=await getTwitchContent(req,{first:url.searchParams.get("first")}); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
   if (url.pathname === "/api/creator/twitch/disconnect" && method === "POST") { const result=await disconnectTwitch(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
@@ -406,13 +416,16 @@ async function handle(req, res) {
   if (url.pathname === "/api/public/instagram" && ["GET", "HEAD"].includes(method)) {
     return json(res, 200, await publicInstagram());
   }
+  if (url.pathname === "/api/public/facebook" && ["GET", "HEAD"].includes(method)) {
+    return json(res, 200, await publicFacebook());
+  }
 
   if (url.pathname === "/api/public/discord" && ["GET", "HEAD"].includes(method)) {
     return json(res, 200, await publicDiscordCommunity());
   }
 
   if (url.pathname === "/api/public/community-stats" && ["GET", "HEAD"].includes(method)) {
-    return json(res, 200, {...await publicTwitchCommunity(),...await publicDiscordCommunity(),instagram:await publicInstagram(),tiktok_followers:null,message:"Nur bestätigte Providerdaten werden angezeigt."});
+    return json(res, 200, {...await publicTwitchCommunity(),...await publicDiscordCommunity(),instagram:await publicInstagram(),facebook:await publicFacebook(),tiktok_followers:null,message:"Nur bestätigte Providerdaten werden angezeigt."});
   }
 
   if (url.pathname === "/api/public/creator-state" && ["GET", "HEAD"].includes(method)) {

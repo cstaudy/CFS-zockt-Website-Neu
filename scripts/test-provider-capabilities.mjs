@@ -42,14 +42,14 @@ assert.equal(partial.publishing.publish_scope_recorded, null);
 assert.equal(partial.configured, false);
 assert.equal(partial.sync.state, "not_configured");
 assert.equal(empty.find(p => p.provider === "playstation").sync.state, "not_configured");
-for (const invalid of [null, [null], [{provider:"facebook"}], [rows[0], rows[0]]])
+for (const invalid of [null, [null], [{provider:"kick"}], [rows[0], rows[0]]])
   assert.throws(() => buildProviderCapabilities(invalid, configured, now), /INVALID_PROVIDER_METADATA/);
 const calls = [];
 const db = { async query(sql, values) { calls.push({sql, values}); return {rows: []}; } };
 await readProviderCapabilities(db, "account-a", configured, now);
 assert.equal(calls.length, 1);
 assert.deepEqual(calls[0].values, ["account-a"]);
-assert.equal((calls[0].sql.match(/where (?:c\.)?account_id=\$1/g)||[]).length, 4);
+assert.equal((calls[0].sql.match(/where (?:c\.)?account_id=\$1/g)||[]).length, 5);
 assert.match(calls[0].sql, /^select /i);
 assert.doesNotMatch(calls[0].sql, /\b(access_token|refresh_token|open_id|email|insert|update|delete)\b/i);
 assert.match(calls[0].sql, /provider_sync_states/);

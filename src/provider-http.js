@@ -37,6 +37,16 @@ const endpointTable = Object.freeze({
     me: "https://graph.instagram.com/me",
     media: "https://graph.instagram.com/me/media"
   }),
+  facebook: Object.freeze({
+    authorize: "https://www.facebook.com/v27.0/dialog/oauth",
+    token: "https://graph.facebook.com/v27.0/oauth/access_token",
+    accounts: "https://graph.facebook.com/v27.0/me/accounts",
+    page: "https://graph.facebook.com/v27.0/page",
+    feed: "https://graph.facebook.com/v27.0/page/feed",
+    insights: "https://graph.facebook.com/v27.0/page/insights",
+    liveVideos: "https://graph.facebook.com/v27.0/page/live_videos",
+    revoke: "https://graph.facebook.com/v27.0/me/permissions"
+  }),
   discord: Object.freeze({
     widget: "https://discord.com/api/guilds"
   })
@@ -63,6 +73,19 @@ export function providerEndpoint(provider, endpoint, search = {}) {
     const guildId = String(search?.guild_id || "").trim();
     if (!/^\d{5,25}$/.test(guildId)) throw new ProviderHttpError("PROVIDER_QUERY_INVALID");
     return new URL(`https://discord.com/api/guilds/${guildId}/widget.json`);
+  }
+  if (provider === "facebook" && ["page", "feed", "insights", "liveVideos"].includes(endpoint)) {
+    const pageId = String(search?.page_id || "").trim();
+    if (!/^\d{5,40}$/.test(pageId)) throw new ProviderHttpError("PROVIDER_QUERY_INVALID");
+    const base = endpointTable.facebook[endpoint];
+    const url = new URL(base.replace("/page", `/${pageId}`));
+    const query = { ...search };
+    delete query.page_id;
+    for (const [key, value] of Object.entries(query)) {
+      if (!/^[A-Za-z0-9_-]{1,64}$/.test(key) || value == null) continue;
+      url.searchParams.set(key, String(value));
+    }
+    return url;
   }
   const url = new URL(base);
   if (!search || typeof search !== "object" || Array.isArray(search)) throw new ProviderHttpError("PROVIDER_QUERY_INVALID");

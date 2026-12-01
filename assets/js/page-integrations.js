@@ -35,6 +35,14 @@ document.addEventListener("DOMContentLoaded", async () => {
   const instagramDisconnect = document.getElementById("instagramDisconnect");
   const instagramPublicVisibility = document.getElementById("instagramPublicVisibility");
   const instagramVisibilityStatus = document.getElementById("instagramVisibilityStatus");
+  const facebookIntegrationBadge = document.getElementById("facebookIntegrationBadge");
+  const facebookIntegrationStatus = document.getElementById("facebookIntegrationStatus");
+  const facebookConnect = document.getElementById("facebookConnect");
+  const facebookSync = document.getElementById("facebookSync");
+  const facebookDisconnect = document.getElementById("facebookDisconnect");
+  const facebookPublicVisibility = document.getElementById("facebookPublicVisibility");
+  const facebookVisibilityStatus = document.getElementById("facebookVisibilityStatus");
+  const facebookAnalyticsSummary = document.getElementById("facebookAnalyticsSummary");
 
   const twitchLink = value => {
     try {
@@ -409,6 +417,51 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   }
   await checkInstagramStatus();
+
+  async function loadFacebookVisibility() {
+    if (!facebookPublicVisibility || !facebookVisibilityStatus) return;
+    try {
+      const visibility = await CFS.json("/api/creator/facebook/visibility");
+      facebookPublicVisibility.checked = visibility.facebook_enabled === true;
+      facebookVisibilityStatus.textContent = facebookPublicVisibility.checked ? "Öffentliche Facebook-Anzeige ist aktiviert." : "Privat: öffentliche Facebook-Anzeige ist deaktiviert.";
+    } catch (error) {
+      facebookPublicVisibility.checked = false;
+      facebookPublicVisibility.disabled = true;
+      facebookVisibilityStatus.textContent = error?.message === "PUBLIC_VISIBILITY_SCHEMA_REQUIRED" ? "Öffentliche Sichtbarkeit benötigt die additive Facebook-Schemafreigabe." : "Sichtbarkeit derzeit nicht prüfbar; privat bleibt aktiv.";
+    }
+  }
+
+  async function checkFacebookStatus() {
+    if (facebookIntegrationBadge) facebookIntegrationBadge.textContent = "PRÜFE…";
+    for (const button of [facebookConnect, facebookSync, facebookDisconnect]) if (button) button.hidden = true;
+    if (facebookPublicVisibility) facebookPublicVisibility.disabled = true;
+    try {
+      const fb = await CFS.json("/api/creator/facebook/status");
+      const profile = fb.page?.name || fb.page?.username;
+      if (facebookIntegrationStatus) facebookIntegrationStatus.textContent = fb.connected
+        ? `${profile || "Facebook-Page"} ist verbunden · ${fb.verified ? "Page bestätigt" : "Page gespeichert"}.`
+        : (fb.configured ? "Bereit zum Verbinden. Der Facebook-Page-Adapter ist serverseitig konfiguriert." : "Facebook benötigt noch Meta-App-Konfiguration oder die additive Schemafreigabe.");
+      if (facebookIntegrationBadge) facebookIntegrationBadge.textContent = fb.connected ? "VERBUNDEN" : (fb.configured ? "BEREIT" : (fb.error === "FACEBOOK_SCHEMA_REQUIRED" ? "SCHEMA OFFEN" : "KONFIG FEHLT"));
+      if (facebookConnect) facebookConnect.hidden = fb.connected || !fb.configured;
+      if (facebookSync) facebookSync.hidden = !fb.connected;
+      if (facebookDisconnect) facebookDisconnect.hidden = !fb.connected;
+      if (facebookAnalyticsSummary) {
+        const stats = fb.stats || {};
+        facebookAnalyticsSummary.textContent = fb.connected
+          ? `Follower: ${Number.isSafeInteger(Number(stats.follower_count)) ? stats.follower_count : "nicht freigegeben"} · Posts: ${Number.isSafeInteger(Number(stats.visible_post_count)) ? stats.visible_post_count : "nicht verfügbar"} · Interaktionen: ${Number.isSafeInteger(Number(stats.post_engagements)) ? stats.post_engagements : "nicht freigegeben"} · Reichweite: ${Number.isSafeInteger(Number(stats.reach)) ? stats.reach : "nicht freigegeben"}`
+          : "Keine Facebook-Statistik ohne bestätigte Page-Verbindung.";
+      }
+      if (fb.connected) { if (facebookPublicVisibility) facebookPublicVisibility.disabled = false; await loadFacebookVisibility(); }
+      if (facebookSync) facebookSync.onclick = async () => { facebookSync.disabled = true; try { await CFS.json("/api/creator/facebook/sync", { method: "POST", body: "{}" }); location.reload(); } catch (error) { actionError(error, "Facebook-Synchronisierung fehlgeschlagen"); facebookSync.disabled = false; } };
+      if (facebookDisconnect) facebookDisconnect.onclick = async () => { if (!confirm("Facebook-Verbindung für dein Creator-Konto wirklich trennen?")) return; facebookDisconnect.disabled = true; try { await CFS.json("/api/creator/facebook/disconnect", { method: "POST", body: "{}" }); location.reload(); } catch (error) { actionError(error, "Facebook konnte nicht getrennt werden"); facebookDisconnect.disabled = false; } };
+      if (facebookPublicVisibility) facebookPublicVisibility.onchange = async () => { const next = facebookPublicVisibility.checked; facebookPublicVisibility.disabled = true; try { const result = await CFS.json("/api/creator/facebook/visibility", { method: "POST", body: JSON.stringify({ facebook_enabled: next }) }); facebookPublicVisibility.checked = result.facebook_enabled === true; facebookVisibilityStatus.textContent = facebookPublicVisibility.checked ? "Öffentliche Facebook-Anzeige ist aktiviert." : "Facebook bleibt privat."; } catch (error) { facebookPublicVisibility.checked = !next; facebookVisibilityStatus.textContent = "Änderung nicht gespeichert; Facebook bleibt privat."; actionError(error, "Facebook-Sichtbarkeit konnte nicht geändert werden"); } finally { facebookPublicVisibility.disabled = false; } };
+    } catch (error) {
+      if (facebookIntegrationBadge) facebookIntegrationBadge.textContent = error?.message === "FACEBOOK_SCHEMA_REQUIRED" ? "SCHEMA OFFEN" : "NICHT ERREICHBAR";
+      if (facebookIntegrationStatus) facebookIntegrationStatus.textContent = error?.message === "FACEBOOK_SCHEMA_REQUIRED" ? "Facebook benötigt die gesonderte additive Schemafreigabe." : "Facebook-Status derzeit nicht prüfbar; keine Verbindung wurde geändert.";
+      if (facebookAnalyticsSummary) facebookAnalyticsSummary.textContent = "Keine bestätigten Facebook-Statistiken verfügbar.";
+    }
+  }
+  await checkFacebookStatus();
 
 
 

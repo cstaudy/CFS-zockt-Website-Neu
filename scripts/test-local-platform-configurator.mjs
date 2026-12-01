@@ -12,6 +12,7 @@ assert.match(central, /TwitchRedirectUri = "http:\/\/localhost:\$webPort\/auth\/
 assert.match(central, /TikTokRedirectUri = "http:\/\/localhost:\$webPort\/api\/auth\/tiktok\/callback"/);
 assert.match(central, /YouTubeRedirectUri = "http:\/\/localhost:\$webPort\/auth\/youtube\/callback"/);
 assert.match(central, /InstagramRedirectUri = "http:\/\/localhost:\$webPort\/auth\/instagram\/callback"/);
+assert.match(central, /FacebookRedirectUri = "http:\/\/localhost:\$webPort\/auth\/facebook\/callback"/);
 assert.match(central, /TWITCH_EVENTSUB_INGESTION_ENABLED.*"false"/);
 assert.match(central, /pg_isready\.exe/);
 assert.match(central, /api\/ready/);
@@ -21,6 +22,8 @@ assert.match(central, /YouTube.*Client-ID/);
 assert.match(central, /TikTok.*Client-Key/);
 assert.match(central, /Discord Guild-ID/);
 assert.match(central, /Instagram App-ID/);
+assert.match(central, /Facebook\/Meta App-ID/);
+assert.match(central, /FACEBOOK_APP_SECRET/);
 assert.match(central, /Facebook/);
 assert.match(central, /PlayStation/);
 assert.match(central, /Launcher/);

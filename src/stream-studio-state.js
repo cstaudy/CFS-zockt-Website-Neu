@@ -8,6 +8,7 @@ import { tiktokConfigured } from "./tiktok.js";
 import { twitchConfigured } from "./twitch.js";
 import { youtubeConfigured } from "./youtube.js";
 import { instagramConfigured } from "./instagram.js";
+import { facebookConfigured } from "./facebook.js";
 
 const MAX_BYTES = 512 * 1024;
 const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -29,7 +30,7 @@ export async function getStreamStudioState(req) {
   const pool = getPool();
   const [found,scenes,widgets,capabilities] = await Promise.all([
     pool.query(rowSql, [account.id]), listScenes(req), listWidgets(req),
-    readProviderCapabilities(pool, account.id, { tiktok:tiktokConfigured(), twitch:twitchConfigured(), youtube:youtubeConfigured(), instagram:instagramConfigured(), facebook:false, kick:false, custom_rtmp:true })
+    readProviderCapabilities(pool, account.id, { tiktok:tiktokConfigured(), twitch:twitchConfigured(), youtube:youtubeConfigured(), instagram:instagramConfigured(), facebook:facebookConfigured(), kick:false, custom_rtmp:true })
   ]);
   const row = found.rows[0];
   return {

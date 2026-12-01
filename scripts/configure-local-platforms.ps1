@@ -202,6 +202,9 @@ $tiktokClientKey = Get-StoredPlain $stored "TikTokClientKey"
 $tiktokClientSecret = Get-StoredPlain $stored "TikTokClientSecret"
 $instagramAppId = Get-StoredPlain $stored "InstagramAppId"
 $instagramAppSecret = Get-StoredPlain $stored "InstagramAppSecret"
+$facebookAppId = Get-StoredPlain $stored "FacebookAppId"
+$facebookAppSecret = Get-StoredPlain $stored "FacebookAppSecret"
+$facebookPageId = Get-StoredPlain $stored "FacebookPageId"
 $discordGuildId = Get-StoredPlain $stored "DiscordGuildId"
 $mailResendApiKey = Get-StoredPlain $stored "ResendApiKey"
 $mailFrom = Get-StoredPlain $stored "MailFrom"
@@ -217,6 +220,9 @@ if ([string]::IsNullOrWhiteSpace($playStationProvider)) { $playStationProvider =
 if ([string]::IsNullOrWhiteSpace($playStationClientId)) { $playStationClientId = Get-ProcessEnvironmentValue "PSN_CLIENT_ID" }
 if ([string]::IsNullOrWhiteSpace($obsWebsocketUrl)) { $obsWebsocketUrl = Get-ProcessEnvironmentValue "OBS_WEBSOCKET_URL" }
 if ([string]::IsNullOrWhiteSpace($obsWebsocketUrl)) { $obsWebsocketUrl = Get-ProcessEnvironmentValue "OBS_WS_URL" }
+if ([string]::IsNullOrWhiteSpace($facebookAppId)) { $facebookAppId = Get-ProcessEnvironmentValue "FACEBOOK_APP_ID" }
+if ([string]::IsNullOrWhiteSpace($facebookAppSecret)) { $facebookAppSecret = Get-ProcessEnvironmentValue "FACEBOOK_APP_SECRET" }
+if ([string]::IsNullOrWhiteSpace($facebookPageId)) { $facebookPageId = Get-ProcessEnvironmentValue "FACEBOOK_PAGE_ID" }
 
 if ($selected -contains "Twitch") {
   $twitchClientId = Read-Secret "Twitch Client-ID" $twitchClientId "TWITCH_CLIENT_ID"
@@ -236,6 +242,13 @@ if ($selected -contains "Instagram") {
   $instagramAppId = Read-Secret "Instagram App-ID" $instagramAppId "INSTAGRAM_APP_ID"
   $instagramAppSecret = Read-Secret "Instagram App-Secret" $instagramAppSecret "INSTAGRAM_APP_SECRET"
   if ($instagramAppId -notmatch '^[0-9]{5,32}$') { throw "Die Instagram App-ID hat nicht das erwartete Format." }
+}
+if ($selected -contains "Facebook") {
+  $facebookAppId = Read-Secret "Facebook/Meta App-ID" $facebookAppId "FACEBOOK_APP_ID"
+  $facebookAppSecret = Read-Secret "Facebook/Meta App-Secret" $facebookAppSecret "FACEBOOK_APP_SECRET"
+  $facebookPageId = Read-Text "Facebook Page-ID (optional; leer = erste berechtigte Page)" $facebookPageId "FACEBOOK_PAGE_ID" $false
+  if ($facebookAppId -notmatch '^[0-9]{5,32}$') { throw "Die Facebook/Meta App-ID hat nicht das erwartete Format." }
+  if (-not [string]::IsNullOrWhiteSpace($facebookPageId) -and $facebookPageId -notmatch '^\d{5,40}$') { throw "Die Facebook Page-ID hat nicht das erwartete Format." }
 }
 if ($selected -contains "Discord") {
   $discordGuildId = Read-Text "Discord Guild-ID für das öffentliche Widget" $discordGuildId "DISCORD_GUILD_ID" $true
@@ -265,6 +278,9 @@ if ($selected -contains "OBS" -and -not [string]::IsNullOrWhiteSpace($obsWebsock
   TikTokClientSecret = (ConvertTo-SecureString $tiktokClientSecret -AsPlainText -Force)
   InstagramAppId = (ConvertTo-SecureString $instagramAppId -AsPlainText -Force)
   InstagramAppSecret = (ConvertTo-SecureString $instagramAppSecret -AsPlainText -Force)
+  FacebookAppId = (ConvertTo-SecureString $facebookAppId -AsPlainText -Force)
+  FacebookAppSecret = (ConvertTo-SecureString $facebookAppSecret -AsPlainText -Force)
+  FacebookPageId = $facebookPageId
   SessionSecret = (ConvertTo-SecureString $sessionSecret -AsPlainText -Force)
   ProviderTokenKey = (ConvertTo-SecureString $providerTokenKey -AsPlainText -Force)
   DiscordGuildId = $discordGuildId
@@ -278,6 +294,7 @@ if ($selected -contains "OBS" -and -not [string]::IsNullOrWhiteSpace($obsWebsock
   TikTokRedirectUri = "http://localhost:$webPort/api/auth/tiktok/callback"
   YouTubeRedirectUri = "http://localhost:$webPort/auth/youtube/callback"
   InstagramRedirectUri = "http://localhost:$webPort/auth/instagram/callback"
+  FacebookRedirectUri = "http://localhost:$webPort/auth/facebook/callback"
 } | Export-Clixml -LiteralPath $configFile -Force
 Protect-ConfigFile $configFile
 
@@ -313,6 +330,10 @@ Set-ProcessEnvironmentValue "TIKTOK_REDIRECT_URI" "http://localhost:$webPort/api
 if (-not [string]::IsNullOrWhiteSpace($instagramAppId)) { Set-ProcessEnvironmentValue "INSTAGRAM_APP_ID" $instagramAppId }
 if (-not [string]::IsNullOrWhiteSpace($instagramAppSecret)) { Set-ProcessEnvironmentValue "INSTAGRAM_APP_SECRET" $instagramAppSecret }
 Set-ProcessEnvironmentValue "INSTAGRAM_REDIRECT_URI" "http://localhost:$webPort/auth/instagram/callback"
+if (-not [string]::IsNullOrWhiteSpace($facebookAppId)) { Set-ProcessEnvironmentValue "FACEBOOK_APP_ID" $facebookAppId }
+if (-not [string]::IsNullOrWhiteSpace($facebookAppSecret)) { Set-ProcessEnvironmentValue "FACEBOOK_APP_SECRET" $facebookAppSecret }
+if (-not [string]::IsNullOrWhiteSpace($facebookPageId)) { Set-ProcessEnvironmentValue "FACEBOOK_PAGE_ID" $facebookPageId }
+Set-ProcessEnvironmentValue "FACEBOOK_REDIRECT_URI" "http://localhost:$webPort/auth/facebook/callback"
 if (-not [string]::IsNullOrWhiteSpace($discordGuildId)) { Set-ProcessEnvironmentValue "DISCORD_GUILD_ID" $discordGuildId }
 if (-not [string]::IsNullOrWhiteSpace($mailResendApiKey)) { Set-ProcessEnvironmentValue "RESEND_API_KEY" $mailResendApiKey }
 if (-not [string]::IsNullOrWhiteSpace($mailFrom)) { Set-ProcessEnvironmentValue "MAIL_FROM" $mailFrom }
@@ -331,6 +352,7 @@ $desiredStatus = @{
   youtube = ((-not [string]::IsNullOrWhiteSpace($youtubeClientId) -and -not [string]::IsNullOrWhiteSpace($youtubeClientSecret)) -or -not [string]::IsNullOrWhiteSpace($youtubeApiKey))
   tiktok = (-not [string]::IsNullOrWhiteSpace($tiktokClientKey) -and -not [string]::IsNullOrWhiteSpace($tiktokClientSecret))
   instagram = (-not [string]::IsNullOrWhiteSpace($instagramAppId) -and -not [string]::IsNullOrWhiteSpace($instagramAppSecret))
+  facebook = (-not [string]::IsNullOrWhiteSpace($facebookAppId) -and -not [string]::IsNullOrWhiteSpace($facebookAppSecret))
   discord = (-not [string]::IsNullOrWhiteSpace($discordGuildId))
   facebook = $false
   playstation = (-not [string]::IsNullOrWhiteSpace($playStationProvider) -and -not [string]::IsNullOrWhiteSpace($playStationClientId))
@@ -350,7 +372,7 @@ Write-Output "YouTube: $($status.integrations.youtube)"
 Write-Output "TikTok: $($status.integrations.tiktok)"
 Write-Output "Instagram: $($status.integrations.instagram)"
 Write-Output "Discord: $([bool](-not [string]::IsNullOrWhiteSpace($discordGuildId)))"
-Write-Output "Facebook: $($status.integrations.facebook) (im aktuellen Backend nicht implementiert)"
+Write-Output "Facebook: $($status.integrations.facebook) (Read-Adapter; Publishing/Streaming bleiben gesperrt)"
 Write-Output "PlayStation: $($status.integrations.playstation)"
 Write-Output "Launcher: $($status.integrations.launcher)"
 Write-Output "OBS read-only: $($status.integrations.obs)"

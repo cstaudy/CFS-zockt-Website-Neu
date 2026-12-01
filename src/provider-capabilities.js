@@ -10,7 +10,7 @@ const definitions = Object.freeze([
   { provider: "discord", connection_type: PROVIDER_CONNECTION_TYPES.SERVER_SERVICE, oauth: false, implementation_status: "implemented", source: "discord_public_widget", live: "public_presence_read", publish: "not_supported", functions: ["public_server_read", "presence_count_read"] },
   { provider: "obs", connection_type: PROVIDER_CONNECTION_TYPES.LOCAL_OBS, oauth: false, implementation_status: "implemented", source: "launcher_obs_local", live: "read_only_local", publish: "not_supported", functions: ["version_read", "scenes_read", "sources_read"] },
   { provider: "instagram", connection_type: PROVIDER_CONNECTION_TYPES.OAUTH_USER, oauth: true, implementation_status: "implemented", source: "instagram_business_login", live: "not_supported", publish: "not_supported", readScopes: ["instagram_business_basic"], followerScopes: ["instagram_business_basic"], uploadScopes: [], publishScopes: [], functions: ["profile_read", "media_read", "media_metrics_read"] },
-  { provider: "facebook", connection_type: PROVIDER_CONNECTION_TYPES.OAUTH_USER, oauth: false, implementation_status: "planned", source: "not_implemented", live: "manual_setup", publish: "planned", functions: [] },
+  { provider: "facebook", connection_type: PROVIDER_CONNECTION_TYPES.OAUTH_USER, oauth: true, implementation_status: "implemented", source: "facebook_graph_api", live: "official_access_required", publish: "prepare_only", readScopes: ["pages_show_list", "pages_read_engagement", "pages_read_user_content", "read_insights"], followerScopes: ["pages_read_engagement"], liveScopes: ["pages_read_engagement"], uploadScopes: ["pages_manage_posts"], publishScopes: ["pages_manage_posts"], functions: ["page_read", "feed_read", "analytics_read", "reels_publish_prepare", "live_read"] },
   { provider: "kick", connection_type: PROVIDER_CONNECTION_TYPES.OAUTH_USER, oauth: false, implementation_status: "planned", source: "not_implemented", live: "manual_setup", publish: "not_supported", functions: [] },
   { provider: "custom_rtmp", connection_type: PROVIDER_CONNECTION_TYPES.SERVER_SERVICE, oauth: false, implementation_status: "planned", source: "manual_setup", live: "manual_setup", publish: "not_supported", functions: [] }
 ]);
@@ -117,7 +117,11 @@ export async function readProviderCapabilities(db, accountId, configured, now = 
       "union all select 'instagram' as provider, c.scope, c.expires_at, c.updated_at, s.source, s.state as sync_state, " +
       "s.last_success_at, s.last_attempt_at, s.freshness_at, s.last_error_code, case when s.state='authorization_required' then true else false end as authorization_required " +
       "from instagram_connections c left join provider_sync_states s " +
-      "on s.account_id=c.account_id and s.provider='instagram' where c.account_id=$1",
+      "on s.account_id=c.account_id and s.provider='instagram' where c.account_id=$1 " +
+      "union all select 'facebook' as provider, c.scope, c.expires_at, c.updated_at, s.source, s.state as sync_state, " +
+      "s.last_success_at, s.last_attempt_at, s.freshness_at, s.last_error_code, case when s.state='authorization_required' then true else false end as authorization_required " +
+      "from facebook_connections c left join provider_sync_states s " +
+      "on s.account_id=c.account_id and s.provider='facebook' where c.account_id=$1",
       [accountId]
     );
   } catch (error) {
