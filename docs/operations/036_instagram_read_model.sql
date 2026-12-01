@@ -1,5 +1,6 @@
--- DRAFT ONLY – NOT REGISTERED IN src/migrations.js AND NOT APPLIED.
--- Auftrag 14.9.2A requires separate schema approval before execution.
+-- Approval copy for Auftrag 14.9.2B. The active migration is
+-- migrations/036_instagram_read_model.sql; this copy is retained for review.
+-- Applied only to the isolated local PostgreSQL-18.6 acceptance database.
 -- Instagram Business Login stores the long-lived access token in both token
 -- columns because Meta refreshes the same token; no cleartext token is stored.
 
@@ -43,6 +44,9 @@ create table if not exists instagram_profiles (
   check (follows_count is null or follows_count >= 0),
   check (media_count is null or media_count >= 0)
 );
+
+create index if not exists instagram_profiles_freshness_idx
+  on instagram_profiles(last_success_at desc nulls last);
 
 create table if not exists instagram_media (
   account_id uuid not null references accounts(id) on delete cascade,

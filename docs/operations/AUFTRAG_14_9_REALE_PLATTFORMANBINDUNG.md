@@ -61,7 +61,7 @@ Die Seite `/pages/integrations.html` und die zugehörigen Status-APIs bleiben di
 
 | Bereich | Lokaler Status | Nachweis / Bedeutung |
 |---|---|---|
-| Datenbank | ERREICHBAR | `/api/ready`, PostgreSQL 18.6, 35 Migrationen |
+| Datenbank | ERREICHBAR | `/api/ready`, PostgreSQL 18.6, 36 Migrationen im isolierten lokalen Abnahmestand |
 | Twitch | NICHT KONFIGURIERT | Keine Client-ID/-Secret; kein OAuth und kein Datenabruf |
 | TikTok | NICHT KONFIGURIERT | Keine Client-Key/-Secret; kein OAuth und kein Datenabruf |
 | YouTube | NICHT KONFIGURIERT | Keine OAuth-Clientdaten/API-Key; kein Datenabruf |
@@ -287,6 +287,6 @@ Der einzige neue Einrichtungseinstieg ist:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\configure-local-platforms.ps1
 ```
 
-Erfasst werden nur die in der Implementierung vorhandenen Konfigurationsvariablen für Twitch, YouTube, TikTok, Instagram und das öffentliche Discord-Widget. Instagram besitzt nun eine additive Business-Login-Leseintegration mit exakter Callback-Route, DPAPI-Tokenpfad, Refresh, Profil-/Medienprojektion und privater Sichtbarkeitssteuerung. Der separate SQL-Entwurf `docs/operations/036_instagram_read_model.sql` ist nicht registriert oder angewendet; ohne Freigabe werden keine Instagram-Daten als persistent oder öffentlich behauptet. Der frühere Twitch-Befehl bleibt ausschließlich als delegierender Kompatibilitätsaufruf erhalten.
+Erfasst werden nur die in der Implementierung vorhandenen Konfigurationsvariablen für Twitch, YouTube, TikTok, Instagram und das öffentliche Discord-Widget. Instagram besitzt eine additive Business-Login-Leseintegration mit exakter Callback-Route, DPAPI-Tokenpfad, Refresh, Profil-/Medienprojektion und privater Sichtbarkeitssteuerung. Migration 036 ist als neue Datei registriert und ausschließlich in der isolierten lokalen PostgreSQL-18.6-Abnahme angewendet; 001–035 bleiben unverändert. Der frühere Twitch-Befehl bleibt ausschließlich als delegierender Kompatibilitätsaufruf erhalten.
 
 Der vollständige Einrichtungsplan, die Provider-Matrix, exakten Callback-Pfade und externen Voraussetzungen stehen in `docs/operations/AUFTRAG_14_9_2_ZENTRALE_PLATTFORMEINRICHTUNG.md`.

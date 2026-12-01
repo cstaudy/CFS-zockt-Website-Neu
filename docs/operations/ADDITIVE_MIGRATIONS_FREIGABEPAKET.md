@@ -1,9 +1,9 @@
 # Additives Freigabepaket – CFS Zockt Website 3
 
-Status: Teilweise lokal implementiert, nicht ausgeführt  
+Status: Migration 036 lokal geprüft und ausschließlich in der isolierten PG18-Abnahme ausgeführt
 Stand: 30.11.2026  
 Repository: `CFS-zockt-Website-Neu`  
-Aktueller lokaler HEAD: `99d1431`  
+Aktueller lokaler HEAD: siehe den vollständigen lokalen Commit-SHA im Abschlussbericht.
 Migration 026: separater Release-Blocker
 
 Dieses Dokument bündelt die für die technisch noch offenen Funktionen
@@ -12,10 +12,15 @@ benötigten additiven Datenbankerweiterungen. Die geprüften Bausteine 028 bis
 ausgeführt und verändern keine bestehende Migration. Die Datenbankausführung
 bleibt eine separate Betreiberfreigabe nach isolierter PostgreSQL-18-Prüfung.
 
+Nachtrag Auftrag 14.9.2B: Migration 036 wurde nach der lokalen Backup-/Restore-
+Prüfung ausschließlich in der isolierten PostgreSQL-18-Abnahmedatenbank
+angewendet; der ältere allgemeine Status dieses historischen Paketteils ist
+damit für 036 überholt.
+
 ## Sicherheits- und Freigabegrenzen
 
-- Nur die geprüften Migrationen 028 bis 035 sind in `migrations/` aktiviert;
-  keine davon wurde in ein Zielsystem ausgeführt.
+- Nur die geprüften Migrationen 028 bis 036 sind in `migrations/` aktiviert;
+  036 wurde ausschließlich lokal ausgeführt, nicht in ein Zielsystem.
 - Keine Produktions- oder bestehende Staging-Datenbank wird geöffnet.
 - Keine bestehenden Tabellen, Spalten, Indizes oder Checksums werden in diesem
   Arbeitsstand verändert.
@@ -350,9 +355,22 @@ Code-/UI-Arbeit und werden nicht durch neue Tabellen dupliziert:
 
 ## Rollback und Übergabe
 
-Es gab keinen Datenbank-Rollback, weil die Migrationen nur lokal als Dateien
-angelegt und nicht ausgeführt wurden. Für jede Zielsystem-Ausführung müssen
+Der lokale Backup-/Restore-Test vor Migration 036 wurde erfolgreich durchgeführt;
+die temporäre Restore-Datenbank wurde entfernt. Für jede Zielsystem-Ausführung müssen
 additive Vorwärtskorrekturen, ein isolierter Restorepfad, erwartete Checksums
 und ein expliziter Betreiberentscheid dokumentiert werden. Ein lokaler
-Git-Commit ist derzeit wegen schreibgeschütztem `.git` nicht möglich; die
-Arbeitskopie und die Dateigruppen bleiben nachvollziehbar erhalten.
+Der lokale Abschluss wird regulär committed; es erfolgt kein Push, Merge oder
+Deployment.
+
+## Auftrag 14.9.2B – lokaler Instagram-Abschluss
+
+Migration `036_instagram_read_model.sql` ist als neue additive Migration
+registriert und nur auf der isolierten PostgreSQL-18.6-Testdatenbank angewendet.
+Migrationen 001–035 blieben unverändert. Der Backup-Stand vor 036 wurde in
+eine temporare lokale Restore-Datenbank eingespielt und anschliessend entfernt;
+der Restore enthielt 35 Migrationen und keine 036.
+
+Die Migration umfasst accountgebundene Instagram-Verbindungen, Profile,
+Medien, Sichtbarkeit und den Provider-Sync-Status. Synthetische Konten wurden
+auf Foreign Keys, Check-Constraints, Account-Isolation, Cascade und Rollback
+gepruft. Migration 026 bleibt ein Produktionsfreigabeblocker.

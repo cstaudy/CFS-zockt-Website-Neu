@@ -40,7 +40,7 @@ assert.match(implementation, /instagram_media/);
 assert.match(implementation, /INSTAGRAM_REQUIRED_OAUTH_SCOPES/);
 assert.doesNotMatch(implementation, /instagram_business_manage_comments/);
 assert.doesNotMatch(implementation, /instagram_business_content_publish/);
-assert.match(sqlDraft, /NOT REGISTERED|not registered/i);
+assert.match(sqlDraft, /Approval copy|active migration/i);
 assert.match(sqlDraft, /instagram_connections/);
 assert.match(sqlDraft, /instagram_media/);
 console.log("Instagram read integration contract: endpoints, normalization, encryption hooks, account isolation and no-write scope: PASS");

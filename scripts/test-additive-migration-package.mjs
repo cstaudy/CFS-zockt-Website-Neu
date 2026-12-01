@@ -24,7 +24,8 @@ assert.deepEqual(migrationFiles.filter(name => Number(name.slice(0, 3)) >= 28), 
   "032_shop_catalog.sql",
   "033_youtube_channel_projection.sql",
   "034_twitch_eventsub_ingestion.sql",
-  "035_admin_elevation.sql"
+  "035_admin_elevation.sql",
+  "036_instagram_read_model.sql"
 ], "Only reviewed additive migration files may be active");
 assert.equal(migrationFiles.some(name => /household|haushalt|family|budget/i.test(name)), false,
   "Household migration topics must not appear as active filenames");
@@ -34,4 +35,4 @@ for (const name of migrationFiles.filter(name => Number(name.slice(0, 3)) >= 28)
     `${name} must not introduce raw token columns`);
 }
 await access(new URL("../docs/operations/ADDITIVE_MIGRATIONS_FREIGABEPAKET.md", import.meta.url));
-console.log("Additive migration package: reviewed migrations 028-035, token boundary, rollback documentation and project boundary passed.");
+console.log("Additive migration package: reviewed migrations 028-036, token boundary, rollback documentation and project boundary passed.");

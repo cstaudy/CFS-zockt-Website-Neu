@@ -20,7 +20,8 @@ assert.deepEqual(pendingLegacyUpgradeFiles, [
   "032_shop_catalog.sql",
   "033_youtube_channel_projection.sql",
   "034_twitch_eventsub_ingestion.sql",
-  "035_admin_elevation.sql"
+  "035_admin_elevation.sql",
+  "036_instagram_read_model.sql"
 ]);
 assert.deepEqual([...legacyBaselineFiles, ...pendingLegacyUpgradeFiles], migrationFiles);
 

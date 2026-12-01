@@ -39,7 +39,7 @@ Der laufende lokale Stand wurde anschließend ohne Prozessbeendigung geprüft:
 | `http://localhost:10001/api/ready` | `200`, `ok=true` |
 | Datenbankbereitschaft | verbunden |
 | PostgreSQL | 18.6 auf `127.0.0.1:64549` |
-| angewendete Migrationen | 35 |
+| angewendete Migrationen | 36, einschließlich 036 nur in der isolierten lokalen PG18-Abnahme |
 | `http://127.0.0.1:10001/api/ready` | `200`, `ok=true` |
 | `http://[::1]:10001/api/ready` | nicht gebunden; Website bindet absichtlich IPv4 `127.0.0.1` |
 | `/api/integrations/status` | Twitch `true`, EventSub `false`, keine Schreibaktion |
@@ -54,7 +54,7 @@ Der DPAPI-Inhalt wurde nur strukturell geprüft. Eine Entschlüsselung aus der C
 | YouTube | vorhanden: OAuth, Refresh, Kanal-, Playlist-, Video- und Live-Lesemodell | `http://localhost:10001/auth/youtube/callback`; `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, optional `YOUTUBE_API_KEY` für öffentliche Daten | Kanal, Statistiken, Uploads-Playlist, Videos, Playlists, Live-Felder | technisch vorbereitet; OAuth und API-Konfiguration offen |
 | TikTok | vorhanden: Login Kit/Display API, PKCE, Refresh, Revoke, Profil, Statistiken, Videos | `http://localhost:10001/api/auth/tiktok/callback`; `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`, `TIKTOK_REDIRECT_URI` | Profil, freigegebene Statistiken, Video-Liste und Vorschaubilder | technisch vorbereitet; App-Freigaben und OAuth offen |
 | Discord | vorhanden: öffentliches Widget mit Allowlist, Cache und neutralem Fallback | keine OAuth-Callback-URL; `DISCORD_GUILD_ID`, `DISCORD_WIDGET_ENABLED=true` | Servername, Serverbild, öffentliche Widgetwerte; Online-/Mitgliederwerte korrekt als ungefähr bzw. widgetabhängig | technisch vorbereitet; Guild-ID und Widgetfreigabe offen |
-| Instagram | vorhanden: Business Login, OAuth, DPAPI-Token, Refresh, Profil-/Medien-Lesezugriff, Synchronisierung und Sichtbarkeit | `http://localhost:10001/auth/instagram/callback`; `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET`, `INSTAGRAM_REDIRECT_URI` | professionelles Instagram-Profil, Follower-/Following-/Medienzahl, Beiträge/Reels und offiziell gelieferte Medienkennzahlen; keine Schreibaktionen | Code und UI umgesetzt; echte Persistenz/Synchronisierung wartet auf Freigabe des separaten SQL-Entwurfs 036 und ausdrückliche OAuth-Zustimmung |
+| Instagram | vorhanden: Business Login, OAuth, DPAPI-Token, Refresh, Profil-/Medien-Lesezugriff, Synchronisierung und Sichtbarkeit | `http://localhost:10001/auth/instagram/callback`; `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET`, `INSTAGRAM_REDIRECT_URI` | professionelles Instagram-Profil, Follower-/Following-/Medienzahl, Beiträge/Reels und offiziell gelieferte Medienkennzahlen; keine Schreibaktionen | Code, UI und lokale Schemaabnahme umgesetzt; externe App-Freigabe, Neustart und ausdrückliche OAuth-Zustimmung offen |
 
 Die Statuswerte der Website werden nicht durch die Eingabe allein als „verbunden“ markiert. Eine echte Verbindung entsteht erst nach erfolgreicher Providerautorisierung, Tokenprüfung und accountgebundener Synchronisierung.
 
@@ -97,7 +97,24 @@ Die Statuswerte der Website werden nicht durch die Eingabe allein als „verbund
 - Der zentrale Assistent fragt `INSTAGRAM_APP_ID` und `INSTAGRAM_APP_SECRET` verborgen ab und setzt exakt `http://localhost:10001/auth/instagram/callback`. Er verlangt keine Discord-Secrets und startet keinen OAuth-Ablauf selbst.
 - Der technische Scope ist bewusst auf `instagram_business_basic` begrenzt. Es werden nur Profil-, Medien- und die von Meta mitgelieferten Kennzahlen gelesen; Publishing, Messaging und Kommentarverwaltung werden nicht angefordert.
 - Die Integration ist accountgebunden, verschlüsselt Tokens mit der bestehenden Provider-Kryptografie, unterstützt Refresh, lokale Trennung und eine standardmäßig private öffentliche Projektion. Profilbild- und Medien-URLs werden vor der Ausgabe auf HTTPS-Allowlists geprüft.
-- `docs/operations/036_instagram_read_model.sql` ist ausschließlich ein separater SQL-Entwurf. Er ist nicht in `src/migrations.js` registriert und nicht angewendet. Ohne gesonderte Freigabe bleibt Instagram im UI als konfiguriert, aber für echte Persistenz/Synchronisierung als Schema-offen ausgewiesen.
+- `migrations/036_instagram_read_model.sql` ist als neue additive Migration registriert und ausschließlich auf der isolierten PostgreSQL-18.6-Abnahmedatenbank angewendet. Die Review-Kopie liegt unter `docs/operations/036_instagram_read_model.sql`. Die Migrationen 001–035 wurden nicht verändert.
+
+## Gemeinsame Einrichtungstabelle für den Auftraggeber
+
+| Plattform | Entwicklerportal / Produkt | Exakte lokale Callback-URL | Lokale Eingaben | Berechtigungen und externe Freigaben |
+|---|---|---|---|---|
+| Twitch | Twitch Developer Console, Website Integration, vertraulicher Client | `http://localhost:10001/auth/twitch/callback` | Client-ID, Client-Secret | `moderator:read:followers`; Creator meldet sich selbst an; EventSub, Chat-Schreiben, Publishing und Stream-Key bleiben deaktiviert |
+| YouTube | Google Cloud Console, YouTube Data API v3, OAuth-Webanwendung | `http://localhost:10001/auth/youtube/callback` | OAuth Client-ID, Client-Secret; optional API-Key für öffentliche Kanalprojektion | `youtube.readonly`; API aktivieren, OAuth-Consent/Testkonto konfigurieren; Upload und Publishing nicht anfordern |
+| Instagram | Meta App Dashboard, Instagram Product, Business Login | `http://localhost:10001/auth/instagram/callback` | Instagram App-ID, App-Secret | `instagram_business_basic`; professionelles Konto; Standard Access für eigene/verwaltete Konten, sonst Advanced Access/App-Review |
+| TikTok | TikTok for Developers, Login Kit und Display API | `http://localhost:10001/api/auth/tiktok/callback` | Client-Key, Client-Secret | `user.info.basic`, `user.info.profile`, `user.info.stats`, `video.list`; localhost/Loopback-URI statisch registrieren; keine Content-Posting-Berechtigung |
+| Discord | Server Settings, öffentliches Server-Widget | keine OAuth-Callback-URL | Guild-ID | Widget öffentlich aktivieren; keine Client-ID, kein Client-Secret, kein Bot-Token und kein Discord-OAuth-Login |
+
+Die Zahlen werden nur ausgegeben, wenn sie vom jeweiligen Provider mit dem
+autorisierten Scope tatsächlich geliefert werden. Nicht gelieferte Werte sind
+`null` beziehungsweise „nicht verfügbar“: Instagram-Reichweite/Interaktionen,
+TikTok-LIVE-Status und Discord-Onlinewerte bleiben insbesondere abhängig von
+Providerquelle und Widgetzustand. Die öffentliche Sichtbarkeit ist für alle
+privaten Projektionen standardmäßig deaktiviert.
 
 ## Gemeinsamer Autorisierungsablauf
 
@@ -124,12 +141,14 @@ Bis zu einer ausdrücklichen Zustimmung wurde kein OAuth gestartet, kein Provide
 - `node scripts/test-provider-configuration.mjs`: vorheriger Baseline-Nachweis PASS.
 - `node scripts/test-twitch-integration.mjs`: vorheriger Baseline-Nachweis PASS.
 - `npm.cmd run test:local-runtime`: vorheriger Baseline-Nachweis PASS.
-- Lokale Live-Prüfung von `/api/ready`, PostgreSQL 18.6 und 35 Migrationen: PASS.
+- `node scripts/test-local-instagram-persistence.mjs`: PASS mit synthetischen Konten, Constraint-Fehler, Isolation und Rollback.
+- Backup vor 036 und Restore in temporäre lokale Datenbank: PASS; Restore enthält 35 Migrationen und keine 036.
+- Lokale Live-Prüfung von PostgreSQL 18.6 und 36 Migrationen: PASS.
 
-Nicht als erfolgreich behauptet werden: echte YouTube-, TikTok-, Discord- oder Instagram-Kontoverbindungen, echte Providerdaten, öffentliche Sichtbarkeitsfreigaben, OBS-Realverbindung sowie Launcher-/PlayStation-Realabnahmen. Für Instagram ist zusätzlich die separate Freigabe des SQL-Entwurfs 036 erforderlich; davor wird keine reale Persistenz vorgetäuscht.
+Nicht als erfolgreich behauptet werden: echte YouTube-, TikTok-, Discord- oder Instagram-Kontoverbindungen, echte Providerdaten, öffentliche Sichtbarkeitsfreigaben, OBS-Realverbindung sowie Launcher-/PlayStation-Realabnahmen. Die lokale Schemaabnahme ist erfolgt; externe App-Freigaben, echte OAuth-Zustimmungen und der reguläre Neustart des aktuellen Website-Prozesses bleiben Auftraggeber-Schritte.
 
 ## Schutzgrenzen und Rollback
 
-Es wurden keine Produktions- oder externen Staging-Datenbanken, Providerkonten, Migrationen, ACL-Umgehungen, PR #124, Deployments, Pushes oder Merges verändert. EventSub und Chat bleiben deaktiviert. Discord-OAuth, OBS-Schreibaktionen, CFS AI, Multi-Publisher, Billing, Commerce und vorgefertigte Streamdesignpakete bleiben deaktiviert bzw. entfernt. Migration 026 bleibt Produktionsfreigabeblocker.
+Es wurden keine Produktions- oder externen Staging-Datenbanken, Providerkonten, bestehenden Migrationen 001–035, ACL-Umgehungen, PR #124, Deployments, Pushes oder Merges verändert. Migration 036 wurde ausschließlich lokal angewendet. EventSub und Chat bleiben deaktiviert. Discord-OAuth, OBS-Schreibaktionen, CFS AI, Multi-Publisher, Billing, Commerce und vorgefertigte Streamdesignpakete bleiben deaktiviert bzw. entfernt. Migration 026 bleibt Produktionsfreigabeblocker.
 
 Rollback: den lokalen Commit dieser Änderung zurücknehmen oder den zentralen Assistenten nicht ausführen. Die dauerhafte DPAPI-Datei außerhalb des Repositorys wird nicht automatisch gelöscht; sie kann ausschließlich vom Auftraggeber unter seinem Windows-Benutzer entfernt werden, wenn die lokale Konfiguration bewusst zurückgesetzt werden soll. Die Website und das isolierte PostgreSQL-Runtime-Verzeichnis werden dadurch nicht gelöscht.
