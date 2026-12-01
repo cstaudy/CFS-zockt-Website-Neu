@@ -261,3 +261,32 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/configure-local-
 ```
 
 Die Eingabe erfolgt vollständig lokal im geöffneten PowerShell-Fenster. Client-ID und Client-Secret dürfen nicht in diesen Chat kopiert werden. Nach erfolgreichem Lauf muss die Ausgabe `Twitch konfiguriert: True` erscheinen. Erst danach wird die authentifizierte lokale Integrationsübersicht auf `http://localhost:10001/pages/integrations.html` geöffnet und der Auftraggeber entscheidet ausdrücklich über den Klick auf `TWITCH VERBINDEN`.
+## Auftrag 14.9.2 – zentrale Multi-Plattform-Einrichtung
+
+### Dauerhafte Startfehlerbehebung
+
+Der Fehler aus 14.9.1B wurde lokal analysiert. `website.stderr.log` enthielt nur den gebundenen Loopback-Portfehler `EADDRINUSE` für `127.0.0.1:10001`. Die `runtime-state.json` verwies auf einen nicht mehr laufenden Server-PID-Eintrag; der alte Assistent konnte deshalb den vorhandenen Website-Prozess nicht gezielt behandeln und startete einen zweiten Node-Prozess. Der vorhandene Server blieb unangetastet.
+
+Der zentrale Assistent `scripts/configure-local-platforms.ps1` erkennt nun einen bereiten lokalen Website-Prozess, prüft den Datenbankzustand und beendet nur einen Prozess, der anhand von PID und Website-3-Startkommando verifiziert ist. Ein fremder Portbeleger führt zu einem sicheren Abbruch. Die lokale Origin und die tatsächlich implementierten Callback-Pfade verwenden `localhost`; der Node-Server bindet weiterhin absichtlich nur auf IPv4 `127.0.0.1`. Eine IPv6-Verbindung über `[::1]` wird nicht behauptet.
+
+Die erfolgreiche lokale Prüfung ergab:
+
+- `http://localhost:10001/api/ready`: `ok=true`, Datenbank verbunden;
+- `http://127.0.0.1:10001/api/ready`: `ok=true`;
+- PostgreSQL 18.6 auf `127.0.0.1:64549`, 35 angewendete Migrationen;
+- `/api/integrations/status`: Twitch `true`, EventSub `false`;
+- keine OAuth-Autorisierung und keine Provider-Schreibaktion.
+
+Die bisherige Twitch-DPAPI-Datei wird beim Lauf unter demselben Windows-Benutzer in `%LOCALAPPDATA%\CFS-Zockt\platform-config.xml` übernommen. Die Codex-Sandbox konnte den Inhalt wegen der Benutzerbindung nicht entschlüsseln; Werte wurden nicht ausgegeben. Die vorhandene Konfiguration war im tatsächlichen Website-Prozess bereits wirksam, erkennbar an `Twitch=true`.
+
+### Zentraler Assistent
+
+Der einzige neue Einrichtungseinstieg ist:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\configure-local-platforms.ps1
+```
+
+Erfasst werden nur die in der Implementierung vorhandenen Konfigurationsvariablen für Twitch, YouTube, TikTok und das öffentliche Discord-Widget. Instagram wird ausdrücklich als nicht implementiert blockiert; es gibt im Master keine Instagram-OAuth-Route oder Persistenz und daher keine erfundene Callback-URL. Der frühere Twitch-Befehl bleibt ausschließlich als delegierender Kompatibilitätsaufruf erhalten.
+
+Der vollständige Einrichtungsplan, die Provider-Matrix, exakten Callback-Pfade und externen Voraussetzungen stehen in `docs/operations/AUFTRAG_14_9_2_ZENTRALE_PLATTFORMEINRICHTUNG.md`.

@@ -28,6 +28,7 @@
     "test:admin-operations": "node scripts/test-admin-operations.mjs",
     "test:technical-shop-catalog": "node scripts/test-technical-shop-catalog.mjs",
     "test:local-runtime": "node scripts/test-local-runtime-smoke.mjs",
+    "test:local-platform-configurator": "node scripts/test-local-platform-configurator.mjs",
     "test:creator-studios": "node scripts/test-creator-studios.mjs",
     "test:website-inventory": "node scripts/test-website-function-inventory.mjs",
     "test:design-evidence": "node scripts/test-original-design-evidence.mjs",
