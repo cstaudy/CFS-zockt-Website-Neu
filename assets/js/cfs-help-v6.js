@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const MARK = "/assets/img/brand/cfs-zockt-mark-original.png";
+  const MARK = "/assets/img/brand/cfs-zockt-mark-clean.png";
   const path = location.pathname.toLowerCase();
   const EXCLUDED_PATHS = new Set(["/pages/admin.html","/pages/admin-creators.html","/pages/cfs-ai.html","/pages/widget-studio.html","/pages/stream-studio.html","/pages/scene-studio.html","/pages/cut-studio.html","/pages/audio-studio.html","/pages/editor.html","/pages/universal-builder.html","/pages/stream-maker.html","/pages/launcher.html","/pages/launcher-connect.html","/pages/technical-status.html","/pages/obs-setup.html","/pages/system-check.html","/pages/cfson-lab.html"]);
 

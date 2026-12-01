@@ -1994,7 +1994,7 @@
       "cfs"
     ) {
 
-      return "/assets/img/brand/cfs-zockt-logo.png";
+      return "/assets/img/brand/cfs-zockt-mark-clean.png";
 
     }
 

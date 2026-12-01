@@ -126,7 +126,7 @@ body[data-cfs-brand-v198] :is(.creator-brand-logo,.gaming-brand>img,.brand-logo-
 }
 /* Non-shell lockups on login/marketing/legal pages. */
 body[data-cfs-brand-v198] :is(.cfs-suite-lockup img,.cfs-public-brand>img[data-logo-fallback]){
-  content:url('/assets/img/brand/cfs-zockt-wordmark-transparent.png')!important;
+  content:url('/assets/img/brand/cfs-zockt-mark-clean.png')!important;
   width:170px!important;
   height:58px!important;
   object-fit:contain!important;
@@ -143,7 +143,7 @@ body[data-cfs-brand-v198] .cfs-suite-lockup span{
 }
 body[data-cfs-brand-v198] :is(.gaming-footer-brand,.cfs-footer-v165-brand,.public-footer-brand){gap:12px!important}
 body[data-cfs-brand-v198] :is(.gaming-footer-brand,.cfs-footer-v165-brand,.public-footer-brand) img{
-  content:url('/assets/img/brand/cfs-zockt-wordmark-transparent.png')!important;
+  content:url('/assets/img/brand/cfs-zockt-mark-clean.png')!important;
   width:132px!important;height:42px!important;max-width:132px!important;object-fit:contain!important;border-radius:0!important;background:transparent!important;
 }
 
@@ -605,7 +605,7 @@ body[data-cfs-brand-v198] .header-inner{width:calc(100% - 40px)!important;max-wi
 body[data-cfs-brand-v198]{
   color:var(--cfs-global-text-soft)!important;
   background-color:var(--cfs-global-bg)!important;
-  background-image:linear-gradient(rgba(2,8,18,.78),rgba(2,8,18,.94)),url('/assets/img/brand/cfs-site-background-r110.webp')!important;
+  background-image:linear-gradient(rgba(2,8,18,.78),rgba(2,8,18,.94)),url('/assets/img/brand/cfs-site-background-reconstruction-v1.png')!important;
   background-position:center top!important;background-size:cover!important;background-attachment:fixed!important;
   font-family:var(--cfs-global-font)!important;
 }
@@ -646,3 +646,35 @@ body[data-cfs-brand-v198] :is(footer,.footer,.public-footer,.gaming-footer,.r104
 body[data-cfs-brand-v198] :is(footer,.footer,.public-footer,.gaming-footer,.r104-footer,.cfs-product-signature-v180) :is(.container,.footer-inner,.footer-main,.footer-bottom){display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:16px 28px!important;min-width:0!important}
 @media(max-width:760px){body[data-cfs-brand-v198] .creator-nav{flex-wrap:wrap!important;align-items:stretch!important}body[data-cfs-brand-v198] :is(footer,.footer,.public-footer,.gaming-footer,.r104-footer,.cfs-product-signature-v180) nav{align-items:flex-start!important;flex-direction:column!important;gap:5px!important}body[data-cfs-brand-v198] :is(footer,.footer,.public-footer,.gaming-footer,.r104-footer,.cfs-product-signature-v180) :is(.container,.footer-inner,.footer-main,.footer-bottom){align-items:flex-start!important;flex-direction:column!important;gap:12px!important}}
 .cfs-password-shell{position:relative!important;display:block!important;width:100%!important}.cfs-password-shell>input{width:100%!important;padding-right:92px!important}.cfs-password-toggle{position:absolute!important;right:8px!important;top:50%!important;transform:translateY(-50%)!important;width:auto!important;min-width:72px!important;min-height:32px!important;height:32px!important;padding:0 8px!important;margin:0!important;font-size:10px!important;line-height:1!important;z-index:3!important;white-space:nowrap!important}
+
+/* Auftrag 14.8.3A: one active round mark and the reconstructed mountain/lake backdrop. */
+body[data-cfs-brand-v198]{
+  background-image:linear-gradient(rgba(2,8,18,.72),rgba(2,8,18,.9)),url('/assets/img/brand/cfs-site-background-reconstruction-v1.png')!important;
+  background-position:center top!important;
+  background-size:cover!important;
+  background-attachment:fixed!important;
+}
+body[data-cfs-brand-v198] .cfs-brand-wordmark{
+  width:44px!important;height:44px!important;flex:0 0 44px!important;
+  border-radius:50%!important;overflow:hidden!important;background:transparent!important;
+}
+body[data-cfs-brand-v198] .cfs-brand-wordmark img,
+body[data-cfs-brand-v198] :is(.cfs-suite-lockup img,.cfs-public-brand>img[data-logo-fallback]){
+  content:url('/assets/img/brand/cfs-zockt-mark-clean.png')!important;
+  width:44px!important;height:44px!important;max-width:44px!important;max-height:44px!important;
+  object-fit:contain!important;object-position:center!important;border-radius:50%!important;
+  background:transparent!important;filter:none!important;
+}
+body[data-cfs-brand-v198] :is(.cfs-suite-lockup img,.cfs-public-brand>img[data-logo-fallback]){
+  width:72px!important;height:72px!important;max-width:72px!important;max-height:72px!important;
+}
+body[data-cfs-brand-v198] :is(.creator-brand-logo,.gaming-brand>img,.brand-logo-link>img){
+  content:url('/assets/img/brand/cfs-zockt-mark-clean.png')!important;
+  width:44px!important;height:44px!important;max-width:44px!important;max-height:44px!important;
+  object-fit:contain!important;border-radius:50%!important;background:transparent!important;filter:none!important;
+}
+body[data-cfs-brand-v198] :is(.gaming-footer-brand,.cfs-footer-v165-brand,.public-footer-brand) img{
+  content:url('/assets/img/brand/cfs-zockt-mark-clean.png')!important;
+  width:42px!important;height:42px!important;max-width:42px!important;max-height:42px!important;
+  object-fit:contain!important;border-radius:50%!important;background:transparent!important;filter:none!important;
+}

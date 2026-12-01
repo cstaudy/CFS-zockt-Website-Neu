@@ -12,7 +12,7 @@
 (() => {
   "use strict";
 
-  const MARK = "/assets/img/brand/cfs-zockt-mark-original.png";
+  const MARK = "/assets/img/brand/cfs-zockt-mark-clean.png";
   const SEEN_KEY = "cfs_guide_v5_seen";
   const OPEN_KEY = "cfs_guide_v5_open";
   const MAX_MESSAGES = 20;
@@ -463,7 +463,7 @@
 (() => {
   "use strict";
 
-  const MARK = "/assets/img/brand/cfs-zockt-mark-original.png";
+  const MARK = "/assets/img/brand/cfs-zockt-mark-clean.png";
   const path = location.pathname.toLowerCase();
 
   const TOPICS = Object.freeze({
@@ -3414,7 +3414,7 @@
 
   if (location.pathname !== "/" && location.pathname !== "/index.html") return;
 
-  const LOGO = "/assets/img/brand/cfs-zockt-mark-original.png";
+  const LOGO = "/assets/img/brand/cfs-zockt-mark-clean.png";
 
   function enhanceBody() {
     document.body.classList.add("cfs-home-v13");

@@ -122,7 +122,7 @@ async function readJson(req) {
 }
 
 const publicRootFiles = new Set([
-  "index.html", "favicon.ico", "app-icon.png", "cfs-zockt-logo.png",
+  "index.html", "favicon.ico", "app-icon.png",
   "robots.txt", "sitemap.xml", "site.webmanifest", "cfs-studio.webmanifest"
 ]);
 const publicDirectories = new Set(["assets", "pages", "widgets", "games", "auth"]);

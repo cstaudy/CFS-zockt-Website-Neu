@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const MARK = "/assets/img/brand/cfs-zockt-mark-original.png";
+  const MARK = "/assets/img/brand/cfs-zockt-mark-clean.png";
   const PREFS_KEY = "cfs_guide_preferences_v1";
   const MAX_MESSAGES = 20;
   const path = location.pathname.toLowerCase();

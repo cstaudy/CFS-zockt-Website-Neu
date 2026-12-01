@@ -16,7 +16,7 @@ if (process.env.CFS_CI_DATABASE_ACCEPTANCE !== "yes" || !["127.0.0.1", "localhos
 
 const root = resolve(fileURLToPath(new URL("../", import.meta.url)));
 const pagesRoot = join(root, "pages");
-const reportRoot = join(root, "docs", "operations", "browser-captures", "20261130-authenticated");
+const reportRoot = join(root, "docs", "operations", "browser-captures", "20261201-authenticated");
 const edgePath = process.env.CFS_EDGE_PATH || "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
 const password = `CfsBrowser14_3_${randomUUID()}`;
 const accounts = {
@@ -24,7 +24,7 @@ const accounts = {
   creator: { email: `creator-14-3-${randomUUID()}@example.test`, display_name: "Synthetic Creator" },
   beta: { email: `beta-14-3-${randomUUID()}@example.test`, display_name: "Synthetic Beta" },
   secondCreator: { email: `creator-two-14-3-${randomUUID()}@example.test`, display_name: "Synthetic Second Creator" },
-  admin: { email: "cstaudygaming@googlemail.com", display_name: "Synthetic Admin" }
+  admin: { email: `admin-14-3-${randomUUID()}@example.test`, display_name: "Synthetic Admin" }
 };
 
 const delay = ms => new Promise(resolveDelay => setTimeout(resolveDelay, ms));
@@ -36,7 +36,7 @@ const port = await new Promise((resolvePort, reject) => {
 const base = `http://127.0.0.1:${port}`;
 const server = spawn(process.execPath, ["scripts/start.js"], {
   cwd: root,
-  env: { ...process.env, HOST: "127.0.0.1", PORT: String(port), MIGRATION_BASELINE_ON_START: "no", CFS_LOGIN_THROTTLE_SOCKET_MODE: "enabled" },
+  env: { ...process.env, HOST: "127.0.0.1", PORT: String(port), MIGRATION_BASELINE_ON_START: "no", CFS_LOGIN_THROTTLE_SOCKET_MODE: "enabled", CFS_CI_ADMIN_EMAILS: accounts.admin.email },
   stdio: ["ignore", "pipe", "pipe"]
 });
 let serverOutput = "";
@@ -134,7 +134,7 @@ try {
   const pageNames = await readdir(pagesRoot, { withFileTypes: true });
   const paths = ["/", ...pageNames.filter(entry => entry.isFile() && entry.name.endsWith(".html")).map(entry => `/pages/${entry.name}`).sort()];
   const widths = [{ name: "desktop", width: 1280, height: 900 }, { name: "laptop", width: 1024, height: 768 }, { name: "tablet", width: 768, height: 1024 }, { name: "mobile", width: 390, height: 844 }];
-  const screenshots = new Set(["/", "/pages/login.html", "/pages/dashboard.html", "/pages/creator-suite.html", "/pages/cut-studio.html", "/pages/audio-studio.html", "/pages/stream-maker.html", "/pages/universal-builder.html", "/pages/admin-creators.html", "/pages/playstation.html", "/pages/shop.html"]);
+  const screenshots = new Set(["/", "/pages/dashboard.html", "/pages/creator-suite.html", "/pages/account.html", "/pages/admin.html", "/pages/cut-studio.html", "/pages/audio-studio.html", "/pages/stream-maker.html", "/pages/universal-builder.html", "/pages/admin-creators.html", "/pages/playstation.html", "/pages/shop.html"]);
   await mkdir(reportRoot, { recursive: true });
   const results = [];
   const errors = [];
@@ -149,6 +149,24 @@ try {
   }
   assert(cdpReady, "Edge CDP did not become ready");
   cdp = await cdpConnect();
+  const anonymousLoginScreenshots = [];
+  for (const viewport of widths.filter(item => item.name === "desktop" || item.name === "mobile")) {
+    await cdp.call("Emulation.setDeviceMetricsOverride", { width: viewport.width, height: viewport.height, deviceScaleFactor: 1, mobile: viewport.name === "mobile" });
+    await cdp.call("Page.navigate", { url: base + "/pages/login.html" });
+    for (let readyAttempt = 0; readyAttempt < 20; readyAttempt++) {
+      const state = await evaluate(cdp, "document.readyState").catch(() => "loading");
+      if (state === "interactive" || state === "complete") break;
+      await delay(100);
+    }
+    await delay(150);
+    const loginState = await evaluate(cdp, "({ path: location.pathname, loginPanel: Boolean(document.querySelector('#loginPanel')) })");
+    assert.equal(loginState.path, "/pages/login.html", `Anonymous login capture redirected unexpectedly at ${viewport.name}.`);
+    assert.equal(loginState.loginPanel, true, `Anonymous login panel missing at ${viewport.name}.`);
+    const image = await cdp.call("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+    const filename = `anonymous-login-${viewport.name}.png`;
+    await writeFile(join(reportRoot, filename), Buffer.from(image.data, "base64"));
+    anonymousLoginScreenshots.push(filename);
+  }
   for (const account of [accounts.creator, accounts.admin]) {
     await cdp.call("Network.setCookie", { url: base, name: "cfs_session", value: account.cookie.slice("cfs_session=".length), domain: "127.0.0.1", path: "/", secure: false, httpOnly: true, sameSite: "Lax" });
     for (const targetPath of paths) {
@@ -185,7 +203,7 @@ try {
   cdp.socket.close();
   actualBrowser.kill();
   await pool.end();
-  console.log(JSON.stringify({ ok: true, pages: paths.length, viewports: widths.length, authenticated_accounts: ["creator", "admin"], screenshots: screenshots.size * 2, report: join(reportRoot, "authenticated-browser-results.json") }, null, 2));
+  console.log(JSON.stringify({ ok: true, pages: paths.length, viewports: widths.length, authenticated_accounts: ["creator", "admin"], anonymous_login_screenshots: anonymousLoginScreenshots, screenshots: screenshots.size * 2 + anonymousLoginScreenshots.length, report: join(reportRoot, "authenticated-browser-results.json") }, null, 2));
 } finally {
   try { cdp?.socket?.close(); } catch {}
   try { if (actualBrowser?.exitCode === null) actualBrowser.kill(); } catch {}

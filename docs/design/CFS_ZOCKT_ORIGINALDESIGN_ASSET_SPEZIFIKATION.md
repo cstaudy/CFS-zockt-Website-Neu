@@ -19,10 +19,10 @@ Das benötigte Bild darf ausschließlich Landschaft enthalten. Texte, Logos, Men
 | Farbwelt | Marineblau/Schwarz als Basis, Cyan/Blau als Licht, Weiß nur als Reflexion; matte Kontraste, wenig Glow |
 | Sicherheitszone | linkes Drittel für helle Texte mit dunkler Lesefläche; rechter Bereich darf ein Markenzeichen als separates HTML-/Bildasset aufnehmen |
 | Dateiformat | WebP für die Website, PNG/TIFF nur als verlustarme Masterquelle; sRGB, ohne Metadaten mit personenbezogenen Informationen |
-| Vorgesehener Projektpfad | `assets/img/brand/cfs-site-background-original.webp` |
-| Mobile Projektpfad | `assets/img/brand/cfs-site-background-original-mobile.webp` |
+| Aktiver Projektpfad | `assets/img/brand/cfs-site-background-reconstruction-v1.png` |
+| Mobile Darstellung | responsiver Zuschnitt des textfreien Masterbilds; kein zweites Motiv erfunden |
 
-Die vorhandene Datei `assets/img/brand/cfs-site-background-r110.webp` wird nicht umbenannt oder überschrieben. Sie ist die derzeit verwendete, aber visuell abweichende abstrakte CFS-Szene.
+Die historische Datei `assets/img/brand/cfs-site-background-r110.webp` ist nicht mehr aktiver Website-Hintergrund. Die Website verwendet die klar als Rekonstruktion bezeichnete Datei `cfs-site-background-reconstruction-v1.png`; die alte abstrakte Szene bleibt ausschließlich im read-only Übergabepaket.
 
 ## Logo-Prüfung
 
@@ -30,24 +30,21 @@ Die vorhandenen Varianten wurden unmittelbar angesehen:
 
 - `assets/img/brand/cfs-zockt-mark-clean.png`: bestes verfügbares rundes Markenzeichen als verlustarme PNG-Quelle.
 - `assets/img/brand/cfs-zockt-mark-clean-lossless.webp`: byte-/pixelnahe WebP-Auslieferungsvariante für die Website.
-- `assets/img/brand/cfs-zockt-mark-original.png`: historische/ursprüngliche runde Variante, im aktuellen Shell-Lockup nicht die bevorzugte Auslieferung.
-- `assets/img/brand/cfs-zockt-mark.png`: weitere vorhandene runde Variante.
-- `assets/img/brand/cfs-zockt-wordmark-transparent.png`: vorhandene transparente Wortmarke für Shell-/Footer-Lockups.
-- `assets/img/brand/cfs-zockt-logo.png`, `assets/img/logo-header.png`, `assets/img/logo-footer.png`: zusätzliche historische bzw. kontextgebundene Logo-Dateien.
+- Historische Varianten (`cfs-zockt-mark-original.png`, `cfs-zockt-mark.png`, `cfs-zockt-wordmark-transparent.png`, `cfs-zockt-logo.png`) wurden aus `assets/img/brand/` entfernt; ihre Bestandsnamen bleiben nur in älteren Übergabe-/Vergleichsdokumenten nachvollziehbar.
 
-Die Referenzen zeigen ein rundes CFS-Zeichen neben `cfs_zockt`. Es wurde keine neue Logovariante erstellt. Die praktische CSS-Korrektur verwendet weiterhin die vorhandenen, freigegebenen Mark-/Wortmarken-Dateien.
+Die Referenzen zeigen ein rundes CFS-Zeichen neben `cfs_zockt`. Es wurde keine neue Logovariante erstellt. Die aktive Website verwendet ausschließlich `cfs-zockt-mark-clean.png` beziehungsweise dieselbe runde Marke als verlustarme WebP-Auslieferung. Historische PNG-/Wordmark-Dateien sind aus den aktiven Assets entfernt; die Referenzkopien im Übergabepaket bleiben erhalten.
 
 ## Schriftprüfung und Proben
 
 Im Repository sind keine lokalen `.woff`, `.woff2`, `.ttf` oder `.otf`-Dateien vorhanden. Die Referenzbilder enthalten keine maschinenlesbare Fontmetadaten. Die typografische Anmutung ist eine klare, geometrische Sans-Serif mit kräftigen Überschriften, hoher x-Höhe, engem Überschriftenabstand und normaler, gut lesbarer Laufweite im Fließtext.
 
-Der aktuelle lizenzneutrale Fallback bleibt:
+Der tatsächlich aktive reguläre Font-Stack lautet:
 
 ```css
-Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif
+"Segoe UI", Inter, ui-sans-serif, system-ui, -apple-system, Roboto, "Noto Sans", Arial, sans-serif
 ```
 
-Geeignete, aber noch nicht freigegebene Kandidaten sind Inter, Manrope und DM Sans, jeweils nur nach Lizenz-/Assetfreigabe. Keine dieser Alternativen wird als Originalschrift bezeichnet oder automatisch aus dem Internet geladen. Die lokale Probenansicht liegt unter `docs/design/ORIGINALDESIGN_FONT_PROBEN.html`.
+Die Referenzbilder zeigen eine geometrische, kräftige Sans-Serif; sie enthalten keine maschinenlesbare Fontmetadaten. Auf Windows wird deshalb zuerst Segoe UI verwendet, mit Inter/system-ui als plattformabhängigem Fallback. Das nähert die Referenzen bei Gewicht, x-Höhe und enger Überschriftenführung an, behauptet aber keine Originalschrift. Es werden keine Fonts aus dem Internet geladen. Die lokale Probenansicht liegt unter `docs/design/ORIGINALDESIGN_FONT_PROBEN.html`.
 
 ## Umgesetzte sichere Korrekturen
 

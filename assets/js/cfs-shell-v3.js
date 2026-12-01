@@ -2,7 +2,7 @@
   "use strict";
 
   const BRAND_MARK = "/assets/img/brand/cfs-zockt-mark-clean.png";
-  const BRAND_WORDMARK = "/assets/img/brand/cfs-zockt-wordmark-transparent.png";
+  const BRAND_WORDMARK = "/assets/img/brand/cfs-zockt-mark-clean.png";
   const path = location.pathname.toLowerCase();
   // Eigenständige Werkzeuge behalten bewusst ihr eigenes Layout; sie nutzen
   // aus der gemeinsamen Hülle nur Tastatur-Sprunglink und Jahreszahl.

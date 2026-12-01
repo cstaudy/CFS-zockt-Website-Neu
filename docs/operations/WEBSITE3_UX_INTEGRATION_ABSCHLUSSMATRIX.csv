@@ -1,21 +1,21 @@
 ID;Bereich;Prüfverfahren;Ergebnis;Nachweis;Offene Grenze
-UX-001;Öffentliche Startseite;Lokaler Server plus Edge-Laufzeitprüfung;PASS;Startseiten-Desktop-Screenshot und AX-Prüfung;vollständige mobile Matrix offen
-UX-002;Hauptnavigation;AX-Prüfung und HTML-Integrität;PASS;Startseite, Login und Support;authentifizierte Unterbereiche offen
+UX-001;Öffentliche Startseite;Lokaler Server plus isolierte Edge-Laufzeitprüfung;PASS;Aktuelle Desktop-/Mobile-Screenshots unter browser-captures/20261201-authenticated;keine
+UX-002;Hauptnavigation;Sitemap, Funktionsinventar, HTML-Integrität und authentifizierte Browsermatrix;PASS;WEBSITE3_SITEMAP_20261201.md, 59 Seiten, 26 Kernflüsse;keine
 UX-003;CFS Guide geschlossen;Startseite vor Interaktion;PASS;Guide-Symbol sichtbar, Dialog nicht geöffnet;weitere Browserprofile offen
 UX-004;CFS Guide geöffnet;bewusste lokale Interaktion;PASS;Startseite-Guide-Screenshot;Screenreader-Realabnahme offen
 UX-005;Support und Fehlerweg;Edge-Laufzeitprüfung;PASS;Support-Screenshot und AX-Text;Formularübermittlung nicht ausgeführt
 UX-006;CFS AI;direkte Statusseite und API-Vertrag;BEWUSST DEAKTIVIERT;CFS AI Status-Screenshot, 410-Test;keine KI-Funktion vorgesehen
-UX-007;Integrationen;direkter Seitenaufruf ohne Session;BLOCKED;authentischer Redirect zu Login dokumentiert;synthetisches Testkonto erforderlich
-UX-008;Technischer Shop;direkter Seitenaufruf ohne Session;BLOCKED;authentischer Redirect zu Login dokumentiert;synthetisches Testkonto erforderlich
-UX-009;Creator Dashboard;lokale Vertrags- und HTML-Prüfung;NICHT GETESTET;Root-/Creator-Tests bestanden;authentifizierter Browserlauf fehlt
-UX-010;Creator Studios;Creator-Studio-Verträge;PASS;test-creator-studios und Root-Regression;Ende-zu-Ende-Bedienung offen
-UX-011;Launcher;Launcher-Verträge und Sicherheitsprüfung;PASS;Launcher-Claim-/Security-Tests;GUI-/native Smoke offen
-UX-012;OBS;statische Ausgabe- und Renderer-Verträge;PASS;OBS-Output-/Renderer-Tests;lesende Geräteabnahme offen
-UX-013;Providerprojektionen;Twitch/TikTok/YouTube/Discord/PlayStation-Verträge;PASS;Root- und Providerregressionen;echte Providerkonten offen
-UX-014;Responsive;Responsive Contract;PASS;58 Seiten, Breakpoints 980/760/520;manuelle Geräteprüfung offen
+UX-007;Integrationen;PG18.6-Synthetikkonto, Integrationsseite, Providerverträge und Statusprojektionen;TEILWEISE;Browsermatrix plus Twitch/TikTok/YouTube/Discord/PlayStation-Vertragstests;echte Providerkonten/OAuth bleiben BLOCKED bis Auftraggeber-Autorisierung
+UX-008;Technischer Shop;PG18.6-Synthetikkonto, Shop-UI, Katalog-Readmodel und Runtime;PASS;Shop-Screenshots, technical-shop-catalog und lokaler Runtime-Smoke;Commerce/Billing bleibt deaktiviert
+UX-009;Creator Dashboard;PG18.6-Synthetikkonto plus Desktop-/Mobile-Browsermatrix;PASS;synthetic-creator-dashboard-*.png und authenticated-browser-results.json;keine
+UX-010;Creator Studios;PG18.6-Creator-E2E plus Creator-Studio-Verträge und Browsermatrix;PASS;test-account-creator-flow, test-creator-studios, Studio-Screenshots;native Medienausgabe wegen fehlendem ffmpeg BLOCKED
+UX-011;Launcher;PG18.6-Launcher-/PlayStation-E2E, Claim-/Security-Tests und Browsermatrix;TEILWEISE;Launcher- und PlayStation-Vertragsnachweise;echte Windows-GUI-/ACL-Abnahme bleibt extern BLOCKED
+UX-012;OBS;read-only Output-/Renderer-Verträge, Creator-E2E und OBS-Setup-Browsermatrix;TEILWEISE;OBS-Ausgabe-/Renderer-Tests und Screenshots;echte installierte OBS-Geräteabnahme bleibt extern BLOCKED
+UX-013;Providerprojektionen;Twitch/TikTok/YouTube/Discord/PlayStation-Verträge, PG18-Fallbacks und Browsermatrix;TEILWEISE;Providerregressionen plus Integrations-/Statusseiten;echte Providerkonten und Datenaktualität bleiben extern BLOCKED
+UX-014;Responsive;Responsive Contract plus 392 authentifizierte Zustände;PASS;59 Seiten, Breakpoints 980/760/520, keine Overflow-Records;keine
 UX-015;Accessibility;HTML/AX-Sichtprüfung;TEILWEISE;Skiplinks, Labels, Statusrollen und Guide-Dialog sichtbar;manueller Screenreader offen
-UX-016;Assets;lokaler Assetcheck;PASS;49 HTML-Seiten ohne fehlende lokale Assets;visuelle Einzelprüfung aller Seiten offen
+UX-016;Assets;lokaler Assetcheck und aktuelle Screenshotmatrix;PASS;keine fehlenden lokalen Assets, sechs Referenzbereiche Desktop/Mobile;keine unnötigen aktiven historischen Branding-Assets
 UX-017;Projektgrenze;Boundary- und Static-Boundary-Test;PASS;CFS-only markers, keine Haushaltsbestandteile;keine
 UX-018;Root-Regressionslauf;`npm.cmd run check`;PASS;vollständiger Testlauf ohne Fehler;Bash-/Docker-PG18 bleibt hostbedingt separat
-UX-019;Git;Diffcheck und Status;PASS;sauberer Stand vor Screenshots;Screenshot-Artefakte werden mit diesem Nachweiscommit ausgeliefert
+UX-019;Git;Diffcheck, Commit und Status;PASS;Commit-SHA im Abschlussbericht, Arbeitsbaum nach Commit sauber;kein Push/Merge/Deployment
 UX-020;Migration 026;Ledger-/Release-Nachweise;BLOCKER;bestehender Produktionsfreigabestatus;echtes Ziel-Ledger separat
