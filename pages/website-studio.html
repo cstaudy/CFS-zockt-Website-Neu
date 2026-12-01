@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="de" data-cfs-r51-design>
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <title>Website Studio | CFS Admin</title>
+  <link rel="icon" href="/assets/img/favicon.ico" sizes="any">
+  <link rel="stylesheet" href="/assets/css/styles.css">
+  <link rel="stylesheet" href="/assets/css/cfs-theme-v3.css">
+  <link rel="stylesheet" href="/assets/css/cfs-unified-v172.css">
+  <link rel="stylesheet" href="/assets/css/cfs-brand-unified-v192.css">
+  <link rel="stylesheet" href="/assets/css/cfs-r51-design-system.css?v=R51">
+  <link rel="stylesheet" href="/assets/css/cfs-suite-v203.css">
+  <link rel="stylesheet" href="/assets/css/website-studio.css?v=14.16">
+  <script src="/assets/js/cfs-shell-v3.js" defer></script>
+  <script src="/assets/js/website-studio.js?v=14.16" defer></script>
+</head>
+<body data-cfs-suite-v203="1" class="creator-workspace cfs-website-studio">
+  <header class="site-header creator-site-header">
+    <div class="container header-inner creator-header-inner">
+      <a class="creator-brand cfs-neon-brand" href="/pages/admin.html" aria-label="CFS Admin">
+        <img class="cfs-neon-brand-logo creator-brand-logo" src="/assets/img/brand/cfs-zockt-mark-clean-lossless.webp" alt="CFS Zockt">
+      </a>
+      <nav class="nav creator-nav" aria-label="Admin Navigation">
+        <a href="/pages/admin.html">ÜBERSICHT</a>
+        <a href="/pages/admin-creators.html">CREATOR &amp; ACCOUNTS</a>
+        <a class="active" href="/pages/website-studio.html" aria-current="page">WEBSITE STUDIO</a>
+        <button data-logout type="button">LOGOUT</button>
+      </nav>
+    </div>
+  </header>
+  <main class="container website-studio-shell">
+    <section class="studio-hero">
+      <div><span class="eyebrow">PRIVAT · ADMIN · ENTWURF</span><h1>Website Studio</h1><p>Seiten, globale Gestaltung und Navigation sicher verwalten. Änderungen bleiben Entwurf, bis sie ausdrücklich veröffentlicht werden.</p></div>
+      <div class="studio-hero-actions"><button class="btn" id="studioRefresh" type="button">AKTUALISIEREN</button><button class="btn primary" id="studioNew" type="button">NEUE SEITE</button></div>
+    </section>
+    <div id="studioNotice" class="studio-notice" role="status" aria-live="polite">Admin-Berechtigung wird geprüft …</div>
+    <section class="studio-layout" aria-label="Website Studio Arbeitsbereich">
+      <aside class="studio-panel studio-pages-panel">
+        <div class="studio-panel-head"><div><span class="studio-kicker">SEITEN</span><h2>Projektstruktur</h2></div><span id="studioPageCount" class="studio-count">–</span></div>
+        <div id="studioPageList" class="studio-page-list"><div class="studio-empty">Noch keine Seiten geladen.</div></div>
+        <div class="studio-safe-note"><strong>Sicherer Editor</strong><span>Nur freigegebene Komponenten. Kein HTML, JavaScript, CSS oder SQL.</span></div>
+      </aside>
+      <section class="studio-panel studio-canvas-panel">
+        <div class="studio-panel-head"><div><span class="studio-kicker">VORSCHAU</span><h2 id="studioCanvasTitle">Keine Seite ausgewählt</h2></div><span id="studioRevision" class="studio-revision">–</span></div>
+        <div id="studioCanvas" class="studio-canvas"><div class="studio-empty">Wähle eine Seite oder lege einen Entwurf an.</div></div>
+        <div class="studio-toolbar"><button class="btn" id="studioUndo" type="button" disabled>RÜCKGÄNGIG</button><button class="btn" id="studioRedo" type="button" disabled>WIEDERHERSTELLEN</button><button class="btn" id="studioVersions" type="button" disabled>VERSIONEN</button><button class="btn primary" id="studioSave" type="button" disabled>ENTWURF SPEICHERN</button><button class="btn danger" id="studioPublish" type="button" disabled>VERÖFFENTLICHEN</button></div>
+      </section>
+      <aside class="studio-panel studio-properties-panel">
+        <div class="studio-panel-head"><div><span class="studio-kicker">PROPERTIES</span><h2>Komponente</h2></div></div>
+        <div id="studioProperties" class="studio-properties"><div class="studio-empty">Komponente im Canvas auswählen.</div></div>
+        <div class="studio-component-catalog"><span class="studio-kicker">KOMPONENTEN</span><div id="studioComponents" class="studio-component-grid"></div></div>
+      </aside>
+    </section>
+    <section class="studio-lower-grid">
+      <article class="studio-panel"><div class="studio-panel-head"><div><span class="studio-kicker">GLOBALES DESIGN</span><h2>Brand &amp; Layout</h2></div></div><p class="studio-muted">Aktive Marke: rundes CFS-Logo, Berg-/See-Hintergrund, Marineblau, Cyan, Weiß und Inter. Globale Designwerte werden erst nach Schemafreigabe gespeichert.</p><div class="studio-badges"><span>INTER</span><span>MARINE</span><span>CYAN</span><span>SAFE COMPONENTS</span></div></article>
+      <article class="studio-panel"><div class="studio-panel-head"><div><span class="studio-kicker">STATUS</span><h2>Freigabegrenzen</h2></div></div><ul class="studio-checks"><li>Admin-Login und serverseitige Autorisierung erforderlich</li><li>Mutationen benötigen Admin-Step-up und Same-Origin-CSRF</li><li>Schema bleibt bis zur Freigabe bewusst unregistriert</li><li>Shop, Commerce und Billing bleiben getrennt</li></ul></article>
+    </section>
+  </main>
+  <div id="studioDialog" class="studio-dialog" hidden><div class="studio-dialog-card" role="dialog" aria-modal="true" aria-labelledby="studioDialogTitle"><button class="studio-dialog-close" id="studioDialogClose" type="button" aria-label="Dialog schließen">×</button><h2 id="studioDialogTitle">Neue Seite</h2><form id="studioNewForm"><label>Slug<input name="slug" required pattern="[a-z0-9][a-z0-9-]{0,79}" placeholder="z. B. home"></label><label>Titel<input name="title" required maxlength="160" placeholder="Startseite"></label><button class="btn primary" type="submit">ENTWURF ANLEGEN</button></form></div></div>
+</body>
+</html>

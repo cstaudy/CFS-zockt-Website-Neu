@@ -69,6 +69,7 @@ import { releaseOperations, createReleaseCohort, saveCohortMember, saveReleaseAc
 import { listAdminCatalog, createAdminCatalogProduct, updateAdminCatalogProduct, duplicateAdminCatalogProduct, setAdminCatalogStatus, bumpAdminCatalogVersion } from "./src/admin-catalog.js";
 import { readAdminElevation, grantAdminElevation, revokeAdminElevation } from "./src/admin-elevation.js";
 import { exportAdminAudit, adminIncidentState, listAdminReviews, moderateAdminReview, adminCspReports, adminConfigDoctor, adminBillingCenter, adminProductionEvidence, adminProductionReadiness, updateCreatorBeta } from "./src/admin-operations.js";
+import { listWebsitePages, getWebsitePage, createWebsitePage, saveWebsiteDraft, publishWebsitePage, listWebsiteVersions, publicWebsiteContent } from "./src/website-studio.js";
 
 const root = resolve(fileURLToPath(new URL(".", import.meta.url)));
 const port = Number(process.env.PORT || 10000);
@@ -380,10 +381,10 @@ async function handle(req, res) {
     return json(res, ready ? 200 : 503, { ok: ready, status: ready ? "ready" : database.configured ? "database_unavailable" : "waiting_for_database", checks: { configuration: true, database }, version });
   }
 
-  // The public homepage ships with complete static copy in index.html.
-  // Until an editable site-content store is implemented, preserve that copy
-  // rather than returning 501 or inventing database-backed content.
   if (url.pathname === "/api/public/site-content" && ["GET", "HEAD"].includes(method)) {
+    const studioContent = await publicWebsiteContent();
+    if (studioContent.available) return json(res, 200, studioContent);
+    // Keep the explicit static fallback contract until the additive store is approved.
     return json(res, 200, { ok: true, available: false, source: "static_page_defaults", content: {} });
   }
 
@@ -644,6 +645,15 @@ async function handle(req, res) {
   if(url.pathname==="/api/admin/creator-suite/elevation"&&method==="GET"){const result=await readAdminElevation(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/admin/creator-suite/elevation"&&method==="POST"){const result=await grantAdminElevation(req,await readJson(req));return result.error?json(res,result.status,{error:result.error,code:result.code}):json(res,200,result);}
   if(url.pathname==="/api/admin/creator-suite/elevation"&&method==="DELETE"){const result=await revokeAdminElevation(req);return result.error?json(res,result.status,{error:result.error,code:result.code}):json(res,200,result);}
+  if(url.pathname==="/api/admin/website-studio/pages"&&method==="GET"){const result=await listWebsitePages(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/website-studio/pages"&&method==="POST"){const result=await createWebsitePage(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,201,result);}
+  const websitePage=url.pathname.match(/^\/api\/admin\/website-studio\/pages\/([^/]+)$/);
+  if(websitePage&&method==="GET"){const result=await getWebsitePage(req,decodeURIComponent(websitePage[1]));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(websitePage&&method==="PUT"){const result=await saveWebsiteDraft(req,decodeURIComponent(websitePage[1]),await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  const websitePagePublish=url.pathname.match(/^\/api\/admin\/website-studio\/pages\/([^/]+)\/publish$/);
+  if(websitePagePublish&&method==="POST"){const result=await publishWebsitePage(req,decodeURIComponent(websitePagePublish[1]),await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  const websitePageVersions=url.pathname.match(/^\/api\/admin\/website-studio\/pages\/([^/]+)\/versions$/);
+  if(websitePageVersions&&method==="GET"){const result=await listWebsiteVersions(req,decodeURIComponent(websitePageVersions[1]));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/admin/creator-suite/audit-export"&&method==="POST"){const result=await exportAdminAudit(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/admin/creator-suite/incident-state"&&(method==="GET"||method==="PUT")){const result=await adminIncidentState(req,method==="PUT"?await readJson(req):null);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/admin/creator-suite/public-reviews"&&method==="GET"){const result=await listAdminReviews(req,url);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}

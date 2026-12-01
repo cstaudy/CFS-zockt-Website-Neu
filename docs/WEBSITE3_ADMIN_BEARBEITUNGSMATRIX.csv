@@ -1,0 +1,8 @@
+arbeitsbereich;eingang;bearbeitung;speicherung;freigabe;schutz
+Seiten;Slug, Titel, Template;Safe Components im Canvas;Website-Studio-Seiten und Versionen;Admin veröffentlicht Revision;Admin + Step-up + Same-Origin-CSRF
+Globale Gestaltung;Brand-Baseline;Designwerte und Medienreferenzen;Website-Studio-Design;separate Freigabe;keine Roh-CSS/Script-Werte
+Navigation;Primär/Footer/Mobile;Allowlist-Items;Website-Studio-Navigation;separate Freigabe;keine fremden URLs ohne Validierung
+Medien;Asset-Key, Pfad, Alt-Text;Pfad- und MIME-Prüfung;Website-Studio-Media;Sichtbarkeit private/published;kein Path Traversal, kein Upload ohne Policy
+Shop;bestehender Katalog;unveröffentlichte Produktkonzepte;bestehende Shop-Struktur;manuelle Produktentscheidung;Commerce/Billing deaktiviert
+Versionen;aktuelle Revision;Entwurf, Wiederherstellung, CAS;Page Versions;Publish-Revision;Konflikt führt zu 409, kein Überschreiben
+Audit;Aktion und Resource;Server protokolliert Aktion;Website Studio Audit;Admin-Auswertung;keine Secrets oder Request-Bodies
