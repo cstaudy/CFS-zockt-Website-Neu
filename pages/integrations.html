@@ -109,6 +109,20 @@
         <p id="youtubeVisibilityStatus" class="provider-content-summary" role="status" aria-live="polite"></p>
         <details class="r117-details r117-tech-note"><summary>Technische Hinweise</summary><p class="muted small">Nur YouTube-Lesezugriff über OAuth. Upload, Veröffentlichung und Streamstart bleiben deaktiviert; die öffentliche Anzeige erfordert eine ausdrückliche Freigabe.</p></details>
       </article>
+
+      <article class="management-summary-card" id="instagramIntegrationCard">
+        <span class="badge" id="instagramIntegrationBadge">PRÜFE…</span>
+        <h2>Instagram</h2>
+        <p id="instagramIntegrationStatus" role="status" aria-live="polite" aria-atomic="true">Instagram-Verbindung wird geprüft.</p>
+        <div class="card-actions">
+          <a class="btn primary" id="instagramConnect" href="/api/integrations/instagram/start">INSTAGRAM VERBINDEN</a>
+          <button class="btn ghost" id="instagramSync" type="button" hidden>PROFIL SYNCHRONISIEREN</button>
+          <button class="btn ghost" id="instagramDisconnect" type="button" hidden>VERBINDUNG TRENNEN</button>
+        </div>
+        <label class="integration-visibility"><input id="instagramPublicVisibility" type="checkbox"> Instagram-Daten auf der öffentlichen Website anzeigen</label>
+        <p id="instagramVisibilityStatus" class="provider-content-summary" role="status" aria-live="polite"></p>
+        <details class="r117-details r117-tech-note"><summary>Technische Hinweise</summary><p class="muted small">Business Login mit <code>instagram_business_basic</code> liest Profil, Followerzahl und Medien. Nachrichten, Kommentare, Publishing und Insights außerhalb des verfügbaren Basic-Read-Modells bleiben deaktiviert. Öffentliche Anzeige ist standardmäßig privat.</p></details>
+      </article>
       </div>
   </section>
 

@@ -1,7 +1,7 @@
 # Auftrag 14.9.2 – zentrale Plattformeinrichtung
 
 Stand: 2026-12-01
-Lokaler Arbeitsstand: `5e8ae78653722e68a9351cd41760dd26d6e541aa`
+Lokaler Arbeitsstand: siehe den vollständigen lokalen Commit-SHA im Abschlussbericht.
 
 ## Ergebnis
 
@@ -24,11 +24,7 @@ Der Assistent:
 - lässt fremde Portbeleger unangetastet;
 - öffnet anschließend die zentrale Integrationsübersicht, ohne OAuth zu starten.
 
-Einzelne Plattformen können für einen späteren Durchlauf übersprungen werden:
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\configure-local-platforms.ps1 -SkipPlatforms YouTube,TikTok,Discord
-```
+Einzelne Plattformen können in einem späteren Durchlauf über den vorhandenen `-SkipPlatforms`-Parameter übersprungen werden; der gemeinsame Abschlusslauf verwendet jedoch alle fünf Plattformen.
 
 Der bisherige Befehl `scripts/configure-local-twitch.ps1` bleibt als Kompatibilitätsaufruf erhalten und delegiert ausschließlich an den zentralen Assistenten.
 
@@ -58,7 +54,7 @@ Der DPAPI-Inhalt wurde nur strukturell geprüft. Eine Entschlüsselung aus der C
 | YouTube | vorhanden: OAuth, Refresh, Kanal-, Playlist-, Video- und Live-Lesemodell | `http://localhost:10001/auth/youtube/callback`; `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, optional `YOUTUBE_API_KEY` für öffentliche Daten | Kanal, Statistiken, Uploads-Playlist, Videos, Playlists, Live-Felder | technisch vorbereitet; OAuth und API-Konfiguration offen |
 | TikTok | vorhanden: Login Kit/Display API, PKCE, Refresh, Revoke, Profil, Statistiken, Videos | `http://localhost:10001/api/auth/tiktok/callback`; `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`, `TIKTOK_REDIRECT_URI` | Profil, freigegebene Statistiken, Video-Liste und Vorschaubilder | technisch vorbereitet; App-Freigaben und OAuth offen |
 | Discord | vorhanden: öffentliches Widget mit Allowlist, Cache und neutralem Fallback | keine OAuth-Callback-URL; `DISCORD_GUILD_ID`, `DISCORD_WIDGET_ENABLED=true` | Servername, Serverbild, öffentliche Widgetwerte; Online-/Mitgliederwerte korrekt als ungefähr bzw. widgetabhängig | technisch vorbereitet; Guild-ID und Widgetfreigabe offen |
-| Instagram | im aktuellen Master nicht implementiert | keine Route und daher keine zulässige Callback-URL | keine Daten werden behauptet oder abgerufen | BLOCKIERT; separate Providerimplementierung und voraussichtlich additive Schemafreigabe erforderlich |
+| Instagram | vorhanden: Business Login, OAuth, DPAPI-Token, Refresh, Profil-/Medien-Lesezugriff, Synchronisierung und Sichtbarkeit | `http://localhost:10001/auth/instagram/callback`; `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET`, `INSTAGRAM_REDIRECT_URI` | professionelles Instagram-Profil, Follower-/Following-/Medienzahl, Beiträge/Reels und offiziell gelieferte Medienkennzahlen; keine Schreibaktionen | Code und UI umgesetzt; echte Persistenz/Synchronisierung wartet auf Freigabe des separaten SQL-Entwurfs 036 und ausdrückliche OAuth-Zustimmung |
 
 Die Statuswerte der Website werden nicht durch die Eingabe allein als „verbunden“ markiert. Eine echte Verbindung entsteht erst nach erfolgreicher Providerautorisierung, Tokenprüfung und accountgebundener Synchronisierung.
 
@@ -97,10 +93,11 @@ Die Statuswerte der Website werden nicht durch die Eingabe allein als „verbund
 
 ### Instagram
 
-- Die offizielle Instagram-API mit Instagram Login ist unter <https://developers.facebook.com/docs/instagram-platform/instagram-api-with-instagram-login/> dokumentiert.
-- Die Website 3 besitzt dafür aktuell keinen Providervertrag, keine OAuth-Route, keine Tokenpersistenz und kein Read-Model.
-- Deshalb fragt der zentrale Assistent keine Instagram-Geheimnisse ab, erfindet keine Callback-URL und zeigt keine Instagram-Daten an.
-- Eine Umsetzung wäre ein eigener, vorher freizugebender Entwicklungsumfang; dabei wäre eine additive Migration nur als separater SQL-Entwurf vorzulegen. Bestehende Migrationen werden nicht verändert.
+- Die offizielle Instagram-Dokumentation beschreibt Business Login, den Authorization-Code-Ablauf, die kurz- und langlebige Tokenstufe sowie die Erneuerung langlebiger Tokens: <https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/business-login>.
+- Der zentrale Assistent fragt `INSTAGRAM_APP_ID` und `INSTAGRAM_APP_SECRET` verborgen ab und setzt exakt `http://localhost:10001/auth/instagram/callback`. Er verlangt keine Discord-Secrets und startet keinen OAuth-Ablauf selbst.
+- Der technische Scope ist bewusst auf `instagram_business_basic` begrenzt. Es werden nur Profil-, Medien- und die von Meta mitgelieferten Kennzahlen gelesen; Publishing, Messaging und Kommentarverwaltung werden nicht angefordert.
+- Die Integration ist accountgebunden, verschlüsselt Tokens mit der bestehenden Provider-Kryptografie, unterstützt Refresh, lokale Trennung und eine standardmäßig private öffentliche Projektion. Profilbild- und Medien-URLs werden vor der Ausgabe auf HTTPS-Allowlists geprüft.
+- `docs/operations/036_instagram_read_model.sql` ist ausschließlich ein separater SQL-Entwurf. Er ist nicht in `src/migrations.js` registriert und nicht angewendet. Ohne gesonderte Freigabe bleibt Instagram im UI als konfiguriert, aber für echte Persistenz/Synchronisierung als Schema-offen ausgewiesen.
 
 ## Gemeinsamer Autorisierungsablauf
 
@@ -120,13 +117,16 @@ Bis zu einer ausdrücklichen Zustimmung wurde kein OAuth gestartet, kein Provide
 - `powershell.exe` Parserprüfung für `configure-local-platforms.ps1`: PASS.
 - `powershell.exe` Parserprüfung für den Twitch-Kompatibilitätsaufruf: PASS.
 - `node --check server.js`: PASS.
+- `node --check src/instagram.js`: PASS.
+- `node --check assets/js/cfs-home-instagram.js`: PASS.
+- `npm.cmd run test:instagram` beziehungsweise `node scripts/test-instagram-integration.mjs`: PASS.
 - `node scripts/test-local-platform-configurator.mjs`: PASS.
 - `node scripts/test-provider-configuration.mjs`: vorheriger Baseline-Nachweis PASS.
 - `node scripts/test-twitch-integration.mjs`: vorheriger Baseline-Nachweis PASS.
 - `npm.cmd run test:local-runtime`: vorheriger Baseline-Nachweis PASS.
 - Lokale Live-Prüfung von `/api/ready`, PostgreSQL 18.6 und 35 Migrationen: PASS.
 
-Nicht als erfolgreich behauptet werden: echte YouTube-, TikTok-, Discord- oder Instagram-Kontoverbindungen, echte Providerdaten, öffentliche Sichtbarkeitsfreigaben, OBS-Realverbindung sowie Launcher-/PlayStation-Realabnahmen.
+Nicht als erfolgreich behauptet werden: echte YouTube-, TikTok-, Discord- oder Instagram-Kontoverbindungen, echte Providerdaten, öffentliche Sichtbarkeitsfreigaben, OBS-Realverbindung sowie Launcher-/PlayStation-Realabnahmen. Für Instagram ist zusätzlich die separate Freigabe des SQL-Entwurfs 036 erforderlich; davor wird keine reale Persistenz vorgetäuscht.
 
 ## Schutzgrenzen und Rollback
 

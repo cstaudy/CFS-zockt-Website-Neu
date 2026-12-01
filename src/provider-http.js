@@ -29,6 +29,14 @@ const endpointTable = Object.freeze({
     playlists: "https://www.googleapis.com/youtube/v3/playlists",
     videos: "https://www.googleapis.com/youtube/v3/videos"
   }),
+  instagram: Object.freeze({
+    authorize: "https://www.instagram.com/oauth/authorize",
+    token: "https://api.instagram.com/oauth/access_token",
+    longLivedToken: "https://graph.instagram.com/access_token",
+    refreshToken: "https://graph.instagram.com/refresh_access_token",
+    me: "https://graph.instagram.com/me",
+    media: "https://graph.instagram.com/me/media"
+  }),
   discord: Object.freeze({
     widget: "https://discord.com/api/guilds"
   })

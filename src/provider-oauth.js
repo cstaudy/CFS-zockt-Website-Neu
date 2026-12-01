@@ -2,7 +2,7 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 
 export const OAUTH_STATE_TTL_SECONDS = 600;
 
-const redirectPaths = Object.freeze({ twitch: "/auth/twitch/callback", tiktok: "/api/auth/tiktok/callback", youtube: "/auth/youtube/callback" });
+const redirectPaths = Object.freeze({ twitch: "/auth/twitch/callback", tiktok: "/api/auth/tiktok/callback", youtube: "/auth/youtube/callback", instagram: "/auth/instagram/callback" });
 
 export function hashOAuthState(value) {
   return createHash("sha256").update(String(value), "utf8").digest("base64url");
@@ -24,6 +24,7 @@ export function oauthCookieName(provider) {
   if (provider === "twitch") return "cfs_twitch_oauth";
   if (provider === "tiktok") return "cfs_tiktok_oauth";
   if (provider === "youtube") return "cfs_youtube_oauth";
+  if (provider === "instagram") return "cfs_instagram_oauth";
   throw new Error("OAUTH_PROVIDER_INVALID");
 }
 
@@ -39,7 +40,7 @@ export function sameSecretValue(left, right) {
 }
 
 export function redirectUri(provider, env = process.env) {
-  const base = provider === "twitch" ? env?.TWITCH_REDIRECT_URI : provider === "tiktok" ? env?.TIKTOK_REDIRECT_URI : provider === "youtube" ? env?.YOUTUBE_REDIRECT_URI : null;
+  const base = provider === "twitch" ? env?.TWITCH_REDIRECT_URI : provider === "tiktok" ? env?.TIKTOK_REDIRECT_URI : provider === "youtube" ? env?.YOUTUBE_REDIRECT_URI : provider === "instagram" ? env?.INSTAGRAM_REDIRECT_URI : null;
   const fallbackBase = env?.APP_BASE_URL || "https://cfs-zockt.de";
   const raw = base || new URL(redirectPaths[provider], fallbackBase).href;
   let url;

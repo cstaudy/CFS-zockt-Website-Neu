@@ -28,6 +28,13 @@ document.addEventListener("DOMContentLoaded", async () => {
   const youtubeDisconnect = document.getElementById("youtubeDisconnect");
   const youtubePublicVisibility = document.getElementById("youtubePublicVisibility");
   const youtubeVisibilityStatus = document.getElementById("youtubeVisibilityStatus");
+  const instagramIntegrationBadge = document.getElementById("instagramIntegrationBadge");
+  const instagramIntegrationStatus = document.getElementById("instagramIntegrationStatus");
+  const instagramConnect = document.getElementById("instagramConnect");
+  const instagramSync = document.getElementById("instagramSync");
+  const instagramDisconnect = document.getElementById("instagramDisconnect");
+  const instagramPublicVisibility = document.getElementById("instagramPublicVisibility");
+  const instagramVisibilityStatus = document.getElementById("instagramVisibilityStatus");
 
   const twitchLink = value => {
     try {
@@ -286,6 +293,68 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   }
   await checkYouTubeStatus();
+
+  async function loadInstagramVisibility() {
+    if (!instagramPublicVisibility || !instagramVisibilityStatus) return;
+    try {
+      const visibility = await CFS.json("/api/creator/instagram/visibility");
+      instagramPublicVisibility.checked = visibility.instagram_enabled === true;
+      instagramVisibilityStatus.textContent = instagramPublicVisibility.checked ? "Öffentliche Instagram-Anzeige ist aktiviert." : "Privat: öffentliche Instagram-Anzeige ist deaktiviert.";
+    } catch (error) {
+      instagramPublicVisibility.checked = false;
+      instagramPublicVisibility.disabled = true;
+      instagramVisibilityStatus.textContent = error?.message === "PUBLIC_VISIBILITY_SCHEMA_REQUIRED" ? "Öffentliche Sichtbarkeit benötigt die gesonderte Instagram-Schemafreigabe." : "Sichtbarkeit derzeit nicht prüfbar; privat bleibt aktiv.";
+    }
+  }
+
+  async function checkInstagramStatus() {
+    if (instagramIntegrationBadge) instagramIntegrationBadge.textContent = "PRÜFE…";
+    for (const button of [instagramConnect, instagramSync, instagramDisconnect]) if (button) button.hidden = true;
+    if (instagramPublicVisibility) instagramPublicVisibility.disabled = true;
+    try {
+      const ig = await CFS.json("/api/creator/instagram/status");
+      const profile = ig.profile?.username || ig.profile?.name;
+      if (instagramIntegrationStatus) instagramIntegrationStatus.textContent = ig.connected
+        ? `${profile || "Instagram-Profil"} ist verbunden · ${ig.verified ? "Profil bestätigt" : "Profil gespeichert"}.`
+        : (ig.configured ? "Bereit zum Verbinden. Instagram Business Login ist serverseitig konfiguriert." : "Instagram Business Login benötigt noch App-Konfiguration oder die gesonderte additive Schemafreigabe.");
+      if (instagramIntegrationBadge) instagramIntegrationBadge.textContent = ig.connected ? "VERBUNDEN" : (ig.configured ? "BEREIT" : "KONFIG FEHLT");
+      if (instagramConnect) instagramConnect.hidden = ig.connected || !ig.configured;
+      if (instagramSync) instagramSync.hidden = !ig.connected;
+      if (instagramDisconnect) instagramDisconnect.hidden = !ig.connected;
+      if (ig.connected) {
+        if (instagramPublicVisibility) instagramPublicVisibility.disabled = false;
+        await loadInstagramVisibility();
+      }
+      if (instagramSync) instagramSync.onclick = async () => {
+        instagramSync.disabled = true;
+        try { await CFS.json("/api/creator/instagram/sync", { method: "POST", body: "{}" }); location.reload(); }
+        catch (error) { actionError(error, "Instagram-Synchronisierung fehlgeschlagen"); instagramSync.disabled = false; }
+      };
+      if (instagramDisconnect) instagramDisconnect.onclick = async () => {
+        if (!confirm("Instagram-Verbindung für dein Creator-Konto wirklich trennen?")) return;
+        instagramDisconnect.disabled = true;
+        try { await CFS.json("/api/creator/instagram/disconnect", { method: "POST", body: "{}" }); location.reload(); }
+        catch (error) { actionError(error, "Instagram konnte nicht getrennt werden"); instagramDisconnect.disabled = false; }
+      };
+      if (instagramPublicVisibility) instagramPublicVisibility.onchange = async () => {
+        const next = instagramPublicVisibility.checked;
+        instagramPublicVisibility.disabled = true;
+        try {
+          const result = await CFS.json("/api/creator/instagram/visibility", { method: "POST", body: JSON.stringify({ instagram_enabled: next }) });
+          instagramPublicVisibility.checked = result.instagram_enabled === true;
+          instagramVisibilityStatus.textContent = instagramPublicVisibility.checked ? "Öffentliche Instagram-Anzeige ist aktiviert." : "Privat: öffentliche Instagram-Anzeige ist deaktiviert.";
+        } catch (error) {
+          instagramPublicVisibility.checked = !next;
+          instagramVisibilityStatus.textContent = "Änderung nicht gespeichert; Instagram bleibt privat.";
+          actionError(error, "Instagram-Sichtbarkeit konnte nicht geändert werden");
+        } finally { instagramPublicVisibility.disabled = false; }
+      };
+    } catch (error) {
+      if (instagramIntegrationBadge) instagramIntegrationBadge.textContent = error?.message === "INSTAGRAM_SCHEMA_REQUIRED" ? "SCHEMA OFFEN" : "NICHT ERREICHBAR";
+      if (instagramIntegrationStatus) instagramIntegrationStatus.textContent = error?.message === "INSTAGRAM_SCHEMA_REQUIRED" ? "Instagram benötigt die gesonderte additive Migration 036." : "Instagram-Status derzeit nicht prüfbar; keine Verbindung wurde geändert.";
+    }
+  }
+  await checkInstagramStatus();
 
 
 

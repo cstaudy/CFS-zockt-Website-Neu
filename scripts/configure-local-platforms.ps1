@@ -142,7 +142,7 @@ function Start-OrReuseWebsite([hashtable]$Desired) {
   if ($ready -and $listener) {
     $currentStatus = Get-Json "$localBase/api/integrations/status"
     $matches = $null -ne $currentStatus
-    foreach ($key in @("twitch", "youtube", "tiktok")) {
+    foreach ($key in @("twitch", "youtube", "tiktok", "instagram")) {
       if ($null -ne $Desired[$key] -and $currentStatus.integrations.$key -ne $Desired[$key]) { $matches = $false }
     }
     if (-not $Desired.force_restart -and $matches -and ((Test-ManagedWebsiteProcess $listener) -or $listener -eq [int]$script:previousServerPid -or ($null -ne $currentStatus -and $currentStatus.integrations.twitch -eq $true))) {
@@ -198,6 +198,8 @@ $youtubeClientSecret = Get-StoredPlain $stored "YouTubeClientSecret"
 $youtubeApiKey = Get-StoredPlain $stored "YouTubeApiKey"
 $tiktokClientKey = Get-StoredPlain $stored "TikTokClientKey"
 $tiktokClientSecret = Get-StoredPlain $stored "TikTokClientSecret"
+$instagramAppId = Get-StoredPlain $stored "InstagramAppId"
+$instagramAppSecret = Get-StoredPlain $stored "InstagramAppSecret"
 $discordGuildId = Get-StoredPlain $stored "DiscordGuildId"
 
 if ($selected -contains "Twitch") {
@@ -214,6 +216,11 @@ if ($selected -contains "TikTok") {
   $tiktokClientKey = Read-Secret "TikTok Client-Key" $tiktokClientKey "TIKTOK_CLIENT_KEY"
   $tiktokClientSecret = Read-Secret "TikTok Client-Secret" $tiktokClientSecret "TIKTOK_CLIENT_SECRET"
 }
+if ($selected -contains "Instagram") {
+  $instagramAppId = Read-Secret "Instagram App-ID" $instagramAppId "INSTAGRAM_APP_ID"
+  $instagramAppSecret = Read-Secret "Instagram App-Secret" $instagramAppSecret "INSTAGRAM_APP_SECRET"
+  if ($instagramAppId -notmatch '^[0-9]{5,32}$') { throw "Die Instagram App-ID hat nicht das erwartete Format." }
+}
 if ($selected -contains "Discord") {
   $discordGuildId = Read-Text "Discord Guild-ID für das öffentliche Widget" $discordGuildId "DISCORD_GUILD_ID" $true
   if ($discordGuildId -notmatch '^\d{5,25}$') { throw "Die Discord Guild-ID hat nicht das erwartete Format." }
@@ -228,12 +235,15 @@ if ($selected -contains "Discord") {
   YouTubeApiKey = (ConvertTo-SecureString $youtubeApiKey -AsPlainText -Force)
   TikTokClientKey = (ConvertTo-SecureString $tiktokClientKey -AsPlainText -Force)
   TikTokClientSecret = (ConvertTo-SecureString $tiktokClientSecret -AsPlainText -Force)
+  InstagramAppId = (ConvertTo-SecureString $instagramAppId -AsPlainText -Force)
+  InstagramAppSecret = (ConvertTo-SecureString $instagramAppSecret -AsPlainText -Force)
   SessionSecret = (ConvertTo-SecureString $sessionSecret -AsPlainText -Force)
   ProviderTokenKey = (ConvertTo-SecureString $providerTokenKey -AsPlainText -Force)
   DiscordGuildId = $discordGuildId
   TwitchRedirectUri = "http://localhost:$webPort/auth/twitch/callback"
   TikTokRedirectUri = "http://localhost:$webPort/api/auth/tiktok/callback"
   YouTubeRedirectUri = "http://localhost:$webPort/auth/youtube/callback"
+  InstagramRedirectUri = "http://localhost:$webPort/auth/instagram/callback"
 } | Export-Clixml -LiteralPath $configFile -Force
 Protect-ConfigFile $configFile
 
@@ -266,6 +276,9 @@ Set-ProcessEnvironmentValue "YOUTUBE_REDIRECT_URI" "http://localhost:$webPort/au
 if (-not [string]::IsNullOrWhiteSpace($tiktokClientKey)) { Set-ProcessEnvironmentValue "TIKTOK_CLIENT_KEY" $tiktokClientKey }
 if (-not [string]::IsNullOrWhiteSpace($tiktokClientSecret)) { Set-ProcessEnvironmentValue "TIKTOK_CLIENT_SECRET" $tiktokClientSecret }
 Set-ProcessEnvironmentValue "TIKTOK_REDIRECT_URI" "http://localhost:$webPort/api/auth/tiktok/callback"
+if (-not [string]::IsNullOrWhiteSpace($instagramAppId)) { Set-ProcessEnvironmentValue "INSTAGRAM_APP_ID" $instagramAppId }
+if (-not [string]::IsNullOrWhiteSpace($instagramAppSecret)) { Set-ProcessEnvironmentValue "INSTAGRAM_APP_SECRET" $instagramAppSecret }
+Set-ProcessEnvironmentValue "INSTAGRAM_REDIRECT_URI" "http://localhost:$webPort/auth/instagram/callback"
 if (-not [string]::IsNullOrWhiteSpace($discordGuildId)) { Set-ProcessEnvironmentValue "DISCORD_GUILD_ID" $discordGuildId }
 
 if (-not (Test-PostgresReady)) { throw "Lokales PostgreSQL auf 127.0.0.1:$pgPort ist nicht bereit." }
@@ -273,6 +286,7 @@ $desiredStatus = @{
   twitch = (-not [string]::IsNullOrWhiteSpace($twitchClientId) -and -not [string]::IsNullOrWhiteSpace($twitchClientSecret))
   youtube = ((-not [string]::IsNullOrWhiteSpace($youtubeClientId) -and -not [string]::IsNullOrWhiteSpace($youtubeClientSecret)) -or -not [string]::IsNullOrWhiteSpace($youtubeApiKey))
   tiktok = (-not [string]::IsNullOrWhiteSpace($tiktokClientKey) -and -not [string]::IsNullOrWhiteSpace($tiktokClientSecret))
+  instagram = (-not [string]::IsNullOrWhiteSpace($instagramAppId) -and -not [string]::IsNullOrWhiteSpace($instagramAppSecret))
   force_restart = ($selected -contains "Discord")
 }
 Start-OrReuseWebsite $desiredStatus
@@ -284,8 +298,8 @@ Write-Output "Website: $localBase"
 Write-Output "Twitch: $($status.integrations.twitch)"
 Write-Output "YouTube: $($status.integrations.youtube)"
 Write-Output "TikTok: $($status.integrations.tiktok)"
+Write-Output "Instagram: $($status.integrations.instagram)"
 Write-Output "Discord: $([bool](-not [string]::IsNullOrWhiteSpace($discordGuildId)))"
-Write-Output "Instagram: nicht implementiert; keine Autorisierung gestartet"
 Write-Output "Datenbank: $($status.integrations.database)"
 Write-Output "OAuth wurde nicht gestartet. Jede Provider-Autorisierung bleibt ein separater, ausdrücklicher Browser-Schritt."
 if (-not $NoBrowser) { try { Start-Process "$localBase/pages/integrations.html" } catch { Write-Output "Browser konnte nicht automatisch geöffnet werden; die URL wurde ausgegeben." } }

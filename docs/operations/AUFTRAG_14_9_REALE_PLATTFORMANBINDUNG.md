@@ -287,6 +287,6 @@ Der einzige neue Einrichtungseinstieg ist:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\configure-local-platforms.ps1
 ```
 
-Erfasst werden nur die in der Implementierung vorhandenen Konfigurationsvariablen für Twitch, YouTube, TikTok und das öffentliche Discord-Widget. Instagram wird ausdrücklich als nicht implementiert blockiert; es gibt im Master keine Instagram-OAuth-Route oder Persistenz und daher keine erfundene Callback-URL. Der frühere Twitch-Befehl bleibt ausschließlich als delegierender Kompatibilitätsaufruf erhalten.
+Erfasst werden nur die in der Implementierung vorhandenen Konfigurationsvariablen für Twitch, YouTube, TikTok, Instagram und das öffentliche Discord-Widget. Instagram besitzt nun eine additive Business-Login-Leseintegration mit exakter Callback-Route, DPAPI-Tokenpfad, Refresh, Profil-/Medienprojektion und privater Sichtbarkeitssteuerung. Der separate SQL-Entwurf `docs/operations/036_instagram_read_model.sql` ist nicht registriert oder angewendet; ohne Freigabe werden keine Instagram-Daten als persistent oder öffentlich behauptet. Der frühere Twitch-Befehl bleibt ausschließlich als delegierender Kompatibilitätsaufruf erhalten.
 
 Der vollständige Einrichtungsplan, die Provider-Matrix, exakten Callback-Pfade und externen Voraussetzungen stehen in `docs/operations/AUFTRAG_14_9_2_ZENTRALE_PLATTFORMEINRICHTUNG.md`.

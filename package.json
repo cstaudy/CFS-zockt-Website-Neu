@@ -15,6 +15,7 @@
     "test:pg18-workflow": "node scripts/test-pg18-workflow-contract.mjs",
     "test:pg18-windows": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/test-pg18-windows.ps1",
     "test:youtube": "node scripts/test-youtube-integration.mjs",
+    "test:instagram": "node scripts/test-instagram-integration.mjs",
     "test:youtube-oauth": "node scripts/test-youtube-oauth.mjs",
     "test:playstation-import": "node scripts/test-playstation-import.mjs",
     "test:discord": "node scripts/test-discord-integration.mjs",
