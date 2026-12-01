@@ -13,6 +13,11 @@ Dieser Plan enth채lt nur Schritte, die sp채ter gemeinsam und ausdr체cklich best�
 | OBS | read-only Browserquelle, Renderer und sichere URL-Grenzen vorhanden | installierte OBS-Version, WebSocket-Lesen, Szenen-/Quellenliste pr체fen | keine Streams, Aufnahmen oder Szenen채nderungen |
 | Mail | neutrale Recovery-/Verifizierungsvertr채ge vorhanden | produktives Relay mit abgestimmtem Testkonto pr체fen | keine echten Mails ohne Zustimmung |
 
+Ergaenzung fuer Auftrag 14.13:
+
+| Instagram | Meta-Business-Login, OAuth-Callback, verschluesselte Tokens, Profil-/Medien-Readmodel und Sichtbarkeit vorhanden | Meta-Testkonto autorisieren, Business-/Professional-Konto, Scopes und App-Review pruefen | kein Publishing, keine erfundenen Reach-/Interaktionswerte |
+| Facebook | kein freigegebener Backend-Adapter | keine reale Einrichtung vortaeuschen; gesonderte Scopeentscheidung erforderlich | bleibt `false`, keine erfundenen Credentials oder Callback-URLs |
+
 ## Vorbereitung vor jeder externen Autorisierung
 
 1. Getrenntes synthetisches Testkonto und Testbrowserprofil festlegen.

@@ -1,10 +1,11 @@
 [CmdletBinding()]
 param(
-  [ValidateSet("Twitch", "YouTube", "TikTok", "Instagram", "Discord")]
-  [string[]]$Platforms = @("Twitch", "YouTube", "TikTok", "Instagram", "Discord"),
-  [ValidateSet("Twitch", "YouTube", "TikTok", "Instagram", "Discord")]
+  [ValidateSet("Twitch", "YouTube", "TikTok", "Instagram", "Discord", "Facebook", "PlayStation", "Launcher", "OBS", "E-Mail")]
+  [string[]]$Platforms = @("Twitch", "YouTube", "TikTok", "Instagram", "Discord", "Facebook", "PlayStation", "Launcher", "OBS", "E-Mail"),
+  [ValidateSet("Twitch", "YouTube", "TikTok", "Instagram", "Discord", "Facebook", "PlayStation", "Launcher", "OBS", "E-Mail")]
   [string[]]$SkipPlatforms = @(),
-  [switch]$NoBrowser
+  [switch]$NoBrowser,
+  [switch]$ShowMobileLanPreparation
 )
 
 $ErrorActionPreference = "Stop"
@@ -142,8 +143,9 @@ function Start-OrReuseWebsite([hashtable]$Desired) {
   if ($ready -and $listener) {
     $currentStatus = Get-Json "$localBase/api/integrations/status"
     $matches = $null -ne $currentStatus
-    foreach ($key in @("twitch", "youtube", "tiktok", "instagram")) {
-      if ($null -ne $Desired[$key] -and $currentStatus.integrations.$key -ne $Desired[$key]) { $matches = $false }
+    foreach ($key in @("twitch", "youtube", "tiktok", "instagram", "discord", "facebook", "playstation", "launcher", "obs", "email")) {
+      $currentValue = $currentStatus.integrations.$key
+      if ($null -ne $Desired[$key] -and (($Desired[$key] -eq $true -and $null -eq $currentValue) -or ($null -ne $currentValue -and $currentValue -ne $Desired[$key]))) { $matches = $false }
     }
     if (-not $Desired.force_restart -and $matches -and ((Test-ManagedWebsiteProcess $listener) -or $listener -eq [int]$script:previousServerPid -or ($null -ne $currentStatus -and $currentStatus.integrations.twitch -eq $true))) {
       Write-RuntimeState $listener
@@ -201,6 +203,20 @@ $tiktokClientSecret = Get-StoredPlain $stored "TikTokClientSecret"
 $instagramAppId = Get-StoredPlain $stored "InstagramAppId"
 $instagramAppSecret = Get-StoredPlain $stored "InstagramAppSecret"
 $discordGuildId = Get-StoredPlain $stored "DiscordGuildId"
+$mailResendApiKey = Get-StoredPlain $stored "ResendApiKey"
+$mailFrom = Get-StoredPlain $stored "MailFrom"
+$launcherSigningSecret = Get-StoredPlain $stored "LauncherDeviceSigningSecret"
+$playStationProvider = Get-StoredPlain $stored "PlayStationProvider"
+$playStationClientId = Get-StoredPlain $stored "PlayStationClientId"
+$obsWebsocketUrl = Get-StoredPlain $stored "OBSWebsocketUrl"
+
+if ([string]::IsNullOrWhiteSpace($mailResendApiKey)) { $mailResendApiKey = Get-ProcessEnvironmentValue "RESEND_API_KEY" }
+if ([string]::IsNullOrWhiteSpace($mailFrom)) { $mailFrom = Get-ProcessEnvironmentValue "MAIL_FROM" }
+if ([string]::IsNullOrWhiteSpace($launcherSigningSecret)) { $launcherSigningSecret = Get-ProcessEnvironmentValue "LAUNCHER_DEVICE_SIGNING_SECRET" }
+if ([string]::IsNullOrWhiteSpace($playStationProvider)) { $playStationProvider = Get-ProcessEnvironmentValue "PSN_PROVIDER" }
+if ([string]::IsNullOrWhiteSpace($playStationClientId)) { $playStationClientId = Get-ProcessEnvironmentValue "PSN_CLIENT_ID" }
+if ([string]::IsNullOrWhiteSpace($obsWebsocketUrl)) { $obsWebsocketUrl = Get-ProcessEnvironmentValue "OBS_WEBSOCKET_URL" }
+if ([string]::IsNullOrWhiteSpace($obsWebsocketUrl)) { $obsWebsocketUrl = Get-ProcessEnvironmentValue "OBS_WS_URL" }
 
 if ($selected -contains "Twitch") {
   $twitchClientId = Read-Secret "Twitch Client-ID" $twitchClientId "TWITCH_CLIENT_ID"
@@ -226,8 +242,20 @@ if ($selected -contains "Discord") {
   if ($discordGuildId -notmatch '^\d{5,25}$') { throw "Die Discord Guild-ID hat nicht das erwartete Format." }
 }
 
+if ($selected -contains "E-Mail") {
+  # The existing implementation uses an optional Resend relay. This assistant
+  # only stores/reuses local configuration and never sends an email.
+  $mailResendApiKey = Read-OptionalSecret "Resend API-Key (optional)" $mailResendApiKey "RESEND_API_KEY"
+  $mailFrom = Read-Text "MAIL_FROM Absender (optional)" $mailFrom "MAIL_FROM" $false
+}
+if ($selected -contains "OBS" -and -not [string]::IsNullOrWhiteSpace($obsWebsocketUrl)) {
+  if ($obsWebsocketUrl -notmatch '^(?i:ws|wss)://(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(/.*)?$') {
+    throw "OBS wird nur gegen einen lokalen ws/wss-Endpunkt vorbereitet. Keine externe OBS-Adresse wird gespeichert."
+  }
+}
+
 [pscustomobject]@{
-  Version = 2
+  Version = 3
   TwitchClientId = (ConvertTo-SecureString $twitchClientId -AsPlainText -Force)
   TwitchClientSecret = (ConvertTo-SecureString $twitchClientSecret -AsPlainText -Force)
   YouTubeClientId = (ConvertTo-SecureString $youtubeClientId -AsPlainText -Force)
@@ -240,6 +268,12 @@ if ($selected -contains "Discord") {
   SessionSecret = (ConvertTo-SecureString $sessionSecret -AsPlainText -Force)
   ProviderTokenKey = (ConvertTo-SecureString $providerTokenKey -AsPlainText -Force)
   DiscordGuildId = $discordGuildId
+  ResendApiKey = (ConvertTo-SecureString $mailResendApiKey -AsPlainText -Force)
+  MailFrom = $mailFrom
+  LauncherDeviceSigningSecret = (ConvertTo-SecureString $launcherSigningSecret -AsPlainText -Force)
+  PlayStationProvider = $playStationProvider
+  PlayStationClientId = $playStationClientId
+  OBSWebsocketUrl = $obsWebsocketUrl
   TwitchRedirectUri = "http://localhost:$webPort/auth/twitch/callback"
   TikTokRedirectUri = "http://localhost:$webPort/api/auth/tiktok/callback"
   YouTubeRedirectUri = "http://localhost:$webPort/auth/youtube/callback"
@@ -280,6 +314,16 @@ if (-not [string]::IsNullOrWhiteSpace($instagramAppId)) { Set-ProcessEnvironment
 if (-not [string]::IsNullOrWhiteSpace($instagramAppSecret)) { Set-ProcessEnvironmentValue "INSTAGRAM_APP_SECRET" $instagramAppSecret }
 Set-ProcessEnvironmentValue "INSTAGRAM_REDIRECT_URI" "http://localhost:$webPort/auth/instagram/callback"
 if (-not [string]::IsNullOrWhiteSpace($discordGuildId)) { Set-ProcessEnvironmentValue "DISCORD_GUILD_ID" $discordGuildId }
+if (-not [string]::IsNullOrWhiteSpace($mailResendApiKey)) { Set-ProcessEnvironmentValue "RESEND_API_KEY" $mailResendApiKey }
+if (-not [string]::IsNullOrWhiteSpace($mailFrom)) { Set-ProcessEnvironmentValue "MAIL_FROM" $mailFrom }
+if (-not [string]::IsNullOrWhiteSpace($launcherSigningSecret)) { Set-ProcessEnvironmentValue "LAUNCHER_DEVICE_SIGNING_SECRET" $launcherSigningSecret }
+if (-not [string]::IsNullOrWhiteSpace($playStationProvider)) { Set-ProcessEnvironmentValue "PSN_PROVIDER" $playStationProvider }
+if (-not [string]::IsNullOrWhiteSpace($playStationClientId)) { Set-ProcessEnvironmentValue "PSN_CLIENT_ID" $playStationClientId }
+if (-not [string]::IsNullOrWhiteSpace($obsWebsocketUrl)) { Set-ProcessEnvironmentValue "OBS_WEBSOCKET_URL" $obsWebsocketUrl }
+Set-ProcessEnvironmentValue "OBS_WRITE_ENABLED" "false"
+Set-ProcessEnvironmentValue "TWITCH_PUBLISHING_ENABLED" "false"
+Set-ProcessEnvironmentValue "TWITCH_STREAMING_ENABLED" "false"
+Set-ProcessEnvironmentValue "PROVIDER_PUBLISHING_ENABLED" "false"
 
 if (-not (Test-PostgresReady)) { throw "Lokales PostgreSQL auf 127.0.0.1:$pgPort ist nicht bereit." }
 $desiredStatus = @{
@@ -287,7 +331,13 @@ $desiredStatus = @{
   youtube = ((-not [string]::IsNullOrWhiteSpace($youtubeClientId) -and -not [string]::IsNullOrWhiteSpace($youtubeClientSecret)) -or -not [string]::IsNullOrWhiteSpace($youtubeApiKey))
   tiktok = (-not [string]::IsNullOrWhiteSpace($tiktokClientKey) -and -not [string]::IsNullOrWhiteSpace($tiktokClientSecret))
   instagram = (-not [string]::IsNullOrWhiteSpace($instagramAppId) -and -not [string]::IsNullOrWhiteSpace($instagramAppSecret))
-  force_restart = ($selected -contains "Discord")
+  discord = (-not [string]::IsNullOrWhiteSpace($discordGuildId))
+  facebook = $false
+  playstation = (-not [string]::IsNullOrWhiteSpace($playStationProvider) -and -not [string]::IsNullOrWhiteSpace($playStationClientId))
+  launcher = (-not [string]::IsNullOrWhiteSpace($launcherSigningSecret))
+  obs = (-not [string]::IsNullOrWhiteSpace($obsWebsocketUrl))
+  email = (-not [string]::IsNullOrWhiteSpace($mailResendApiKey) -and -not [string]::IsNullOrWhiteSpace($mailFrom))
+  force_restart = $false
 }
 Start-OrReuseWebsite $desiredStatus
 $status = Get-Json "$localBase/api/integrations/status"
@@ -300,6 +350,16 @@ Write-Output "YouTube: $($status.integrations.youtube)"
 Write-Output "TikTok: $($status.integrations.tiktok)"
 Write-Output "Instagram: $($status.integrations.instagram)"
 Write-Output "Discord: $([bool](-not [string]::IsNullOrWhiteSpace($discordGuildId)))"
+Write-Output "Facebook: $($status.integrations.facebook) (im aktuellen Backend nicht implementiert)"
+Write-Output "PlayStation: $($status.integrations.playstation)"
+Write-Output "Launcher: $($status.integrations.launcher)"
+Write-Output "OBS read-only: $($status.integrations.obs)"
+Write-Output "E-Mail: $($status.integrations.email)"
 Write-Output "Datenbank: $($status.integrations.database)"
+Write-Output "Publishing, Streaming, EventSub, Discord-OAuth und OBS-Schreibzugriff bleiben deaktiviert."
+if ($ShowMobileLanPreparation) {
+  Write-Output "Mobile LAN bleibt deaktiviert; keine Firewall- oder Bindungsänderung wurde vorgenommen."
+  Write-Output "Persönlicher Schritt: lokale IPv4-Adresse ermitteln und Website nur nach gesonderter Zustimmung mit HOST=0.0.0.0 testen."
+}
 Write-Output "OAuth wurde nicht gestartet. Jede Provider-Autorisierung bleibt ein separater, ausdrücklicher Browser-Schritt."
 if (-not $NoBrowser) { try { Start-Process "$localBase/pages/integrations.html" } catch { Write-Output "Browser konnte nicht automatisch geöffnet werden; die URL wurde ausgegeben." } }
