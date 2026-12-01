@@ -114,7 +114,7 @@ body[data-cfs-r108-view]::before{
   z-index:-3;
   background:
     linear-gradient(130deg, rgba(14,95,178,.10) 0%, transparent 18%, transparent 82%, rgba(33,176,255,.12) 100%),
-    url('/assets/img/brand/cfs-site-background-reconstruction-v1.png') center top / min(1420px, 94vw) auto no-repeat;
+    url('/assets/img/brand/cfs-site-background-r110.webp') center top / min(1420px, 94vw) auto no-repeat;
   opacity:.28;
 }
 body[data-cfs-r108-view]::after{
@@ -146,12 +146,12 @@ body[data-cfs-r108-view] :is(.r106-panel,.creator-next-step,.creator-dashboard-d
 @media(max-width:900px){
   body[data-cfs-r108-view]::before{background:
     linear-gradient(130deg, rgba(14,95,178,.10) 0%, transparent 18%, transparent 82%, rgba(33,176,255,.12) 100%),
-    url('/assets/img/brand/cfs-site-background-reconstruction-v1.png') center top / 145% auto no-repeat;opacity:.24}
+    url('/assets/img/brand/cfs-site-background-r110.webp') center top / 145% auto no-repeat;opacity:.24}
 }
 @media(max-width:640px){
   body[data-cfs-r108-view]::before{background:
     linear-gradient(180deg, rgba(10,71,132,.13) 0%, transparent 18%),
-    url('/assets/img/brand/cfs-site-background-reconstruction-v1.png') center top / 185% auto no-repeat;opacity:.18}
+    url('/assets/img/brand/cfs-site-background-r110.webp') center top / 185% auto no-repeat;opacity:.18}
 }
 
 /* R149: OBS help is one visible contextual shortcut, without expanding the R108 two-action breadcrumb. */

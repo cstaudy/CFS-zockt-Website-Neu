@@ -11,14 +11,17 @@ const adminCatalog = await readFile(new URL("../src/admin-catalog.js", import.me
 assert.match(packages, /export async function listPublicShopCatalog/);
 assert.match(packages, /export async function getTechnicalShopProduct/);
 assert.match(packages, /safeLocalUrl/);
+assert.match(packages, /safeLocalGallery/);
 assert.match(packages, /commerce_enabled: false/);
 assert.match(server, /\/api\/public\/shop\/catalog/);
 assert.match(server, /technical-products/);
 assert.match(page, /cfs-technical-shop-catalog\.js/);
 assert.match(catalog, /CFS\.escape/);
+assert.match(catalog, /preview_url/);
 assert.doesNotMatch(catalog, /method\s*:\s*["']POST|data-action/);
 assert.match(product, /technical-products/);
 assert.match(product, /technical_product/);
+assert.match(product, /gallery_urls/);
 assert.match(adminCatalog, /requireAdminMutation/);
 assert.match(adminCatalog, /export async function createAdminCatalogProduct/);
 assert.match(adminCatalog, /export async function updateAdminCatalogProduct/);

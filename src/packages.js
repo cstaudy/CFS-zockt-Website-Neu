@@ -56,12 +56,18 @@ function safeLocalUrl(value) {
   return /^\/assets\/[a-zA-Z0-9._\/-]{1,240}$/.test(text) ? text : null;
 }
 
+function safeLocalGallery(value, previewUrl) {
+  const candidates = [previewUrl, ...(Array.isArray(value) ? value : [])];
+  return [...new Set(candidates.map(safeLocalUrl).filter(Boolean))].slice(0, 8);
+}
+
 function technicalProductView(row) {
   const payload = row.payload && typeof row.payload === "object" && !Array.isArray(row.payload) ? row.payload : {};
   const category = row.kind === "panel_set" ? "panels" : row.kind === "template" ? "widgets" : row.kind === "asset" ? "tools" : "overlays";
   const elements = Array.isArray(payload.elements) ? payload.elements.slice(0, 24).map(item => ({ label: String(item?.label || item?.name || item?.type || "Element").slice(0, 80), type: String(item?.type || row.kind).slice(0, 40) })) : [];
   const platforms = Array.isArray(payload.platforms) ? payload.platforms.filter(item => typeof item === "string" && /^[a-z0-9_-]{1,30}$/i.test(item)).slice(0, 8) : ["obs"];
-  return { id: row.product_key, product_key: row.product_key, name: row.title, title: row.title, description: String(row.description || "").slice(0, 4000), design_key: String(payload.design_key || row.kind).slice(0, 80), platforms, categories: [category], elements, element_count: elements.length, technical_catalog: true, status: "ready", preview_url: safeLocalUrl(payload.preview_url), detail_url: `/pages/shop-product.html?id=${encodeURIComponent(row.product_key)}`, converter_url: `/pages/shop-product.html?id=${encodeURIComponent(row.product_key)}`, pricing_mode: "free", offer_enabled: false, commerce_enabled: false, version: Number.isSafeInteger(Number(payload.version)) ? Number(payload.version) : 1, updated_at: row.updated_at };
+  const previewUrl = safeLocalUrl(payload.preview_url);
+  return { id: row.product_key, product_key: row.product_key, name: row.title, title: row.title, description: String(row.description || "").slice(0, 4000), design_key: String(payload.design_key || row.kind).slice(0, 80), platforms, categories: [category], elements, element_count: elements.length, technical_catalog: true, status: "ready", preview_url: previewUrl, gallery_urls: safeLocalGallery(payload.gallery_urls, previewUrl), detail_url: `/pages/shop-product.html?id=${encodeURIComponent(row.product_key)}`, converter_url: `/pages/shop-product.html?id=${encodeURIComponent(row.product_key)}`, pricing_mode: "free", offer_enabled: false, commerce_enabled: false, version: Number.isSafeInteger(Number(payload.version)) ? Number(payload.version) : 1, updated_at: row.updated_at };
 }
 
 export async function listPublicShopCatalog() {

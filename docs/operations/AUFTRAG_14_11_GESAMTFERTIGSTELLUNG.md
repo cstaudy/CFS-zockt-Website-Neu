@@ -36,11 +36,20 @@ Keine Provider-Schreibaktion, kein Streamstart, kein Chat, kein Discord-OAuth, k
 ## Praktischer Nachtrag zur Abnahme am 01.12.2026
 
 - Multi-Publisher ist lokal accountgebunden durchgängig abgenommen: Preview, Queue mit per-Ziel-Metadaten, Idempotenz-Replay, Persistenz in `tool_jobs`, Mock-Vorbereitung und wiederholtes Abrufen. Der API-Status weist `publish_enabled=false` und `external_upload_attempted=false` explizit aus.
-- Bei gesetzten lokalen `CFS_FFMPEG_PATH`/`CFS_FFPROBE_PATH` bereitet die Media-Pipeline verifizierte H.264/AAC-MP4-Varianten mit Zielauflösung und optionalem freigegebenem CFS-Logo vor. FFmpeg und FFprobe waren in dieser Windows-Umgebung nicht installiert; daher wurde die Mock-Pipeline abgenommen und der reale Binary-Lauf als offen klassifiziert.
+- Bei gesetzten lokalen `CFS_FFMPEG_PATH`/`CFS_FFPROBE_PATH` bereitet die Media-Pipeline verifizierte H.264/AAC-MP4-Varianten mit Zielauflösung und optionalem freigegebenem CFS-Logo vor. Der reale Binary-Lauf ist mit dem vorhandenen portablen FFmpeg-/FFprobe-Paket bestanden.
 - Der lokale Multistream-Test überträgt synthetische Bytes an drei isolierte Loopback-Ziele, prüft den Payload-Hash und isoliert einen künstlichen Zielausfall. Es werden weder externe Live-Streams gestartet noch OBS-Schreibaktionen ausgeführt.
 - Die authentifizierte Creator-End-to-End-Prüfung mit isoliertem PG18 bestand einschließlich Registrierung, Session, Creator-CRUD, Stream Maker, Scene/Widget, Medienisolation und Logout. Der neue HTTP-Routentest bestand für Publisher-Queue, Mock-Vorbereitung und Loopback-Multistream.
 - Launcher-Quellcheck und Native-Renderer-Vertrag bestanden. Der echte OBS-Smoke-Test wurde nicht ausgeführt, weil kein lokales `CFS_OBS_TEST_PASSWORD` gesetzt war; OBS war während der Abnahme nicht aktiv.
 - Eine frische Edge-CDP-Screenshotaufnahme blieb wegen `CDP timeout: Page.enable` blockiert. Die vorhandenen redigierten Aufnahmen bleiben der visuelle Nachweis; die öffentliche Startseite wurde zusätzlich anonym lokal betrachtet.
+
+## Letzte offene Fertigstellungsarbeiten
+
+- Die portable FFmpeg-/FFprobe-Installation wurde lokal wiedergefunden: FFmpeg/FFprobe 9.0.1 Essentials, identische Binärdateien unter `C:\Users\cstau\Desktop\CFS_Zockt HUD Studio\resources\video-studio\bin\ffmpeg\`. SHA-256: `72A489ECCD008C2EC2C0A5856C5C75BC3D8BBFA90166C4566865C246445E6AA3` beziehungsweise `19202B23C0043F15AD1B7BCE2344F406FD52BD6EFD8F995CE02E7392A1CEC52F`.
+- Native Cut-Ausgabe wurde erneut real ausgeführt: H.264/AAC, Audio, FFprobe, zwei vertikale 1080×1920-Clips mit je 1,520 Sekunden und erneuter Dekodierung bestanden.
+- Native Publisher-Ausgabe wurde erweitert und real geprüft: vertikale 1080×1920- und horizontale 1920×1080-Varianten, H.264/AAC, per-Ziel-Captions als lokale SRT-Verarbeitung, freigegebenes rundes CFS-Logo als Branding und FFprobe-Verifikation bestanden. Externes Publishing bleibt deaktiviert.
+- Die vorherige bevorzugte Website-Optik wurde anhand der Git-Historie identifiziert: `cfs-site-background-r110.webp` aus dem Stand vor `c88f6a6`. Dieses Asset ist wieder aktiv; Navigation, rundes CFS-Logo und funktionale Verbesserungen bleiben erhalten.
+- OBS 33.0.1 ist installiert, aber zum Testzeitpunkt nicht gestartet. Es waren keine OBS-Testumgebungsvariablen gesetzt; der echte Read-only-WebSocket-Handshake bleibt deshalb offen. Persönlicher Schritt: OBS starten, obs-websocket read-only aktivieren und den lokalen Smoke-Test ohne Schreibaktion ausführen.
+- Der technische Shop unterstützt jetzt sichere lokale `preview_url`- und `gallery_urls`-Darstellung in Produktkarten und technischen Produktdetailseiten. Der lokale Katalog enthält weiterhin keine freigegebenen `shop_products`-Datensätze; deshalb wurden keine Produkte, Preise, Bestände oder Bilder erfunden. Commerce und Billing bleiben aus.
 
 ## Verbleibende Mängel
 

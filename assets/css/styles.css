@@ -1747,7 +1747,7 @@ body.public-home::before{
   background:
     linear-gradient(115deg, rgba(18,104,199,.18) 0%, transparent 16%, transparent 74%, rgba(26,156,255,.16) 100%),
     radial-gradient(circle at 50% 22%, rgba(52,163,255,.14), transparent 24%),
-    url('/assets/img/brand/cfs-site-background-reconstruction-v1.png') center top / min(1500px, 100vw) auto no-repeat;
+    url('/assets/img/brand/cfs-site-background-r110.webp') center top / min(1500px, 100vw) auto no-repeat;
   opacity:.68;
 }
 body.public-home::after{
@@ -1810,11 +1810,11 @@ body.public-home .home-final-card::after{
   body.public-home::before{background:
     linear-gradient(115deg, rgba(18,104,199,.18) 0%, transparent 16%, transparent 74%, rgba(26,156,255,.16) 100%),
     radial-gradient(circle at 50% 14%, rgba(52,163,255,.12), transparent 22%),
-    url('/assets/img/brand/cfs-site-background-reconstruction-v1.png') center top / 155% auto no-repeat;opacity:.55}
+    url('/assets/img/brand/cfs-site-background-r110.webp') center top / 155% auto no-repeat;opacity:.55}
 }
 @media(max-width:680px){
   body.public-home::before{background:
     linear-gradient(180deg, rgba(10,71,132,.18) 0%, transparent 20%),
-    url('/assets/img/brand/cfs-site-background-reconstruction-v1.png') center top / 210% auto no-repeat;opacity:.42}
+    url('/assets/img/brand/cfs-site-background-r110.webp') center top / 210% auto no-repeat;opacity:.42}
   body.public-home .gaming-hero::before{background:linear-gradient(180deg, rgba(2,9,17,.86), rgba(2,9,17,.58) 34%, rgba(2,9,17,.38) 100%)}
 }

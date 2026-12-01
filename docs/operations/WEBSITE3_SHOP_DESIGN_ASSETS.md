@@ -6,13 +6,13 @@ Aktiv verwendet werden ausschließlich die freigegebenen CFS-Markenassets:
 
 - `assets/img/brand/cfs-zockt-mark-clean.png` – rundes CFS-Logo
 - `assets/img/brand/cfs-zockt-mark-clean-lossless.webp` – verlustarme Darstellungsvariante
-- `assets/img/brand/cfs-site-background-reconstruction-v1.png` – Berg-/See-Hintergrund
+- `assets/img/brand/cfs-site-background-r110.webp` – wiederhergestellter Berg-/See-Hintergrund aus der lokalen Git-Historie
 
 ## Technischer Shop
 
 Der Shop ist ein sicherer, account- und kataloggebundener technischer Katalog. `commerce_enabled=false`, kein Checkout und keine automatische Veröffentlichung. Öffentliche Produktdaten werden escaped und erlauben nur lokale `/assets/...`-Vorschauen.
 
-Die lokale PG18-Abnahme enthält derzeit keine freigegebenen `shop_products`-Datensätze. Deshalb zeigt die Website ehrlich den leeren technischen Katalog, statt Mockup-Produkte oder erfundene Preise einzublenden. Eigene Creator-Bundles bleiben über Universal Builder, Widget Studio und Stream Maker testbar.
+Die lokale PG18-Abnahme enthält derzeit keine freigegebenen `shop_products`-Datensätze. Deshalb zeigt die Website ehrlich den leeren technischen Katalog, statt Mockup-Produkte oder erfundene Preise einzublenden. Eigene Creator-Bundles bleiben über Universal Builder, Widget Studio und Stream Maker testbar. Für künftig freigegebene technische Produkte projizieren Karten und Detailseiten sichere lokale `preview_url`-/`gallery_urls`-Assets; externe URLs, unfreigegebene Pfade und Commerce-Aktionen werden nicht akzeptiert.
 
 ## Scope-Schutz
 

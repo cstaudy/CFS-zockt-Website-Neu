@@ -9,7 +9,7 @@ html body.cfs-r111-atmosphere.cfs-r111-atmosphere.cfs-r111-atmosphere.cfs-r111-a
   background-image:
     linear-gradient(180deg, rgba(2,8,19,.40) 0%, rgba(2,8,19,.59) 52%, rgba(2,8,19,.86) 100%),
     radial-gradient(ellipse 58% 31% at 50% 3%, rgba(34,168,255,.22), transparent 90%),
-    url('/assets/img/brand/cfs-site-background-reconstruction-v1.png')!important;
+    url('/assets/img/brand/cfs-site-background-r110.webp')!important;
   background-size:cover,cover,max(1360px,100vw) auto!important;
   background-position:center top,center top,center top!important;
   background-repeat:no-repeat!important;
@@ -38,7 +38,7 @@ body.cfs-r111-atmosphere :is(.site-header,.creator-site-header,.sm-header){
 body.cfs-r111-atmosphere.public-home .gaming-hero{
   background:
     linear-gradient(90deg,rgba(2,10,23,.96) 0%,rgba(3,15,32,.86) 37%,rgba(3,13,29,.49) 69%,rgba(2,8,19,.44) 100%),
-    url('/assets/img/brand/cfs-site-background-reconstruction-v1.png') center 43% / cover no-repeat!important;
+    url('/assets/img/brand/cfs-site-background-r110.webp') center 43% / cover no-repeat!important;
   border-bottom:1px solid rgba(64,164,225,.21)!important;
 }
 body.cfs-r111-atmosphere.public-home .gaming-hero::before{
@@ -96,7 +96,7 @@ body.cfs-r111-atmosphere :is(a,button,summary):focus-visible{
     background-image:
       linear-gradient(180deg,rgba(2,8,19,.56),rgba(2,8,19,.82) 55%,rgba(2,8,19,.93)),
       radial-gradient(ellipse at 50% 0%,rgba(29,150,255,.14),transparent 54%),
-      url('/assets/img/brand/cfs-site-background-reconstruction-v1.png')!important;
+      url('/assets/img/brand/cfs-site-background-r110.webp')!important;
     background-size:cover,cover,auto 730px!important;
     background-position:center top,center top,center 10px!important;
     background-attachment:scroll!important;
@@ -104,7 +104,7 @@ body.cfs-r111-atmosphere :is(a,button,summary):focus-visible{
   body.cfs-r111-atmosphere.public-home .gaming-hero{
     background:
       linear-gradient(180deg,rgba(2,10,23,.90),rgba(2,10,23,.77) 55%,rgba(2,10,23,.84)),
-      url('/assets/img/brand/cfs-site-background-reconstruction-v1.png') 50% 28% / auto 570px no-repeat!important;
+      url('/assets/img/brand/cfs-site-background-r110.webp') 50% 28% / auto 570px no-repeat!important;
   }
   body.cfs-r111-atmosphere.public-home .r104-hero-mark{opacity:0!important;
     top:6%!important;right:-21%!important;width:88vw!important;}

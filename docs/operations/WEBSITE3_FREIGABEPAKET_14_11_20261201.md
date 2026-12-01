@@ -9,16 +9,19 @@ Stand: 01.12.2026. Dieses Paket ist lokal und enthält keine Provider-Tokens, Zu
 - Website: lokale Readiness und Creator-End-to-End-Prüfung bestanden.
 - Multi-Publisher: Preview, Queue, Idempotenz, Persistenz und Mock-/lokale Vorbereitung bestanden; externes Publishing deaktiviert.
 - Multistream: isolierter Loopback-Transfer mit drei Testzielen, Hash und Fehlerisolation bestanden; externe Live-Ziele und OBS-Schreibzugriff deaktiviert.
-- Launcher: Quell- und Native-Renderer-Verträge bestanden. FFmpeg/FFprobe waren lokal nicht installiert; realer Renderlauf bleibt offen.
+- Launcher: Quell- und Native-Renderer-Verträge bestanden; native Übergabe bleibt lokal vorbereitet.
+- FFmpeg/FFprobe: vorhandenes portables Paket 9.0.1 wurde gefunden und reale Cut- sowie Publisher-Renderläufe mit FFprobe-Validierung bestanden.
 - OBS: echter Smoke-Test offen, weil kein lokales `CFS_OBS_TEST_PASSWORD` gesetzt war und OBS nicht aktiv war.
 - Browser: vorhandenes redigiertes Screenshotpaket referenziert; frische Edge-CDP-Aufnahme blieb wegen `CDP timeout: Page.enable` blockiert.
-- Shop: technischer Katalog und Commerce-off-Verträge geprüft; keine erfundenen Produkte, Preise, Bestände oder entfernten Streamdesignpakete aktiviert.
+- Shop: technische Karten- und Detailgalerie für freigegebene lokale `preview_url`/`gallery_urls` vorbereitet; der lokale `shop_products`-Katalog bleibt leer, daher keine erfundenen Produkte, Preise oder Bestände und keine entfernten Streamdesignpakete.
 
 ## Ausgeführte Nachweise
 
 ```text
 npm.cmd run check
 npm.cmd run test:publisher-pipeline
+npm.cmd run test:native-render-e2e
+npm.cmd run test:technical-shop-catalog
 npm.cmd run test:local-multistream
 npm.cmd run test:publisher-routes
 npm.cmd run test:creator-studios
@@ -38,10 +41,10 @@ Das vollständige vorhandene Paket liegt unter [`browser-captures/20261201-authe
 Die folgenden Hashes beziehen sich auf die sechs Kern-Dokumente und auf alle 51 Dateien des Screenshotpakets. Das Manifest selbst ist nicht Bestandteil seiner eigenen Hashliste.
 
 ```text
-D96C152F1523E4C389502875703CCB3CE49B74E9E56A0D122D4459F27C5647C5  docs/operations/AUFTRAG_14_11_GESAMTFERTIGSTELLUNG.md
-4D4BD61C94DF5337379294829C3E477D377798C5279476FCFD77793CABDE3501  docs/operations/WEBSITE3_LOKALE_TESTANLEITUNG.md
-6616E26DEC3443820F33B6BD181BF3B541D1FDE9387C40F04DC29E76FDBCD83C  docs/WEBSITE3_GESAMT_FUNKTIONSMATRIX.csv
-F439A8B990D59D956BF7583EE875D561366E43F66427D12650B12D25E0ADF7EC  docs/WEBSITE3_INTEGRATIONSMATRIX.csv
+674C172000C29B0B28CC201523FA0554A5115A63D7A6D0AAA2A4B9AA770BAF82  docs/operations/AUFTRAG_14_11_GESAMTFERTIGSTELLUNG.md
+2615E58074B4294CD047DCDC85DC28C770BAD3CCACC0EF581A1A6E86B30651B4  docs/operations/WEBSITE3_LOKALE_TESTANLEITUNG.md
+78DACDB2E565C481302231B21610BB8028561D2DEAF946C602AFAE38AECF38DD  docs/WEBSITE3_GESAMT_FUNKTIONSMATRIX.csv
+EA8A0DD873C509C7B1C74E808A695D3FDCDA614B221179BAA78FE9639FFF7C5D  docs/WEBSITE3_INTEGRATIONSMATRIX.csv
 58197FA0AFDB4EF96921E4C6538D81FA15249D6F184F1208FE4438AD8BD8114D  anonymous-login-desktop.png
 9BCEBC73B315297BE6C644BE6B00B1C411F371054D39C03229381D34F41FDE64  anonymous-login-mobile.png
 DFB45CCA32870A2E07761BD71144EBDBDF837CA2FE9A60A5D0794402C3AC395A  authenticated-browser-results.json
@@ -97,4 +100,4 @@ CCCE13A7394C6E90E0E76A156A835710D9EB4B9C54AC92A0C8548D230B1EAB11  synthetic-crea
 
 ## Externe bzw. persönliche Restschritte
 
-Provider-OAuth-Consent, reale Kontoverbindungen, App-Review/Quotas, Launcher-/OBS-Handshake, FFmpeg-/FFprobe-Installation und eine spätere separate Freigabe für echte Veröffentlichung bleiben Auftraggeber- bzw. umgebungsabhängig. Keine dieser Aktionen wurde durch dieses Paket ausgelöst.
+Provider-OAuth-Consent, reale Kontoverbindungen, App-Review/Quotas, Launcher-Übergabe, OBS-Handshake und eine spätere separate Freigabe für echte Veröffentlichung bleiben Auftraggeber- bzw. umgebungsabhängig. FFmpeg/FFprobe sind lokal vorhanden und wurden real verwendet. Keine externe Schreibaktion wurde durch dieses Paket ausgelöst.

@@ -605,7 +605,7 @@ body[data-cfs-brand-v198] .header-inner{width:calc(100% - 40px)!important;max-wi
 body[data-cfs-brand-v198]{
   color:var(--cfs-global-text-soft)!important;
   background-color:var(--cfs-global-bg)!important;
-  background-image:linear-gradient(rgba(2,8,18,.78),rgba(2,8,18,.94)),url('/assets/img/brand/cfs-site-background-reconstruction-v1.png')!important;
+  background-image:linear-gradient(rgba(2,8,18,.78),rgba(2,8,18,.94)),url('/assets/img/brand/cfs-site-background-r110.webp')!important;
   background-position:center top!important;background-size:cover!important;background-attachment:fixed!important;
   font-family:var(--cfs-global-font)!important;
 }
@@ -649,7 +649,7 @@ body[data-cfs-brand-v198] :is(footer,.footer,.public-footer,.gaming-footer,.r104
 
 /* Auftrag 14.8.3A: one active round mark and the reconstructed mountain/lake backdrop. */
 body[data-cfs-brand-v198]{
-  background-image:linear-gradient(rgba(2,8,18,.72),rgba(2,8,18,.9)),url('/assets/img/brand/cfs-site-background-reconstruction-v1.png')!important;
+  background-image:linear-gradient(rgba(2,8,18,.72),rgba(2,8,18,.9)),url('/assets/img/brand/cfs-site-background-r110.webp')!important;
   background-position:center top!important;
   background-size:cover!important;
   background-attachment:fixed!important;

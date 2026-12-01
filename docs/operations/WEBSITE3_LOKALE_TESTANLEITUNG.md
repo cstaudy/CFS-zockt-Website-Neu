@@ -28,6 +28,7 @@ npm.cmd run test:technical-shop-catalog
 npm.cmd run test:local-instagram-persistence
 npm.cmd run test:website-inventory
 npm.cmd run test:publisher-pipeline
+npm.cmd run test:native-render-e2e
 npm.cmd run test:local-multistream
 
 # Mit den bereits laufenden lokalen PG18-Variablen und explizitem CI-Opt-in:
@@ -35,6 +36,24 @@ npm.cmd run test:publisher-routes
 ```
 
 Für Launcher/OBS werden ausschließlich statische Sicherheits-, Claim-, Output- und Read-only-Verträge ausgeführt. Eine echte OBS-Verbindung, ein Streamstart oder ein Provider-Upload gehört nicht in diesen lokalen Test.
+
+## Native Medienabnahme
+
+Die portable Installation wird ausschließlich über lokale Pfade aktiviert. Die Werte niemals ausgeben oder committen:
+
+```powershell
+$env:CFS_FFMPEG_PATH = 'C:\Users\<Benutzer>\Desktop\CFS_Zockt HUD Studio\resources\video-studio\bin\ffmpeg\ffmpeg.exe'
+$env:CFS_FFPROBE_PATH = 'C:\Users\<Benutzer>\Desktop\CFS_Zockt HUD Studio\resources\video-studio\bin\ffmpeg\ffprobe.exe'
+$env:CFS_NATIVE_MEDIA_ACCEPTANCE = 'yes'
+node scripts/test-native-render-e2e.mjs
+node scripts/test-publisher-pipeline.mjs
+```
+
+Erwartet werden reale H.264/AAC-Ausgaben, FFprobe-Validierung, horizontale und vertikale Varianten, Captions sowie das freigegebene runde CFS-Logo. Die Testartefakte werden danach aus dem temporären Uploadbereich entfernt.
+
+## Persönlicher OBS-Read-only-Schritt
+
+OBS 33.0.1 lokal starten, obs-websocket ausschließlich lesend aktivieren und das lokale Passwort nur als Prozessumgebungsvariable `CFS_OBS_TEST_PASSWORD` setzen. Danach `node launcher/test/obs-real-smoke.mjs` ausführen. Keine Szenen, Quellen, Streams oder sonstige OBS-Zustände verändern; Passwort und Ausgabe nicht teilen.
 
 ## Multi-Publisher-Test
 
