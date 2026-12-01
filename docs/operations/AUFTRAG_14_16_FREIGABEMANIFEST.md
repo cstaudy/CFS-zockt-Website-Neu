@@ -4,7 +4,7 @@ Stand: 2026-12-01
 
 ## Code
 
-- Commit: wird im finalen Paketmanifest und Übergabebericht mit dem vollständigen finalen SHA geführt.
+- Code-Stand für die lokale Paketbildung: `e989ebc0986ead7e8f48967714aaed1075d808a0`.
 - Ausgangscommit: `99070b83ab40250bfeceb2a7a04abb95163e9597`
 - Arbeitsbaum: nach dem Manifest-Commit sauber erwartet.
 
