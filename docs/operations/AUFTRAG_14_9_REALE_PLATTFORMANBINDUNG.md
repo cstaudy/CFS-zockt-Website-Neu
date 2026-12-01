@@ -240,3 +240,24 @@ Damit können nach erfolgreicher Autorisierung Profil-/Kanalinformationen, Strea
 6. Vor dem Klick auf `TWITCH VERBINDEN` die ausdrückliche Zustimmung des Auftraggebers einholen. Die anschließende Twitch-Browserautorisierung wird vom Auftraggeber regulär im Browser durchgeführt.
 
 Nach Zustimmung werden ausschließlich lesende Prüfungen durchgeführt: Profil, Profilbild, Followerzahl soweit autorisiert, LIVE-/Offline-Status, Streamtitel, aktuelles Spiel, Videos, Clips, Persistenz, Refresh-/Tokenstatus, Fehlerpfade und die geschützte Creator-Projektion. Öffentliche Sichtbarkeit wird separat bestätigt und nicht automatisch aktiviert. Twitch-Schreibaktionen, Chatnachrichten, Streamstarts und EventSub-Schreibaktionen bleiben ausgeschlossen.
+
+## Fortsetzung 14.9.1 – sichere lokale Eingabe
+
+Für die Auftraggeber-Eingabe wurde `scripts/configure-local-twitch.ps1` ergänzt. Das Skript:
+
+- fordert Client-ID und Client-Secret mit verdeckter `Read-Host -AsSecureString`-Eingabe an;
+- zeigt keinen eingegebenen Wert an und schreibt ihn nicht in Terminalprotokolle;
+- speichert die Werte sowie erzeugte Schlüssel ausschließlich DPAPI-geschützt im temporären Runtime-Verzeichnis;
+- erhält bereits gespeicherte `SESSION_SECRET`- und `PROVIDER_TOKEN_KEY`-Werte;
+- erzeugt fehlende Schlüssel lokal und stabil;
+- setzt `APP_BASE_URL` und `TWITCH_REDIRECT_URI` konsistent auf `http://localhost:10001`;
+- startet den lokalen Server nach der Eingabe neu, ohne PostgreSQL oder Migrationen zurückzusetzen;
+- lässt `TWITCH_EVENTSUB_INGESTION_ENABLED=false` und startet keine OAuth-Autorisierung.
+
+Ausführung im Projektordner:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/configure-local-twitch.ps1
+```
+
+Die Eingabe erfolgt vollständig lokal im geöffneten PowerShell-Fenster. Client-ID und Client-Secret dürfen nicht in diesen Chat kopiert werden. Nach erfolgreichem Lauf muss die Ausgabe `Twitch konfiguriert: True` erscheinen. Erst danach wird die authentifizierte lokale Integrationsübersicht auf `http://localhost:10001/pages/integrations.html` geöffnet und der Auftraggeber entscheidet ausdrücklich über den Klick auf `TWITCH VERBINDEN`.
