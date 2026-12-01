@@ -1,0 +1,24 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { normalizePublisherPreview, previewPublisher } from "../src/publisher-preview.js";
+
+const media = "11111111-1111-4111-8111-111111111111";
+const account = "22222222-2222-4222-8222-222222222222";
+const body = { media_id: media, targets: ["tiktok", "youtube_shorts", "instagram_reels", "facebook_reels"], title: " Highlight ", description: "Text", captions: true, brand_style: "gaming" };
+assert.equal(normalizePublisherPreview(body).title, "Highlight");
+for (const change of [{ media_id: "https://evil.invalid" }, { targets: [] }, { targets: ["tiktok", "tiktok"] }, { targets: ["kick"] }, { targets: ["youtube_shorts", "youtube_video"] }, { title: " " }, { title: "a".repeat(101) }, { captions: "yes" }, { brand_style: "<script>" }, { publish: true }, { description: 42 }]) assert.equal(normalizePublisherPreview({ ...body, ...change }).status, 400);
+const calls = [];
+const db = { async query(sql, values) { calls.push({ sql, values }); return { rows: sql.includes("from user_media") ? [{ id: media, mime_type: "video/mp4", size_bytes: "1024", duration_ms: 20000 }] : [{ provider: "tiktok", scope: "user.info.basic,video.publish", expires_at: "2027-01-01", updated_at: "2026-12-01" }] }; } };
+const result = await previewPublisher(db, account, body, { tiktok: true }, Date.parse("2026-11-28"));
+assert.equal(result.can_publish, false); assert.equal(result.job_created, false); assert.equal(result.targets.length, 4);
+assert(result.targets.every(target => target.state === "blocked" && target.can_publish === false));
+assert.equal(result.targets[0].width, 1080); assert(result.targets[0].blockers.includes("TIKTOK_CREATOR_INFO_REQUIRED"));
+assert(!/secret|storage_path/i.test(JSON.stringify(result))); assert.equal(calls.length, 2); assert(calls.every(call => /^select /i.test(call.sql)));
+assert.equal((await previewPublisher({ async query() { return { rows: [] }; } }, account, body)).status, 404);
+assert.equal((await previewPublisher(db, "", body)).status, 401);
+const source = await readFile(new URL("../server.js", import.meta.url), "utf8");
+assert.match(source, /\/api\/creator\/publisher\/preview/); assert.match(source, /previewPublisher\(getPool\(\), account\.id/); assert.doesNotMatch(source, /publisher\/preview[\s\S]{0,800}createJob\(/);
+const page = await readFile(new URL("../pages/integrations.html", import.meta.url), "utf8");
+const ui = await readFile(new URL("../assets/js/page-integrations.js", import.meta.url), "utf8");
+assert.match(page, /publisherPreviewForm/); assert.match(page, /rendert, lädt und veröffentlicht nichts extern/); assert.match(ui, /\/api\/creator\/publisher\/drafts/);
+console.log("Publisher preview: strict inputs, owned media, target profiles, blockers and no provider side effects passed.");

@@ -18,4 +18,8 @@ assert.match(service, /and version=\$4/,
   "Updates require a matching expected revision");
 assert.match(service, /data->>'type'='stream_studio' or not \(data \? 'type'\)/,
   "Legacy untyped Stream Studio records must remain discoverable");
+assert.match(service, /readProviderCapabilities/,
+  "Stream Studio must expose account-scoped provider readiness metadata");
+assert.match(service, /provider_targets/,
+  "Stream Studio must expose provider targets without secrets");
 console.log("Stream Studio revision contract passed: browser, single state service and legacy fallback.");

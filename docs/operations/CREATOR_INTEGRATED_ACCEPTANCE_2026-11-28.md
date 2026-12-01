@@ -41,7 +41,7 @@ Kein Hash-Normalisieren, kein Ledger-Update, kein Umschreiben von Migration 026 
 | Lokale Aufnahme | In UI-/PR-#50-Konzepten beschrieben, keine nachgewiesene Website- oder Launcher-Laufzeit im aktuellen Checkout | BLOCKIERT | Nicht portieren ohne konkrete Quelle und Test |
 | Videoexport | Account-/Projektgebundene `cut_export`-Jobs mit Quoten und Gerätebindung | IMPLEMENTIERT / CI-getestet | Desktop-Worker und reales Exportformat offen |
 | Installer/Updates | Release-Katalog und Download-Sicherheitsgrenzen vorhanden; kein veröffentlichter Installer | VORBEREITET | Kein Download als verfügbar ausgeben |
-| Multistream | UI-/Kataloggrenzen vorhanden; keine produktive Engine | BLOCKIERT / pausiert | Multi-Publisher nicht weiterentwickeln |
+| Multistream | Stream-Studio-Zielprofile, Bitraten-/Plan-Preflight und Launcher-Grenze | LOKAL VORBEREITET | Kein Streamstart, Cloud-Relay und keine externe Credential-Übertragung in diesem Auftrag |
 | Lokale Zugangsdaten | Website empfängt keine Desktop-Provider-Geheimnisse; lokale Verschlüsselung ist im alten Konzept, im aktuellen Repo nicht nachgewiesen | BLOCKIERT | Keine ungeprüfte Übernahme |
 
 Die älteren Referenzarchive mit einer separaten Desktop-Laufzeit (`launcher/`, `tools/`, `ops/`) liegen in diesem Checkout nicht vor. PR #50 ist ein großer Draft mit Web-/Testcode, aber kein Beleg für eine verifizierte Windows-Desktop-Engine. Diese Grenze bleibt dokumentiert.
@@ -50,4 +50,4 @@ Die älteren Referenzarchive mit einer separaten Desktop-Laufzeit (`launcher/`, 
 
 - Authentifizierte Browser-Screenshots der geschützten Seiten bleiben ohne isolierte synthetische PG18-Session und verfügbaren Browserhost `BLOCKED`.
 - CI-Erfolg ersetzt keinen echten OBS-WebSocket-, Aufnahme-, Installer- oder Provider-Test.
-- Multi-Publisher, Produktion, produktive Datenbanken, Haushaltsapp und CFScord bleiben unberührt.
+- Multi-Publisher-Publishing, Produktion, produktive Datenbanken, Haushaltsapp und CFScord bleiben unberührt; die lokale Preview-/Draft-Stufe ist separat accountgebunden umgesetzt.

@@ -32,6 +32,7 @@
     "test:local-platform-configurator": "node scripts/test-local-platform-configurator.mjs",
     "test:local-instagram-persistence": "node scripts/test-local-instagram-persistence.mjs",
     "test:creator-studios": "node scripts/test-creator-studios.mjs",
+    "test:publisher-preview": "node scripts/test-publisher-preview.mjs && node scripts/test-publisher-job-contract.mjs",
     "test:website-inventory": "node scripts/test-website-function-inventory.mjs",
     "test:design-evidence": "node scripts/test-original-design-evidence.mjs",
     "migrate": "node scripts/migrate.js",

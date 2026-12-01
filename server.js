@@ -55,6 +55,8 @@ import { uploadDeliveryHeaders } from "./src/upload-media-policy.js";
 import { launcherConfigured } from "./src/launcher-auth.js";
 import { launcherReleasePolicy } from "./src/launcher-release-policy.js";
 import { adminCreatorOverview } from "./src/admin-creator-suite.js";
+import { previewPublisher } from "./src/publisher-preview.js";
+import { listPublisherDrafts, persistPublisherDraft, cancelPublisherDraft } from "./src/publisher-draft-store.js";
 import { releaseOperations, createReleaseCohort, saveCohortMember, saveReleaseAcceptance, saveReleaseDecision, creatorBetaFeedback, adminBetaFeedback, ownerBetaTesters, ownerBetaCandidates, ownerBetaGate, ownerBetaPreview, ownerBetaInvitations, ownerBetaCancel } from "./src/admin-beta.js";
 import { listAdminCatalog, createAdminCatalogProduct, updateAdminCatalogProduct, duplicateAdminCatalogProduct, setAdminCatalogStatus, bumpAdminCatalogVersion } from "./src/admin-catalog.js";
 import { readAdminElevation, grantAdminElevation, revokeAdminElevation } from "./src/admin-elevation.js";
@@ -248,6 +250,31 @@ async function handle(req, res) {
     try { platforms = await readProviderCapabilities(getPool(), account.id, providerConfig); }
     catch { /* Preserve the route contract; metadata failure never implies readiness. */ }
     return json(res,200,{ok:true,integrations:{platforms,platforms_status:platforms === null ? "unavailable" : "ok",oauth:[{provider:"tiktok",configured:tiktokConfigured(),oauth_implemented:true,configuration:{client_id:Boolean(process.env.TIKTOK_CLIENT_KEY),client_secret:Boolean(process.env.TIKTOK_CLIENT_SECRET),redirect_uri:Boolean(process.env.TIKTOK_REDIRECT_URI||process.env.APP_BASE_URL),session_secret:Boolean(process.env.SESSION_SECRET),provider_token_key:Boolean(process.env.PROVIDER_TOKEN_KEY)}},{provider:"twitch",configured:twitchConfigured(),oauth_implemented:true,configuration:{client_id:Boolean(process.env.TWITCH_CLIENT_ID),client_secret:Boolean(process.env.TWITCH_CLIENT_SECRET),redirect_uri:Boolean(process.env.TWITCH_REDIRECT_URI||process.env.APP_BASE_URL),session_secret:Boolean(process.env.SESSION_SECRET),provider_token_key:Boolean(process.env.PROVIDER_TOKEN_KEY)}},{provider:"youtube",configured:youtubeConfigured(),oauth_implemented:true,configuration:{client_id:Boolean(process.env.YOUTUBE_CLIENT_ID),client_secret:Boolean(process.env.YOUTUBE_CLIENT_SECRET),redirect_uri:Boolean(process.env.YOUTUBE_REDIRECT_URI||process.env.APP_BASE_URL),session_secret:Boolean(process.env.SESSION_SECRET),provider_token_key:Boolean(process.env.PROVIDER_TOKEN_KEY)}},{provider:"instagram",configured:instagramConfigured(),oauth_implemented:true,configuration:{client_id:Boolean(process.env.INSTAGRAM_APP_ID),client_secret:Boolean(process.env.INSTAGRAM_APP_SECRET),redirect_uri:Boolean(process.env.INSTAGRAM_REDIRECT_URI||process.env.APP_BASE_URL),session_secret:Boolean(process.env.SESSION_SECRET),provider_token_key:Boolean(process.env.PROVIDER_TOKEN_KEY)}}],provider_config:providerConfig,obs_websocket:providerConfig.obs,launcher:launcherConfigured(),paypal:paypalStatus(),playstation:providerConfig.playstation}});
+  }
+
+  if (url.pathname === "/api/creator/publisher/preview" && method === "POST") {
+    const account = await currentAccount(req);
+    if (!account) return json(res, 401, { error: "AUTHENTICATION_REQUIRED" });
+    const configured = { tiktok: tiktokConfigured(), twitch: twitchConfigured(), youtube: youtubeConfigured(), instagram: instagramConfigured(), facebook: false };
+    const result = await previewPublisher(getPool(), account.id, await readJson(req), configured);
+    return result.error ? json(res, result.status || 400, { error: result.error }) : json(res, 200, result);
+  }
+  if (url.pathname === "/api/creator/publisher/drafts" && method === "GET") {
+    const result = await listPublisherDrafts(req);
+    return result.error ? json(res, result.status || 401, { error: result.error }) : json(res, 200, result);
+  }
+  if (url.pathname === "/api/creator/publisher/drafts" && method === "POST") {
+    const account = await currentAccount(req);
+    if (!account) return json(res, 401, { error: "AUTHENTICATION_REQUIRED" });
+    const body = await readJson(req);
+    const result = await persistPublisherDraft(getPool(), account.id, body?.request_id, body?.draft);
+    return result.error ? json(res, result.status || 400, { error: result.error }) : json(res, result.created ? 201 : 200, result);
+  }
+  const publisherDraftMatch = url.pathname.match(/^\/api\/creator\/publisher\/drafts\/([^/]+)\/cancel$/);
+  if (publisherDraftMatch && method === "POST") {
+    const body = await readJson(req);
+    const result = await cancelPublisherDraft(req, decodeURIComponent(publisherDraftMatch[1]), body?.expected_version);
+    return result.error ? json(res, result.status || 400, { error: result.error }) : json(res, 200, result);
   }
 
   if (url.pathname === "/api/integrations/tiktok/start" && method === "GET") {
