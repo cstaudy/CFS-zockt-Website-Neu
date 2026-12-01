@@ -163,3 +163,80 @@ Für die reale Einrichtung ist als nächster Benutzerinteraktionsschritt jeweils
 - `/api/public/community-stats`: nur bestätigte Providerdaten werden angezeigt.
 - Browser: synthetischer Creator-Login und Dashboard-Übergang sichtbar geprüft.
 - Frühere lokale Website-3-Regressions- und PG18-Abnahme aus Auftrag 14.8.4 bleibt gültig; seitdem wurden keine Produktfunktionen oder Migrationen geändert.
+
+## Auftrag 14.9.1 – Twitch-Realanbindung vorbereiten
+
+### Lokaler Konfigurationsbefund
+
+- Die laufende Website meldet `ready=true` und die Datenbankverbindung ist aktiv.
+- Es gibt keine lokale `.env`-Datei und keine sichtbare Twitch-Client-ID, kein Client-Secret und keinen Provider-Token-Schlüssel in der lokalen Umgebung. Es ist daher keine geeignete Twitch-Developer-Anwendung konfiguriert oder identifizierbar.
+- Die vorhandene `.env.example` enthält ausschließlich Konfigurationsnamen und Beispielwerte; daraus wurde kein Secret übernommen.
+- Die authentifizierte Creator-Integrationsübersicht meldet:
+  - OAuth implementiert: JA
+  - Serverkonfiguration: OFFEN
+  - Verbindung: `not_connected`
+  - Synchronisierung: `not_configured`
+  - Tokenstatus: `not_connected`
+  - Öffentliche/Creator-Daten: nicht verfügbar
+- Es wurde kein Twitch-OAuth-Start und keine Provideranfrage ausgeführt.
+
+### Exakte Callback-URL
+
+Die Implementierung in `src/provider-oauth.js` verwendet für Twitch den Pfad `/auth/twitch/callback`. Sie akzeptiert nur exakt diesen Pfad ohne Query oder Fragment. Mit der laufenden lokalen Adresse lautet die Callback-URL:
+
+```text
+http://127.0.0.1:10001/auth/twitch/callback
+```
+
+Für die spätere Produktionsumgebung ist der vorhandene Zielwert:
+
+```text
+https://cfs-zockt.de/auth/twitch/callback
+```
+
+Die Twitch Developer Console muss die tatsächlich verwendete URI exakt registrieren. Die Anwendung erzwingt HTTPS außerhalb von `localhost`/`127.0.0.1` und verwirft abweichende Pfade, Querys oder Fragmente.
+
+### Benötigte lokale Umgebungsvariablen
+
+Die Werte werden ausschließlich lokal in einer sicheren Umgebung gesetzt; sie gehören nicht in Chat, Git, Screenshots oder Freigabepakete:
+
+```text
+TWITCH_CLIENT_ID=<Twitch-Developer-App-Client-ID>
+TWITCH_CLIENT_SECRET=<Twitch-Developer-App-Client-Secret>
+TWITCH_REDIRECT_URI=http://127.0.0.1:10001/auth/twitch/callback
+SESSION_SECRET=<bestehender lokaler Session-Schlüssel>
+PROVIDER_TOKEN_KEY=<stabiler lokaler Verschlüsselungsschlüssel für Provider-Tokens>
+```
+
+Optional und für diesen vorbereitenden Schritt deaktiviert:
+
+```text
+TWITCH_EVENTSUB_SECRET=<nur bei später freigegebener lesender EventSub-Ingestion>
+TWITCH_EVENTSUB_INGESTION_ENABLED=false
+TWITCH_EVENTSUB_CHAT_RETENTION_DAYS=7
+```
+
+`PROVIDER_TOKEN_KEY` ist erforderlich, weil Twitch-Tokens verschlüsselt gespeichert werden. Ein Wechsel dieses Schlüssels macht bereits gespeicherte Provider-Tokens unlesbar, sofern keine kontrollierte Schlüsselrotation durchgeführt wird.
+
+### Aktuelle OAuth-Berechtigungen
+
+Der vorhandene Twitch-OAuth-Start fordert derzeit ausschließlich:
+
+```text
+moderator:read:followers
+```
+
+Damit können nach erfolgreicher Autorisierung Profil-/Kanalinformationen, Streamstatus, Kanalinformationen, Videos und Clips gelesen werden; die Followerzahl ist an die passende Berechtigung gebunden. Es werden keine Stream-Key-, Upload-, Publishing- oder Schreibberechtigungen angefordert.
+
+`user:read:chat` ist im vorhandenen EventSub-Lesevertrag als möglicher späterer Lesescope dokumentiert, wird vom aktuellen OAuth-Start aber nicht angefordert. Es werden keine Chatnachrichten gesendet und keine EventSub-Subscriptions automatisch erstellt.
+
+### Konkreter Einrichtungsschritt für den Auftraggeber
+
+1. In der Twitch Developer Console eine bestehende geeignete Anwendung auswählen oder eine neue Anwendung für `cfs_zockt` anlegen.
+2. Als OAuth Redirect URL exakt `http://127.0.0.1:10001/auth/twitch/callback` registrieren. Für die spätere Produktion zusätzlich nur bei Bedarf `https://cfs-zockt.de/auth/twitch/callback` registrieren.
+3. Client-ID und Client-Secret ausschließlich in der lokalen sicheren Konfiguration des laufenden Testkontos hinterlegen; nicht im Chat mitteilen.
+4. Einen stabilen `PROVIDER_TOKEN_KEY` lokal setzen und während der gesamten Prüfung unverändert lassen.
+5. Die Integrationsübersicht als das getrennte lokale Creator-Konto öffnen. Erst wenn dort `BEREIT`/`OAuth ist auf dem Server konfiguriert` erscheint, wird die Schaltfläche `TWITCH VERBINDEN` angeboten.
+6. Vor dem Klick auf `TWITCH VERBINDEN` die ausdrückliche Zustimmung des Auftraggebers einholen. Die anschließende Twitch-Browserautorisierung wird vom Auftraggeber regulär im Browser durchgeführt.
+
+Nach Zustimmung werden ausschließlich lesende Prüfungen durchgeführt: Profil, Profilbild, Followerzahl soweit autorisiert, LIVE-/Offline-Status, Streamtitel, aktuelles Spiel, Videos, Clips, Persistenz, Refresh-/Tokenstatus, Fehlerpfade und die geschützte Creator-Projektion. Öffentliche Sichtbarkeit wird separat bestätigt und nicht automatisch aktiviert. Twitch-Schreibaktionen, Chatnachrichten, Streamstarts und EventSub-Schreibaktionen bleiben ausgeschlossen.
