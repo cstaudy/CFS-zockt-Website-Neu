@@ -61,6 +61,9 @@ import { previewPublisher } from "./src/publisher-preview.js";
 import { listPublisherDrafts, persistPublisherDraft, cancelPublisherDraft } from "./src/publisher-draft-store.js";
 import { createPublisherQueueJob, listPublisherQueue, cancelPublisherQueueJob, preparePublisherQueueJob } from "./src/publisher-pipeline.js";
 import { runLocalMultistreamTest } from "./src/local-multistream.js";
+import { listPlannerItems, createPlannerItem, updatePlannerItem, cancelPlannerItem } from "./src/creator-planner.js";
+import { getAnalyticsCenter } from "./src/analytics-center.js";
+import { getStreamPreflight } from "./src/stream-preflight.js";
 import { releaseOperations, createReleaseCohort, saveCohortMember, saveReleaseAcceptance, saveReleaseDecision, creatorBetaFeedback, adminBetaFeedback, ownerBetaTesters, ownerBetaCandidates, ownerBetaGate, ownerBetaPreview, ownerBetaInvitations, ownerBetaCancel } from "./src/admin-beta.js";
 import { listAdminCatalog, createAdminCatalogProduct, updateAdminCatalogProduct, duplicateAdminCatalogProduct, setAdminCatalogStatus, bumpAdminCatalogVersion } from "./src/admin-catalog.js";
 import { readAdminElevation, grantAdminElevation, revokeAdminElevation } from "./src/admin-elevation.js";
@@ -552,6 +555,7 @@ async function handle(req, res) {
   if((url.pathname==="/api/creator/billing/checkout"||url.pathname==="/api/creator/billing/portal")&&method==="POST"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});return json(res,503,{error:"BILLING_NOT_CONFIGURED",message:"Kostenpflichtige Billing-Funktionen sind bis zur Produkt- und Providerfreigabe gesperrt."});}
   if(url.pathname==="/api/creator/public-live-control"&&(method==="GET"||method==="POST")){const result=await publicLiveControl(req,method==="POST"?await readJson(req):null);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/creator/stream-studio/runtime"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});const evidence=await readLauncherEvidence(getPool(),account.id);return json(res,200,{ok:true,runtime:{connected:evidence.online,paired:evidence.paired,launcher:evidence.device?{machine_name:evidence.device.machine_name,client_version:evidence.device.client_version}:null,obs_connected:evidence.obs_connected,status:evidence.status,live_ready:false}});}
+  if (url.pathname === "/api/creator/stream-preflight" && method === "GET") { const result = await getStreamPreflight(req); return result.error ? json(res, result.status, { error: result.error }) : json(res, 200, result); }
   if(url.pathname==="/api/creator/launcher/releases"&&method==="GET"){
     const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});
     const evidence=await readLauncherEvidence(getPool(),account.id);
@@ -787,6 +791,28 @@ async function handle(req, res) {
   if (url.pathname === "/api/creator/projects" && method === "POST") {
     const result = await createProject(req, await readJson(req));
     return result.error ? json(res, result.status, { error: result.error }) : json(res, 201, result);
+  }
+
+  if (url.pathname === "/api/creator/planner" && method === "GET") {
+    const result = await listPlannerItems(req, url);
+    return result.error ? json(res, result.status, { error: result.error }) : json(res, 200, result);
+  }
+  if (url.pathname === "/api/creator/planner" && method === "POST") {
+    const result = await createPlannerItem(req, await readJson(req));
+    return result.error ? json(res, result.status, { error: result.error }) : json(res, 201, result);
+  }
+  const plannerMatch = url.pathname.match(/^\/api\/creator\/planner\/([^/]+)(?:\/(cancel))?$/);
+  if (plannerMatch && method === "PUT" && !plannerMatch[2]) {
+    const result = await updatePlannerItem(req, decodeURIComponent(plannerMatch[1]), await readJson(req));
+    return result.error ? json(res, result.status, { error: result.error }) : json(res, 200, result);
+  }
+  if (plannerMatch && method === "POST" && plannerMatch[2] === "cancel") {
+    const result = await cancelPlannerItem(req, decodeURIComponent(plannerMatch[1]), await readJson(req));
+    return result.error ? json(res, result.status, { error: result.error }) : json(res, 200, result);
+  }
+  if (url.pathname === "/api/creator/analytics" && method === "GET") {
+    const result = await getAnalyticsCenter(req);
+    return result.error ? json(res, result.status, { error: result.error }) : json(res, 200, result);
   }
 
   if (url.pathname === "/api/creator/universal-builder" && method === "GET") { const result=await builderState(req); return result.error?json(res,result.status,{error:result.error}):json(res,200,result); }

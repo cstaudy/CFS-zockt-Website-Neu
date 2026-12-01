@@ -256,6 +256,13 @@ document.addEventListener("DOMContentLoaded", async () => {
   };
 
   try {
+    const preflight = await CFS.json("/api/creator/stream-preflight");
+    operationCard("Preflight", preflight.ready ? "ready" : "warn", preflight.ready ? "PREFLIGHT BEREIT" : "PREFLIGHT OFFEN", `${Number(preflight.passed || 0)} / ${Number(preflight.total || 0)} Prüfungen bestanden`);
+  } catch (error) {
+    operationCard("Preflight", "warn", "PREFLIGHT NICHT VERFÜGBAR", error.message === "STREAM_PREFLIGHT_UNAVAILABLE" ? "Stream-Status separat prüfen" : "Stream Studio öffnen und erneut prüfen");
+  }
+
+  try {
     const gameData = await CFS.json("/api/creator/games/runtime");
     const gameRuntime = gameData.runtime || {};
     const local = gameData.local_engine || {};

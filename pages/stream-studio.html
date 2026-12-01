@@ -55,6 +55,8 @@
     <button class="mobile-toggle creator-mobile-toggle" data-mobile-toggle id="mobileNavToggle" type="button">MENÜ</button>
     <nav class="nav creator-nav" data-nav data-creator-nav id="mainNav" aria-label="Creator Suite Navigation">
 <a data-creator-link href="/pages/dashboard.html">DASHBOARD</a>
+<a data-creator-link href="/pages/creator-planner.html">PLANNER</a>
+<a data-creator-link href="/pages/analytics.html">ANALYTICS</a>
 <a data-creator-link href="/pages/stream-studio.html">STREAM STUDIO</a>
 <a data-creator-link href="/pages/creator-suite.html">MEINE TOOLS</a>
 <a data-creator-link href="/pages/integrations.html">VERBINDUNGEN</a>
@@ -429,8 +431,10 @@
     <div id="streamPreflightList" class="stream-preflight-list"></div>
     <div class="stream-preflight-actions">
       <button class="btn primary" id="runStreamPreflight" type="button">STREAM-CHECK AUSFÜHREN</button>
+      <button class="btn" id="runServerPreflight" type="button">SERVER-PREFLIGHT LESEN</button>
       <a class="btn" href="/pages/launcher.html">LAUNCHER ÖFFNEN</a>
     </div>
+    <p id="streamServerPreflightStatus" class="stream-engine-note" role="status" aria-live="polite">Server-Preflight wurde noch nicht geladen.</p>
   </section>
 
 
