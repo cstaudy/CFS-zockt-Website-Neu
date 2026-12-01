@@ -45,6 +45,7 @@ import { listMakerBundles, saveMakerBundle, controlMakerBundle, rotateMakerToken
 import { createCutProject, saveCutProject, archiveCutProject } from "./src/cut-project-crud.js";
 import { listJobs, createJob, cancelJob, claimJobs, updateLauncherJob } from "./src/tool-jobs.js";
 import { listUserMedia, uploadUserMedia, deleteUserMedia } from "./src/user-media.js";
+import { convertMedia } from "./src/media-converter.js";
 import { listPresets, savePreset, deletePreset } from "./src/creator-presets.js";
 import { publicTwitchState, publicTwitchCommunity, publicTwitchMedia } from "./src/public-twitch.js";
 import { receiveTwitchEventSub, eventSubIngestionConfigured } from "./src/twitch-eventsub-ingestion.js";
@@ -706,6 +707,10 @@ async function handle(req, res) {
     if (!await requireAccount(req)) return json(res,401,{error:"AUTHENTICATION_REQUIRED"});
     const result=await uploadUserMedia(req,await readRaw(req),mediaList[1]);
     return result.error?json(res,result.status,{error:result.error}):json(res,201,result);
+  }
+  if (url.pathname === "/api/creator/media-converter/convert" && method === "POST") {
+    const result = await convertMedia(req, await readJson(req));
+    return result.error ? json(res, result.status || 400, { error: result.error }) : json(res, 200, result);
   }
   const mediaItem=url.pathname.match(/^\/api\/creator\/media\/(videos|clips)\/([^/]+)$/);
   if(mediaItem&&method==="DELETE"){const result=await deleteUserMedia(req,decodeURIComponent(mediaItem[2]));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}

@@ -67,3 +67,6 @@ Weiterhin erforderlich fuer die praktische Produktabnahme sind die persoenliche 
 Die Codeaenderungen sind additive und lokal ruecksetzbar ueber den folgenden Commit. Die beiden SQL-Dateien sind reine Entwuerfe und koennen ohne Datenbank-Rollback entfernt werden, solange sie nicht freigegeben und registriert werden. Geheimnisse, Provider-Tokens und Produktionsdaten sind nicht Bestandteil dieses Dokuments oder der Screenshots.
 
 Der vollstaendige Commit-SHA und die SHA-256-Pruefsumme dieses Abnahmeberichts werden nach dem lokalen Commit im Uebergabeprotokoll ausgewiesen.
+- Medien-Konverter unter `/pages/media-converter.html` mit lokaler Bildumwandlung, nativer Video-/Audio-Konvertierung, Vorschau, Fortschritt, Abbruch, Download und accountgebundener Mediathek-Übergabe.
+- `npm.cmd run test:auftrag-14-14-schema` - separate PG18-Testdatenbank, Migrationen 001-036 plus beide SQL-Entwürfe, Indexe, Constraints und Account-Cascade bestanden; Testdatenbank anschliessend entfernt.
+- `npm.cmd run test:media-converter-e2e` - synthetisches Video nativ in vertikales H.264/AAC umgewandelt, FFprobe bestaetigt und in der isolierten Creator-Mediathek persistiert.

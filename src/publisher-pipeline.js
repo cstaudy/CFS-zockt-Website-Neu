@@ -150,13 +150,14 @@ function escapeFilterPath(value) {
   return String(value).replaceAll("\\", "/").replaceAll(":", "\\:").replaceAll("'", "\\'");
 }
 
-export function runMediaProcess(binary, args, onProgress, timeoutMs = mediaProcessTimeoutMs()) {
+export function runMediaProcess(binary, args, onProgress, timeoutMs = mediaProcessTimeoutMs(), options = {}) {
   return new Promise((resolveProcess, rejectProcess) => {
     let child;
     try { child = spawn(binary, args, { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }); }
     catch { const failure = new Error("MEDIA_PROCESSOR_FAILED"); failure.code = "MEDIA_PROCESSOR_FAILED"; rejectProcess(failure); return; }
     let stdout = "", stderr = "";
     let settled = false;
+    const signal = options?.signal;
     const timer = setTimeout(() => {
       if (settled) return;
       settled = true;
@@ -169,7 +170,15 @@ export function runMediaProcess(binary, args, onProgress, timeoutMs = mediaProce
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      signal?.removeEventListener?.("abort", cancel);
       callback(value);
+    };
+    const cancel = () => {
+      if (settled) return;
+      child.kill();
+      const failure = new Error("MEDIA_PROCESSOR_CANCELED");
+      failure.code = "MEDIA_PROCESSOR_CANCELED";
+      rejectOnce(failure);
     };
     const resolveOnce = finish(resolveProcess);
     const rejectOnce = finish(rejectProcess);
@@ -182,6 +191,8 @@ export function runMediaProcess(binary, args, onProgress, timeoutMs = mediaProce
       }
     });
     child.stderr.on("data", chunk => { stderr = (stderr + String(chunk)).slice(-4_000); });
+    if (signal?.aborted) return cancel();
+    signal?.addEventListener?.("abort", cancel, { once: true });
     child.once("error", error => { const failure = new Error("MEDIA_PROCESSOR_UNAVAILABLE"); failure.code = error.code === "ENOENT" ? "MEDIA_PROCESSOR_UNAVAILABLE" : "MEDIA_PROCESSOR_FAILED"; rejectOnce(failure); });
     child.once("exit", code => code === 0
       ? resolveOnce({ stdout })

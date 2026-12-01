@@ -57,3 +57,4 @@ Die Admin-Control-Seite verweist auf Planner und Analytics, ohne private Creator
 - `test-auftrag-14-14-drafts.mjs`
 - HTML- und Responsive-Verträge
 - bestehende Publisher-, Multistream-, Native-Media-, Shop-, Creator- und Sicherheitsregressionen
+- Medien-Konverter: `/pages/media-converter.html` verbindet lokale Bildausgabe, native Video-/Audio-Konvertierung, Vorschau, Fortschritt, Abbruch, Download und accountgebundene Mediathek-Uebergabe.

@@ -3,14 +3,15 @@ import { storeUploadWithRecord } from "./upload-write.js";
 import { getPool } from "./db.js";
 import { requireAccount } from "./projects.js";
 import { decodeUploadFilename } from "./upload-filename.js";
-import { uploadStorageExtension, validImageSignature } from "./upload-media-policy.js";
+import { uploadStorageExtension, validAudioSignature, validImageSignature } from "./upload-media-policy.js";
 import { maxBufferedUploadBytes } from "./request-raw.js";
 import { assetQuota, registerAssetWithinQuota } from "./asset-quota.js";
 
-const categories = { image: "Bilder", overlay: "Overlays", frame_overlay: "Rahmen", background: "Hintergründe" };
+const categories = { image: "Bilder", overlay: "Overlays", frame_overlay: "Rahmen", background: "Hintergründe", audio: "Audio", video: "Video" };
 
 function asset(row) {
-  return { id: row.id, name: row.name, original_name: row.name, media_type: row.media_type, format: row.mime_type.split("/")[1] || "bin", mime_type: row.mime_type, size: Number(row.size_bytes), category: row.category, auto_category: row.category, has_alpha: row.mime_type === "image/png" || row.mime_type === "image/webp", url: `/assets/uploads/${row.storage_path}`, created_at: row.created_at, actions: [{ key: "add_image", label: "ALS BILD EINFÜGEN" }, { key: "add_overlay", label: "ALS OVERLAY EINFÜGEN" }] };
+  const actions = row.media_type === "audio" ? [{ key: "preview_audio", label: "AUDIO VORSCHAU" }] : row.media_type === "video" ? [{ key: "preview_video", label: "VIDEO VORSCHAU" }] : [{ key: "add_image", label: "ALS BILD EINFÜGEN" }, { key: "add_overlay", label: "ALS OVERLAY EINFÜGEN" }];
+  return { id: row.id, name: row.name, original_name: row.name, media_type: row.media_type, format: row.mime_type.split("/")[1] || "bin", mime_type: row.mime_type, size: Number(row.size_bytes), category: row.category, auto_category: row.category, has_alpha: row.mime_type === "image/png" || row.mime_type === "image/webp", url: `/assets/uploads/${row.storage_path}`, created_at: row.created_at, actions };
 }
 
 function cleanName(value) { return String(value || "upload").replace(/[^a-z0-9._-]/gi, "-").slice(0, 120) || "upload"; }
@@ -27,9 +28,11 @@ export async function uploadAsset(req, body) {
   const account = await requireAccount(req);
   if (!account) return { error: "AUTHENTICATION_REQUIRED", status: 401 };
   const mime = String(req.headers["content-type"] || "application/octet-stream").split(";")[0];
-  if (!/^image\/(png|jpeg|webp|gif)$/.test(mime)) return { error: "UNSUPPORTED_MEDIA_TYPE", status: 415 };
+  const image = /^image\/(png|jpeg|webp|gif)$/.test(mime);
+  const audio = /^audio\/(mpeg|wav|x-wav|ogg|webm|mp4)$/.test(mime);
+  if (!image && !audio) return { error: "UNSUPPORTED_MEDIA_TYPE", status: 415 };
   if (!body?.length || body.length > maxBufferedUploadBytes) return { error: "INVALID_ASSET_SIZE", status: 400 };
-  if (!validImageSignature(mime, body)) return { error: "INVALID_ASSET_SIGNATURE", status: 415 };
+  if (!(image ? validImageSignature(mime, body) : validAudioSignature(mime, body))) return { error: "INVALID_ASSET_SIGNATURE", status: 415 };
   const original = decodeUploadFilename(req.headers["x-cfs-file-name"], "upload");
   if (original === null) return { error: "INVALID_FILE_NAME", status: 400 };
   // Store by validated MIME, not a client-chosen filename extension.
@@ -37,7 +40,8 @@ export async function uploadAsset(req, body) {
   try {
     const result = await storeUploadWithRecord(stored, body, () =>
       registerAssetWithinQuota(getPool(), account.id, {
-        name: cleanName(original), mime, size: body.length, stored
+        name: cleanName(original), mime, size: body.length, stored,
+        mediaType: image ? "image" : "audio", category: image ? "image" : "audio"
       }));
     return { asset: asset(result.rows[0]) };
   } catch (error) {
