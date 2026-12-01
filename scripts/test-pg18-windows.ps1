@@ -93,6 +93,10 @@ try {
   try {
     Invoke-Native "node.exe" @("scripts/test-legacy-upgrade-pg18.mjs")
     Invoke-Native "npm.cmd" @("run", "migrate")
+    $schemaBundle = (Resolve-Path (Join-Path $repoRoot "docs/operations/WEBSITE3_SCHEMA_FREIGABE_GESAMTENTWURF.sql")).Path
+    Invoke-Native (Join-Path $pgBin "psql.exe") @("-h", "127.0.0.1", "-p", "$port", "-U", $adminUser, "-d", $database, "-v", "ON_ERROR_STOP=1", "-f", $schemaBundle)
+    $websiteStudioTables = [int](Invoke-Psql $database "select count(*) from information_schema.tables where table_schema='public' and table_name = any(array['website_studio_pages','website_studio_page_versions','website_studio_designs','website_studio_navigation','website_studio_templates','website_studio_components','website_studio_media','website_studio_audit']);")
+    if ($websiteStudioTables -ne 8) { throw "Website Studio additive schema count $websiteStudioTables differs from expected 8." }
     Invoke-Native "node.exe" @("scripts/test-auth-concurrency-pg18.mjs")
     Invoke-Native "node.exe" @("scripts/test-account-creator-flow.mjs")
     Invoke-Native "node.exe" @("scripts/test-authenticated-browser.mjs")
@@ -119,12 +123,12 @@ try {
 
   $catalogSql = "select md5(coalesce(string_agg(table_name || ':' || column_name || ':' || data_type, ',' order by table_name, ordinal_position),'')) from information_schema.columns where table_schema='public';"
   if ((Invoke-Psql $database $catalogSql) -ne (Invoke-Psql $restoreDatabase $catalogSql)) { throw "Restored schema catalog differs from source." }
-  foreach ($table in @("accounts", "sessions", "creator_projects", "creator_assets", "user_media", "account_mfa", "tool_jobs", "schema_migrations")) {
+  foreach ($table in @("accounts", "sessions", "creator_projects", "creator_assets", "user_media", "account_mfa", "tool_jobs", "schema_migrations", "website_studio_pages", "website_studio_page_versions", "website_studio_designs", "website_studio_navigation", "website_studio_templates", "website_studio_components", "website_studio_media", "website_studio_audit")) {
     $digestSql = "select md5(coalesce(string_agg(row_to_json(t)::text, E'\\n' order by row_to_json(t)::text),'')) from (select * from public.$table) t;"
     if ((Invoke-Psql $database $digestSql) -ne (Invoke-Psql $restoreDatabase $digestSql)) { throw "Restored table digest differs: $table" }
   }
 
-  Write-Output "PG18 Windows acceptance: PostgreSQL 18.6 isolated on 127.0.0.1:$port; migrations=$expected; auth concurrency and creator E2E passed; dump checksum/tamper check, clean restore, schema and synthetic table digests passed."
+  Write-Output "PG18 Windows acceptance: PostgreSQL 18.6 isolated on 127.0.0.1:$port; migrations=$expected; additive Facebook/Planner/Analytics/Preflight/Shop/Website-Studio bundle applied; auth concurrency and creator E2E passed; dump checksum/tamper check, clean restore, schema and synthetic table digests passed."
 } finally {
   $env:DATABASE_URL = $oldDatabaseUrl
   $env:DATABASE_SSL = $oldDatabaseSsl

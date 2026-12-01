@@ -5,6 +5,9 @@ import { sanitizeDocument, websiteStudioContract } from "../src/website-studio.j
 const sql = readFileSync("docs/operations/WEBSITE_STUDIO_ADDITIVE_MIGRATION_DRAFT.sql", "utf8");
 const server = readFileSync("server.js", "utf8");
 const page = readFileSync("pages/website-studio.html", "utf8");
+const shopPage = readFileSync("pages/shop-admin.html", "utf8");
+const shopAdapter = readFileSync("src/admin-catalog.js", "utf8");
+const publicRenderer = readFileSync("assets/js/cfs-public-content-v181.js", "utf8");
 const accepted = sanitizeDocument({ children: [
   { type: "hero", title: "CFS Zockt", text: "Sicherer Entwurf" },
   { type: "button", label: "Zur Community", href: "/pages/community.html" },
@@ -19,10 +22,20 @@ assert.equal(sanitizeDocument({ children: [{ type: "button", href: "https://untr
 assert.ok(websiteStudioContract.safeComponents.includes("product_grid"));
 assert.ok(websiteStudioContract.maxDocumentBytes >= 256 * 1024);
 for (const table of ["website_studio_pages", "website_studio_page_versions", "website_studio_designs", "website_studio_navigation", "website_studio_media", "website_studio_audit"]) assert.match(sql, new RegExp(`create table if not exists ${table}`));
+for (const table of ["website_studio_templates", "website_studio_components"]) assert.match(sql, new RegExp(`create table if not exists ${table}`));
 assert.match(sql, /on delete cascade/);
 assert.match(sql, /on delete set null/);
 assert.match(server, /\/api\/admin\/website-studio\/pages/);
 assert.match(server, /publicWebsiteContent/);
+assert.match(server, /\/api\/admin\/website-studio\/workspace/);
+assert.match(server, /\/api\/admin\/website-studio\/media\/upload/);
+assert.match(server, /website_studio_pages page/);
+assert.match(publicRenderer, /applyPublishedDocument/);
+assert.match(shopPage, /Creator Shop/);
+assert.match(shopPage, /CFS Merch Shop/);
+assert.match(shopAdapter, /INVALID_PRODUCT_VARIANTS/);
+assert.match(shopAdapter, /INVALID_PRODUCT_IMAGES/);
+assert.match(shopAdapter, /COMMERCE_DISABLED/);
 assert.match(page, /ENTWURF SPEICHERN/);
 assert.match(page, /VERÖFFENTLICHEN/);
 console.log("Website Studio contract: safe component allow-list, XSS/URL rejection, additive schema tables, admin routes and draft/publish UI passed.");

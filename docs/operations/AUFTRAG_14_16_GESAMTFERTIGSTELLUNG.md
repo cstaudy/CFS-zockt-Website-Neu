@@ -1,5 +1,13 @@
 # Auftrag 14.16 – Gesamtfertigstellung
 
+## Verbindlicher lokaler Abschlussstand 01.12.2026
+
+Der lokale Entwicklungsstand enthält jetzt den praktisch verdrahteten Website-Studio-Arbeitsbereich und die zentrale Shop-Verwaltung. Seiten, Safe-Component-Dokumente, globale Gestaltung, Navigation, Medienregistrierung, Desktop-/Mobile-Vorschau, Entwürfe, Revisionen, Wiederherstellung und Publish/Fallback sind accountgebunden umgesetzt. Creator Shop und Merch Shop verwenden dieselbe administrative Produktverwaltung; Preise, Bestände, Checkout und Billing bleiben technisch ausgeschlossen.
+
+Der gemeinsame additive Schemaentwurf für Facebook, Planner/Analytics/Preflight/Shop und Website Studio ist statisch geprüft und nicht in den Migrationsledger eingetragen. Die echte PG18-Anwendung mit Backup/Restore bleibt der ausdrücklich freizugebende normale Windows-Testschritt. Ohne Datenbank liefert die Website weiterhin Readiness `503` und der öffentliche Content-Endpunkt den statischen Fallback.
+
+Nachweise dieses Abschlussstands: `npm.cmd run check`, `npm.cmd run test:website-studio`, `npm.cmd run test:website3-schema-bundle`, `node scripts/test-site-content-fallback.mjs`, Syntaxprüfungen der geänderten Server-/Studio-/Shop-Dateien, `git diff --check` sowie ein DB-loser HTTP-Smoke mit Seitenstatus 200, unauthentifizierten Admin-Routen 401, `/api/ready` 503 und öffentlichem Fallback 200. Der isolierte Schema-Test wurde mangels expliziter lokaler `DATABASE_URL` sicher übersprungen; es wurde keine Datenbank kontaktiert.
+
 Stand: 2026-12-01 · Ausgangscommit: `74928b7651bf57f79a4b490752d9cda28835fd5f`
 
 ## Ergebnis

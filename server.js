@@ -69,7 +69,7 @@ import { releaseOperations, createReleaseCohort, saveCohortMember, saveReleaseAc
 import { listAdminCatalog, createAdminCatalogProduct, updateAdminCatalogProduct, duplicateAdminCatalogProduct, setAdminCatalogStatus, bumpAdminCatalogVersion } from "./src/admin-catalog.js";
 import { readAdminElevation, grantAdminElevation, revokeAdminElevation } from "./src/admin-elevation.js";
 import { exportAdminAudit, adminIncidentState, listAdminReviews, moderateAdminReview, adminCspReports, adminConfigDoctor, adminBillingCenter, adminProductionEvidence, adminProductionReadiness, updateCreatorBeta } from "./src/admin-operations.js";
-import { listWebsitePages, getWebsitePage, createWebsitePage, saveWebsiteDraft, publishWebsitePage, listWebsiteVersions, publicWebsiteContent } from "./src/website-studio.js";
+import { listWebsitePages, getWebsitePage, createWebsitePage, saveWebsiteDraft, publishWebsitePage, listWebsiteVersions, restoreWebsiteVersion, getWebsiteStudioWorkspace, saveWebsiteStudioWorkspace, registerWebsiteMedia, publicWebsiteContent } from "./src/website-studio.js";
 
 const root = resolve(fileURLToPath(new URL(".", import.meta.url)));
 const port = Number(process.env.PORT || 10000);
@@ -169,21 +169,40 @@ async function serveStatic(req, res) {
     // Public widget assets are a deliberate exception, but only for an image
     // referenced as an exact string in a published project of the SAME owner.
     // Never expose user_media or another creator's unpublished files.
-    const published = pool ? await pool.query(
-      `select exists(
-        select 1 from creator_assets asset
-        join creator_projects project on project.account_id=asset.account_id
-        where asset.storage_path=$1
-          and project.status='published'
-          and project.kind in ('widget','scene')
-          and jsonb_path_exists(
-            project.data,
-            '$.** ? (@ == $url)'::jsonpath,
-            jsonb_build_object('url', $2::text)
-          )
-      ) as allowed`,
-      [storagePath, `/assets/uploads/${storagePath}`]
-    ) : { rows: [{ allowed: false }] };
+    let published = { rows: [{ allowed: false }] };
+    if (pool) {
+      try {
+        published = await pool.query(
+          `select exists(
+            select 1 from creator_assets asset
+            join creator_projects project on project.account_id=asset.account_id
+            where asset.storage_path=$1
+              and project.status='published'
+              and project.kind in ('widget','scene')
+              and jsonb_path_exists(project.data,'$.** ? (@ == $url)'::jsonpath,jsonb_build_object('url',$2::text))
+            union all
+            select 1 from creator_assets asset
+            join website_studio_pages page on page.account_id=asset.account_id and page.status='published'
+            join website_studio_page_versions version on version.page_id=page.id and version.account_id=page.account_id and version.revision=page.published_revision and version.state='published'
+            join website_studio_media website_media on website_media.account_id=asset.account_id and website_media.storage_path=asset.storage_path and website_media.visibility='published'
+            where asset.storage_path=$1
+              and jsonb_path_exists(version.document,'$.** ? (@ == $url)'::jsonpath,jsonb_build_object('url',$2::text))
+          ) as allowed`,
+          [storagePath, `/assets/uploads/${storagePath}`]
+        );
+      } catch (error) {
+        if (error?.code !== "42P01") throw error;
+        published = await pool.query(
+          `select exists(
+            select 1 from creator_assets asset
+            join creator_projects project on project.account_id=asset.account_id
+            where asset.storage_path=$1 and project.status='published' and project.kind in ('widget','scene')
+              and jsonb_path_exists(project.data,'$.** ? (@ == $url)'::jsonpath,jsonb_build_object('url',$2::text))
+          ) as allowed`,
+          [storagePath, `/assets/uploads/${storagePath}`]
+        );
+      }
+    }
     const publicWidgetAsset = published.rows[0]?.allowed === true;
     if (!publicWidgetAsset) {
       const account = await currentAccount(req);
@@ -645,6 +664,20 @@ async function handle(req, res) {
   if(url.pathname==="/api/admin/creator-suite/elevation"&&method==="GET"){const result=await readAdminElevation(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/admin/creator-suite/elevation"&&method==="POST"){const result=await grantAdminElevation(req,await readJson(req));return result.error?json(res,result.status,{error:result.error,code:result.code}):json(res,200,result);}
   if(url.pathname==="/api/admin/creator-suite/elevation"&&method==="DELETE"){const result=await revokeAdminElevation(req);return result.error?json(res,result.status,{error:result.error,code:result.code}):json(res,200,result);}
+  if(url.pathname==="/api/admin/website-studio/workspace"&&method==="GET"){const result=await getWebsiteStudioWorkspace(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/website-studio/workspace"&&method==="PUT"){const result=await saveWebsiteStudioWorkspace(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/website-studio/media/upload"&&method==="POST"){
+    const admin=await requireAdminMutation(req);
+    if(admin.error)return json(res,admin.status,{error:admin.error,code:admin.code});
+    const websitePool=getPool();
+    if(!websitePool)return json(res,503,{error:"WEBSITE_STUDIO_SCHEMA_REQUIRED"});
+    try { await websitePool.query("select 1 from website_studio_media limit 0"); }
+    catch(error) { return json(res,error?.code==="42P01"?503:500,{error:error?.code==="42P01"?"WEBSITE_STUDIO_SCHEMA_REQUIRED":"WEBSITE_MEDIA_SCHEMA_CHECK_FAILED"}); }
+    const uploaded=await uploadAsset(req,await readRaw(req));
+    if(uploaded.error)return json(res,uploaded.status,{error:uploaded.error});
+    const result=await registerWebsiteMedia(req,uploaded.asset,{alt_text:req.headers["x-cfs-alt-text"]});
+    return result.error?json(res,result.status,{error:result.error}):json(res,201,result);
+  }
   if(url.pathname==="/api/admin/website-studio/pages"&&method==="GET"){const result=await listWebsitePages(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/admin/website-studio/pages"&&method==="POST"){const result=await createWebsitePage(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,201,result);}
   const websitePage=url.pathname.match(/^\/api\/admin\/website-studio\/pages\/([^/]+)$/);
@@ -654,6 +687,7 @@ async function handle(req, res) {
   if(websitePagePublish&&method==="POST"){const result=await publishWebsitePage(req,decodeURIComponent(websitePagePublish[1]),await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   const websitePageVersions=url.pathname.match(/^\/api\/admin\/website-studio\/pages\/([^/]+)\/versions$/);
   if(websitePageVersions&&method==="GET"){const result=await listWebsiteVersions(req,decodeURIComponent(websitePageVersions[1]));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(websitePageVersions&&method==="POST"){const result=await restoreWebsiteVersion(req,decodeURIComponent(websitePageVersions[1]),await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/admin/creator-suite/audit-export"&&method==="POST"){const result=await exportAdminAudit(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/admin/creator-suite/incident-state"&&(method==="GET"||method==="PUT")){const result=await adminIncidentState(req,method==="PUT"?await readJson(req):null);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/admin/creator-suite/public-reviews"&&method==="GET"){const result=await listAdminReviews(req,url);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}

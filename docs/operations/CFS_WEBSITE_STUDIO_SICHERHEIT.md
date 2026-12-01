@@ -10,3 +10,4 @@
 - CAS: erwartete Revision ist Pflicht; Konflikte werden als 409 zurückgegeben.
 - Audit: Create, Draft-Save und Publish werden ohne Request-Body protokolliert.
 - Schemafehler: `503 WEBSITE_STUDIO_SCHEMA_REQUIRED`; Sicherheits- und Readiness-Prüfungen werden nicht abgeschaltet.
+- Medienauslieferung: Uploads bleiben privat, bis ein Asset in einer tatsächlich veröffentlichten Website-Studio-Version exakt referenziert ist.

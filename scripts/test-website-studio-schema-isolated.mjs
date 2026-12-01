@@ -27,6 +27,10 @@ try {
   const accountB = (await client.query("insert into accounts(email,password_hash,display_name,role) values('website-studio-b@example.invalid','fixture','Studio B','admin') returning id")).rows[0].id;
   const page = (await client.query("insert into website_studio_pages(account_id,slug,title) values($1,'home','Home') returning id", [accountA])).rows[0].id;
   await client.query("insert into website_studio_page_versions(page_id,account_id,revision,document) values($1,$2,1,$3::jsonb)", [page, accountA, JSON.stringify({ version: 1, children: [] })]);
+  await client.query("insert into website_studio_designs(account_id,document,updated_by) values($1,$2::jsonb,$1)", [accountA, JSON.stringify({ background: "/assets/img/brand/cfs-site-background-r110.webp" })]);
+  await client.query("insert into website_studio_navigation(account_id,location,document,updated_by) values($1,'primary',$2::jsonb,$1)", [accountA, JSON.stringify([{ label: "Start", href: "/" }])]);
+  await client.query("insert into website_studio_templates(account_id,template_key,name,document) values($1,'home','Home',$2::jsonb)", [accountA, JSON.stringify({ version: 1, children: [] })]);
+  await client.query("insert into website_studio_components(account_id,component_key,name,document) values($1,'hero','Hero',$2::jsonb)", [accountA, JSON.stringify({ type: "hero" })]);
   await assert.rejects(() => client.query("insert into website_studio_page_versions(page_id,account_id,revision,document) values($1,$2,2,'{}'::jsonb)", [page, accountB]), error => error.code === "23503");
   await client.query("update website_studio_pages set revision=2,published_revision=2,status='published' where id=$1 and account_id=$2 and revision=1", [page, accountA]);
   const check = (await client.query("select p.slug,v.state from website_studio_pages p join website_studio_page_versions v on v.page_id=p.id and v.account_id=p.account_id where p.account_id=$1", [accountA])).rows[0];

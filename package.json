@@ -27,6 +27,7 @@
     "test:auftrag-14-15-product-acceptance": "node scripts/test-auftrag-14-15-product-acceptance.mjs",
     "test:website-studio": "node scripts/test-website-studio.mjs",
     "test:website-studio-schema": "node scripts/test-website-studio-schema-isolated.mjs",
+    "test:website3-schema-bundle": "node scripts/test-website3-schema-bundle.mjs",
     "test:youtube-oauth": "node scripts/test-youtube-oauth.mjs",
     "test:playstation-import": "node scripts/test-playstation-import.mjs",
     "test:discord": "node scripts/test-discord-integration.mjs",
