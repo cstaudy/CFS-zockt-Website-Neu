@@ -8,6 +8,10 @@ Stand: 01.12.2026. Alle Tests verwenden ausschließlich lokale oder synthetische
 - Repräsentative PostgreSQL-EXPLAIN-Analysen auf der isolierten PG18.6-Datenbank für accountgefilterte Projekte, Medien und Jobs. Die vorhandenen Account-/Zeitindizes wurden bestätigt; bei der kleinen synthetischen Datenmenge wählte PostgreSQL erwartungsgemäß teilweise SeqScan/Sort.
 - PostgreSQL-18.6-Backup und Restore, Creator-End-to-End-Flows, Publisher-Idempotenz, Mock-Vorbereitung, lokaler Multistream-Failure-Isolation und native Medienverarbeitung wurden bereits bestanden.
 - Pagination-, Prozess-Timeout- und Laufzeitdiagnose-Verträge bestanden.
+- PG18-Synthetiklauf bestanden: 5.000 Projekte, 2.500 Medien, 1.000 Jobs; Projekt-/Medien-/Job-Execution-Time 0,089/0,078/0,073 ms; 50 parallele Projektabfragen Median 96,21 ms, p95 106,36 ms; Pool-Wartezeit 0.
+- Sperrprobe mit zwei PG-Clients bestanden; die erwartete Wartezeit auf den kontogebundenen Lock betrug 115,41 ms.
+- Der abgestufte HTTP-Test bestand mit 1/10/25/50 Benutzern; beim höchsten Niveau 150 Requests, 0 Fehler, p95 141,70 ms.
+- Der 60-Sekunden-Dauertest bestand mit 168 Requests, 0 Fehlern, 28.672 Bytes RSS-Wachstum und ohne Handle-Wachstum.
 
 ## Bewusste Grenzen
 
@@ -19,4 +23,4 @@ Der geschützte Admin-Endpunkt `GET /api/admin/creator-suite/runtime` zeigt die 
 
 ## Fehler- und Aufräumpfade
 
-Native Medienjobs begrenzen die Prozesslaufzeit und geben Fehlerzustände zurück. Vorhandene Job-, Upload- und lokale Multistream-Logik behält ihre bestehende Aufräum- und Account-Isolation bei. Ein echter OBS-/Provider-Reconnect bleibt eine persönliche externe Abnahme.
+Native Medienjobs begrenzen die Prozesslaufzeit und geben Fehlerzustände zurück. Der echte PG18-Publisher-/Routentest bestand einschließlich Native FFmpeg/FFprobe, Queue-Replay, Mock-Vorbereitung und drei isolierter Multistream-Ziele. Vorhandene Job-, Upload- und lokale Multistream-Logik behält ihre bestehende Aufräum- und Account-Isolation bei. Ein echter OBS-/Provider-Reconnect bleibt eine persönliche externe Abnahme.

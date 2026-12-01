@@ -11,6 +11,12 @@ Stand: 01.12.2026. Auditumfang: lokaler Anwendungscode, isolierte PostgreSQL-18.
 - Die bestehende Origin-, Session-, CSRF-, Request-ID-, Pfad- und Upload-Policy wurde nicht gelockert.
 - Keine Produktionsdatenbank, keine Migrationen und keine ACL-/Sandbox-Grenzen wurden verändert.
 
+## Ausgeführte Negativtests
+
+`npm.cmd run test:technical-negative-paths` bestand für Pfad-Traversal, nicht authentifizierte Medien- und Adminzugriffe, fremde Origin bei Mutation und unbekannte API-Routen. Die bestehenden Regressionen decken zusätzlich Account-Isolation, Uploadsignaturen, Requestgrenzen, Session-/MFA-Regeln, Launcher-Header, Provider-Token-Grenzen und XSS-sichere Projektionen ab.
+
+Der lokale PG18-Publisher-/Routentest und die Instagram-Persistenzprüfung bestanden mit synthetischen Konten. Native Medienverarbeitung behandelte auch Nicht-null-Exits und Timeouts korrekt. Kein echter OAuth- oder Provider-Write-Pfad wurde gestartet.
+
 ## Abhängigkeit / Blockierung
 
 `npm.cmd audit --omit=dev --json` konnte wegen einer nicht erreichbaren npm-Sicherheits-Registry nicht online abgeschlossen werden. Das Ergebnis ist `BLOCKED`, kein Sicherheitsfreigabe- oder Entwarnungsnachweis. Ein erneuter Lauf mit erreichbarer Registry bleibt erforderlich.
