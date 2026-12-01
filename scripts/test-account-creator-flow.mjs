@@ -33,6 +33,7 @@ const server = spawn(process.execPath, ['scripts/start.js'], {
   cwd: root,
   env: {
     ...process.env,
+    SESSION_SECRET: process.env.SESSION_SECRET || 'cfs-ci-account-flow-session-secret-only',
     HOST: '127.0.0.1',
     PORT: String(port),
     MIGRATION_BASELINE_ON_START: 'no',
@@ -59,6 +60,16 @@ async function request(method, path, { body, cookie, extraHeaders } = {}) {
   });
   const data = await response.json();
   return { status: response.status, data, cookie: response.headers.get('set-cookie')?.split(';')[0] || '' };
+}
+async function countMedia(path, cookie) {
+  let total = 0;
+  for (let offset = 0; offset <= 10000; offset += 100) {
+    const page = await request('GET', `${path}?limit=100&offset=${offset}`, { cookie });
+    assert.equal(page.status, 200, `Media pagination failed: ${JSON.stringify(page.data)}`);
+    total += Array.isArray(page.data.media) ? page.data.media.length : 0;
+    if (!page.data.pagination?.has_more) return total;
+  }
+  throw new Error('Media pagination exceeded the bounded test window.');
 }
 try {
   let ready = false;
@@ -1329,8 +1340,7 @@ try {
     const acceptedMediaQuotaUploads = [];
     let otherAccountQuotaUpload = null;
     try {
-      assert.equal((await request('GET', '/api/creator/media/clips',
-        { cookie: login.cookie })).data.media.length, 499);
+      assert.equal(await countMedia('/api/creator/media/clips', login.cookie), 499);
       const filesBefore = new Set(await readdir(uploadRoot));
       const attempts = await Promise.all([
         upload('/api/creator/media/clips', 'video/mp4',
@@ -1344,8 +1354,7 @@ try {
         'Exactly one parallel upload may take the last clip quota slot');
       assert.equal(attempts.find(x => x.status === 402).data.error,
         'MEDIA_LIMIT_REACHED');
-      assert.equal((await request('GET', '/api/creator/media/clips',
-        { cookie: login.cookie })).data.media.length, 500);
+      assert.equal(await countMedia('/api/creator/media/clips', login.cookie), 500);
       assert.deepEqual(
         (await readdir(uploadRoot)).filter(x => !filesBefore.has(x)),
         [acceptedMediaQuotaUploads[0].media.url.slice('/assets/uploads/'.length)],
@@ -1391,8 +1400,7 @@ try {
         { folder: 'clips', media: replacementClip.data.media });
       assert.equal(replacementClip.status, 201,
         'Deleting one clip at the quota limit must free one upload slot');
-      assert.equal((await request('GET', '/api/creator/media/clips',
-        { cookie: login.cookie })).data.media.length, 500);
+      assert.equal(await countMedia('/api/creator/media/clips', login.cookie), 500);
 
     } finally {
       await testPool.query(
