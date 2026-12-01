@@ -5,7 +5,7 @@ Quelle: aktueller Arbeitsbaum, `rg --files -g '*.html'`, HTML-Integritäts- und 
 
 ## Ergebnis
 
-Der aktuelle Arbeitsbaum enthält 59 HTML-Seiten. Davon sind 26 Kernflüsse im Funktionsinventar erfasst. Die Sitemap trennt bewusst öffentlich navigierbare Seiten, geschützte Creator-/Admin-Bereiche und technische Endpunkte. Technische Endpunkte werden nicht zusätzlich in die Hauptnavigation aufgenommen.
+Der aktuelle Arbeitsbaum enthält 59 HTML-Dateien. Davon sind 49 reguläre Website-Seiten (`index.html` plus `pages/*.html`) und 10 technische Endpunkte. Zusätzlich sind 26 Kernflüsse im Funktionsinventar erfasst. Die Sitemap trennt bewusst öffentlich navigierbare Seiten, geschützte Creator-/Admin-Bereiche und technische Endpunkte. Technische Endpunkte werden nicht zusätzlich in die Hauptnavigation aufgenommen.
 
 ## Primäre Navigation
 
@@ -100,5 +100,6 @@ Der aktuelle Arbeitsbaum enthält 59 HTML-Seiten. Davon sind 26 Kernflüsse im F
 - `npm.cmd run test:website-inventory` – 59 HTML-Seiten und 26 Kernflüsse gemappt.
 - `node scripts/test-html-integrity.mjs` – 55 navigierbare/prüfbare HTML-Seiten, 2.303 IDs, 87 lokale Anker, keine Duplikate oder defekten Same-Page-Links.
 - `node scripts/test-responsive-contract.mjs` – 59 Seiten, Breakpoints 980/760/520 bestanden.
+- `npm.cmd run test:inventory-reconciliation` – 59 Gesamtdateien = 49 reguläre Seiten + 10 technische Endpunkte, alle im Inventar enthalten.
 - PG18.6-Browsermatrix – 49 Seiten, vier Viewports, Creator- und Admin-Session, keine Layout-/Label-/Alt-Text-Fehler.
 - Screenshotpaket: `docs/operations/browser-captures/20261201-authenticated/`.

@@ -12,6 +12,11 @@ Stand: 01.12.2026. Alle Tests verwenden ausschließlich lokale oder synthetische
 - Sperrprobe mit zwei PG-Clients bestanden; die erwartete Wartezeit auf den kontogebundenen Lock betrug 115,41 ms.
 - Der abgestufte HTTP-Test bestand mit 1/10/25/50 Benutzern; beim höchsten Niveau 150 Requests, 0 Fehler, p95 141,70 ms.
 - Der 60-Sekunden-Dauertest bestand mit 168 Requests, 0 Fehlern, 28.672 Bytes RSS-Wachstum und ohne Handle-Wachstum.
+- Der verbindliche 30-Minuten-Dauertest bestand mit 3.600 Requests, 0 Fehlern, Median 19,74 ms und p95 53,91 ms. Er umfasste 29 lokale Multistream-Läufe, zwei native Publisher-Läufe, Creator-Projekt-/Medien-/Launcher-Read-only-Abfragen, maximal 6 DB-Verbindungen, 10 Tempdateien, 0 aktive Leases und RSS-Rückgang um 2,60 MB.
+
+## Wiederanlauf
+
+`npm.cmd run test:restart-recovery` bestand: Ein vor dem kontrollierten Neustart persistierter Publisher-Auftrag blieb nach dem Neustart `queued` und wurde anschließend lokal als Mock-Auftrag abgeschlossen. Die Prüfung verwendete keine Migration, keinen Provider und keine Produktionsdatenbank.
 
 ## Bewusste Grenzen
 
