@@ -1,6 +1,9 @@
 import { getPool } from "./db.js";
 import { requireAdminMutation } from "./admin-elevation.js";
 import { requireAdmin } from "./projects.js";
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const MAX_DOCUMENT_BYTES = 256 * 1024;
 const pageStatuses = new Set(["draft", "published", "archived"]);
@@ -12,6 +15,26 @@ const safeComponents = new Set([
 ]);
 const safeStyleKeys = new Set(["accent", "surface", "text", "muted", "radius", "align", "width"]);
 const approvedExternalHosts = new Set(["twitch.tv", "www.twitch.tv", "youtube.com", "www.youtube.com", "tiktok.com", "www.tiktok.com", "instagram.com", "www.instagram.com", "discord.com", "www.discord.com", "facebook.com", "www.facebook.com"]);
+const projectRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
+const existingWebsitePages = [
+  { slug: "home", title: "Startseite", source_path: "index.html", route: "/", public: true },
+  { slug: "account", title: "Account", source_path: "pages/account.html", route: "/pages/account.html", public: false },
+  { slug: "admin", title: "Admin", source_path: "pages/admin.html", route: "/pages/admin.html", public: false },
+  { slug: "creator-suite", title: "Creator Suite", source_path: "pages/creator-suite.html", route: "/pages/creator-suite.html", public: false },
+  { slug: "dashboard", title: "Creator Dashboard", source_path: "pages/dashboard.html", route: "/pages/dashboard.html", public: false },
+  { slug: "shop", title: "Creator Shop", source_path: "pages/shop.html", route: "/pages/shop.html", public: true },
+  { slug: "merch", title: "Merch Shop", source_path: "pages/merch.html", route: "/pages/merch.html", public: true },
+  { slug: "integrations", title: "Integrationen", source_path: "pages/integrations.html", route: "/pages/integrations.html", public: false },
+  { slug: "support", title: "Support", source_path: "pages/support.html", route: "/pages/support.html", public: true }
+];
+const defaultDesign = Object.freeze({
+  background: "/assets/img/brand/cfs-site-background-r110.webp",
+  logo: "/assets/img/brand/cfs-zockt-mark-clean-lossless.webp",
+  font_family: "Inter, system-ui, sans-serif",
+  colors: { accent: "#18d7f0", surface: "#071a2a", text: "#f4fbff", muted: "#a7bfd2" },
+  header: { title: "cfs_zockt", show_logo: "true" },
+  footer: { text: "Gaming. Streams. Designs." }
+});
 const safeUrl = value => {
   const url = String(value || "").trim();
   if (!url) return "";
@@ -22,6 +45,22 @@ const safeUrl = value => {
   } catch {}
   return "";
 };
+
+function existingPage(sourcePath) {
+  return existingWebsitePages.find(page => page.source_path === sourcePath || page.slug === sourcePath) || null;
+}
+
+async function importedDocument(sourcePath) {
+  const entry = existingPage(sourcePath);
+  if (!entry) return bad("INVALID_WEBSITE_SOURCE");
+  const fullPath = resolve(projectRoot, entry.source_path);
+  if (!fullPath.startsWith(`${projectRoot}/`) && !fullPath.startsWith(`${projectRoot}\\`)) return bad("INVALID_WEBSITE_SOURCE");
+  let html;
+  try { html = await readFile(fullPath, "utf8"); } catch { return bad("WEBSITE_SOURCE_NOT_FOUND", 404); }
+  const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.replace(/<[^>]+>/g, "").trim() || entry.title;
+  const description = html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']*)["']/i)?.[1]?.trim() || `Sicherer Website-Studio-Entwurf für ${entry.route}.`;
+  return { document: { version: 1, children: [{ type: "hero", title: title.slice(0, 160), text: description.slice(0, 2000) }] }, entry };
+}
 
 function schemaError(error) {
   return error?.code === "42P01" ? { error: "WEBSITE_STUDIO_SCHEMA_REQUIRED", status: 503 } : null;
@@ -87,13 +126,18 @@ export function sanitizeDocument(document) {
   const root = document.children.map(item => cleanNode(item)).filter(Boolean);
   if (root.length !== document.children.length) return bad("INVALID_WEBSITE_COMPONENT");
   const cleaned = { version: 1, children: root };
+  if (document.background !== undefined) {
+    const background = safeUrl(document.background);
+    if (!background) return bad("INVALID_WEBSITE_BACKGROUND");
+    cleaned.background = background;
+  }
   const serialized = JSON.stringify(cleaned);
   if (Buffer.byteLength(serialized, "utf8") > MAX_DOCUMENT_BYTES) return bad("WEBSITE_DOCUMENT_TOO_LARGE", 413);
   return { document: cleaned };
 }
 
 function pageView(row) {
-  return row && { id: row.id, slug: row.slug, title: row.title, template_key: row.template_key, status: row.status, revision: row.revision, published_revision: row.published_revision, created_at: row.created_at, updated_at: row.updated_at };
+  return row && { id: row.id, slug: row.slug, title: row.title, source_path: row.source_path || null, template_key: row.template_key, status: row.status, revision: row.revision, published_revision: row.published_revision, created_at: row.created_at, updated_at: row.updated_at };
 }
 
 function sanitizeDesign(document) {
@@ -146,8 +190,8 @@ export async function listWebsitePages(req) {
   const admin = await adminRead(req);
   if (admin.error) return admin;
   try {
-    const rows = (await admin.pool.query("select id,slug,title,template_key,status,revision,published_revision,created_at,updated_at from website_studio_pages where account_id=$1 and status <> 'archived' order by updated_at desc", [admin.id])).rows;
-    return { ok: true, pages: rows.map(pageView) };
+    const rows = (await admin.pool.query("select id,slug,title,source_path,template_key,status,revision,published_revision,created_at,updated_at from website_studio_pages where account_id=$1 and status <> 'archived' order by updated_at desc", [admin.id])).rows;
+    return { ok: true, pages: rows.map(pageView), available_pages: existingWebsitePages };
   } catch (error) { return schemaError(error) || { error: "WEBSITE_STUDIO_LIST_FAILED", status: 503 }; }
 }
 
@@ -155,7 +199,7 @@ export async function getWebsitePage(req, idOrSlug) {
   const admin = await adminRead(req);
   if (admin.error) return admin;
   try {
-    const page = (await admin.pool.query("select id,slug,title,template_key,status,revision,published_revision,created_at,updated_at from website_studio_pages where account_id=$1 and (id::text=$2 or slug=$2)", [admin.id, String(idOrSlug)])).rows[0];
+    const page = (await admin.pool.query("select id,slug,title,source_path,template_key,status,revision,published_revision,created_at,updated_at from website_studio_pages where account_id=$1 and (id::text=$2 or slug=$2)", [admin.id, String(idOrSlug)])).rows[0];
     if (!page) return { error: "WEBSITE_PAGE_NOT_FOUND", status: 404 };
     const version = (await admin.pool.query("select id,revision,state,document,created_at from website_studio_page_versions where page_id=$1 and account_id=$2 order by revision desc limit 1", [page.id, admin.id])).rows[0] || null;
     return { ok: true, page: pageView(page), version };
@@ -165,16 +209,18 @@ export async function getWebsitePage(req, idOrSlug) {
 export async function createWebsitePage(req, body) {
   const admin = await requireAdminMutation(req);
   if (admin.error) return admin;
-  const slug = String(body?.slug || "").trim().toLowerCase();
-  const title = cleanText(body?.title, 160);
+  const imported = body?.source_path ? await importedDocument(String(body.source_path)) : null;
+  if (imported?.error) return imported;
+  const slug = String(imported?.entry?.slug || body?.slug || "").trim().toLowerCase();
+  const title = cleanText(imported?.entry?.title || body?.title, 160);
   const templateKey = cleanText(body?.template_key || "standard-page", 80);
-  const checked = sanitizeDocument(body?.document || { children: [] });
+  const checked = sanitizeDocument(body?.document || imported?.document || { children: [] });
   if (!/^[a-z0-9][a-z0-9-]{0,79}$/.test(slug) || !title || !templateKey || checked.error) return bad(checked.error || "INVALID_WEBSITE_PAGE");
   const pool = admin.pool || getPool();
   const client = await pool.connect();
   try {
     await client.query("begin");
-    const page = (await client.query("insert into website_studio_pages(account_id,slug,title,template_key) values($1,$2,$3,$4) returning *", [admin.id, slug, title, templateKey])).rows[0];
+    const page = (await client.query("insert into website_studio_pages(account_id,slug,title,source_path,template_key) values($1,$2,$3,$4,$5) returning *", [admin.id, slug, title, imported?.entry?.source_path || null, templateKey])).rows[0];
     const version = (await client.query("insert into website_studio_page_versions(page_id,account_id,revision,state,document,created_by) values($1,$2,1,'draft',$3::jsonb,$2) returning id,revision,state,document,created_at", [page.id, admin.id, JSON.stringify(checked.document)])).rows[0];
     await audit(client, admin, "page_created", "page", page.id, 1, { slug });
     await client.query("commit");
@@ -317,11 +363,49 @@ export async function registerWebsiteMedia(req, asset, body = {}) {
   } catch (error) { return error?.code === "23505" ? { error: "WEBSITE_MEDIA_EXISTS", status: 409 } : schemaError(error) || { error: "WEBSITE_MEDIA_REGISTER_FAILED", status: 503 }; }
 }
 
-export async function publicWebsiteContent() {
+function namedResourceKey(value) {
+  const key = String(value || "").trim().toLowerCase();
+  return /^[a-z0-9][a-z0-9-]{0,79}$/.test(key) ? key : null;
+}
+
+export async function saveWebsiteTemplate(req, body = {}) {
+  const admin = await requireAdminMutation(req);
+  if (admin.error) return admin;
+  const key = namedResourceKey(body.template_key), name = cleanText(body.name, 160), checked = sanitizeDocument(body.document);
+  if (!key || !name || checked.error) return bad(checked.error || "INVALID_WEBSITE_TEMPLATE");
+  try {
+    const row = (await (admin.pool || getPool()).query(`insert into website_studio_templates(account_id,template_key,name,document,status,revision)
+      values($1,$2,$3,$4::jsonb,'draft',1)
+      on conflict (account_id,template_key) do update set name=excluded.name,document=excluded.document,status='draft',revision=website_studio_templates.revision+1,updated_at=now()
+      returning id,template_key,name,document,status,revision,updated_at`, [admin.id, key, name, JSON.stringify(checked.document)])).rows[0];
+    await audit(admin.pool || getPool(), admin, "template_saved", "template", row.id, row.revision, { template_key: key });
+    return { ok: true, template: row };
+  } catch (error) { return schemaError(error) || { error: "WEBSITE_TEMPLATE_SAVE_FAILED", status: 503 }; }
+}
+
+export async function saveWebsiteComponent(req, body = {}) {
+  const admin = await requireAdminMutation(req);
+  if (admin.error) return admin;
+  const key = namedResourceKey(body.component_key), name = cleanText(body.name, 160), node = cleanNode(body.document);
+  if (!key || !name || !node) return bad("INVALID_WEBSITE_COMPONENT");
+  try {
+    const row = (await (admin.pool || getPool()).query(`insert into website_studio_components(account_id,component_key,name,document,status,revision)
+      values($1,$2,$3,$4::jsonb,'draft',1)
+      on conflict (account_id,component_key) do update set name=excluded.name,document=excluded.document,status='draft',revision=website_studio_components.revision+1,updated_at=now()
+      returning id,component_key,name,document,status,revision,updated_at`, [admin.id, key, name, JSON.stringify(node)])).rows[0];
+    await audit(admin.pool || getPool(), admin, "component_saved", "component", row.id, row.revision, { component_key: key });
+    return { ok: true, component: row };
+  } catch (error) { return schemaError(error) || { error: "WEBSITE_COMPONENT_SAVE_FAILED", status: 503 }; }
+}
+
+export async function publicWebsiteContent(slug = "home") {
   try {
     const pool = getPool();
-    const rows = (await pool.query("select p.slug,v.document from website_studio_pages p join website_studio_page_versions v on v.page_id=p.id and v.revision=p.published_revision and v.state='published' where p.slug='home' and p.status='published' limit 1")).rows;
-    return rows[0] ? { ok: true, available: true, source: "website_studio", content: rows[0].document } : { ok: true, available: false, source: "static_page_defaults", content: {} };
+    const rows = (await pool.query("select p.slug,p.source_path,v.document from website_studio_pages p join website_studio_page_versions v on v.page_id=p.id and v.revision=p.published_revision and v.state='published' where p.slug=$1 and p.status='published' limit 1", [String(slug || "home")])).rows;
+    if (rows[0] && existingPage(rows[0].source_path)?.public === false) return { ok: true, available: false, source: "static_page_defaults", content: {}, design: {}, navigation: [] };
+    const design = (await pool.query("select document from website_studio_designs order by updated_at desc limit 1")).rows[0]?.document || {};
+    const navigation = (await pool.query("select location,document,revision,updated_at from website_studio_navigation order by location")).rows;
+    return rows[0] ? { ok: true, available: true, source: "website_studio", content: rows[0].document, design, navigation } : { ok: true, available: false, source: "static_page_defaults", content: {}, design, navigation };
   } catch (error) {
     if (error?.code === "42P01" || error?.code === "ECONNREFUSED") return { ok: true, available: false, source: "static_page_defaults", content: {} };
     return { ok: true, available: false, source: "static_page_defaults", content: {} };

@@ -41,6 +41,7 @@ function validate(body, partial = false) {
     if (payload.categories !== undefined && (!Array.isArray(payload.categories) || payload.categories.length > 20 || payload.categories.some(value => !/^[^<>]{1,80}$/.test(String(value).trim())))) return { error: "INVALID_PRODUCT_CATEGORIES", status: 400 };
     if (payload.variants !== undefined && (!Array.isArray(payload.variants) || payload.variants.length > 40 || payload.variants.some(variant => !variant || typeof variant !== "object" || !/^[a-z0-9][a-z0-9_-]{0,60}$/i.test(String(variant.key || "")) || !/^[^<>]{1,160}$/.test(String(variant.label || "").trim())))) return { error: "INVALID_PRODUCT_VARIANTS", status: 400 };
     if (payload.images !== undefined && (!Array.isArray(payload.images) || payload.images.length > 20 || payload.images.some(value => { const url = String(value || ""); return !(url.startsWith("/assets/uploads/") || url.startsWith("/assets/img/")) || url.includes("..") || /[<>"'`]/.test(url); }))) return { error: "INVALID_PRODUCT_IMAGES", status: 400 };
+    if (payload.price_draft !== undefined && (typeof payload.price_draft !== "string" || payload.price_draft.length > 160 || /[<>`]/.test(payload.price_draft))) return { error: "INVALID_PRICE_DRAFT", status: 400 };
     if (["price", "stock", "billing", "checkout"].some(key => Object.hasOwn(payload, key))) return { error: "COMMERCE_DISABLED", status: 409 };
   }
   return null;

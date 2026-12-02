@@ -7,6 +7,7 @@ const server = readFileSync("server.js", "utf8");
 const page = readFileSync("pages/website-studio.html", "utf8");
 const shopPage = readFileSync("pages/shop-admin.html", "utf8");
 const shopAdapter = readFileSync("src/admin-catalog.js", "utf8");
+const shopAdmin = readFileSync("assets/js/shop-admin.js", "utf8");
 const publicRenderer = readFileSync("assets/js/cfs-public-content-v181.js", "utf8");
 const accepted = sanitizeDocument({ children: [
   { type: "hero", title: "CFS Zockt", text: "Sicherer Entwurf" },
@@ -25,10 +26,14 @@ for (const table of ["website_studio_pages", "website_studio_page_versions", "we
 for (const table of ["website_studio_templates", "website_studio_components"]) assert.match(sql, new RegExp(`create table if not exists ${table}`));
 assert.match(sql, /on delete cascade/);
 assert.match(sql, /on delete set null/);
+assert.match(sql, /source_path text/);
 assert.match(server, /\/api\/admin\/website-studio\/pages/);
 assert.match(server, /publicWebsiteContent/);
 assert.match(server, /\/api\/admin\/website-studio\/workspace/);
 assert.match(server, /\/api\/admin\/website-studio\/media\/upload/);
+assert.match(server, /\/api\/admin\/website-studio\/templates/);
+assert.match(server, /\/api\/admin\/website-studio\/components/);
+assert.match(server, /\/api\/admin\/store\/media\/upload/);
 assert.match(server, /website_studio_pages page/);
 assert.match(publicRenderer, /applyPublishedDocument/);
 assert.match(shopPage, /Creator Shop/);
@@ -36,6 +41,13 @@ assert.match(shopPage, /CFS Merch Shop/);
 assert.match(shopAdapter, /INVALID_PRODUCT_VARIANTS/);
 assert.match(shopAdapter, /INVALID_PRODUCT_IMAGES/);
 assert.match(shopAdapter, /COMMERCE_DISABLED/);
+assert.match(shopAdapter, /price_draft/);
+assert.match(shopAdmin, /price_draft/);
 assert.match(page, /ENTWURF SPEICHERN/);
 assert.match(page, /VERÖFFENTLICHEN/);
+assert.match(page, /studioExistingPages/);
+assert.match(page, /studioDesignRestore/);
+assert.match(page, /studioNavLocation/);
+assert.match(publicRenderer, /applyPublishedDesign/);
+assert.match(publicRenderer, /cfsStudioPublishedPage/);
 console.log("Website Studio contract: safe component allow-list, XSS/URL rejection, additive schema tables, admin routes and draft/publish UI passed.");

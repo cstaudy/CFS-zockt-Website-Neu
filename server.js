@@ -69,7 +69,7 @@ import { releaseOperations, createReleaseCohort, saveCohortMember, saveReleaseAc
 import { listAdminCatalog, createAdminCatalogProduct, updateAdminCatalogProduct, duplicateAdminCatalogProduct, setAdminCatalogStatus, bumpAdminCatalogVersion } from "./src/admin-catalog.js";
 import { readAdminElevation, grantAdminElevation, revokeAdminElevation } from "./src/admin-elevation.js";
 import { exportAdminAudit, adminIncidentState, listAdminReviews, moderateAdminReview, adminCspReports, adminConfigDoctor, adminBillingCenter, adminProductionEvidence, adminProductionReadiness, updateCreatorBeta } from "./src/admin-operations.js";
-import { listWebsitePages, getWebsitePage, createWebsitePage, saveWebsiteDraft, publishWebsitePage, listWebsiteVersions, restoreWebsiteVersion, getWebsiteStudioWorkspace, saveWebsiteStudioWorkspace, registerWebsiteMedia, publicWebsiteContent } from "./src/website-studio.js";
+import { listWebsitePages, getWebsitePage, createWebsitePage, saveWebsiteDraft, publishWebsitePage, listWebsiteVersions, restoreWebsiteVersion, getWebsiteStudioWorkspace, saveWebsiteStudioWorkspace, registerWebsiteMedia, saveWebsiteTemplate, saveWebsiteComponent, publicWebsiteContent } from "./src/website-studio.js";
 
 const root = resolve(fileURLToPath(new URL(".", import.meta.url)));
 const port = Number(process.env.PORT || 10000);
@@ -236,6 +236,16 @@ async function serveStatic(req, res) {
         isUpload ? "private, no-store" : extname(filePath) === ".html" ? "no-cache" : "public, max-age=3600"
     });
     if (req.method === "HEAD") return res.end();
+    const studioSlug = pathname === "/" ? "home" : pathname.match(/^\/pages\/([a-z0-9-]+)\.html$/i)?.[1];
+    if (!isUpload && extname(filePath).toLowerCase() === ".html" && studioSlug) {
+      const studio = await publicWebsiteContent(studioSlug);
+      if (studio.available) {
+        const html = await readFile(filePath, "utf8");
+        const marked = html.replace(/<body(\s[^>]*)?>/i, match => `${match.replace(/>$/, "")} data-cfs-studio-page="${studioSlug}">`).replace(/<\/head>/i, match => html.includes("cfs-public-content-v181.js") ? match : '<script src="/assets/js/cfs-public-content-v181.js" defer></script></head>');
+        res.end(marked);
+        return;
+      }
+    }
     createReadStream(filePath).pipe(res);
   } catch {
     json(res, 404, { error: "NOT_FOUND", message: "Die angeforderte Ressource wurde nicht gefunden." });
@@ -401,7 +411,7 @@ async function handle(req, res) {
   }
 
   if (url.pathname === "/api/public/site-content" && ["GET", "HEAD"].includes(method)) {
-    const studioContent = await publicWebsiteContent();
+    const studioContent = await publicWebsiteContent(url.searchParams.get("slug") || "home");
     if (studioContent.available) return json(res, 200, studioContent);
     // Keep the explicit static fallback contract until the additive store is approved.
     return json(res, 200, { ok: true, available: false, source: "static_page_defaults", content: {} });
@@ -646,6 +656,7 @@ async function handle(req, res) {
   if(url.pathname==="/api/admin/store/bundle-factory"&&method==="GET"){const result=await listAdminCatalog(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/admin/store/catalog"&&method==="GET"){const result=await listAdminCatalog(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/admin/store/catalog"&&method==="POST"){const result=await createAdminCatalogProduct(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,201,result);}
+  if(url.pathname==="/api/admin/store/media/upload"&&method==="POST"){const admin=await requireAdminMutation(req);if(admin.error)return json(res,admin.status,{error:admin.error,code:admin.code});const uploaded=await uploadAsset(req,await readRaw(req));return uploaded.error?json(res,uploaded.status,{error:uploaded.error}):json(res,201,{ok:true,media:uploaded.asset});}
   const catalogItem=url.pathname.match(/^\/api\/admin\/store\/catalog\/([^/]+)$/);
   if(catalogItem&&method==="PATCH"){const result=await updateAdminCatalogProduct(req,decodeURIComponent(catalogItem[1]),await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   const catalogDuplicate=url.pathname.match(/^\/api\/admin\/store\/catalog\/([^/]+)\/duplicate$/);
@@ -666,6 +677,8 @@ async function handle(req, res) {
   if(url.pathname==="/api/admin/creator-suite/elevation"&&method==="DELETE"){const result=await revokeAdminElevation(req);return result.error?json(res,result.status,{error:result.error,code:result.code}):json(res,200,result);}
   if(url.pathname==="/api/admin/website-studio/workspace"&&method==="GET"){const result=await getWebsiteStudioWorkspace(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/admin/website-studio/workspace"&&method==="PUT"){const result=await saveWebsiteStudioWorkspace(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/website-studio/templates"&&method==="POST"){const result=await saveWebsiteTemplate(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/website-studio/components"&&method==="POST"){const result=await saveWebsiteComponent(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/admin/website-studio/media/upload"&&method==="POST"){
     const admin=await requireAdminMutation(req);
     if(admin.error)return json(res,admin.status,{error:admin.error,code:admin.code});

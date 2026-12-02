@@ -10,6 +10,7 @@ create table if not exists website_studio_pages (
   account_id uuid not null references accounts(id) on delete cascade,
   slug text not null,
   title text not null,
+  source_path text,
   template_key text not null default 'standard-page',
   status text not null default 'draft' check (status in ('draft','published','archived')),
   revision integer not null default 1 check (revision >= 1),
@@ -17,6 +18,7 @@ create table if not exists website_studio_pages (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique(account_id, slug),
+  unique(account_id, source_path),
   unique(id, account_id),
   check (slug ~ '^[a-z0-9][a-z0-9-]{0,79}$')
 );

@@ -38,6 +38,7 @@ const expectedPages = new Set((await htmlFiles(root)).map(file => relative(root,
 // acceptance evidence remains open. It is not production-ready.
 const statuses = new Set(["IMPLEMENTIERT", "LOKAL GETESTET", "DEFEKT", "UNVOLLSTÄNDIG", "FEHLEND", "EXTERNE ABNAHME OFFEN", "BEWUSST PAUSIERT"]);
 statuses.add("TECHNISCH IMPLEMENTIERT");
+statuses.add("LOKAL IMPLEMENTIERT");
 statuses.add("ENTFERNT");
 assert.equal(new Set(pages.map(record => record.page_or_flow)).size, pages.length, "page inventory must not duplicate paths");
 assert.equal(pages.length, expectedPages.size, "all current HTML pages must be inventoried");
