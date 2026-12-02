@@ -2,13 +2,16 @@
 
 Stand: 2026-12-02
 Ausgangscommit des Auftraggebers: `99070b83ab40250bfeceb2a7a04abb95163e9597`
-Der finale lokale Commit wird aus diesem geprüften Arbeitsbaum gebildet; die exakte SHA wird nach dem Commit mit `git rev-parse HEAD` ausgegeben.
+Persönlicher Abnahmestand: `1067ac404e45ff51661dc988ab65fd0557d70f3a`
+Korrekturcommit: nach der letzten lokalen Fehlerkorrektur aus diesem Arbeitsbaum zu bilden.
 
 ## Ergebnis
 
 Die lokal prüfbaren Implementierungs- und Regressionstests sind bestanden. Website Studio hat nun die wesentlichen produktiven Pfade für die lokale Nutzung: bestehende Seiten können in einen Studio-Entwurf importiert, Texte und Dokumentstruktur bearbeitet, individuelle Hintergründe gesetzt, globale Gestaltung und Navigation geändert sowie Vorlagen und Komponenten gespeichert werden. Entwürfe werden über die vorhandenen Studio-Tabellen dauerhaft gespeichert und können lokal übernommen bzw. über Fassungen wiederhergestellt werden.
 
 Die zentrale Shop-Verwaltung bleibt für Creator Shop und Merch Shop gemeinsam. Produkte, Kategorien, Varianten, Beschreibungen, Bilder und eine interne Preisentwurfsnotiz können administrativ gepflegt werden. Commerce und Billing bleiben deaktiviert; die neun historischen Merch-Konzepte werden nicht veröffentlicht.
+
+Die letzte Fehlerkorrektur entfernt den doppelten `facebook`-Schlüssel aus dem Plattformassistenten, erhält den tatsächlichen Konfigurationsstatus, schreibt alle sechs PowerShell-Skripte UTF-8-kompatibel mit BOM und ersetzt den verschluckenden Enter-Dialog des Control Centers durch eine direkte Menüschleife. Der neue dauerhafte Schema-Preflight bleibt read-only.
 
 ## Schemafreigabe
 
@@ -23,7 +26,7 @@ Geprüfte SHA-256-Prüfsummen:
 
 Tabellen, Abhängigkeiten, Constraints, Indizes, Berechtigungsgrenzen und Löschregeln sind im [Schema-Prüfbericht](AUFTRAG_14_16_SCHEMA_PRUEFBERICHT.md) dokumentiert. Es gibt keine Freigabe für `DROP`, `TRUNCATE`, Ledger-Änderungen oder produktive Datenbankzugriffe.
 
-Der isolierte PostgreSQL-18.6-Test konnte in dieser verwalteten Windows-Umgebung nicht gestartet werden: `initdb`/`pg_ctl` scheitern am Restricted-Token-Fehler Win32 87 bzw. Fehler 3. Das sichere normale-Benutzer-Skript ist vorhanden; es verwendet ausschließlich eine temporäre Loopback-Instanz und räumt diese auf. Es wurde keine Produktions- oder externe Staging-Datenbank kontaktiert. Backup/Restore bleibt bis zur Ausführung in einer normalen Benutzerumgebung `ungetestet`.
+Die persönliche Windows-Abnahme bestätigt PostgreSQL 18.6 auf einer isolierten Loopback-Instanz, Migrationen 001–036, den gemeinsamen additiven Entwurf, Backup/Dump-Prüfsumme, Manipulationserkennung, Restore sowie Schema- und Datendigest-Prüfungen. Diese Nachweise werden nicht unnötig wiederholt. Die Codex-Sandbox hatte den früheren Restricted-Token-Fehler 87/3; der normale Benutzerlauf ist der maßgebliche erfolgreiche Nachweis.
 
 ## Durchgeführte Prüfungen
 
@@ -35,16 +38,18 @@ Der isolierte PostgreSQL-18.6-Test konnte in dieser verwalteten Windows-Umgebung
 - `npm.cmd run test:local-runtime`: bestanden.
 - `node scripts/test-site-content-fallback.mjs`: bestanden.
 - `node scripts/test-auftrag-14-16-start.mjs`: bestanden; zentraler Menü-/Delegationsvertrag.
-- PowerShell-Parser für `scripts/auftrag-14-16-start.ps1`: bestanden; Schema-Vorschau ohne Anwendung ausgeführt.
+- `npm.cmd run test:powershell-syntax`: bestanden; PowerShell 5.1 parser für alle sechs Skripte.
+- `powershell.exe ... -SchemaPreview`: bestanden; Schema-Vorschau ohne Anwendung ausgeführt.
+- Persönliche Browsermatrix: 432 Kombinationen, 54 Seiten, vier Viewports, Creator-/Admin-Testkonten und 26 Screenshots erfolgreich; Aufnahmen liegen unter `docs/operations/browser-captures/20261201-authenticated/`.
 - `git diff --check`: bestanden; nur erwartete LF/CRLF-Hinweise.
 - JavaScript-Syntaxprüfungen für Server, Studio, öffentliche Darstellung und Shop: bestanden.
 - Lokaler DB-loser HTTP-Smoke: Studio-Seite 200, nicht authentifizierte Admin-API 401, `/api/ready` 503 ohne Datenbank, Public-Site-Fallback 200.
 
-Die aktuelle Funktions-, Integrations- und Admin-Inventarisierung steht in [WEBSITE_FUNKTIONSINVENTAR.csv](../WEBSITE_FUNKTIONSINVENTAR.csv). Externe Autorisierungen, echte Browser-Screenshots und die manuelle Abnahme im Admin-Browser konnten in dieser Umgebung nicht ausgeführt werden, weil der zulässige Browserzugriff nicht verfügbar war.
+Die aktuelle Funktions-, Integrations- und Admin-Inventarisierung steht in [WEBSITE_FUNKTIONSINVENTAR.csv](../WEBSITE_FUNKTIONSINVENTAR.csv). Die persönliche Matrix bestätigt Seitenaufrufe und Layout-/Statusprüfungen. Website Studio wurde geöffnet; generische Browsermatrixdaten beweisen allein noch keine vollständige Text-/Speicher-/Wiederherstellungsaktion im Editor. Diese gezielte Bedienabnahme bleibt entsprechend separat zu protokollieren.
 
 ## Bedienung und Übergabe
 
-Die zentrale deutschsprachige Anleitung einschließlich PostgreSQL-Backup/Restore, lokaler Schemafreigabe, Website-Start, Studio-Abnahme, Shop-Bearbeitung, Creator-Werkzeugen, Plattformkonfiguration, Launcher-Prüfung, OBS-Read-only-Handshake und separater iPhone/LAN-Prüfung steht in [AUFTRAG_14_16_PERSOENLICHE_LOKALE_EINRICHTUNG.md](AUFTRAG_14_16_PERSOENLICHE_LOKALE_EINRICHTUNG.md). Ergänzend: [Shop-Bedienung](AUFTRAG_14_16_SHOP_BEDIENUNG.md), [Browserabnahme](AUFTRAG_14_16_BROWSERABNAHME.md) und [SHA-256-Paketliste](AUFTRAG_14_16_FREIGABEPAKET_2026-12-02.sha256).
+Die zentrale deutschsprachige Anleitung einschließlich PostgreSQL-Backup/Restore, lokaler Schemafreigabe, Website-Start, Studio-Abnahme, Shop-Bearbeitung, Creator-Werkzeugen, Plattformkonfiguration, Launcher-Prüfung, OBS-Read-only-Handshake und separater iPhone/LAN-Prüfung steht in [AUFTRAG_14_16_PERSOENLICHE_LOKALE_EINRICHTUNG.md](AUFTRAG_14_16_PERSOENLICHE_LOKALE_EINRICHTUNG.md). Ergänzend: [Shop-Bedienung](AUFTRAG_14_16_SHOP_BEDIENUNG.md), [Browserabnahme](AUFTRAG_14_16_BROWSERABNAHME.md), [reguläre Migrationsfreigabe](AUFTRAG_14_16_REGULAERE_MIGRATIONSFREIGABE.md) und [SHA-256-Paketliste](AUFTRAG_14_16_FREIGABEPAKET_2026-12-02.sha256).
 
 Ausführbares Hilfsskript:
 
@@ -52,7 +57,7 @@ Ausführbares Hilfsskript:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\auftrag-14-16-start.ps1
 ```
 
-Die Optionen `-RunPg18`, `-SchemaPreview`, `-StartWebsite` und `-StopWebsite` sind ausdrücklich getrennt und arbeiten nur lokal. Eine nicht-loopback gebundene `DATABASE_URL` wird abgelehnt; ein Website-Start mit Datenbank verlangt zusätzlich `CFS_LOCAL_SCHEMA_APPROVAL=yes`.
+Die Optionen `-RunPg18`, `-SchemaPreview`, `-SchemaPreflight`, `-StartWebsite` und `-StopWebsite` sind ausdrücklich getrennt und arbeiten nur lokal. Eine nicht-loopback gebundene `DATABASE_URL` wird abgelehnt; ein Website-Start mit Datenbank verlangt zusätzlich `CFS_LOCAL_SCHEMA_APPROVAL=yes`.
 
 ## Schutzgrenzen und offene Freigaben
 

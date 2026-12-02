@@ -10,9 +10,9 @@ Im Projektordner genau diesen Befehl ausführen:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\auftrag-14-16-start.ps1
 ```
 
-Das Menü bündelt Systemprüfung, isolierten PostgreSQL-18.6-Test, Schema-Vorschau, Website-Start, Website Studio, Creator Suite, Shop, Plattformassistent, Launcher, OBS-Read-only-Check, Status und kontrolliertes Beenden. Der vorhandene Plattformassistent `scripts/configure-local-platforms.ps1` wird mit DPAPI-Wiederverwendung und `-NoBrowser` aufgerufen.
+Das Menü bündelt Systemprüfung, isolierten PostgreSQL-18.6-Test, Schema-Vorschau, dauerhaften Schema-Preflight ohne Anwendung, Website-Start, Website Studio, Creator Suite, Shop, Plattformassistent, Launcher, OBS-Read-only-Check, Status und kontrolliertes Beenden. Der vorhandene Plattformassistent `scripts/configure-local-platforms.ps1` wird mit DPAPI-Wiederverwendung und `-NoBrowser` aufgerufen.
 
-Nicht interaktive Einzelaktionen sind ebenfalls möglich, zum Beispiel `-SystemCheck`, `-RunPg18`, `-SchemaPreview`, `-StartWebsite`, `-ShowStatus` und `-StopWebsite`.
+Nicht interaktive Einzelaktionen sind ebenfalls möglich, zum Beispiel `-SystemCheck`, `-RunPg18`, `-SchemaPreview`, `-SchemaPreflight`, `-StartWebsite`, `-ShowStatus` und `-StopWebsite`. Die vorgeschlagenen lokalen Nummern 037–039 stehen in [AUFTRAG_14_16_REGULAERE_MIGRATIONSFREIGABE.md](AUFTRAG_14_16_REGULAERE_MIGRATIONSFREIGABE.md); sie sind nicht registriert.
 
 ## 1. Isolierte Datenbank
 

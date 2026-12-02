@@ -25,6 +25,7 @@ assert.match(central, /Instagram App-ID/);
 assert.match(central, /Facebook\/Meta App-ID/);
 assert.match(central, /FACEBOOK_APP_SECRET/);
 assert.match(central, /Facebook/);
+assert.equal((central.match(/^\s*facebook\s*=/gmi) || []).length, 1);
 assert.match(central, /PlayStation/);
 assert.match(central, /Launcher/);
 assert.match(central, /OBS/);

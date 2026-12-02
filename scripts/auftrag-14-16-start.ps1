@@ -1,9 +1,10 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
   [int]$Port = 10001,
   [switch]$SystemCheck,
   [switch]$RunPg18,
   [switch]$SchemaPreview,
+  [switch]$SchemaPreflight,
   [switch]$StartWebsite,
   [switch]$OpenWebsite,
   [switch]$OpenStudio,
@@ -39,6 +40,7 @@ function Invoke-SystemCheck {
 
 function Invoke-Pg18Acceptance {
   Assert-LocalDatabaseTarget
+  if ((Read-Host 'Isolierten PostgreSQL-18.6-Backup/Restore-Test ausführen? Bitte JA eingeben') -ne 'JA') { Write-Host 'PG18-Test nicht ausgeführt.'; return }
   $oldAcceptance = $env:CFS_PG18_WINDOWS_ACCEPTANCE
   try {
     $env:CFS_PG18_WINDOWS_ACCEPTANCE = 'yes'
@@ -62,6 +64,31 @@ function Show-SchemaPreview {
     Write-Host ("{0}`t{1}" -f $hash, $draft)
   }
   Write-Host 'Eine spätere Anwendung benötigt eine separate ausdrückliche lokale Freigabe und eine verifizierte Loopback-DATABASE_URL.'
+}
+
+function Invoke-DurableSchemaPreflight {
+  Assert-LocalDatabaseTarget
+  Write-Host 'Dauerhafte lokale Schemaeinrichtung: VORBEREITUNG; keine Migration wird angewendet.'
+  Show-SchemaPreview
+  if (-not $env:DATABASE_URL) {
+    Write-Host 'DATABASE_URL ist nicht gesetzt. Zielidentität und Migrationsstand können erst nach lokaler Konfiguration geprüft werden.'
+    return
+  }
+  try {
+    $target = [System.Uri]$env:DATABASE_URL
+    $database = $target.AbsolutePath.TrimStart('/')
+    Write-Host "Ziel: $($target.Host):$($target.Port)/$database (Loopback bestätigt; Zugangsdaten werden nicht ausgegeben)."
+  } catch { throw 'DATABASE_URL konnte nicht sicher als lokale Zieladresse gelesen werden.' }
+  $manifestCount = (& node.exe --input-type=module -e "import { migrationFiles } from './src/migrations.js'; console.log(migrationFiles.length)" | Select-Object -Last 1).Trim()
+  Write-Host "Lokales Migrationsmanifest: $manifestCount reguläre Migrationen (001-036 erwartet)."
+  if ($env:CFS_LOCAL_BACKUP_FILE -and (Test-Path -LiteralPath $env:CFS_LOCAL_BACKUP_FILE -PathType Leaf)) {
+    $backupHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $env:CFS_LOCAL_BACKUP_FILE).Hash
+    Write-Host "Backup vorhanden; SHA-256: $backupHash"
+  } else {
+    Write-Host 'Kein ausdrücklich gesetztes CFS_LOCAL_BACKUP_FILE gefunden; Schemaanwendung bleibt gesperrt.'
+  }
+  Write-Host 'Freigabevoraussetzungen: persönliche Zustimmung, verifiziertes Backup, Loopback-Ziel, Migrationstand-Prüfung und separate Registrierung der genehmigten 037-039.'
+  Write-Host 'Diese Menüaktion prüft und dokumentiert nur; sie erzeugt keinen Ledger-Eintrag und verändert keine Datenbank.'
 }
 
 function Get-ManagedWebsitePid {
@@ -149,8 +176,6 @@ function Invoke-PlatformConfigurator {
   if ($LASTEXITCODE -ne 0) { throw "Plattformassistent fehlgeschlagen: Exit $LASTEXITCODE." }
 }
 
-function Pause-Menu { [void](Read-Host 'Enter zum Fortsetzen') }
-
 function Show-Menu {
   do {
     Write-Host ''
@@ -158,16 +183,17 @@ function Show-Menu {
     Write-Host '1 Systemprüfung / vollständige Regression'
     Write-Host '2 PostgreSQL 18.6 Backup + Restore (isoliert; Opt-in)'
     Write-Host '3 Schemafreigabe anzeigen (keine Anwendung)'
-    Write-Host '4 Website starten'
-    Write-Host '5 Website öffnen'
-    Write-Host '6 Website Studio öffnen'
-    Write-Host '7 Creator-Werkzeuge öffnen'
-    Write-Host '8 Shop-Verwaltung öffnen'
-    Write-Host '9 Plattformassistent (DPAPI; keine automatische OAuth-Zustimmung)'
-    Write-Host '10 Launcher read-only prüfen'
-    Write-Host '11 OBS read-only prüfen'
-    Write-Host '12 Systemstatus anzeigen'
-    Write-Host '13 Website kontrolliert beenden'
+    Write-Host '4 Dauerhafte lokale Schemaeinrichtung vorbereiten (keine Anwendung)'
+    Write-Host '5 Website starten'
+    Write-Host '6 Website öffnen'
+    Write-Host '7 Website Studio öffnen'
+    Write-Host '8 Creator-Werkzeuge öffnen'
+    Write-Host '9 Shop-Verwaltung öffnen'
+    Write-Host '10 Plattformassistent (DPAPI; keine automatische OAuth-Zustimmung)'
+    Write-Host '11 Launcher read-only prüfen'
+    Write-Host '12 OBS read-only prüfen'
+    Write-Host '13 Systemstatus anzeigen'
+    Write-Host '14 Website kontrolliert beenden'
     Write-Host '0 Beenden'
     $choice = Read-Host 'Auswahl'
     try {
@@ -175,25 +201,25 @@ function Show-Menu {
         '1' { Invoke-SystemCheck }
         '2' { Invoke-Pg18Acceptance }
         '3' { Show-SchemaPreview }
-        '4' { Start-ManagedWebsite }
-        '5' { Open-LocalPage '/' }
-        '6' { Open-LocalPage '/pages/website-studio.html' }
-        '7' { Open-LocalPage '/pages/creator-suite.html' }
-        '8' { Open-LocalPage '/pages/shop-admin.html' }
-        '9' { Invoke-PlatformConfigurator }
-        '10' { Invoke-LauncherCheck }
-        '11' { Invoke-ObsCheck }
-        '12' { Show-LocalStatus }
-        '13' { Stop-ManagedWebsite }
+        '4' { Invoke-DurableSchemaPreflight }
+        '5' { Start-ManagedWebsite }
+        '6' { Open-LocalPage '/' }
+        '7' { Open-LocalPage '/pages/website-studio.html' }
+        '8' { Open-LocalPage '/pages/creator-suite.html' }
+        '9' { Open-LocalPage '/pages/shop-admin.html' }
+        '10' { Invoke-PlatformConfigurator }
+        '11' { Invoke-LauncherCheck }
+        '12' { Invoke-ObsCheck }
+        '13' { Show-LocalStatus }
+        '14' { Stop-ManagedWebsite }
         '0' { return }
         default { Write-Host 'Ungültige Auswahl.' }
       }
     } catch { Write-Host "ABGEBROCHEN: $($_.Exception.Message)" -ForegroundColor Yellow }
-    if ($choice -ne '0') { Pause-Menu }
   } while ($true)
 }
 
-if (-not ($SystemCheck -or $RunPg18 -or $SchemaPreview -or $StartWebsite -or $OpenWebsite -or $OpenStudio -or $OpenCreator -or $OpenShop -or $ConfigurePlatforms -or $CheckLauncher -or $CheckObs -or $ShowStatus -or $StopWebsite)) {
+if (-not ($SystemCheck -or $RunPg18 -or $SchemaPreview -or $SchemaPreflight -or $StartWebsite -or $OpenWebsite -or $OpenStudio -or $OpenCreator -or $OpenShop -or $ConfigurePlatforms -or $CheckLauncher -or $CheckObs -or $ShowStatus -or $StopWebsite)) {
   Show-Menu
   exit 0
 }
@@ -201,6 +227,7 @@ if (-not ($SystemCheck -or $RunPg18 -or $SchemaPreview -or $StartWebsite -or $Op
 if ($SystemCheck) { Invoke-SystemCheck }
 if ($RunPg18) { Invoke-Pg18Acceptance }
 if ($SchemaPreview) { Show-SchemaPreview }
+if ($SchemaPreflight) { Invoke-DurableSchemaPreflight }
 if ($StartWebsite) { Start-ManagedWebsite }
 if ($OpenWebsite) { Open-LocalPage '/' }
 if ($OpenStudio) { Open-LocalPage '/pages/website-studio.html' }

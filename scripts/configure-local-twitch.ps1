@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param()
 
 $central = Join-Path $PSScriptRoot "configure-local-platforms.ps1"

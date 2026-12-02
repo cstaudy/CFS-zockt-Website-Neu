@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
   [ValidateSet("Twitch", "YouTube", "TikTok", "Instagram", "Discord", "Facebook", "PlayStation", "Launcher", "OBS", "E-Mail")]
   [string[]]$Platforms = @("Twitch", "YouTube", "TikTok", "Instagram", "Discord", "Facebook", "PlayStation", "Launcher", "OBS", "E-Mail"),
@@ -354,7 +354,6 @@ $desiredStatus = @{
   instagram = (-not [string]::IsNullOrWhiteSpace($instagramAppId) -and -not [string]::IsNullOrWhiteSpace($instagramAppSecret))
   facebook = (-not [string]::IsNullOrWhiteSpace($facebookAppId) -and -not [string]::IsNullOrWhiteSpace($facebookAppSecret))
   discord = (-not [string]::IsNullOrWhiteSpace($discordGuildId))
-  facebook = $false
   playstation = (-not [string]::IsNullOrWhiteSpace($playStationProvider) -and -not [string]::IsNullOrWhiteSpace($playStationClientId))
   launcher = (-not [string]::IsNullOrWhiteSpace($launcherSigningSecret))
   obs = (-not [string]::IsNullOrWhiteSpace($obsWebsocketUrl))
