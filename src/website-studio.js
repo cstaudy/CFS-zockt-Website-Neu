@@ -58,7 +58,7 @@ async function importedDocument(sourcePath) {
   let html;
   try { html = await readFile(fullPath, "utf8"); } catch { return bad("WEBSITE_SOURCE_NOT_FOUND", 404); }
   const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.replace(/<[^>]+>/g, "").trim() || entry.title;
-  const description = html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']*)["']/i)?.[1]?.trim() || `Sicherer Website-Studio-Entwurf für ${entry.route}.`;
+  const description = html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']*)["']/i)?.[1]?.trim() || `Sicherer Website-Studio-Entwurf fÃ¼r ${entry.route}.`;
   return { document: { version: 1, children: [{ type: "hero", title: title.slice(0, 160), text: description.slice(0, 2000) }] }, entry };
 }
 
@@ -239,7 +239,7 @@ export async function saveWebsiteDraft(req, id, body) {
   const client = await pool.connect();
   try {
     await client.query("begin");
-    const updated = (await client.query("update website_studio_pages set revision=revision+1,updated_at=now(),status='draft' where id=$1 and account_id=$2 and revision=$3 and status <> 'archived' returning *", [id, admin.id, expected])).rows[0];
+    const updated = (await client.query("update website_studio_pages set revision=revision+1,updated_at=now() where id=$1 and account_id=$2 and revision=$3 and status <> 'archived' returning *", [id, admin.id, expected])).rows[0];
     if (!updated) { await client.query("rollback"); return { error: "WEBSITE_PAGE_REVISION_CONFLICT", status: 409 }; }
     const version = (await client.query("insert into website_studio_page_versions(page_id,account_id,revision,state,document,created_by) values($1,$2,$3,'draft',$4::jsonb,$2) returning id,revision,state,document,created_at", [id, admin.id, updated.revision, JSON.stringify(checked.document)])).rows[0];
     await audit(client, admin, "draft_saved", "page", id, updated.revision);
@@ -291,7 +291,7 @@ export async function restoreWebsiteVersion(req, id, body = {}) {
     if (!source) { await client.query("rollback"); return { error: "WEBSITE_VERSION_NOT_FOUND", status: 404 }; }
     const checked = sanitizeDocument(source.document);
     if (checked.error) { await client.query("rollback"); return checked; }
-    const page = (await client.query("update website_studio_pages set revision=revision+1,status='draft',updated_at=now() where id=$1 and account_id=$2 and revision=$3 and status <> 'archived' returning *", [id, admin.id, expected])).rows[0];
+    const page = (await client.query("update website_studio_pages set revision=revision+1,updated_at=now() where id=$1 and account_id=$2 and revision=$3 and status <> 'archived' returning *", [id, admin.id, expected])).rows[0];
     if (!page) { await client.query("rollback"); return { error: "WEBSITE_PAGE_REVISION_CONFLICT", status: 409 }; }
     const version = (await client.query("insert into website_studio_page_versions(page_id,account_id,revision,state,document,created_by) values($1,$2,$3,'draft',$4::jsonb,$2) returning id,revision,state,document,created_at", [id, admin.id, page.revision, JSON.stringify(checked.document)])).rows[0];
     await audit(client, admin, "version_restored", "page", id, page.revision, { target_revision: target });
@@ -301,18 +301,29 @@ export async function restoreWebsiteVersion(req, id, body = {}) {
   finally { client.release(); }
 }
 
+async function readWebsiteStudioWorkspace(pool, accountId) {
+  const [design, navigation, media, templates, components] = await Promise.all([
+    pool.query("select revision,document,updated_at,published_revision,published_document,published_at from website_studio_designs where account_id=$1", [accountId]),
+    pool.query("select location,revision,document,updated_at,published_revision,published_document,published_at from website_studio_navigation where account_id=$1 order by location", [accountId]),
+    pool.query("select id,asset_key,storage_path,mime_type,alt_text,metadata,visibility,created_at from website_studio_media where account_id=$1 order by created_at desc limit 200", [accountId]),
+    pool.query("select id,template_key,name,document,status,revision,updated_at from website_studio_templates where account_id=$1 and status <> 'archived' order by updated_at desc", [accountId]),
+    pool.query("select id,component_key,name,document,status,revision,updated_at from website_studio_components where account_id=$1 and status <> 'archived' order by updated_at desc", [accountId])
+  ]);
+  return {
+    ok: true,
+    design: design.rows[0] || { revision: 0, document: {}, published_revision: null, published_document: null, published_at: null },
+    navigation: navigation.rows,
+    media: media.rows.map(row => ({ ...row, url: `/assets/uploads/${row.storage_path}` })),
+    templates: templates.rows,
+    components: components.rows
+  };
+}
+
 export async function getWebsiteStudioWorkspace(req) {
   const admin = await adminRead(req);
   if (admin.error) return admin;
   try {
-    const [design, navigation, media, templates, components] = await Promise.all([
-      admin.pool.query("select revision,document,updated_at from website_studio_designs where account_id=$1", [admin.id]),
-      admin.pool.query("select location,revision,document,updated_at from website_studio_navigation where account_id=$1 order by location", [admin.id]),
-      admin.pool.query("select id,asset_key,storage_path,mime_type,alt_text,metadata,visibility,created_at from website_studio_media where account_id=$1 order by created_at desc limit 200", [admin.id]),
-      admin.pool.query("select id,template_key,name,document,status,revision,updated_at from website_studio_templates where account_id=$1 and status <> 'archived' order by updated_at desc", [admin.id]),
-      admin.pool.query("select id,component_key,name,document,status,revision,updated_at from website_studio_components where account_id=$1 and status <> 'archived' order by updated_at desc", [admin.id])
-    ]);
-    return { ok: true, design: design.rows[0] || { revision: 0, document: {} }, navigation: navigation.rows, media: media.rows.map(row => ({ ...row, url: `/assets/uploads/${row.storage_path}` })), templates: templates.rows, components: components.rows };
+    return await readWebsiteStudioWorkspace(admin.pool, admin.id);
   } catch (error) { return schemaError(error) || { error: "WEBSITE_STUDIO_WORKSPACE_FAILED", status: 503 }; }
 }
 
@@ -345,6 +356,36 @@ export async function saveWebsiteStudioWorkspace(req, body = {}) {
     await client.query("commit");
     return getWebsiteStudioWorkspace(req);
   } catch (error) { await client.query("rollback").catch(() => {}); return schemaError(error) || { error: "WEBSITE_STUDIO_WORKSPACE_SAVE_FAILED", status: 503 }; }
+  finally { client.release(); }
+}
+
+export async function publishWebsiteStudioWorkspace(req, body = {}) {
+  const admin = await requireAdminMutation(req);
+  if (admin.error) return admin;
+  const expectedDesign = Number(body.design?.expected_revision ?? 0);
+  const navigation = Array.isArray(body.navigation) ? body.navigation : [];
+  if (!Number.isSafeInteger(expectedDesign) || expectedDesign < 0 || navigation.some(item => !["primary", "footer", "mobile"].includes(item?.location) || !Number.isSafeInteger(Number(item?.expected_revision ?? 0)) || Number(item.expected_revision ?? 0) < 0)) return bad("INVALID_WEBSITE_PUBLICATION");
+  const pool = admin.pool || getPool(), client = await pool.connect();
+  try {
+    await client.query("begin");
+    const design = (await client.query("select revision,document,published_revision from website_studio_designs where account_id=$1 for update", [admin.id])).rows[0];
+    if (design ? Number(design.revision) !== expectedDesign : expectedDesign !== 0) { await client.query("rollback"); return { error: "WEBSITE_DESIGN_REVISION_CONFLICT", status: 409 }; }
+    if (design) {
+      await client.query("update website_studio_designs set published_revision=revision,published_document=document,published_at=now() where account_id=$1", [admin.id]);
+      await audit(client, admin, "design_published", "design", null, design.revision);
+    }
+    for (const item of navigation) {
+      const expected = Number(item.expected_revision ?? 0);
+      const current = (await client.query("select revision,document from website_studio_navigation where account_id=$1 and location=$2 for update", [admin.id, item.location])).rows[0];
+      if (current ? Number(current.revision) !== expected : expected !== 0) { await client.query("rollback"); return { error: "WEBSITE_NAVIGATION_REVISION_CONFLICT", status: 409 }; }
+      if (current) {
+        await client.query("update website_studio_navigation set published_revision=revision,published_document=document,published_at=now() where account_id=$1 and location=$2", [admin.id, item.location]);
+        await audit(client, admin, "navigation_published", "navigation", null, current.revision, { location: item.location });
+      }
+    }
+    await client.query("commit");
+    return { ok: true, workspace: await readWebsiteStudioWorkspace(pool, admin.id) };
+  } catch (error) { await client.query("rollback").catch(() => {}); return schemaError(error) || { error: "WEBSITE_STUDIO_WORKSPACE_PUBLISH_FAILED", status: 503 }; }
   finally { client.release(); }
 }
 
@@ -401,10 +442,11 @@ export async function saveWebsiteComponent(req, body = {}) {
 export async function publicWebsiteContent(slug = "home") {
   try {
     const pool = getPool();
-    const rows = (await pool.query("select p.slug,p.source_path,v.document from website_studio_pages p join website_studio_page_versions v on v.page_id=p.id and v.revision=p.published_revision and v.state='published' where p.slug=$1 and p.status='published' limit 1", [String(slug || "home")])).rows;
+    const rows = (await pool.query("select p.account_id,p.slug,p.source_path,v.document from website_studio_pages p join website_studio_page_versions v on v.page_id=p.id and v.account_id=p.account_id and v.revision=p.published_revision and v.state='published' where p.slug=$1 and p.status='published' limit 1", [String(slug || "home")])).rows;
     if (rows[0] && existingPage(rows[0].source_path)?.public === false) return { ok: true, available: false, source: "static_page_defaults", content: {}, design: {}, navigation: [] };
-    const design = (await pool.query("select document from website_studio_designs order by updated_at desc limit 1")).rows[0]?.document || {};
-    const navigation = (await pool.query("select location,document,revision,updated_at from website_studio_navigation order by location")).rows;
+    const accountId = rows[0]?.account_id;
+    const design = accountId ? ((await pool.query("select published_document from website_studio_designs where account_id=$1 and published_revision is not null", [accountId])).rows[0]?.published_document || defaultDesign) : defaultDesign;
+    const navigation = accountId ? (await pool.query("select location,published_document as document,published_revision as revision,published_at as updated_at from website_studio_navigation where account_id=$1 and published_revision is not null order by location", [accountId])).rows : [];
     return rows[0] ? { ok: true, available: true, source: "website_studio", content: rows[0].document, design, navigation } : { ok: true, available: false, source: "static_page_defaults", content: {}, design, navigation };
   } catch (error) {
     if (error?.code === "42P01" || error?.code === "ECONNREFUSED") return { ok: true, available: false, source: "static_page_defaults", content: {} };
@@ -413,3 +455,4 @@ export async function publicWebsiteContent(slug = "home") {
 }
 
 export const websiteStudioContract = { safeComponents: [...safeComponents], safeStyleKeys: [...safeStyleKeys], maxDocumentBytes: MAX_DOCUMENT_BYTES, approvedExternalHosts: [...approvedExternalHosts] };
+
