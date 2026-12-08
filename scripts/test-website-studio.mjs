@@ -4,6 +4,7 @@ import { sanitizeDocument, websiteStudioContract } from "../src/website-studio.j
 
 const sql = readFileSync("docs/operations/WEBSITE_STUDIO_ADDITIVE_MIGRATION_DRAFT.sql", "utf8");
 const server = readFileSync("server.js", "utf8");
+const studioServer = readFileSync("src/website-studio.js", "utf8");
 const page = readFileSync("pages/website-studio.html", "utf8");
 const studioJs = readFileSync("assets/js/website-studio.js", "utf8");
 const shopPage = readFileSync("pages/shop-admin.html", "utf8");
@@ -31,6 +32,7 @@ assert.match(sql, /source_path text/);
 assert.match(server, /\/api\/admin\/website-studio\/pages/);
 assert.match(server, /publicWebsiteContent/);
 assert.match(server, /\/api\/admin\/website-studio\/workspace/);
+assert.match(server, /\/api\/admin\/website-studio\/workspace\/publish/);
 assert.match(server, /\/api\/admin\/website-studio\/media\/upload/);
 assert.match(server, /\/api\/admin\/website-studio\/templates/);
 assert.match(server, /\/api\/admin\/website-studio\/components/);
@@ -46,12 +48,21 @@ assert.match(shopAdapter, /COMMERCE_DISABLED/);
 assert.match(shopAdapter, /price_draft/);
 assert.match(shopAdmin, /price_draft/);
 assert.match(page, /ENTWURF SPEICHERN/);
-assert.match(page, /VERÖFFENTLICHEN/);
+assert.match(page, /VERÃ–FFENTLICHEN/);
 assert.match(page, /studioExistingPages/);
 assert.match(page, /studioDesignRestore/);
 assert.match(page, /studioNavLocation/);
 assert.match(studioJs, /workspaceReady/);
 assert.match(studioJs, /await workspaceReady/);
+assert.match(studioJs, /studioWorkspacePublish/);
+assert.match(studioJs, /workspace\/publish/);
 assert.match(publicRenderer, /applyPublishedDesign/);
 assert.match(publicRenderer, /cfsStudioPublishedPage/);
+assert.match(sql, /published_revision integer/);
+assert.match(sql, /published_document jsonb/);
+assert.match(studioServer, /export async function publishWebsiteStudioWorkspace/);
+assert.doesNotMatch(studioServer, /set revision=revision\+1,updated_at=now\(\),status='draft'/);
+assert.match(studioServer, /v\.account_id=p\.account_id/);
+assert.match(studioServer, /where account_id=\$1 and published_revision is not null/);
 console.log("Website Studio contract: safe component allow-list, XSS/URL rejection, additive schema tables, admin routes and draft/publish UI passed.");
+
