@@ -37,10 +37,29 @@
     const main = document.querySelector("main");
     if (!main) return;
     main.dataset.studioAvailable = state.available ? "true" : "false";
+    applyControlState();
+  }
+
+  function applyControlState() {
+    const main = document.querySelector("main");
+    if (!main) return;
+    const hasPage = Boolean(state.selected && state.version);
     main.querySelectorAll("button, input, textarea, select").forEach(control => {
       if (control.id === "studioRefresh") return;
       control.disabled = !state.available;
     });
+    if (!state.available) return;
+    const setDisabled = (selector, disabled) => { const control = $(selector); if (control) control.disabled = Boolean(disabled); };
+    setDisabled("#studioSave", !hasPage);
+    setDisabled("#studioPublish", !hasPage);
+    setDisabled("#studioVersions", !state.selected);
+    setDisabled("#studioUndo", state.historyIndex <= 0);
+    setDisabled("#studioRedo", state.historyIndex < 0 || state.historyIndex >= state.history.length - 1);
+    main.querySelectorAll("#studioComponents button").forEach(control => { control.disabled = !hasPage; });
+    setDisabled("#studioSaveTemplate", !hasPage);
+    setDisabled("#studioSaveComponent", !state.selectedPath?.length);
+    main.querySelectorAll("#studioProperties input, #studioProperties textarea, #studioProperties button").forEach(control => { control.disabled = !state.selectedPath?.length; });
+    setDisabled("#studioPageBackground", !hasPage);
   }
 
   async function api(url, options = {}) {
@@ -60,7 +79,7 @@
     state.history = state.history.slice(0, state.historyIndex + 1);
     state.history.push(JSON.stringify(state.version.document));
     state.historyIndex = state.history.length - 1;
-    $("#studioSave").disabled = false;
+    applyControlState();
   }
 
   function renderNode(node, path = []) {
@@ -113,11 +132,10 @@
     $("#studioSave").disabled = !page || !state.version;
     $("#studioPublish").disabled = !page || !state.version;
     $("#studioVersions").disabled = !page;
-    $("#studioUndo").disabled = !state.available || state.historyIndex <= 0;
-    $("#studioRedo").disabled = !state.available || state.historyIndex < 0 || state.historyIndex >= state.history.length - 1;
+    applyControlState();
     renderProperties();
     renderWorkspace();
-    setEditorAvailability(state.available);
+    applyControlState();
   }
 
   function renderProperties() {
