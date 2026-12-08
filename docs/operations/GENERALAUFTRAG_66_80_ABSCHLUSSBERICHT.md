@@ -712,3 +712,14 @@ Nachweis: Vollständige lokale Regression PASS; Website-Studio-Vertrag und vorbe
 - `scripts/test-website-studio.mjs`: Die neuen Fail-Closed- und Mediengrenzen sind als Vertrag abgesichert.
 
 Die lokale Regression und Syntaxprüfungen waren PASS. Der echte PG18-/Playwright-Lauf benötigt weiterhin den persönlichen Loopback-Ablauf mit `DATABASE_URL`; in der Codex-Umgebung wurde keine Datenbank kontaktiert. Migrationen 037--039 bleiben unregistriert und unangewendet; Migration 026 bleibt Produktionsfreigabeblocker.\n
+
+### Nachtrag: Testeinrichtung korrigiert - 08.12.2026
+
+Zwei konkrete Fehler aus dem persoenlichen Lauf auf Commit `b3021c0adf4f58a68c1039804cef353f9566abbb` wurden gezielt behoben:
+
+- `scripts/test-website-studio-playwright.mjs`: `CFS_CI_ADMIN_EMAILS` verwendet jetzt die kommagetrennte Freigabeliste aus `adminEmail` und `secondAdminEmail`. Die eigentliche Admin-Autorisierung, MFA und produktive Zugriffsregeln blieben unveraendert.
+- `scripts/test-website-studio-existing-pg.mjs`: `browserTestScript` liegt jetzt im gemeinsamen Gueltigkeitsbereich und wird vor dem Start validiert. Der Wrapper gibt den urspruenglichen Browserfehler weiter. Nach dem kontrollierten `DROP DATABASE ... WITH (FORCE)` wird `pg_database` erneut abgefragt; `created_and_dropped_verified` wird nur nach bestaetigter Entfernung ausgegeben.
+
+Nachweis: `node --check` fuer beide Testskripte, Website-Studio-Vertrag, vorbereitete Migrationen 037-039, vollstaendige `npm.cmd run check`-Regression und `git diff --check` PASS. Der echte PostgreSQL-/Playwright-Lauf wurde in dieser Codex-Umgebung mangels ausdruecklicher lokaler `DATABASE_URL` und nicht erreichbarem `127.0.0.1:64549` nicht gestartet; es wurde keine Datenbank kontaktiert. Der persoenliche Wiederholungslauf bleibt erforderlich.
+
+Migrationen 037-039 wurden weiterhin nicht registriert oder angewendet; Migration 026 bleibt Produktionsfreigabeblocker.
