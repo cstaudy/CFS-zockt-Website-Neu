@@ -50,11 +50,11 @@
       "number": "039",
       "intended_filename": "039_website_studio.sql",
       "source_draft": "docs/operations/WEBSITE_STUDIO_ADDITIVE_MIGRATION_DRAFT.sql",
-      "sha256": "284B73EA11F5486E70F29884B2C20AF6FB759C3C827BF409EDFB312DCD536868",
+      "sha256": "D86EB2FC29989BBAD8B0F7135A1D70B47600C83688D070EB733DB31CA16D29EA",
       "sequence": 3,
       "tables": ["website_studio_pages", "website_studio_page_versions", "website_studio_designs", "website_studio_navigation", "website_studio_templates", "website_studio_components", "website_studio_media", "website_studio_audit"],
       "indexes": ["website_studio_pages_account_idx", "website_studio_page_versions_page_idx", "website_studio_page_versions_account_idx", "website_studio_navigation_updated_idx", "website_studio_templates_account_idx", "website_studio_components_account_idx", "website_studio_media_account_idx", "website_studio_audit_account_idx"],
-      "constraint_counts": {"primary_key": 8, "foreign_key": 1, "unique": 7, "check": 22},
+      "constraint_counts": {"primary_key": 8, "foreign_key": 1, "unique": 7, "check": 26},
       "foreign_key_targets": ["accounts", "accounts", "accounts", "website_studio_pages", "accounts", "accounts", "accounts", "accounts", "accounts", "accounts", "accounts", "accounts"],
       "delete_rules": ["CASCADE", "CASCADE", "SET NULL", "CASCADE", "CASCADE", "SET NULL", "CASCADE", "SET NULL", "CASCADE", "CASCADE", "CASCADE", "SET NULL"],
       "alter_actions": [],
@@ -70,3 +70,4 @@
     "No external Render/Neon target may be selected by this preparation artifact"
   ]
 }
+
