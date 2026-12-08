@@ -58,7 +58,7 @@ async function importedDocument(sourcePath) {
   let html;
   try { html = await readFile(fullPath, "utf8"); } catch { return bad("WEBSITE_SOURCE_NOT_FOUND", 404); }
   const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.replace(/<[^>]+>/g, "").trim() || entry.title;
-  const description = html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']*)["']/i)?.[1]?.trim() || `Sicherer Website-Studio-Entwurf fÃ¼r ${entry.route}.`;
+  const description = html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']*)["']/i)?.[1]?.trim() || `Sicherer Website-Studio-Entwurf für ${entry.route}.`;
   return { document: { version: 1, children: [{ type: "hero", title: title.slice(0, 160), text: description.slice(0, 2000) }] }, entry };
 }
 
