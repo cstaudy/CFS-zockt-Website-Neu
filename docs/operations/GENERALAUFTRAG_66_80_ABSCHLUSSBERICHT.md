@@ -704,3 +704,11 @@ Produktionsfreigabe wäre mit dem aktuellen Nachweisstand nicht zulässig.
 - `docs/operations/AUFTRAG_14_16_MIGRATIONEN_037_039_VORBEREITUNG.json`: SHA-256 für Migration 039 auf `D86EB2FC29989BBAD8B0F7135A1D70B47600C83688D070EB733DB31CA16D29EA` aktualisiert.
 
 Nachweis: Vollständige lokale Regression PASS; Website-Studio-Vertrag und vorbereitete Migrationen PASS; JavaScript-Syntaxprüfungen PASS; Secret-/Artefaktprüfung der Änderungsdateien ohne Treffer. Der isolierte PostgreSQL-Test blieb mangels ausdrücklich gesetzter lokaler `DATABASE_URL` ungetestet und kontaktierte keine Datenbank. Migrationen 037–039 bleiben unregistriert, Migration 026 bleibt Produktionsfreigabeblocker.
+
+### Nachtrag: Website-Studio-Sicherheitskorrektur und erweiterte Online-Freigabevorbereitung - 08.12.2026
+
+- `src/website-studio.js`: Mehrdeutige öffentliche Slugs werden nicht mehr mit `LIMIT 1` ausgewählt. Öffentliche Kandidaten müssen eindeutig, veröffentlicht und kontogebunden sein. Lokale Medienreferenzen werden beim Veröffentlichen auf Kontobesitz geprüft; die öffentliche Ausgabe akzeptiert nur veröffentlichte Medien.
+- `scripts/test-website-studio-playwright.mjs`: Der bestehende isolierte Browserlauf prüft jetzt Entwurfsschutz, Restore und erneute Veröffentlichung, private Design-/Navigationsentwürfe, atomare Revisionskonflikte, zwei Administratoren mit identischem Slug sowie fremde und unveröffentlichte Medienreferenzen.
+- `scripts/test-website-studio.mjs`: Die neuen Fail-Closed- und Mediengrenzen sind als Vertrag abgesichert.
+
+Die lokale Regression und Syntaxprüfungen waren PASS. Der echte PG18-/Playwright-Lauf benötigt weiterhin den persönlichen Loopback-Ablauf mit `DATABASE_URL`; in der Codex-Umgebung wurde keine Datenbank kontaktiert. Migrationen 037--039 bleiben unregistriert und unangewendet; Migration 026 bleibt Produktionsfreigabeblocker.\n
