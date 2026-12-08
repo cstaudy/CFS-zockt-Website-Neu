@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
+import path from "node:path";
 import { test } from "node:test";
 import { createRequire } from "node:module";
 
@@ -10,6 +11,8 @@ const { ObsReadOnlyController, normalizeObsUrl, obsAuthentication, READ_REQUESTS
 const { Website3LauncherRuntime } = require("../src/runtime.js");
 
 const DEVICE_ID = "123e4567-e89b-42d3-a456-426614174000";
+const safeStorageRoot = path.resolve("cfs-test-user-data");
+const safeStorageCredentialPath = path.join(safeStorageRoot, "credential.json");
 const SIGNING_KEY = "test-only-device-signing-key-that-is-not-a-production-secret";
 const EXPIRY = Date.now() + 24 * 60 * 60 * 1000;
 const PAYLOAD = Buffer.from(`${DEVICE_ID}|${EXPIRY}`).toString("base64url");
@@ -233,13 +236,13 @@ test("safeStorage adapter stores an encrypted record and never plaintext credent
   const store = createSafeStorageCredentialStore({
     safeStorage,
     fs,
-    filePath: "C:\\cfs-test-user-data\\credential.json",
-    userDataPath: "C:\\cfs-test-user-data"
+    filePath: safeStorageCredentialPath,
+    userDataPath: safeStorageRoot
   });
   await store.save({ token: TOKEN, deviceId: DEVICE_ID, origin: "https://cfs-zockt.example" });
-  assert.equal(files.get("C:\\cfs-test-user-data\\credential.json").includes(TOKEN), false);
+  assert.equal(files.get(safeStorageCredentialPath).includes(TOKEN), false);
   assert.deepEqual(await store.load(), { token: TOKEN, deviceId: DEVICE_ID, origin: "https://cfs-zockt.example" });
-  assert.throws(() => createSafeStorageCredentialStore({ safeStorage, fs, filePath: "C:\\outside\\credential.json", userDataPath: "C:\\cfs-test-user-data" }), /inside userDataPath/);
+  assert.throws(() => createSafeStorageCredentialStore({ safeStorage, fs, filePath: path.join(path.dirname(safeStorageRoot), "outside", "credential.json"), userDataPath: safeStorageRoot }), /inside userDataPath/);
 });
 
 test("async safeStorage fails closed and rewrites rotated records", async () => {
@@ -258,14 +261,14 @@ test("async safeStorage fails closed and rewrites rotated records", async () => 
     async encryptStringAsync(value) { encryptCalls += 1; return Buffer.from(value.split("").reverse().join(""), "utf8"); },
     async decryptStringAsync(value) { return { result: value.toString("utf8").split("").reverse().join(""), shouldReEncrypt }; }
   };
-  const store = createSafeStorageCredentialStore({ safeStorage, fs, filePath: "C:\\cfs-test-user-data\\credential.json", userDataPath: "C:\\cfs-test-user-data" });
+  const store = createSafeStorageCredentialStore({ safeStorage, fs, filePath: safeStorageCredentialPath, userDataPath: safeStorageRoot });
   await assert.rejects(() => store.save({ token: TOKEN, deviceId: DEVICE_ID, origin: "https://cfs-zockt.example" }), /unavailable/);
   available = true;
   await store.save({ token: TOKEN, deviceId: DEVICE_ID, origin: "https://cfs-zockt.example" });
   shouldReEncrypt = true;
   assert.deepEqual(await store.load(), { token: TOKEN, deviceId: DEVICE_ID, origin: "https://cfs-zockt.example" });
   assert.equal(encryptCalls, 2, "key rotation must rewrite the encrypted record");
-  files.set("C:\\cfs-test-user-data\\credential.json", JSON.stringify({ version: 1, encrypted: "not-valid-record" }));
+  files.set(safeStorageCredentialPath, JSON.stringify({ version: 1, encrypted: "not-valid-record" }));
   await assert.rejects(() => store.load(), /Unexpected token|Invalid launcher device id|Invalid device credential/);
 });
 
