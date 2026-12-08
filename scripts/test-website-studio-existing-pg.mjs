@@ -27,15 +27,16 @@ const identifier = value => `"${String(value).replaceAll('"', '""')}"`;
 const isolatedUrl = new URL(sourceUrl);
 isolatedUrl.pathname = `/${dbName}`;
 isolatedUrl.search = "";
+const browserTestScript = process.env.CFS_BROWSER_TEST_SCRIPT || "scripts/test-website-studio-playwright.mjs";
+if (!["scripts/test-website-studio-playwright.mjs", "scripts/test-authenticated-browser.mjs"].includes(browserTestScript)) throw new Error("REFUSED: unsupported disposable browser test script.");
 const captureRoot = resolve(process.env.CFS_BROWSER_CAPTURE_ROOT || join(root, "docs", "operations", "browser-captures", "20261203-isolated"));
 const uploadRoot = join(process.env.TEMP || process.env.TMP || ".", `cfs-zockt-studio-browser-${randomUUID()}`);
 const sourceClient = new Client({ connectionString: sourceUrl, ssl: false, connectionTimeoutMillis: 5000 });
 let browser = null;
 let databaseCreated = false;
+let databaseDropped = false;
 
 async function runBrowser() {
-  const browserTestScript = process.env.CFS_BROWSER_TEST_SCRIPT || "scripts/test-website-studio-playwright.mjs";
-  if (!["scripts/test-website-studio-playwright.mjs", "scripts/test-authenticated-browser.mjs"].includes(browserTestScript)) throw new Error("REFUSED: unsupported disposable browser test script.");
   return await new Promise((resolveRun, rejectRun) => {
     browser = spawn(process.execPath, [browserTestScript], {
       cwd: root,
@@ -59,6 +60,8 @@ async function runBrowser() {
   });
 }
 
+let testError = null;
+let cleanupError = null;
 try {
   await sourceClient.connect();
   await sourceClient.query(`create database ${identifier(dbName)}`);
@@ -76,16 +79,28 @@ try {
     assert.equal(ledger, migrationFiles.length, "Isolated browser database must contain exactly migrations 001-036.");
     const studioTables = Number((await isolated.query("select count(*)::int as count from information_schema.tables where table_schema='public' and table_name = any(array['website_studio_pages','website_studio_page_versions','website_studio_designs','website_studio_navigation','website_studio_templates','website_studio_components','website_studio_media','website_studio_audit'])")).rows[0].count);
     assert.equal(studioTables, 8, "The isolated browser database must contain all eight Website Studio tables.");
-  } finally {
-    await isolated.end().catch(() => {});
-  }
-
-    const result = await runBrowser();
-  if (result.code !== 0) throw new Error(`${browserTestScript} failed: exit=${result.code ?? "null"}, signal=${result.signal || "none"}`);
-  console.log(JSON.stringify({ status: "PASS", isolated_database: "created_and_dropped", ledger: migrationFiles.length, website_studio_tables: 8, browser: process.env.CFS_BROWSER_TEST_SCRIPT === "scripts/test-authenticated-browser.mjs" ? "native authenticated browser flow passed" : "authenticated Studio and Shop flow passed", capture_root: captureRoot }));
+  } catch (error) {
+  testError = error;
 } finally {
   if (browser && browser.exitCode === null) browser.kill("SIGTERM");
-  if (databaseCreated) await sourceClient.query(`drop database if exists ${identifier(dbName)} with (force)`).catch(() => {});
-  await sourceClient.end().catch(() => {});
-  await rm(uploadRoot, { recursive: true, force: true }).catch(() => {});
+  if (databaseCreated) {
+    try {
+      await sourceClient.query(`drop database if exists ${identifier(dbName)} with (force)`);
+      const remaining = await sourceClient.query("select 1 from pg_database where datname=$1", [dbName]);
+      if (remaining.rowCount !== 0) throw new Error(`REFUSED: isolated database ${dbName} still exists after cleanup.`);
+      databaseDropped = true;
+    } catch (error) {
+      cleanupError = error;
+    }
+  }
+  await sourceClient.end().catch(error => { cleanupError ||= error; });
+  await rm(uploadRoot, { recursive: true, force: true }).catch(error => { cleanupError ||= error; });
 }
+
+if (testError) {
+  if (cleanupError) testError.message += `; cleanup failed: ${cleanupError.message}`;
+  throw testError;
+}
+if (cleanupError) throw cleanupError;
+if (!databaseDropped) throw new Error("REFUSED: isolated database removal was not verified.");
+console.log(JSON.stringify({ status: "PASS", isolated_database: "created_and_dropped_verified", ledger: migrationFiles.length, website_studio_tables: 8, browser: process.env.CFS_BROWSER_TEST_SCRIPT === "scripts/test-authenticated-browser.mjs" ? "native authenticated browser flow passed" : "authenticated Studio and Shop flow passed", capture_root: captureRoot }));
