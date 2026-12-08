@@ -81,7 +81,7 @@ const serverEnvironment = {
   ASSET_UPLOAD_ROOT: uploadRoot,
   MIGRATION_BASELINE_ON_START: "no",
   CFS_CI_DATABASE_ACCEPTANCE: "yes",
-  CFS_CI_ADMIN_EMAILS: adminEmail
+  CFS_CI_ADMIN_EMAILS: [adminEmail, secondAdminEmail].join(",")
 };
 const launchServer = () => spawn(process.execPath, ["scripts/start.js"], {
   cwd: root,
