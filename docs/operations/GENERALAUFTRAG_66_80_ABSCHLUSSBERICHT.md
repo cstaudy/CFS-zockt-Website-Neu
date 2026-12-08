@@ -723,3 +723,9 @@ Zwei konkrete Fehler aus dem persoenlichen Lauf auf Commit `b3021c0adf4f58a68c10
 Nachweis: `node --check` fuer beide Testskripte, Website-Studio-Vertrag, vorbereitete Migrationen 037-039, vollstaendige `npm.cmd run check`-Regression und `git diff --check` PASS. Der echte PostgreSQL-/Playwright-Lauf wurde in dieser Codex-Umgebung mangels ausdruecklicher lokaler `DATABASE_URL` und nicht erreichbarem `127.0.0.1:64549` nicht gestartet; es wurde keine Datenbank kontaktiert. Der persoenliche Wiederholungslauf bleibt erforderlich.
 
 Migrationen 037-039 wurden weiterhin nicht registriert oder angewendet; Migration 026 bleibt Produktionsfreigabeblocker.
+
+### Nachtrag: Einheitliche Plattformgestaltung - 08.12.2026
+
+Die gemeinsame sichtbare UI-Schicht wurde auf dem aktuellen Staging-Merge `716eb38bbcbb18bd486d274042c0526e2e840964` konsolidiert. Cache-Versionen der Einbindungen werden auf `v=5` vereinheitlicht; Website Studio verwendet keinen doppelten `cfs_zockt`-Headertext mehr. Bestehende Funktionslogik, Website-Studio-Sicherheitskorrekturen, Migrationen und Providergrenzen blieben erhalten.
+
+Nachweis: lokale HTML-Integrität, Responsive-Vertrag, Assetprüfung, Browser-Capture-Vertrag und vollständige Regression PASS. Authentifizierte Studio-Screenshots und Lighthouse-Werte bleiben für den normalen Windows-Benutzerlauf offen; Migrationen 037-039 wurden nicht angewendet.
