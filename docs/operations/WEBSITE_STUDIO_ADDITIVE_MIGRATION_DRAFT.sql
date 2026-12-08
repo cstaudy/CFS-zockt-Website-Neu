@@ -145,4 +145,3 @@ create index if not exists website_studio_audit_account_idx
 
 -- No migration ledger entry is included by design. This draft must be reviewed,
 -- backed up, and applied as one additive unit after explicit approval.
-
