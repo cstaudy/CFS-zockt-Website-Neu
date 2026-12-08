@@ -12,12 +12,19 @@ import { chromium } from "@playwright/test";
 const { Pool } = pg;
 const root = resolve(fileURLToPath(new URL("../", import.meta.url)));
 const databaseUrl = String(process.env.DATABASE_URL || "");
-const parsed = new URL(databaseUrl);
+if (!databaseUrl) {
+  console.log("Website Studio Playwright acceptance: SKIPPED (no explicit local DATABASE_URL; no website or database was contacted).");
+  process.exit(0);
+}
+let parsed;
+try { parsed = new URL(databaseUrl); } catch { throw new Error("REFUSED: DATABASE_URL is not a valid PostgreSQL URL."); }
 assert(["127.0.0.1", "localhost", "::1"].includes(parsed.hostname), "Only a local database is accepted.");
 assert.equal(parsed.port, "64549", "Only the verified local PostgreSQL port is accepted.");
 const sessionSecret = `studio-playwright-${randomUUID()}-session-secret`;
 const password = `StudioBrowser_${randomUUID()}_2026`;
 const adminEmail = `studio-admin-${randomUUID()}@example.test`;
+const secondPassword = `StudioBrowser_${randomUUID()}_2026`;
+const secondAdminEmail = `studio-admin-second-${randomUUID()}@example.test`;
 const slug = `studio-browser-${randomUUID().slice(0, 8)}`;
 const studioTitle = `Studio Browser ${randomUUID().slice(0, 8)}`;
 const textV1 = `Studio text ${randomUUID().slice(0, 8)}`;
@@ -104,6 +111,13 @@ try {
   await pool.query("update accounts set role='admin',email_verified_at=now() where id=$1", [accountId]);
   const elevation = await api(base, "POST", "/api/admin/creator-suite/elevation", { cookie, body: { password } });
   assert.equal(elevation.status, 200, JSON.stringify(elevation.data));
+  const secondRegistration = await api(base, "POST", "/api/account/register", { body: { email: secondAdminEmail, password: secondPassword, display_name: "Synthetic Second Studio Admin", terms_accepted: true, privacy_acknowledged: true, beta_acknowledged: true, age_18_confirmed: true } });
+  assert.equal(secondRegistration.status, 201, JSON.stringify(secondRegistration.data));
+  const secondCookie = secondRegistration.cookie;
+  const secondAccountId = secondRegistration.data.account.id;
+  await pool.query("update accounts set role='admin',email_verified_at=now() where id=$1", [secondAccountId]);
+  const secondElevation = await api(base, "POST", "/api/admin/creator-suite/elevation", { cookie: secondCookie, body: { password: secondPassword } });
+  assert.equal(secondElevation.status, 200, JSON.stringify(secondElevation.data));
 
   browser = await chromium.launch({ headless: true, args: ["--disable-gpu"] });
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
@@ -244,6 +258,85 @@ try {
   const publicContent = await api(base, "GET", `/api/public/site-content?slug=${encodeURIComponent(slug)}`);
   assert.equal(publicContent.status, 200, JSON.stringify(publicContent.data));
   assert.equal(publicContent.data.available, true, "Locally published Website Studio page must be publicly readable in the isolated database.");
+  const publishedSnapshot = (await pool.query("select p.published_revision,v.document from website_studio_pages p join website_studio_page_versions v on v.page_id=p.id and v.account_id=p.account_id and v.revision=p.published_revision and v.state='published' where p.id=$1 and p.account_id=$2", [activePageId, accountId])).rows[0];
+  assert(publishedSnapshot?.published_revision, "A published page must have a stable published revision.");
+  const draftDocument = { ...publishedSnapshot.document, children: [{ type: "text", text: `Private draft ${randomUUID().slice(0, 8)}` }] };
+  const pageBeforeDraft = (await pool.query("select revision,published_revision from website_studio_pages where id=$1 and account_id=$2", [activePageId, accountId])).rows[0];
+  const draftSave = await api(base, "PUT", `/api/admin/website-studio/pages/${encodeURIComponent(activePageId)}`, { cookie, body: { expected_revision: Number(pageBeforeDraft.revision), document: draftDocument } });
+  assert.equal(draftSave.status, 200, JSON.stringify(draftSave.data));
+  assert.equal(draftSave.data.page.status, "published", "Saving a new draft must keep the existing page publication status.");
+  assert.equal(Number(draftSave.data.page.published_revision), Number(pageBeforeDraft.published_revision));
+  const publicAfterDraft = await api(base, "GET", `/api/public/site-content?slug=${encodeURIComponent(slug)}`);
+  assert.deepEqual(publicAfterDraft.data.content, publicContent.data.content, "A private page draft must not change the public page.");
+  const restoredDraft = await api(base, "POST", `/api/admin/website-studio/pages/${encodeURIComponent(activePageId)}/versions`, { cookie, body: { expected_revision: Number(draftSave.data.page.revision), target_revision: Number(publishedSnapshot.published_revision) } });
+  assert.equal(restoredDraft.status, 200, JSON.stringify(restoredDraft.data));
+  const republished = await api(base, "POST", `/api/admin/website-studio/pages/${encodeURIComponent(activePageId)}/publish`, { cookie, body: { expected_revision: Number(restoredDraft.data.page.revision) } });
+  assert.equal(republished.status, 200, JSON.stringify(republished.data));
+  const publicAfterRestore = await api(base, "GET", `/api/public/site-content?slug=${encodeURIComponent(slug)}`);
+  assert.deepEqual(publicAfterRestore.data.content, publicContent.data.content, "Explicitly republishing the restored version must restore the earlier public output.");
+
+  const workspaceBeforeDraft = (await api(base, "GET", "/api/admin/website-studio/workspace", { cookie })).data;
+  const privateDesignTitle = `Private design draft ${randomUUID().slice(0, 8)}`;
+  const privateNavigationLabel = `Private navigation draft ${randomUUID().slice(0, 8)}`;
+  const privateNavigation = ["primary", "footer", "mobile"].map(location => ({
+    location,
+    expected_revision: Number(workspaceBeforeDraft.navigation.find(item => item.location === location)?.revision || 0),
+    document: [{ label: privateNavigationLabel, href: "/", visible: true }]
+  }));
+  const workspaceDraft = await api(base, "PUT", "/api/admin/website-studio/workspace", { cookie, body: {
+    design: { expected_revision: Number(workspaceBeforeDraft.design.revision || 0), document: { ...workspaceBeforeDraft.design.document, header: { ...(workspaceBeforeDraft.design.document.header || {}), title: privateDesignTitle } } },
+    navigation: privateNavigation
+  } });
+  assert.equal(workspaceDraft.status, 200, JSON.stringify(workspaceDraft.data));
+  const publicBeforeWorkspacePublish = await api(base, "GET", `/api/public/site-content?slug=${encodeURIComponent(slug)}`);
+  assert.notEqual(publicBeforeWorkspacePublish.data.design?.header?.title, privateDesignTitle, "A design draft must remain private before explicit workspace publication.");
+  assert(!JSON.stringify(publicBeforeWorkspacePublish.data.navigation || []).includes(privateNavigationLabel), "A navigation draft must remain private before explicit workspace publication.");
+  const workspacePublish = await api(base, "POST", "/api/admin/website-studio/workspace/publish", { cookie, body: {
+    design: { expected_revision: Number(workspaceDraft.data.design.revision) },
+    navigation: workspaceDraft.data.navigation.map(item => ({ location: item.location, expected_revision: Number(item.revision) }))
+  } });
+  assert.equal(workspacePublish.status, 200, JSON.stringify(workspacePublish.data));
+  const publicAfterWorkspacePublish = await api(base, "GET", `/api/public/site-content?slug=${encodeURIComponent(slug)}`);
+  assert.equal(publicAfterWorkspacePublish.data.design?.header?.title, privateDesignTitle);
+  assert(JSON.stringify(publicAfterWorkspacePublish.data.navigation || []).includes(privateNavigationLabel));
+  const workspaceDraftForConflict = await api(base, "PUT", "/api/admin/website-studio/workspace", { cookie, body: {
+    design: { expected_revision: Number(workspacePublish.data.workspace.design.revision), document: { ...workspacePublish.data.workspace.design.document, header: { ...(workspacePublish.data.workspace.design.document.header || {}), title: `Conflict design ${randomUUID().slice(0, 8)}` } } },
+    navigation: workspacePublish.data.workspace.navigation.map(item => ({ location: item.location, expected_revision: Number(item.revision), document: [{ label: `Conflict ${item.location}`, href: "/", visible: true }] }))
+  } });
+  assert.equal(workspaceDraftForConflict.status, 200, JSON.stringify(workspaceDraftForConflict.data));
+  const conflictLocation = workspaceDraftForConflict.data.navigation[0];
+  const workspaceConflict = await api(base, "POST", "/api/admin/website-studio/workspace/publish", { cookie, body: {
+    design: { expected_revision: Number(workspaceDraftForConflict.data.design.revision) },
+    navigation: workspaceDraftForConflict.data.navigation.map(item => ({ location: item.location, expected_revision: item.location === conflictLocation.location ? Number(item.revision) + 1 : Number(item.revision) }))
+  } });
+  assert.equal(workspaceConflict.status, 409, JSON.stringify(workspaceConflict.data));
+  const workspaceAfterConflict = (await api(base, "GET", "/api/admin/website-studio/workspace", { cookie })).data;
+  assert.equal(Number(workspaceAfterConflict.design.published_revision), Number(workspacePublish.data.workspace.design.published_revision));
+  assert.equal(workspaceAfterConflict.design.published_document.header.title, privateDesignTitle, "A workspace revision conflict must roll back the design publication atomically.");
+
+  const foreignStoragePath = `foreign-${randomUUID().slice(0, 8)}.png`;
+  await pool.query("insert into website_studio_media(account_id,asset_key,storage_path,mime_type,alt_text,metadata,visibility) values($1,$2,$3,'image/png','foreign', '{}'::jsonb, 'private')", [secondAccountId, `foreign-${randomUUID()}`, foreignStoragePath]);
+  const foreignPage = await api(base, "POST", "/api/admin/website-studio/pages", { cookie, body: { slug: `foreign-${randomUUID().slice(0, 8)}`, title: "Foreign media rejection", document: { version: 1, children: [{ type: "image", src: `/assets/uploads/${foreignStoragePath}`, alt: "foreign" }] } } });
+  assert.equal(foreignPage.status, 201, JSON.stringify(foreignPage.data));
+  const foreignPublish = await api(base, "POST", `/api/admin/website-studio/pages/${encodeURIComponent(foreignPage.data.page.id)}/publish`, { cookie, body: { expected_revision: 1 } });
+  assert.equal(foreignPublish.status, 409, JSON.stringify(foreignPublish.data));
+  assert.equal(foreignPublish.data.error, "WEBSITE_MEDIA_REFERENCE_NOT_OWNED");
+
+  const privateStoragePath = `private-${randomUUID().slice(0, 8)}.png`;
+  await pool.query("insert into website_studio_media(account_id,asset_key,storage_path,mime_type,alt_text,metadata,visibility) values($1,$2,$3,'image/png','private', '{}'::jsonb, 'private')", [accountId, `private-${randomUUID()}`, privateStoragePath]);
+  const privatePage = await api(base, "POST", "/api/admin/website-studio/pages", { cookie, body: { slug: `private-media-${randomUUID().slice(0, 8)}`, title: "Private media guard", document: { version: 1, children: [{ type: "image", src: `/assets/uploads/${privateStoragePath}`, alt: "private" }] } } });
+  assert.equal(privatePage.status, 201, JSON.stringify(privatePage.data));
+  await pool.query("update website_studio_pages set status='published',published_revision=1 where id=$1 and account_id=$2", [privatePage.data.page.id, accountId]);
+  await pool.query("update website_studio_page_versions set state='published' where page_id=$1 and account_id=$2 and revision=1", [privatePage.data.page.id, accountId]);
+  const privatePublic = await api(base, "GET", `/api/public/site-content?slug=${encodeURIComponent(privatePage.data.page.slug)}`);
+  assert.equal(privatePublic.data.available, false, "Public output must reject an unpublished media reference.");
+
+  const duplicatePage = await api(base, "POST", "/api/admin/website-studio/pages", { cookie: secondCookie, body: { slug, title: "Second administrator same slug", document: { version: 1, children: [{ type: "text", text: "second admin" }] } } });
+  assert.equal(duplicatePage.status, 201, JSON.stringify(duplicatePage.data));
+  const duplicatePublish = await api(base, "POST", `/api/admin/website-studio/pages/${encodeURIComponent(duplicatePage.data.page.id)}/publish`, { cookie: secondCookie, body: { expected_revision: 1 } });
+  assert.equal(duplicatePublish.status, 200, JSON.stringify(duplicatePublish.data));
+  const ambiguousPublic = await api(base, "GET", `/api/public/site-content?slug=${encodeURIComponent(slug)}`);
+  assert.equal(ambiguousPublic.data.available, false, "An ambiguous public slug must fail closed instead of selecting an arbitrary administrator website.");
   const persistedPage = (await pool.query("select v.document from website_studio_pages p join website_studio_page_versions v on v.page_id=p.id and v.revision=p.revision where p.id=$1 and p.account_id=$2", [activePageId, accountId])).rows[0]?.document || {};
   const persistedDesign = (await pool.query("select document from website_studio_designs where account_id=$1", [accountId])).rows[0]?.document || {};
   assert.equal(persistedPage.background, uploadedMediaUrl, "Website Studio page background must be persisted before a server restart.");
@@ -343,7 +436,8 @@ try {
   if (browser) await browser.close().catch(() => {});
   if (server.exitCode === null) server.kill("SIGTERM");
   if (server.exitCode === null) await new Promise(resolveExit => server.once("exit", resolveExit)).catch(() => {});
-  await pool.query("delete from accounts where email=$1", [adminEmail]).catch(() => {});
+  await pool.query("delete from accounts where email = any($1::text[])", [[adminEmail, secondAdminEmail]]).catch(() => {});
   await pool.end().catch(() => {});
   await rm(uploadRoot, { recursive: true, force: true }).catch(() => {});
 }
+
