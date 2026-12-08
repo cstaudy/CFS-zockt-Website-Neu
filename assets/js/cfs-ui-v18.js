@@ -128,7 +128,7 @@
   }
 
   function currentContext() {
-    return pageContext[path] || ["CFS Guide", "Frag mich nach dem nächsten Schritt oder nach einer Funktion dieser Seite."];
+    return pageContext[path] || ["cfs_zockt Guide", "Frag mich nach dem nächsten Schritt oder nach einer Funktion dieser Seite."];
   }
 
   function root() {
@@ -143,18 +143,18 @@
           <span class="cfs-guide-launcher-mark"><img src="${MARK}" alt=""></span>
           <span class="cfs-guide-badge" id="cfsGuideBadge" hidden>1</span>
         </span>
-        <span class="cfs-guide-launcher-copy"><strong>CFS Guide</strong><small>Hilfe & nächste Schritte</small></span>
-        <span class="cfs-guide-launcher-label">CFS Guide öffnen</span>
+        <span class="cfs-guide-launcher-copy"><strong>cfs_zockt Guide</strong><small>Hilfe &amp; nächste Schritte</small></span>
+        <span class="cfs-guide-launcher-label">cfs_zockt Guide öffnen</span>
       </button>
 
-      <section class="cfs-guide-panel" id="cfsGuidePanel" role="dialog" aria-label="CFS Guide" hidden>
+      <section class="cfs-guide-panel" id="cfsGuidePanel" role="dialog" aria-label="cfs_zockt Guide" hidden>
         <header class="cfs-guide-head">
           <span class="cfs-guide-head-mark"><img src="${MARK}" alt=""></span>
           <div class="cfs-guide-head-copy">
-            <strong>CFS Guide</strong>
+            <strong>cfs_zockt Guide</strong>
             <span><i class="cfs-guide-online-dot"></i> Lokaler Creator-Assistent</span>
           </div>
-          <button class="cfs-guide-close" id="cfsGuideClose" type="button" aria-label="CFS Guide schließen">×</button>
+          <button class="cfs-guide-close" id="cfsGuideClose" type="button" aria-label="cfs_zockt Guide schließen">×</button>
         </header>
 
         <div class="cfs-guide-body" id="cfsGuideBody">
@@ -172,7 +172,7 @@
             <input class="cfs-guide-input" id="cfsGuideInput" type="text" maxlength="240" autocomplete="off" placeholder="Was möchtest du machen?">
             <button class="cfs-guide-send" id="cfsGuideSend" type="submit" aria-label="Nachricht senden">↑</button>
           </form>
-          <div class="cfs-guide-footnote">Der CFS Guide arbeitet lokal im Browser und erhält keine Passwörter, Tokens oder Secrets.</div>
+          <div class="cfs-guide-footnote">Der cfs_zockt Guide arbeitet lokal im Browser und erhält keine Passwörter, Tokens oder Secrets.</div>
         </footer>
       </section>`;
     document.body.appendChild(host);
@@ -365,9 +365,9 @@
 
     const advice = await accountAdvice();
     if (advice && path.startsWith("/pages/")) {
-      addMessage(`Willkommen beim CFS Guide. ${advice.text}`, "guide", advice.actions);
+      addMessage(`Willkommen beim cfs_zockt Guide. ${advice.text}`, "guide", advice.actions);
     } else {
-      addMessage(`Willkommen beim CFS Guide. ${copy}`, "guide");
+      addMessage(`Willkommen beim cfs_zockt Guide. ${copy}`, "guide");
     }
 
     const suggestions = path.includes("account")
@@ -386,6 +386,7 @@
     if (!panel || !launcher) return;
 
     panel.hidden = !open;
+    document.body.classList.toggle("cfs-guide-open", open);
     launcher.setAttribute("aria-expanded", open ? "true" : "false");
     if (badge) badge.hidden = true;
 
@@ -498,7 +499,7 @@
       text:"Dein Passwort wird für sensible Account-Aktionen zusätzlich abgefragt. Gib es nur in den offiziellen cfs_zockt Formularen ein.",
       steps:[
         "Verwende ein langes, einzigartiges Passwort.",
-        "Gib dein Passwort niemals in Support-Nachrichten oder in den CFS Guide ein.",
+        "Gib dein Passwort niemals in Support-Nachrichten oder in den cfs_zockt Guide ein.",
         "Bei Verlust den offiziellen Recovery-Ablauf verwenden."
       ],
       actions:[["Passwort-Recovery","/pages/forgot-password.html","primary"],["Account-Sicherheit","/pages/account.html#account-security",""]]
@@ -882,7 +883,7 @@
     if (!keys.length) {
       const empty = document.createElement("div");
       empty.className = "cfs-help-empty";
-      empty.textContent = "Keine passende Schnellhilfe gefunden. Öffne den CFS Guide oder den Support-Bereich und beschreibe kurz, was du erreichen möchtest.";
+      empty.textContent = "Keine passende Schnellhilfe gefunden. Öffne den cfs_zockt Guide oder den Support-Bereich und beschreibe kurz, was du erreichen möchtest.";
       content.appendChild(empty);
       return;
     }
@@ -2458,7 +2459,7 @@
 
   const HINTS = Object.freeze({
     loginEmail:"Verwende die E-Mail-Adresse deines Creator-Accounts.",
-    loginPassword:"Dein Passwort bleibt im Formular und wird nicht im CFS Guide gespeichert.",
+    loginPassword:"Dein Passwort bleibt im Formular und wird nicht im cfs_zockt Guide gespeichert.",
     displayName:"So wird dein Creator-Name innerhalb der Plattform angezeigt.",
     regEmail:"An diese Adresse senden wir den Bestätigungslink.",
     regPassword:"Mindestens 15 Zeichen. Ein einzigartiges Passwort ist empfohlen.",

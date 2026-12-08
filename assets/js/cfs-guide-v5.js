@@ -78,7 +78,7 @@
     return prefs;
   }
 
-  function context() { return pageContext[path] || ["CFS Guide", "Frage nach dem nächsten sicheren Schritt dieser Seite."]; }
+  function context() { return pageContext[path] || ["cfs_zockt Guide", "Frage nach dem nächsten sicheren Schritt dieser Seite."]; }
 
   function createRoot() {
     let host = document.getElementById("cfsGuideRoot");
@@ -86,14 +86,14 @@
     host = document.createElement("div");
     host.id = "cfsGuideRoot";
     host.innerHTML = `
-      <button class="cfs-guide-launcher" id="cfsGuideLauncher" type="button" aria-controls="cfsGuidePanel" aria-expanded="false" aria-label="CFS Guide öffnen" title="CFS Guide öffnen">
+      <button class="cfs-guide-launcher" id="cfsGuideLauncher" type="button" aria-controls="cfsGuidePanel" aria-expanded="false" aria-label="cfs_zockt Guide öffnen" title="cfs_zockt Guide öffnen">
         <span class="cfs-guide-launcher-mark" aria-hidden="true"><img src="${MARK}" alt=""></span><span class="cfs-guide-question" aria-hidden="true">?</span>
       </button>
       <section class="cfs-guide-panel" id="cfsGuidePanel" role="dialog" aria-modal="false" aria-labelledby="cfsGuideTitle" hidden>
         <header class="cfs-guide-head">
           <span class="cfs-guide-head-mark" aria-hidden="true"><img src="${MARK}" alt=""></span>
-          <div class="cfs-guide-head-copy"><strong id="cfsGuideTitle">CFS Guide</strong><span>Lokale, regelbasierte Hilfe</span></div>
-          <button class="cfs-guide-close" id="cfsGuideClose" type="button" aria-label="CFS Guide schließen">×</button>
+          <div class="cfs-guide-head-copy"><strong id="cfsGuideTitle">cfs_zockt Guide</strong><span>Lokale, regelbasierte Hilfe</span></div>
+          <button class="cfs-guide-close" id="cfsGuideClose" type="button" aria-label="cfs_zockt Guide schließen">×</button>
         </header>
         <div class="cfs-guide-body" id="cfsGuideBody">
           <div class="cfs-guide-context"><span>DU BIST HIER</span><strong id="cfsGuideContextTitle"></strong><p id="cfsGuideContextCopy"></p></div>
@@ -188,7 +188,7 @@
   function setOpen(open, { focus = true } = {}) {
     const panel = document.getElementById("cfsGuidePanel"); const launcher = document.getElementById("cfsGuideLauncher");
     if (!panel || !launcher) return;
-    panel.hidden = !open; launcher.setAttribute("aria-expanded", String(open));
+    panel.hidden = !open; launcher.setAttribute("aria-expanded", String(open)); document.body.classList.toggle("cfs-guide-open", open);
     if (open && !panel.dataset.welcomed) { panel.dataset.welcomed = "1"; welcome(); }
     if (open && focus) setTimeout(() => document.getElementById("cfsGuideInput")?.focus(), 30);
   }
