@@ -79,7 +79,13 @@ try {
     assert.equal(ledger, migrationFiles.length, "Isolated browser database must contain exactly migrations 001-036.");
     const studioTables = Number((await isolated.query("select count(*)::int as count from information_schema.tables where table_schema='public' and table_name = any(array['website_studio_pages','website_studio_page_versions','website_studio_designs','website_studio_navigation','website_studio_templates','website_studio_components','website_studio_media','website_studio_audit'])")).rows[0].count);
     assert.equal(studioTables, 8, "The isolated browser database must contain all eight Website Studio tables.");
-  } catch (error) {
+  } finally {
+    await isolated.end();
+  }
+
+  const result = await runBrowser();
+  if (result.code !== 0) throw new Error(`${browserTestScript} failed: exit=${result.code ?? "null"}, signal=${result.signal || "none"}`);
+} catch (error) {
   testError = error;
 } finally {
   if (browser && browser.exitCode === null) browser.kill("SIGTERM");
