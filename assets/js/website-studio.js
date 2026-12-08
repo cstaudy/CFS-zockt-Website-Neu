@@ -6,7 +6,7 @@
   const originalDesign = { background: "/assets/img/brand/cfs-site-background-r110.webp", logo: "/assets/img/brand/cfs-zockt-mark-clean-lossless.webp", font_family: "Inter, system-ui, sans-serif", colors: { accent: "#18d7f0", surface: "#071a2a", text: "#f4fbff", muted: "#a7bfd2" }, header: { title: "cfs_zockt", show_logo: "true" }, footer: { text: "Gaming. Streams. Designs." } };
   const components = ["section", "container", "heading", "text", "image", "button", "card", "hero", "divider", "notice", "product_grid", "community", "platform_stats", "creator_tool_link"];
   const componentLabels = Object.freeze({
-    section: "Abschnitt", container: "Container", heading: "Überschrift", text: "Text", image: "Bild", button: "Schaltfläche", card: "Karte", hero: "Hero-Bereich", divider: "Trennlinie", notice: "Hinweis", product_grid: "Produktübersicht", community: "Community", platform_stats: "Plattform-Statistik", creator_tool_link: "Creator-Werkzeug-Link"
+    section: "Abschnitt", container: "Container", heading: "Ãœberschrift", text: "Text", image: "Bild", button: "SchaltflÃ¤che", card: "Karte", hero: "Hero-Bereich", divider: "Trennlinie", notice: "Hinweis", product_grid: "ProduktÃ¼bersicht", community: "Community", platform_stats: "Plattform-Statistik", creator_tool_link: "Creator-Werkzeug-Link"
   });
   const componentGroups = [
     ["Struktur", ["section", "container", "divider"]],
@@ -26,9 +26,9 @@
 
   function userFacingError(error) {
     const code = error?.data?.error || error?.code || error?.message;
-    if (code === "WEBSITE_STUDIO_SCHEMA_REQUIRED") return "Website Studio ist auf dieser Umgebung noch nicht freigegeben. Die Tabellen der Migrationen 037–039 fehlen. Bitte zuerst die separate Schemafreigabe erteilen; es wurde nichts gespeichert.";
-    if (error?.status === 401 || code === "AUTH_REQUIRED") return "Die Admin-Sitzung ist nicht mehr gültig. Bitte erneut anmelden.";
-    if (error?.status === 403) return "Diese Website-Studio-Aktion ist für dein Admin-Konto nicht freigegeben.";
+    if (code === "WEBSITE_STUDIO_SCHEMA_REQUIRED") return "Website Studio ist auf dieser Umgebung noch nicht freigegeben. Die Tabellen der Migrationen 037â€“039 fehlen. Bitte zuerst die separate Schemafreigabe erteilen; es wurde nichts gespeichert.";
+    if (error?.status === 401 || code === "AUTH_REQUIRED") return "Die Admin-Sitzung ist nicht mehr gÃ¼ltig. Bitte erneut anmelden.";
+    if (error?.status === 403) return "Diese Website-Studio-Aktion ist fÃ¼r dein Admin-Konto nicht freigegeben.";
     return error?.message || "Website-Studio-Anfrage fehlgeschlagen.";
   }
 
@@ -44,6 +44,8 @@
     const main = document.querySelector("main");
     if (!main) return;
     const hasPage = Boolean(state.selected && state.version);
+    const design = state.workspace?.design;
+    const workspaceHasDraft = Boolean(design && design.revision > (design.published_revision || 0)) || (state.workspace?.navigation || []).some(item => item.revision > (item.published_revision || 0));
     main.querySelectorAll("button, input, textarea, select").forEach(control => {
       if (control.id === "studioRefresh") return;
       control.disabled = !state.available;
@@ -58,6 +60,7 @@
     main.querySelectorAll("#studioComponents button").forEach(control => { control.disabled = !hasPage; });
     setDisabled("#studioSaveTemplate", !hasPage);
     setDisabled("#studioSaveComponent", !state.selectedPath?.length);
+    setDisabled("#studioWorkspacePublish", !workspaceHasDraft);
     main.querySelectorAll("#studioProperties input, #studioProperties textarea, #studioProperties button").forEach(control => { control.disabled = !state.selectedPath?.length; });
     setDisabled("#studioPageBackground", !hasPage);
   }
@@ -87,7 +90,7 @@
     const selected = JSON.stringify(path) === JSON.stringify(state.selectedPath);
     const className = `studio-node${selected ? " selected" : ""}`;
     let inner = "";
-    if (node.type === "heading" || node.type === "hero") inner = `<h2>${escape(node.title || node.text || "Überschrift")}</h2><p>${escape(node.text || node.description || "")}</p>`;
+    if (node.type === "heading" || node.type === "hero") inner = `<h2>${escape(node.title || node.text || "Ãœberschrift")}</h2><p>${escape(node.text || node.description || "")}</p>`;
     else if (["text", "notice", "community", "platform_stats", "creator_tool_link"].includes(node.type)) inner = `<p><strong>${escape(node.title || node.label || "")}</strong><br>${escape(node.text || node.description || "Komponente")}</p>`;
     else if (node.type === "image") inner = `<img src="${escape(node.src || "/assets/img/brand/cfs-site-background-r110.webp")}" alt="${escape(node.alt || "")}">`;
     else if (node.type === "button") inner = `<a href="${escape(node.href || "/")}">${escape(node.label || node.text || "Button")}</a>`;
@@ -103,12 +106,12 @@
     if (!host) return;
     host.replaceChildren();
     const remaining = state.availablePages.filter(item => !state.pages.some(page => page.source_path === item.source_path));
-    if (!remaining.length) { host.innerHTML = "<div class=\"studio-empty\">Alle vorgeschlagenen Seiten sind bereits übernommen.</div>"; return; }
+    if (!remaining.length) { host.innerHTML = "<div class=\"studio-empty\">Alle vorgeschlagenen Seiten sind bereits Ã¼bernommen.</div>"; return; }
     remaining.forEach(item => {
       const button = document.createElement("button");
       button.className = "studio-existing-page";
       button.dataset.importPage = item.source_path;
-      button.innerHTML = `<strong>${escape(item.title)}</strong><small>${escape(item.route)}</small><span>ÜBERNEHMEN</span>`;
+      button.innerHTML = `<strong>${escape(item.title)}</strong><small>${escape(item.route)}</small><span>ÃœBERNEHMEN</span>`;
       host.append(button);
     });
   }
@@ -119,14 +122,14 @@
     renderExistingPages();
     $("#studioPageCount").textContent = String(state.pages.length);
     $("#studioPageList").innerHTML = state.pages.length ? state.pages.map(item => `<button class="studio-page-item${item.id === page?.id ? " active" : ""}" data-page-id="${escape(item.id)}"><span><strong>${escape(item.title)}</strong><small>/${escape(item.slug)}</small></span><small>${escape(item.status)}</small></button>`).join("") : "<div class=\"studio-empty\">Keine Website-Seiten angelegt.</div>";
-    $("#studioCanvasTitle").textContent = page?.title || "Keine Seite ausgewählt";
-    $("#studioRevision").textContent = page ? `Revision ${page.revision} · ${page.status}` : "–";
+    $("#studioCanvasTitle").textContent = page?.title || "Keine Seite ausgewÃ¤hlt";
+    $("#studioRevision").textContent = page ? `Revision ${page.revision} Â· ${page.status}` : "â€“";
     const design = state.workspace?.design?.document || {};
     if (documentData?.background) design.background = documentData.background;
     const canvas = $("#studioCanvas");
     const pageBackground = $("#studioPageBackground");
     if (pageBackground) pageBackground.value = documentData?.background || "";
-    canvas.innerHTML = documentData ? `<div class="studio-canvas-preview ${state.previewMode}" data-canvas-root>${(documentData.children || []).map((node, index) => renderNode(node, [index])).join("") || "<div class=\"studio-empty\">Leerer Entwurf. Komponente hinzufügen.</div>"}</div>` : "<div class=\"studio-empty\">Wähle eine Seite oder lege einen Entwurf an.</div>";
+    canvas.innerHTML = documentData ? `<div class="studio-canvas-preview ${state.previewMode}" data-canvas-root>${(documentData.children || []).map((node, index) => renderNode(node, [index])).join("") || "<div class=\"studio-empty\">Leerer Entwurf. Komponente hinzufÃ¼gen.</div>"}</div>` : "<div class=\"studio-empty\">WÃ¤hle eine Seite oder lege einen Entwurf an.</div>";
     const preview = canvas.querySelector(".studio-canvas-preview");
     if (preview && design.background) preview.style.backgroundImage = `linear-gradient(145deg,rgba(3,12,23,.84),rgba(7,29,44,.84)),url("${String(design.background).replaceAll('"', "")}")`;
     $("#studioSave").disabled = !page || !state.version;
@@ -140,7 +143,7 @@
 
   function renderProperties() {
     const node = selectedNode(), host = $("#studioProperties");
-    if (!node) { host.innerHTML = "<div class=\"studio-empty\">Komponente im Canvas auswählen.</div>"; return; }
+    if (!node) { host.innerHTML = "<div class=\"studio-empty\">Komponente im Canvas auswÃ¤hlen.</div>"; return; }
     host.innerHTML = `<div class="studio-selected-type">${escape(componentLabel(node.type))}</div><label>Titel<input data-prop="title" value="${escape(node.title || "")}"></label><label>Text<textarea data-prop="text">${escape(node.text || node.description || "")}</textarea></label>${["button", "image"].includes(node.type) ? `<label>${node.type === "image" ? "Bildpfad" : "Ziel"}<input data-prop="${node.type === "image" ? "src" : "href"}" value="${escape(node[node.type === "image" ? "src" : "href"] || "")}"></label>` : ""}<div class="studio-property-actions"><button class="btn" data-add-after type="button">KOMPONENTE DANACH</button><button class="btn" data-move-up type="button">NACH OBEN</button><button class="btn" data-move-down type="button">NACH UNTEN</button><button class="btn danger" data-remove-node type="button">ENTFERNEN</button></div>`;
   }
 
@@ -174,7 +177,7 @@
     $("#studioHeaderTitle").value = design.header?.title || "cfs_zockt";
     $("#studioFooterText").value = design.footer?.text || "Gaming. Streams. Designs.";
     renderNavigation();
-    $("#studioMediaList").innerHTML = (workspace.media || []).length ? workspace.media.map(media => `<div class="studio-media-row"><img src="${escape(media.url)}" alt="${escape(media.alt_text)}"><span><strong>${escape(media.alt_text || media.asset_key)}</strong><small>${escape(media.url)}</small></span><div class="studio-media-actions"><button type="button" data-use-media="${escape(media.url)}">EINFÜGEN</button><button type="button" data-use-page-background="${escape(media.url)}">SEITE</button><button type="button" data-use-global-background="${escape(media.url)}">GLOBAL</button></div></div>`).join("") : "<div class=\"studio-empty\">Noch keine Website-Medien.</div>";
+    $("#studioMediaList").innerHTML = (workspace.media || []).length ? workspace.media.map(media => `<div class="studio-media-row"><img src="${escape(media.url)}" alt="${escape(media.alt_text)}"><span><strong>${escape(media.alt_text || media.asset_key)}</strong><small>${escape(media.url)}</small></span><div class="studio-media-actions"><button type="button" data-use-media="${escape(media.url)}">EINFÃœGEN</button><button type="button" data-use-page-background="${escape(media.url)}">SEITE</button><button type="button" data-use-global-background="${escape(media.url)}">GLOBAL</button></div></div>`).join("") : "<div class=\"studio-empty\">Noch keine Website-Medien.</div>";
   }
 
   async function loadPages() {
@@ -183,7 +186,7 @@
     state.availablePages = data.available_pages || [];
     if (state.selected && !state.pages.some(page => page.id === state.selected.id)) state.selected = null;
     render();
-    if (state.selected) await selectPage(state.selected.id); else notice(data.pages?.length ? "Seite auswählen oder neuen Entwurf anlegen." : "Noch keine Website-Studio-Seite vorhanden.");
+    if (state.selected) await selectPage(state.selected.id); else notice(data.pages?.length ? "Seite auswÃ¤hlen oder neuen Entwurf anlegen." : "Noch keine Website-Studio-Seite vorhanden.");
   }
 
   async function loadWorkspace() {
@@ -236,19 +239,19 @@
     if (!state.selected || !state.version) return;
     const data = await api(`/api/admin/website-studio/pages/${encodeURIComponent(state.selected.id)}`, { method: "PUT", body: JSON.stringify({ expected_revision: state.selected.revision, document: state.version.document }) });
     state.selected = data.page; state.version = data.version; state.history = [JSON.stringify(state.version.document)]; state.historyIndex = 0; state.pages = state.pages.map(page => page.id === data.page.id ? data.page : page);
-    notice("Entwurf gespeichert. Veröffentlichung bleibt ein separater Schritt."); render();
+    notice("Entwurf gespeichert. VerÃ¶ffentlichung bleibt ein separater Schritt."); render();
   }
 
   async function publish() {
-    if (!state.selected || !window.confirm("Diesen aktuellen Entwurf lokal veröffentlichen?")) return;
+    if (!state.selected || !window.confirm("Diesen aktuellen Entwurf lokal verÃ¶ffentlichen?")) return;
     const data = await api(`/api/admin/website-studio/pages/${encodeURIComponent(state.selected.id)}/publish`, { method: "POST", body: JSON.stringify({ expected_revision: state.selected.revision }) });
-    state.selected = data.page; state.pages = state.pages.map(page => page.id === data.page.id ? data.page : page); notice("Entwurf veröffentlicht; externe Plattformaktionen wurden nicht ausgelöst."); render();
+    state.selected = data.page; state.pages = state.pages.map(page => page.id === data.page.id ? data.page : page); notice("Entwurf verÃ¶ffentlicht; externe Plattformaktionen wurden nicht ausgelÃ¶st."); render();
   }
 
   async function restoreVersion() {
     if (!state.selected) return;
     const data = await api(`/api/admin/website-studio/pages/${encodeURIComponent(state.selected.id)}/versions`);
-    const revision = window.prompt(`Welche Revision wiederherstellen? Verfügbar: ${(data.versions || []).map(item => item.revision).join(", ")}`);
+    const revision = window.prompt(`Welche Revision wiederherstellen? VerfÃ¼gbar: ${(data.versions || []).map(item => item.revision).join(", ")}`);
     if (!revision) return;
     const result = await api(`/api/admin/website-studio/pages/${encodeURIComponent(state.selected.id)}/versions`, { method: "POST", body: JSON.stringify({ expected_revision: state.selected.revision, target_revision: Number(revision) }) });
     state.selected = result.page; state.version = result.version; state.history = [JSON.stringify(state.version.document)]; state.historyIndex = 0; state.selectedPath = null; notice(`Revision ${revision} als neuer Entwurf wiederhergestellt.`); render();
@@ -265,7 +268,7 @@
 
   async function importPage(sourcePath) {
     const data = await api("/api/admin/website-studio/pages", { method: "POST", body: JSON.stringify({ source_path: sourcePath }) });
-    state.pages.unshift(data.page); await selectPage(data.page.id); notice(`Bestehende Seite übernommen: ${data.page.title}`); render();
+    state.pages.unshift(data.page); await selectPage(data.page.id); notice(`Bestehende Seite Ã¼bernommen: ${data.page.title}`); render();
   }
 
   async function saveDesign() {
@@ -277,7 +280,7 @@
   async function restoreDesign() {
     $("#studioDesignBackground").value = originalDesign.background; $("#studioDesignLogo").value = originalDesign.logo; $("#studioDesignFont").value = originalDesign.font_family; $("#studioDesignAccent").value = originalDesign.colors.accent; $("#studioDesignSurface").value = originalDesign.colors.surface; $("#studioDesignText").value = originalDesign.colors.text; $("#studioDesignMuted").value = originalDesign.colors.muted; $("#studioHeaderTitle").value = originalDesign.header.title; $("#studioFooterText").value = originalDesign.footer.text;
     await saveDesign();
-    notice("Ursprüngliches CFS-Design als neuer lokaler Entwurf gespeichert.");
+    notice("UrsprÃ¼ngliches CFS-Design als neuer lokaler Entwurf gespeichert.");
   }
 
   async function saveNavigation() {
@@ -286,9 +289,23 @@
     state.workspace = saved; notice("Header-, Footer- und Smartphone-Navigation gespeichert."); render(); renderNavigation();
   }
 
+  async function publishWorkspace() {
+    const design = state.workspace?.design;
+    const navigation = state.workspace?.navigation || [];
+    if (!design || !window.confirm("Den aktuellen Design- und Navigationsentwurf lokal verÃ¶ffentlichen?")) return;
+    const data = await api("/api/admin/website-studio/workspace/publish", { method: "POST", body: JSON.stringify({
+      design: { expected_revision: Number(design.revision || 0) },
+      navigation: navigation.map(item => ({ location: item.location, expected_revision: Number(item.revision || 0) }))
+    }) });
+    state.workspace = data.workspace || state.workspace;
+    notice("Design und Navigation atomar verÃ¶ffentlicht; externe Plattformaktionen wurden nicht ausgelÃ¶st.");
+    render();
+    renderWorkspace();
+  }
+
   async function uploadMedia() {
     const file = $("#studioMediaFile").files?.[0];
-    if (!file) { notice("Bitte zuerst ein Bild auswählen.", true); return; }
+    if (!file) { notice("Bitte zuerst ein Bild auswÃ¤hlen.", true); return; }
     const response = await fetch("/api/admin/website-studio/media/upload", { method: "POST", credentials: "same-origin", headers: { "x-cfs-file-name": file.name, "x-cfs-alt-text": $("#studioMediaAlt").value.trim(), "origin": location.origin }, body: file });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) { notice(data.error || "Bild konnte nicht gespeichert werden.", true); return; }
@@ -319,7 +336,7 @@
   }
 
   async function saveComponent() {
-    const node = selectedNode(); if (!node) { notice("Bitte zuerst eine Komponente auswählen.", true); return; }
+    const node = selectedNode(); if (!node) { notice("Bitte zuerst eine Komponente auswÃ¤hlen.", true); return; }
     const name = window.prompt("Name der Komponente", node.title || node.type); if (!name) return;
     const key = window.prompt("Technischer Komponenten-Key", node.type.replaceAll("_", "-") + "-custom"); if (!key) return;
     await api("/api/admin/website-studio/components", { method: "POST", body: JSON.stringify({ component_key: key, name, document: node }) });
@@ -352,7 +369,7 @@
       try {
         await Promise.all([loadPages(), loadWorkspace()]);
         setEditorAvailability(true);
-        notice(state.pages.length ? "Seite auswählen oder neuen Entwurf anlegen." : "Noch keine Website-Studio-Seite vorhanden.");
+        notice(state.pages.length ? "Seite auswÃ¤hlen oder neuen Entwurf anlegen." : "Noch keine Website-Studio-Seite vorhanden.");
       } catch (error) {
         setEditorAvailability(false);
         notice(userFacingError(error), true);
@@ -369,21 +386,21 @@
     $("#studioProperties").addEventListener("input", event => { const key = event.target.dataset.prop; if (!key || !state.selectedPath?.length) return; let node = state.version.document; for (let index = 0; index < state.selectedPath.length - 1; index++) node = node.children[state.selectedPath[index]]; node.children[state.selectedPath.at(-1)][key] = event.target.value; pushHistory(); });
     $("#studioProperties").onclick = event => { if (event.target.matches("[data-add-after]")) addComponent("text"); if (event.target.matches("[data-move-up]")) moveSelected(-1); if (event.target.matches("[data-move-down]")) moveSelected(1); if (event.target.matches("[data-remove-node]") && state.selectedPath?.length) { let parent = state.version.document; for (let index = 0; index < state.selectedPath.length - 1; index++) parent = parent.children[state.selectedPath[index]]; parent.children.splice(state.selectedPath.at(-1), 1); state.selectedPath = null; pushHistory(); render(); } };
     $("#studioPageBackground").onchange = event => { if (!state.version) return; const value = event.target.value.trim(); if (value) state.version.document.background = value; else delete state.version.document.background; pushHistory(); render(); };
-    $("#studioDesignSave").onclick = () => saveDesign().catch(() => {}); $("#studioDesignRestore").onclick = () => restoreDesign().catch(() => {}); $("#studioNavAdd").onclick = addNavigationRow; $("#studioNavSave").onclick = () => saveNavigation().catch(() => {}); $("#studioMediaUpload").onclick = () => uploadMedia().catch(() => {}); $("#studioSaveTemplate").onclick = () => saveTemplate().catch(() => {}); $("#studioSaveComponent").onclick = () => saveComponent().catch(() => {});
+    $("#studioDesignSave").onclick = () => saveDesign().catch(() => {}); $("#studioDesignRestore").onclick = () => restoreDesign().catch(() => {}); $("#studioNavAdd").onclick = addNavigationRow; $("#studioNavSave").onclick = () => saveNavigation().catch(() => {}); $("#studioWorkspacePublish").onclick = () => publishWorkspace().catch(() => {}); $("#studioMediaUpload").onclick = () => uploadMedia().catch(() => {}); $("#studioSaveTemplate").onclick = () => saveTemplate().catch(() => {}); $("#studioSaveComponent").onclick = () => saveComponent().catch(() => {});
     $("#studioNavList").onclick = event => { if (event.target.matches("[data-nav-remove]")) { event.target.closest(".studio-nav-row").remove(); } };
     $("#studioMediaList").onclick = event => {
       const button = event.target.closest("[data-use-media], [data-use-page-background], [data-use-global-background]");
       if (!button) return;
       const url = button.dataset.useMedia || button.dataset.usePageBackground || button.dataset.useGlobalBackground;
       if (button.hasAttribute("data-use-page-background")) {
-        if (!state.version) return notice("Bitte zuerst eine Seite auswählen.", true);
+        if (!state.version) return notice("Bitte zuerst eine Seite auswÃ¤hlen.", true);
         state.version.document.background = url;
         pushHistory(); render(); notice("Bild als Seitenhintergrund gesetzt. Bitte Entwurf speichern.");
         return;
       }
       if (button.hasAttribute("data-use-global-background")) {
         $("#studioDesignBackground").value = url;
-        notice("Bild als globaler Hintergrund ausgewählt. Bitte Designentwurf speichern.");
+        notice("Bild als globaler Hintergrund ausgewÃ¤hlt. Bitte Designentwurf speichern.");
         return;
       }
       const node = selectedNode();
@@ -393,10 +410,11 @@
     try {
       await Promise.all([loadPages(), loadWorkspace()]);
       setEditorAvailability(true);
-      notice(state.pages.length ? "Seite auswählen oder neuen Entwurf anlegen." : "Noch keine Website-Studio-Seite vorhanden.");
+      notice(state.pages.length ? "Seite auswÃ¤hlen oder neuen Entwurf anlegen." : "Noch keine Website-Studio-Seite vorhanden.");
     } catch (error) {
       setEditorAvailability(false);
       notice(userFacingError(error), true);
     }
   });
 })();
+
