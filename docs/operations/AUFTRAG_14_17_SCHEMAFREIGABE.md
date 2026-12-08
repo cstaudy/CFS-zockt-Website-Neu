@@ -1,8 +1,8 @@
-# Auftrag 14.17 â€“ Schemafreigabe
+# Auftrag 14.17 – Schemafreigabe
 
-Die regulÃ¤ren Migrationen 001â€“036 und ihre Ledger bleiben unverÃ¤ndert. Migration 026 bleibt Produktionsfreigabeblocker.
+Die regulären Migrationen 001–036 und ihre Ledger bleiben unverändert. Migration 026 bleibt Produktionsfreigabeblocker.
 
-## Unregistrierte additive EntwÃ¼rfe
+## Unregistrierte additive Entwürfe
 
 | Vorgesehene Migration | Entwurf | SHA-256 | Status |
 |---|---|---|---|
@@ -11,15 +11,15 @@ Die regulÃ¤ren Migrationen 001â€“036 und ihre Ledger bleiben unverÃ¤nde
 | 039 | `WEBSITE_STUDIO_ADDITIVE_MIGRATION_DRAFT.sql` | `D86EB2FC29989BBAD8B0F7135A1D70B47600C83688D070EB733DB31CA16D29EA` | unregistriert |
 | Gesamtentwurf | `WEBSITE3_SCHEMA_FREIGABE_GESAMTENTWURF.sql` | `AAAAB817AB54A530C4E6F9F2E14DCE7570C4119E4EBDC03603347DFEE9A8D24D` | Vorschau/isolierter Test |
 
-Die EntwÃ¼rfe bleiben additive-only. Der zentrale Preflight zeigt Reihenfolge, Hashes, ZielidentitÃ¤t, Backupstatus und vorhandenen Ledgerstand, erzeugt aber keinen Ledger-Eintrag.
+Die Entwürfe bleiben additive-only. Der zentrale Preflight zeigt Reihenfolge, Hashes, Zielidentität, Backupstatus und vorhandenen Ledgerstand, erzeugt aber keinen Ledger-Eintrag.
 
 ## Anwendungssperre
 
-Eine spÃ¤tere Anwendung benÃ¶tigt die ausdrÃ¼ckliche persÃ¶nliche Freigabe der genau geprÃ¼ften Dateien, eine verifizierte Loopback-Zieldatenbank, ein Backup, einen erfolgreichen Restore-Test, eine geplante Ã„nderungsanzeige und eine abschlieÃŸende BestÃ¤tigung. Es werden keine SQL-Dateien manuell kopiert oder ausgefÃ¼hrt.
+Eine spätere Anwendung benötigt die ausdrückliche persönliche Freigabe der genau geprüften Dateien, eine verifizierte Loopback-Zieldatenbank, ein Backup, einen erfolgreichen Restore-Test, eine geplante Änderungsanzeige und eine abschließende Bestätigung. Es werden keine SQL-Dateien manuell kopiert oder ausgeführt.
 
 ## Aktueller Zielabgleich
 
-- Lokale Zielquelle: `127.0.0.1:64549/postgres`, PostgreSQL 18.6, Ledger `001â€“036` vorhanden.
+- Lokale Zielquelle: `127.0.0.1:64549/postgres`, PostgreSQL 18.6, Ledger `001–036` vorhanden.
 - Neon-Produktionsbranch `br-patient-wind-baf5d6mx` verwendet die Datenbank `cfs_zockt_render_import`; read-only besteht dort kein `public.schema_migrations`-Ledger.
-- Deshalb bleiben 037â€“039 unregistrierte EntwÃ¼rfe und Migration 026 Produktionsfreigabeblocker. Der fehlende Neon-Ledgerstand darf nicht durch eine Baseline oder eine fingierte Registrierung geheilt werden.
+- Deshalb bleiben 037–039 unregistrierte Entwürfe und Migration 026 Produktionsfreigabeblocker. Der fehlende Neon-Ledgerstand darf nicht durch eine Baseline oder eine fingierte Registrierung geheilt werden.
 
