@@ -1,6 +1,6 @@
 # Generalauftrag 66–80 – konsolidierter Abschlussbericht
 
-Stand: 2026-12-08, Europe/Berlin. Gesamtstatus: **BLOCKED für Produktion; Staging technisch live**.
+Stand: 2026-12-07, Europe/Berlin. Gesamtstatus: **BLOCKED**.
 
 Der Auftrag ist technisch weitgehend vorbereitet. Die lokale persönliche
 Laufzeit wurde am 07.12.2026 zunächst erfolgreich hergestellt und geprüft:
@@ -34,13 +34,9 @@ Verfügbarkeit.
 ## 1. Bestandsschutz und Arbeitsstand
 
 - Master bleibt ausschließlich dieses Repository.
-- Lokaler HEAD vor diesem uncommitted Berichtsnachtrag:
-  `4a13189ff9862c334291c2a667aa801821e5019b`; der freigegebene Staging-
-  Merge liegt als `73737a243c1198eac3b6645f3d687c415a56596c` im Zielbranch.
-- Bestehende Arbeitsbaumänderungen bleiben erhalten. Der ausdrücklich
-  freigegebene Staging-Schritt wurde selektiv committed, gemergt und deployed;
-  Produktion blieb unverändert. Ungetrackte Altbestände wurden nicht pauschal
-  aufgenommen.
+- HEAD: `1e809952e39e801d00212f9df673476e492c18c0`.
+- Bestehende Arbeitsbaumänderungen bleiben erhalten; kein Commit, Push, Merge,
+  Deployment oder GitHub-Actions-Lauf wurde ausgeführt.
 - Keine Secrets, Tokens, Dumps, privaten Browserdaten oder Datenbankdateien
   wurden in das Freigabepaket aufgenommen.
 - Die neun Merch-Konzepte mit alter Wortmarke bleiben unveröffentlicht.
@@ -60,7 +56,7 @@ Verfügbarkeit.
 | Neon Clean-Validation | `clean-migration-validation-20261124`, `ready`, 26 Legacy-Tabellen | isolierter Vergleichsstand |
 | Render DB | `cfs-zockt-db` / `dpg-dbp1583m8hqs73dqovs0-a`, Frankfurt, PostgreSQL 18, Free | verfügbar, Ablauf 09.12.2026 19:36:16 MEZ |
 | Render DB-Schutz | kein Pooler, keine HA, keine Read Replicas, externe Allowlist `0.0.0.0/0` | Sicherheits-/Betriebsrisiko offen |
-| Render Staging | Service `cfs-zockt-staging`, Branch `security/staging-neon-tls-20261125`, Auto-Deploy aus, aktueller Deploy live | Ziel-Datenbank nicht anhand eines Secretwerts bestätigt |
+| Render Staging | Service `cfs-zockt-staging`, Branch `security/staging-neon-tls-20261125`, Auto-Deploy aus | Ziel-Datenbank nicht anhand eines Secretwerts bestätigt |
 | TikTok Backend | Service `CFS-TikTok-Backend`, Branch `security/production-neon-tls-20261125`, Auto-Deploy aus | nur Zuordnung, kein Provider-Schreibzugriff |
 | separates Widget Studio | Service `CFS-Widget-Studio`, Repository `CFS-Widget-Studio`, Branch `main`, Auto-Deploy an | nicht verändert |
 
@@ -642,93 +638,9 @@ wurde automatisiert oder mit Secrets dokumentiert.
   verändern. Lokales Docker war nicht vorhanden; GitHub Actions Run `745`
   bestand den vollständigen Workflow einschließlich PostgreSQL-18-Dump,
   isoliertem Restore und Restore-Akzeptanz (`success`).
-- Dieser Absatz beschreibt ausschließlich den historischen Vorbereitungsstand
-  vor der später ausdrücklich freigegebenen Staging-Anwendung. Der aktuelle
-  Merge-, Schema- und Deploy-Nachweis folgt unmittelbar unten.
-
-### Nachtrag: freigegebene Staging-Schemaanwendung und Online-Abnahme – 08.12.2026
-
-- PR `#126` wurde nach der selektiven Artefaktbereinigung mit dem erwarteten
-  Head `4a13189ff9862c334291c2a667aa801821e5019b` in den ausdrücklich
-  freigegebenen Branch `security/staging-neon-tls-20261125` gemergt.
-  Merge-Commit: `73737a243c1198eac3b6645f3d687c415a56596c`. Produktion,
-  Produktionsbranch und nicht freigegebene externe Aktionen blieben unverändert.
-- Die ursprüngliche PR-Diffgröße von 1.100 Pfaden wurde vor dem Merge auf
-  999 fachlich zugehörige Pfade bereinigt. 99 Browser-Captures, ein generiertes
-  SHA-Sidecar und ein historisches ZIP wurden nur aus dem Git-Index entfernt;
-  lokale Dateien blieben erhalten. Secrets, Backups, Dumps und private
-  Browserdaten wurden nicht aufgenommen.
-- Ziel der einmaligen Schemaanwendung war ausschließlich der Neon-Branch
-  `staging-isolated-test` (`br-plain-thunder-baw1h5fi`), Datenbank
-  `cfs_zockt_render_import`, PostgreSQL 18. Die bestehenden Ledger- und
-  Migrationsdateien 001–025 stimmten vorab mit den committed Git-Blobs überein.
-  Migrationen 026–036 wurden einzeln und jeweils transaktional angewendet;
-  Migrationen 037–039 wurden nicht registriert und nicht angewendet.
-- Nachweis auf dem Staging-Branch: Ledger 36/36, 43 Anwendungstabellen,
-  Checksummen 36/36 gegen die committed Migrationsblobs, `accounts=1`,
-  `sessions=1`, Migration-026-Tabelle und Migration-036-Tabelle vorhanden,
-  keine Migration-037-Tabelle. Es wurden keine Sitzungsdaten zusammengeführt
-  oder überschrieben.
-- Ein Snapshot direkt auf dem Neon-Nicht-Root-Branch wurde vor dem Write
-  angefordert, aber von Neon mit `not allowed to snapshot non-root branch`
-  abgewiesen. Es wurde dadurch kein zusätzlicher Branch erzeugt und kein
-  bestehender Snapshot verändert. Der vorhandene Produktionssnapshot bleibt
-  die separat bestätigte Sicherungsreferenz.
-- Der ausdrücklich freigegebene Render-Staging-Deploy ist
-  `dep-dcbusfdg1s2s73aqhbkg`, Commit `73737a243c1198eac3b6645f3d687c415a56596c`,
-  Status `live`; `autoDeploy` blieb aus. Die Staging-URL ist
-  `https://cfs-zockt-staging.onrender.com`.
-- Tatsächliche Online-Smokes gegen diese URL: `/`, `/api/health`,
-  `/api/ready` und `/api/public/status` jeweils HTTP 200; Readiness meldete
-  `ok=true`, `database.connected=true`, `status=ready`. Zusätzlich wurden
-  59 öffentliche Seiten-/Widget-/Game-Routen per HTTPS-GET geprüft: 59/59
-  HTTP 200, keine fehlerhaften Routen.
-- Der schreibfreie anonyme Schutztest bestätigte `/api/account/me` ohne
-  Sitzung sowie 401 für Admin-Status, Admin-Übersicht, Website-Studio-
-  Workspace, Creator-Projekte, Planner, Analytics, Cut Studio, Widget Studio,
-  Creator Shop, Stream Studio, Universal Builder und Creator-Module. Damit
-  wurde keine Authentifizierung simuliert und keine Schreibaktion ausgelöst.
-- CI-Lauf 747 für den bereinigten Head war erfolgreich. Der aktuelle
-  Staging-Online-Nachweis ist damit von den früheren lokalen/isolierten
-  Vertragsnachweisen getrennt. Authentifizierte persönliche Staging-Bedienung,
-  Lighthouse-Scores, Render-Dump/Restore und produktive Freigaben bleiben offen.
-
-### Nachtrag: Online-Design- und Lighthouse-Abnahme – 08.12.2026
-
-- Die veröffentlichte Staging-Startseite wurde im Edge-Fenster tatsächlich
-  visuell geprüft. Markenlogo, `cfs_zockt`-Wortmarke, Marineblau/Cyan,
-  Hero-Bereich, Hauptnavigation, CTA-Schaltflächen, Community-Karten und
-  responsiv angelegte Creator-Einstiege waren sichtbar; ein neuer sichtbarer
-  Designfehler oder horizontaler Seitenüberlauf wurde dabei nicht festgestellt.
-- Creator Shop und Creator Suite wurden ebenfalls tatsächlich geöffnet. Der
-  Shop zeigt ehrlich den leeren eigenen Katalog, deaktivierten Checkout und
-  die fehlenden technischen Freigaben. Die Creator Suite zeigt den vorgesehenen
-  Werkzeugpfad und verlangt für die Werkzeuge eine Anmeldung; keine Produkte,
-  Preise oder Veröffentlichungen wurden erzeugt.
-- Website Studio ist online erreichbar, meldet aber sichtbar
-  `WEBSITE_STUDIO_SCHEMA_REQUIRED`; Seitenliste und bestehende Seiten bleiben
-  deshalb leer, mutierende Steuerflächen sind deaktiviert. Das ist kein
-  behobener Designfehler, sondern der erwartete Produktionsschutz für die noch
-  nicht registrierten Migrationen 037–039. Es wurde keine Migration ohne
-  Freigabe angewendet.
-- Eine echte Lighthouse-Messung gegen
-  `https://cfs-zockt-staging.onrender.com/` mit dem vorhandenen Chromium ergab:
-  Desktop Performance `84`, Accessibility `100`, Best Practices `100`, SEO
-  `100`, LCP `2.258 s`, CLS `0`; Mobile Performance `98`, Accessibility `100`,
-  Best Practices `100`, SEO `100`, LCP `2.243 s`, CLS `0`. Eine zweite konkrete
-  Desktop-Ursachenmessung lag beim LCP bei `2.779 s`; die Schwankung wurde als
-  echte Laufzeitvarianz dokumentiert, nicht geglättet.
-- Die Ursachenmessung wies 44 Requests und 378.420 Bytes Transfer aus.
-  `styles.css` beanspruchte 217.971 Bytes Rohgröße/45.581 Bytes Transfer;
-  Lighthouse meldete hierfür rund 43 KiB mögliches ungenutztes CSS. Das
-  Hero-Hintergrundbild lag bei 100.734 Bytes Rohgröße/100.979 Bytes Transfer
-  und war bereits per Preload priorisiert. Es wurde keine unsichere CSS-
-  Abspaltung oder visuelle Regression direkt auf Staging vorgenommen.
-- Der native Browserzugriff des Computer-Use-Hosts war zunächst nicht
-  verfügbar; die tatsächliche Edge-Abnahme der öffentlichen Seiten und die
-  Lighthouse-Messung über das vorhandene Chromium waren dennoch möglich.
-  Eine authentifizierte Online-Abnahme mit Testkonten wurde nicht simuliert,
-  da keine ausdrücklich bereitgestellten Staging-Testzugänge vorlagen.
+- Die selektiv gepushte Integrationsbranch steht aktuell auf Commit
+  `2e00399d678f205c2fea9a82836b24f15c6db79d`; PR `#126` bleibt als Draft
+  offen. Es wurde weder gemergt noch ein Render-Deploy ausgelöst.
 
 ## 9. Einmalige persönliche Restaufgaben in Prioritätsreihenfolge
 
@@ -781,38 +693,14 @@ Benutzerumgebung, die echte Provider-/Geräteabnahme, der
 Lighthouse-Normalbenutzerlauf mit echten Scores, Migration 026 sowie die nicht
 freigegebenen Migrationen 037–039. Eine Veröffentlichung oder
 Produktionsfreigabe wäre mit dem aktuellen Nachweisstand nicht zulässig.
-### Nachtrag: Online-Designkorrektur und Website-Studio-Fertigstellung - 08.12.2026
 
-Die aktuelle Korrektur betrifft ausschliesslich sichtbare Studio-/Guide-Oberflaechen und den sicheren Umgang mit dem weiterhin fehlenden Additivschema. Interne API-, Datenbank- und Migrationsschluessel blieben unveraendert.
 
-- `pages/website-studio.html`: sichtbare Admin-Markenbezeichnung auf `cfs_zockt` vereinheitlicht, `PROPERTIES` in `EIGENSCHAFTEN` und `Brand & Layout` in `Design & Marke` umbenannt; Design, Navigation, Medien und Status sind als klare Bereiche verlinkt.
-- `assets/js/website-studio.js`: interne Komponentenschluessel bleiben erhalten, erhalten aber deutsche sichtbare Bezeichnungen und gruppierte Kataloge. `setEditorAvailability` sperrt mutierende Studiofelder, solange das Schema nicht verfuegbar ist. `userFacingError` uebersetzt `WEBSITE_STUDIO_SCHEMA_REQUIRED` in einen verstaendlichen Freigabehinweis; kein erfolgreicher Speichervorgang wird vorgetaeuscht.
-- `assets/css/website-studio.css`: die bisherige Katalog-Ausblendung unter 1050 px wird gezielt aufgehoben; Seitenliste, Vorschau und Eigenschaften werden responsiv getrennt, die Vorschau vergroessert und der Katalog auch auf Tablet und Smartphone gruppiert sichtbar gehalten. Bei geoeffnetem Guide wird zusaetzlicher Arbeitsraum reserviert.
-- `assets/js/cfs-ui-v18.js`, `assets/js/cfs-guide-v5.js`, `assets/js/cfs-help-v6.js`, `pages/settings.html`, `pages/cfs-ai.html`: sichtbare `CFS Guide`-Beschriftungen auf `cfs_zockt Guide` vereinheitlicht; technische IDs und Dateinamen blieben unveraendert. Der geoeffnete Guide setzt nur eine lokale Layoutklasse.
+### Nachtrag: Website-Studio-Publikation und Schemafreigabevorbereitung – 08.12.2026
 
-Nachweis: `node --check` fuer die vier geaenderten JavaScript-Dateien und `npm.cmd run check` vollstaendig PASS. Die Regression meldete weiterhin Website-Studio-Vertrag PASS, Additiv-Migrationsschutz PASS, HTML-Integritaet PASS, Responsive-Vertrag PASS und PowerShell-5.1-Pruefung PASS (13 Skripte). Migrationen 037-039 wurden nicht registriert oder angewendet; die separate Entscheidungsunterlage bleibt `docs/operations/MIGRATION_037_039_FREIGABEPLAN.md`. Der Online-Staging-Nachweis kann erst nach kontrollierter Uebernahme/Deployment dieser lokalen Aenderungen aktualisiert werden. Der Gesamtstatus bleibt BLOCKED.
-### Nachtrag: PR #127 Restkorrekturen - 08.12.2026
-
-Der lokale Korrekturstand entspricht dem bestehenden Branch `fix/branding-website-studio-20261208` und basiert auf `fa84da588526aec4663164c7496a1501b5fbaf46`. Fuer PR #127 wurden nur die drei betroffenen Quelldateien weitergeaendert:
-
-- `assets/css/website-studio.css`: finales Smartphone-Einspaltenlayout, korrekter Selektor `main[data-studio-available]` und sichtbare Wortmarke neben dem Logo.
-- `assets/js/website-studio.js`: `applyControlState` kombiniert Schema-, Seiten-, Auswahl- und Historienzustand; fachlich nicht verfuegbare Editoraktionen bleiben deaktiviert.
-- `pages/website-studio.html`: sichtbare Wortmarke `cfs_zockt` und Cache-Version `14.17.1` fuer die beiden geaenderten Studio-Assets.
-
-`npm.cmd run check`, JavaScript-Syntaxpruefungen, gezielte PR-Assertions, Diff-Check und Secret-Scan waren PASS. Der lokale authentifizierte Browserlauf war in dieser Sandbox mangels ausdruecklich gesetzter lokaler Testdatenbank nicht ausfuehrbar; er bleibt fuer GitHub-CI bzw. den normalen Windows-Benutzer vorgesehen. Migrationen 037-039 und produktive Daten bleiben unveraendert.
-
-Der Commit/Push ist in dieser Codex-Sitzung weiterhin wegen der Workspace-ACL auf `.git/index` blockiert. Die drei Quelldateien muessen deshalb im normalen Windows-Benutzerkontext gezielt gestaged, committed und gepusht werden; der Bericht und alle ungetrackten Altartefakte duerfen nicht mitgestaged werden.
-
-### Nachtrag: Website-Studio-Publikation und Schemafreigabevorbereitung - 08.12.2026
-
-Die neue Korrektur betrifft die Trennung von Entwurf und Veröffentlichung im Website Studio:
-
-- `src/website-studio.js`: Speichern und Wiederherstellen eines Seitenentwurfs ändert den Status einer bereits veröffentlichten Seite nicht mehr. Die öffentliche Ausgabe verknüpft die veröffentlichte Seitenfassung zusätzlich über `account_id` und liest globale Design-/Navigationsdaten ausschließlich aus veröffentlichten Snapshots desselben Kontos.
-- `server.js`: neue geschützte Admin-Aktion `/api/admin/website-studio/workspace/publish`.
-- `assets/js/website-studio.js` und `pages/website-studio.html`: ausdrückliche Schaltfläche für die atomare lokale Veröffentlichung von Design und Navigation; sie bleibt bis zu einem gespeicherten Entwurf deaktiviert.
+- `src/website-studio.js`: Das Speichern und Wiederherstellen eines Seitenentwurfs ändert den Status einer bereits veröffentlichten Seite nicht mehr. Die öffentliche Ausgabe verknüpft die veröffentlichte Seitenfassung zusätzlich über `account_id` und liest globale Design-/Navigationsdaten ausschließlich aus veröffentlichten Snapshots desselben Kontos.
+- `server.js`: Neue geschützte Admin-Aktion `/api/admin/website-studio/workspace/publish`.
+- `assets/js/website-studio.js` und `pages/website-studio.html`: Ausdrückliche Schaltfläche für die atomare lokale Veröffentlichung von Design und Navigation; sie bleibt bis zu einem gespeicherten Entwurf deaktiviert.
 - `docs/operations/WEBSITE_STUDIO_ADDITIVE_MIGRATION_DRAFT.sql`: Migration-039-Entwurf um getrennte `published_revision`-/`published_document`-Snapshots für globale Designs und Navigation ergänzt. Keine Registrierung, kein Ledger-Eintrag, keine Anwendung.
-- `docs/operations/AUFTRAG_14_16_MIGRATIONEN_037_039_VORBEREITUNG.json`: SHA-256 für Migration 039 auf `D86EB2FC29989BBAD8B0F7135A1D70B47600C83688D070EB733DB31CA16D29EA` aktualisiert; geprüfte Check-Anzahl 26.
-- `scripts/test-website-studio.mjs`: Regression für Veröffentlichungsroute, Snapshot-Spalten, Kontobindung und Erhalt des veröffentlichten Seitenstatus ergänzt.
+- `docs/operations/AUFTRAG_14_16_MIGRATIONEN_037_039_VORBEREITUNG.json`: SHA-256 für Migration 039 auf `D86EB2FC29989BBAD8B0F7135A1D70B47600C83688D070EB733DB31CA16D29EA` aktualisiert.
 
-Nachweis dieses Schritts: `node --check` für Server, Backend und Studio-JavaScript, Website-Studio-Vertragstest, Schema-Bundle-Test und vorbereitete-Migrationen-Test PASS. Der isolierte PostgreSQL-Test wurde mangels ausdrücklich gesetzter lokaler `DATABASE_URL` nicht ausgeführt und hat keine Datenbank kontaktiert. Online-Staging und authentifizierte Bedienung dieser neuen Korrektur sind bis zur kontrollierten Übernahme auf einen neuen Korrekturbranch offen; PR #127 und dessen Merge werden nicht erneut bearbeitet.
-
+Nachweis: Vollständige lokale Regression PASS; Website-Studio-Vertrag und vorbereitete Migrationen PASS; JavaScript-Syntaxprüfungen PASS; Secret-/Artefaktprüfung der Änderungsdateien ohne Treffer. Der isolierte PostgreSQL-Test blieb mangels ausdrücklich gesetzter lokaler `DATABASE_URL` ungetestet und kontaktierte keine Datenbank. Migrationen 037–039 bleiben unregistriert, Migration 026 bleibt Produktionsfreigabeblocker.
