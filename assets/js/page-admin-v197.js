@@ -36,9 +36,10 @@
     try {
       if (command === "summary" || command === "status") {
         const data = await CFS.json("/api/admin/control-center/summary", { headers: { Accept: "application/json" } });
-        terminalWrite(`Website: ${data.website?.published || 0} veröffentlicht · offene Entwürfe: ${data.website?.dirty || 0}`);
-        terminalWrite(`Shop: ${data.shop?.products || 0} Produkte · ${data.shop?.bundles || 0} Bundles · ${data.shop?.published || 0} live`);
-        terminalWrite(`Creator: ${data.creators || 0} · Assets freigegeben: ${data.assets?.approved || 0}`);
+        const display = value => value === null || value === undefined ? "–" : String(value);
+        terminalWrite(`Website: ${display(data.website?.published)} veröffentlicht · offene Entwürfe: ${display(data.website?.dirty)}`);
+        terminalWrite(`Shop: ${display(data.shop?.products)} Produkte · ${display(data.shop?.bundles)} Bundles · ${display(data.shop?.published)} live`);
+        terminalWrite(`Creator: ${display(data.creators)} · Assets erfasst: ${display(data.assets?.total)}`);
         return;
       }
       terminalWrite("Befehl nicht erkannt. Nutze help für die sichere Befehlsliste.", "warn");

@@ -1,4 +1,4 @@
-# Auftrag 14.16 – persönliche lokale Einrichtung
+# Auftrag 14.17 – persönliche lokale Einrichtung
 
 Diese Anleitung führt nur lokale, reversible Schritte aus. Sie ersetzt keine persönlichen Freigaben. Keine OAuth-Zustimmung, kein LIVE-Stream, keine OBS-Schreibaktion, kein Push/Merge/Deployment und keine produktive Migration.
 
@@ -10,9 +10,17 @@ Im Projektordner genau diesen Befehl ausführen:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\auftrag-14-16-start.ps1
 ```
 
-Das Menü bündelt Systemprüfung, isolierten PostgreSQL-18.6-Test, Schema-Vorschau, dauerhaften Schema-Preflight ohne Anwendung, Website-Start, Website Studio, Creator Suite, Shop, Plattformassistent, Launcher, OBS-Read-only-Check, Status und kontrolliertes Beenden. Der vorhandene Plattformassistent `scripts/configure-local-platforms.ps1` wird mit DPAPI-Wiederverwendung und `-NoBrowser` aufgerufen.
+Das Menü bündelt Systemprüfung, isolierten PostgreSQL-18.6-Test, vorhandenen PostgreSQL-Cluster, Schema-Vorschau, dauerhaften Schema-Preflight ohne Anwendung, Website-Start, Website Studio, Creator Suite, beide Shops, Plattformassistent, Launcher, OBS-Read-only-Check, Native-Media-Prüfung, Mobile-Vorbereitung, Testmodus, Bericht, Status und kontrolliertes Beenden. Der vorhandene Plattformassistent `scripts/configure-local-platforms.ps1` wird mit DPAPI-Wiederverwendung und `-NoBrowser` aufgerufen.
 
-Nicht interaktive Einzelaktionen sind ebenfalls möglich, zum Beispiel `-SystemCheck`, `-RunPg18`, `-SchemaPreview`, `-SchemaPreflight`, `-StartWebsite`, `-ShowStatus` und `-StopWebsite`. Die vorgeschlagenen lokalen Nummern 037–039 stehen in [AUFTRAG_14_16_REGULAERE_MIGRATIONSFREIGABE.md](AUFTRAG_14_16_REGULAERE_MIGRATIONSFREIGABE.md); sie sind nicht registriert.
+Nicht interaktive Einzelaktionen sind ebenfalls möglich, zum Beispiel `-SystemCheck`, `-StartPostgres`, `-SchemaPreflight`, `-StartWebsite`, `-RunLocalTestMode`, `-GuidedSetup`, `-ShowStatus` und `-StopWebsite`. Die vorgesehenen lokalen Migrationen 037–039 stehen in [AUFTRAG_14_17_SCHEMAFREIGABE.md](AUFTRAG_14_17_SCHEMAFREIGABE.md); sie sind nicht registriert.
+
+Für die persönliche Lighthouse-Pruefung mit derselben Loopback-Readiness:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\test-lighthouse-normal-user.ps1
+```
+
+Das Ergebnis wird als echte Messung oder als `LIGHTHOUSE_RESTRICTED_TOKEN_BLOCKED` klassifiziert. Es werden keine Sandbox-Flags verwendet.
 
 ## 1. Isolierte Datenbank
 
@@ -23,7 +31,7 @@ $env:CFS_PG18_WINDOWS_ACCEPTANCE = 'yes'
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\test-pg18-windows.ps1
 ```
 
-Das Skript verwendet nur eine zufällige Loopback-Portnummer, ein temporäres Datenverzeichnis, synthetische Konten und ein temporäres Uploadverzeichnis. Es wendet 001–036 und den unregistrierten Gesamtentwurf nur in der Wegwerf-Testdatenbank an und prüft Backup/Restore. Bei Restricted Token beendet es sich; keine ACL-/Sandbox-Änderung vornehmen.
+Das Skript verwendet nur eine zufällige Loopback-Portnummer, ein temporäres Datenverzeichnis, synthetische Konten und ein temporäres Uploadverzeichnis. Es wendet 001–036 und den unregistrierten Gesamtentwurf nur in der Wegwerf-Testdatenbank an und prüft Backup/Restore. Bei `RESTRICTED_TOKEN_BLOCKED` endet es mit einer eindeutigen Klassifizierung; keine ACL-/Sandbox-Änderung vornehmen.
 
 Nur nach ausdrücklicher Freigabe darf eine isolierte lokale `DATABASE_URL` gesetzt und der Website-Start ausgeführt werden. Nie eine Render-, Neon-, Produktions- oder externe Staging-URL verwenden.
 

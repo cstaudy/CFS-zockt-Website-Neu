@@ -1,4 +1,5 @@
 arbeitsbereich;eingang;bearbeitung;speicherung;freigabe;schutz
+Abnahmehinweis;2026-12-06 lokaler Nachweis;isolierter Website-Studio-/Shop-Browserlauf und vollständige Regression PASS;aktueller Stand in Funktions-/UX-Matrizen;persönliche Admin-/Step-up-Abnahme offen;keine externe Änderung
 Seiten;Slug, Titel, Template;Safe Components im Canvas;Website-Studio-Seiten und Versionen;Admin veröffentlicht Revision;Admin + Step-up + Same-Origin-CSRF
 Globale Gestaltung;Brand-Baseline;Designwerte und Medienreferenzen;Website-Studio-Design;separate Freigabe;keine Roh-CSS/Script-Werte
 Navigation;Primär/Footer/Mobile;Allowlist-Items;Website-Studio-Navigation;separate Freigabe;keine fremden URLs ohne Validierung

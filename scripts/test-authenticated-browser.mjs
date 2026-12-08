@@ -6,6 +6,7 @@ import { join, resolve } from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
+import { chromium } from "@playwright/test";
 
 if (process.env.CFS_BROWSER_ACCEPTANCE !== "yes") throw new Error("Browser acceptance is blocked: set CFS_BROWSER_ACCEPTANCE=yes.");
 const databaseUrl = String(process.env.DATABASE_URL || "");
@@ -16,8 +17,10 @@ if (process.env.CFS_CI_DATABASE_ACCEPTANCE !== "yes" || !["127.0.0.1", "localhos
 
 const root = resolve(fileURLToPath(new URL("../", import.meta.url)));
 const pagesRoot = join(root, "pages");
-const reportRoot = join(root, "docs", "operations", "browser-captures", "20261201-authenticated");
+const reportRoot = process.env.CFS_BROWSER_CAPTURE_ROOT ? resolve(process.env.CFS_BROWSER_CAPTURE_ROOT) : join(root, "docs", "operations", "browser-captures", "20261201-authenticated");
 const edgePath = process.env.CFS_EDGE_PATH || "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
+const browserEngine = String(process.env.CFS_BROWSER_ENGINE || "native").toLowerCase();
+if (!['native', 'edge-cdp'].includes(browserEngine)) throw new Error("CFS_BROWSER_ENGINE must be native or edge-cdp.");
 const password = `CfsBrowser14_3_${randomUUID()}`;
 const accounts = {
   standard: { email: `standard-14-3-${randomUUID()}@example.test`, display_name: "Synthetic Standard" },
@@ -88,16 +91,72 @@ async function cdpConnect() {
   return { socket, call };
 }
 
+async function nativePlaywrightConnect() {
+  const browser = await chromium.launch({ headless: true, args: ["--disable-gpu"] });
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  const call = async (method, params = {}) => {
+    if (method === "Page.enable" || method === "Network.enable") return {};
+    if (method === "Page.navigate") {
+      await page.goto(params.url, { waitUntil: "domcontentloaded", timeout: 30000 });
+      return {};
+    }
+    if (method === "Runtime.evaluate") {
+      try { return { result: { value: await page.evaluate(params.expression) } }; }
+      catch (error) { return { exceptionDetails: { exception: { description: String(error?.message || error) } } }; }
+    }
+    if (method === "Emulation.setDeviceMetricsOverride") {
+      await page.setViewportSize({ width: params.width, height: params.height });
+      return {};
+    }
+    if (method === "Network.setCookie") {
+      const cookieUrl = new URL(String(params.url));
+      cookieUrl.pathname = "/";
+      await context.addCookies([{ url: cookieUrl.toString(), name: params.name, value: params.value, secure: Boolean(params.secure), httpOnly: Boolean(params.httpOnly), sameSite: params.sameSite || "Lax" }]);
+      return { success: true };
+    }
+    if (method === "Page.captureScreenshot") {
+      return { data: (await page.screenshot({ type: params.format || "png", fullPage: false })).toString("base64") };
+    }
+    throw new Error(`Unsupported native browser operation: ${method}`);
+  };
+  return { browser, context, page, socket: { close: () => {} }, call };
+}
+
 async function evaluate(cdp, expression) {
   const result = await cdp.call("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
   if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description || "Browser evaluation failed");
   return result.result?.value;
 }
 
+async function browserWait(expression, description, attempts = 40) {
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    const result = await evaluate(cdp, expression).catch(() => false);
+    if (result) return result;
+    await delay(150);
+  }
+  throw new Error(`Browser flow timeout: ${description}`);
+}
+
+async function browserClick(selector) {
+  return evaluate(cdp, `(() => { const element = document.querySelector(${JSON.stringify(selector)}); if (!element) throw new Error("Missing browser control: ${selector}"); element.click(); return true; })()`);
+}
+
+async function browserSetValue(selector, value, eventName = "input") {
+  return evaluate(cdp, `(() => { const element = document.querySelector(${JSON.stringify(selector)}); if (!element) throw new Error("Missing browser field: ${selector}"); element.value = ${JSON.stringify(value)}; element.dispatchEvent(new Event(${JSON.stringify(eventName)}, { bubbles: true })); return element.value; })()`);
+}
+
+async function browserNavigate(pathname) {
+  await cdp.call("Page.navigate", { url: base + pathname });
+  await browserWait("document.readyState === 'interactive' || document.readyState === 'complete'", `${pathname} document ready`);
+  await delay(250);
+}
+
 let browserPort;
 const browserProfile = join(process.env.TEMP || process.env.TMP || ".", `cfs-zockt-browser-14-3-${randomUUID()}`);
 let actualBrowser = null;
 let cdp = null;
+let nativeBrowser = null;
 
 try {
   const pool = new pg.Pool({ connectionString: databaseUrl, max: 2 });
@@ -108,6 +167,21 @@ try {
     await delay(100);
   }
   assert(ready, `Local server did not become ready: ${serverOutput}`);
+  const requiredWebsiteStudioTables = [
+    "website_studio_pages", "website_studio_page_versions", "website_studio_designs",
+    "website_studio_navigation", "website_studio_templates", "website_studio_components",
+    "website_studio_media", "website_studio_audit"
+  ];
+  const availableWebsiteStudioTables = (await pool.query(
+    "select table_name from information_schema.tables where table_schema='public' and table_name = any($1::text[])",
+    [requiredWebsiteStudioTables]
+  )).rows.map(row => row.table_name);
+  if (availableWebsiteStudioTables.length !== requiredWebsiteStudioTables.length) {
+    await pool.end();
+    if (server.exitCode === null) server.kill();
+    console.error(`AUTHENTICATED_BROWSER_SCHEMA_REQUIRED: Website Studio requires the isolated additive schema (8 tables); available=${availableWebsiteStudioTables.length}/8. No migration was applied.`);
+    process.exit(2);
+  }
   await createAccount(accounts.standard);
   await createAccount(accounts.creator);
   await createAccount(accounts.beta);
@@ -127,6 +201,33 @@ try {
   assert.equal(elevation.data.active, true);
   const elevationAfter = await request("GET", "/api/admin/creator-suite/elevation", { cookie: accounts.admin.cookie });
   assert.equal(elevationAfter.data.active, true);
+  const planCatalog = await request("GET", "/api/plans/catalog");
+  assert.equal(planCatalog.status, 200);
+  assert.equal(planCatalog.data.configured, false, "Paid plan catalog must remain disabled");
+  assert.deepEqual(planCatalog.data.plans, [], "Disabled paid catalog must not expose products");
+  const billingStatus = await request("GET", "/api/creator/billing/status", { cookie: accounts.creator.cookie });
+  assert.equal(billingStatus.status, 200);
+  assert.equal(billingStatus.data.configured, false, "Creator billing must remain disabled");
+  assert.equal(billingStatus.data.subscription?.plan, "free");
+  assert.equal(billingStatus.data.subscription?.configured, false);
+  assert.equal(billingStatus.data.subscription?.access_active, false);
+  assert.equal(billingStatus.data.subscription?.status, "not_configured");
+  const billingCheckout = await request("POST", "/api/creator/billing/checkout", { cookie: accounts.creator.cookie, body: { plan: "creator" } });
+  assert.equal(billingCheckout.status, 503);
+  assert.equal(billingCheckout.data.error, "BILLING_NOT_CONFIGURED");
+  const adminBetaCenter = await request("GET", "/api/admin/creator-suite/beta-center", { cookie: accounts.admin.cookie });
+  assert.equal(adminBetaCenter.status, 200, JSON.stringify(adminBetaCenter.data));
+  assert.equal(adminBetaCenter.data.beta_center, true);
+  assert(adminBetaCenter.data.cohorts?.items?.some(item => item.members?.some(member => member.account_id === accounts.beta.id && member.status === "active")), "Admin beta center must show the synthetic active member");
+  const adminBillingCenter = await request("GET", "/api/admin/creator-suite/billing-center", { cookie: accounts.admin.cookie });
+  assert.equal(adminBillingCenter.status, 200, JSON.stringify(adminBillingCenter.data));
+  assert.equal(adminBillingCenter.data.billing_enabled, false);
+  const invitationPreview = await request("GET", `/api/admin/owner-beta/invitation-preview?email=${encodeURIComponent(accounts.beta.email)}`, { cookie: accounts.admin.cookie });
+  assert.equal(invitationPreview.status, 200);
+  assert.equal(invitationPreview.data.sent, undefined, "Invitation preview must not claim delivery");
+  const invitationAttempt = await request("POST", "/api/admin/owner-beta/invitations", { cookie: accounts.admin.cookie, body: { confirmation: "EINLADUNGEN SENDEN", emails: [accounts.beta.email] } });
+  assert.equal(invitationAttempt.status, 503);
+  assert.equal(invitationAttempt.data.error, "BETA_MAIL_NOT_CONFIGURED");
   const revoked = await request("DELETE", "/api/admin/creator-suite/elevation", { cookie: accounts.admin.cookie });
   assert.equal(revoked.status, 200);
   assert.equal(revoked.data.active, false);
@@ -139,16 +240,23 @@ try {
   const results = [];
   const errors = [];
   const screenshotErrors = [];
-  const cdpPortProbe = await new Promise((resolvePort, rejectPort) => { const listener = createServer(); listener.once("error", rejectPort); listener.listen(0, "127.0.0.1", () => { const selected = listener.address().port; listener.close(() => resolvePort(selected)); }); });
-  actualBrowser = spawn(edgePath, ["--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--disable-background-networking", `--user-data-dir=${browserProfile}`, `--remote-debugging-address=127.0.0.1`, `--remote-debugging-port=${cdpPortProbe}`, "about:blank"], { windowsHide: true, stdio: ["ignore", "ignore", "ignore"] });
-  browserPort = cdpPortProbe;
-  let cdpReady = false;
-  for (let attempt = 0; attempt < 100; attempt++) {
-    try { if ((await (await fetch(`http://127.0.0.1:${browserPort}/json/version`)).json()).webSocketDebuggerUrl) { cdpReady = true; break; } } catch {}
-    await delay(100);
+  if (browserEngine === "native") {
+    nativeBrowser = await nativePlaywrightConnect();
+    cdp = nativeBrowser;
+    actualBrowser = { exitCode: null, kill: async () => { await nativeBrowser.browser.close(); actualBrowser.exitCode = 0; } };
+  } else {
+    const cdpPortProbe = await new Promise((resolvePort, rejectPort) => { const listener = createServer(); listener.once("error", rejectPort); listener.listen(0, "127.0.0.1", () => { const selected = listener.address().port; listener.close(() => resolvePort(selected)); }); });
+    actualBrowser = spawn(edgePath, ["--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--disable-background-networking", `--user-data-dir=${browserProfile}`, `--remote-debugging-address=127.0.0.1`, `--remote-debugging-port=${cdpPortProbe}`, "about:blank"], { windowsHide: true, stdio: ["ignore", "ignore", "ignore"] });
+    browserPort = cdpPortProbe;
+    let cdpReady = false;
+    for (let attempt = 0; attempt < 100; attempt++) {
+      try { if ((await (await fetch(`http://127.0.0.1:${browserPort}/json/version`)).json()).webSocketDebuggerUrl) { cdpReady = true; break; } } catch {}
+      await delay(100);
+    }
+    assert(cdpReady, "Edge CDP did not become ready");
+    cdp = await cdpConnect();
   }
-  assert(cdpReady, "Edge CDP did not become ready");
-  cdp = await cdpConnect();
+  const functionalFlows = { website_studio: {}, shops: {}, plans_billing_beta: { paid_catalog_disabled: true, checkout_blocked: true, admin_beta_projection: true, invitation_delivery_blocked: true } };
   const anonymousLoginScreenshots = [];
   for (const viewport of widths.filter(item => item.name === "desktop" || item.name === "mobile")) {
     await cdp.call("Emulation.setDeviceMetricsOverride", { width: viewport.width, height: viewport.height, deviceScaleFactor: 1, mobile: viewport.name === "mobile" });
@@ -196,16 +304,152 @@ try {
       }
     }
   }
+
+  // The following mutations intentionally run only against the opted-in
+  // disposable database. They exercise the real admin pages, not only APIs.
+  const flowElevation = await request("POST", "/api/admin/creator-suite/elevation", { cookie: accounts.admin.cookie, body: { password } });
+  assert.equal(flowElevation.status, 200, JSON.stringify(flowElevation.data));
+  assert.equal(flowElevation.data.active, true);
+  await cdp.call("Network.setCookie", { url: base, name: "cfs_session", value: accounts.admin.cookie.slice("cfs_session=".length), domain: "127.0.0.1", path: "/", secure: false, httpOnly: true, sameSite: "Lax" });
+
+  const studioSlug = `browser-studio-${randomUUID().slice(0, 8)}`;
+  const studioTitle = `Browser Studio ${randomUUID().slice(0, 8)}`;
+  const studioTextV1 = `Browser-Text ${randomUUID().slice(0, 8)}`;
+  const studioTextV2 = `Browser-Text-Revision ${randomUUID().slice(0, 8)}`;
+  await browserNavigate("/pages/website-studio.html");
+  await browserWait("Boolean(document.querySelector('#studioNew') && document.querySelector('#studioDesignSave') && document.querySelector('#studioPageList'))", "Website Studio controls");
+  await browserClick("#studioNew");
+  await browserWait("document.querySelector('#studioDialog')?.hidden === false", "Website Studio new-page dialog");
+  await browserSetValue("#studioNewForm input[name=slug]", studioSlug);
+  await browserSetValue("#studioNewForm input[name=title]", studioTitle);
+  await browserClick("#studioNewForm button[type=submit]");
+  await browserWait(`document.querySelector('#studioCanvasTitle')?.textContent.includes(${JSON.stringify(studioTitle)})`, "Website Studio page creation");
+  await browserClick("#studioCanvas [data-node-path]");
+  await browserWait("Boolean(document.querySelector('#studioProperties textarea[data-prop=text]'))", "Website Studio text property");
+  await browserSetValue("#studioProperties textarea[data-prop=text]", studioTextV1);
+  await browserClick("#studioSave");
+  await browserWait("document.querySelector('#studioNotice')?.textContent.includes('Entwurf gespeichert')", "Website Studio draft save");
+  await browserClick("#studioCanvas [data-node-path]");
+  await browserSetValue("#studioProperties textarea[data-prop=text]", studioTextV2);
+  await browserClick("#studioSave");
+  await browserWait("document.querySelector('#studioNotice')?.textContent.includes('Entwurf gespeichert')", "Website Studio second draft save");
+  await evaluate(cdp, "window.prompt = () => '2'; true");
+  await browserClick("#studioVersions");
+  await browserWait("document.querySelector('#studioNotice')?.textContent.includes('Revision 2')", "Website Studio version restore");
+  const restoredText = await evaluate(cdp, "document.querySelector('#studioCanvas')?.innerText || ''");
+  assert(restoredText.includes(studioTextV1), "Website Studio version restore did not restore the earlier text");
+  await browserNavigate("/pages/website-studio.html");
+  await browserWait(`document.querySelector('#studioPageList')?.innerText.includes(${JSON.stringify(studioTitle)})`, "Website Studio persisted page after reload");
+  await evaluate(cdp, `(() => { const button = [...document.querySelectorAll('#studioPageList button[data-page-id]')].find(item => item.innerText.includes(${JSON.stringify(studioTitle)})); if (!button) throw new Error('Persisted Website Studio page was not selectable'); button.click(); return true; })()`);
+  await browserWait("Boolean(document.querySelector('#studioCanvas [data-node-path]'))", "Website Studio page selection after reload");
+  const persistedStudioText = await evaluate(cdp, "document.querySelector('#studioCanvas')?.innerText || ''");
+  assert(persistedStudioText.includes(studioTextV1), "Website Studio text was not persisted after reload");
+  const designTitle = `Browser Design ${randomUUID().slice(0, 8)}`;
+  await browserSetValue("#studioHeaderTitle", designTitle);
+  await browserClick("#studioDesignSave");
+  await browserWait("document.querySelector('#studioNotice')?.textContent.includes('Globaler Designentwurf gespeichert')", "Website Studio global design save");
+  await browserNavigate("/pages/website-studio.html");
+  await browserWait(`document.querySelector('#studioHeaderTitle')?.value === ${JSON.stringify(designTitle)}`, "Website Studio global design persistence");
+  await browserClick("#studioDesignRestore");
+  await browserWait("document.querySelector('#studioHeaderTitle')?.value === 'cfs_zockt'", "Website Studio original design restore");
+  functionalFlows.website_studio = { created_page: true, edited_text: true, saved_after_reload: true, restored_version: true, saved_global_design: true, restored_original_design: true, published: false };
+
+  const productKey = `browser-shop-${randomUUID().slice(0, 8)}`;
+  const productTitle = `Browser Shop Draft ${randomUUID().slice(0, 8)}`;
+  await browserNavigate("/pages/shop-admin.html");
+  await browserWait("Boolean(document.querySelector('#shopProductForm') && document.querySelector('#shopVariantAdd'))", "Shop administration controls");
+  await browserSetValue("#shopProductForm [name=product_key_input]", productKey);
+  await browserSetValue("#shopProductForm [name=title]", productTitle);
+  await browserSetValue("#shopProductForm [name=description]", "Isolierter Browser-Testentwurf.");
+  await browserSetValue("#shopProductForm [name=categories]", "Browser-Test, Entwurf");
+  await browserClick("#shopVariantAdd");
+  await browserWait("Boolean(document.querySelector('#shopVariantRows .shop-variant-row'))", "Shop variant row");
+  await browserSetValue("#shopVariantRows [data-variant-key]", "standard");
+  await browserSetValue("#shopVariantRows [data-variant-label]", "Standard");
+  await browserClick("#shopProductForm button[type=submit]");
+  await browserWait(`document.querySelector('#shopProductList')?.innerText.includes(${JSON.stringify(productTitle)})`, "Shop product draft persistence");
+  functionalFlows.shops = { shared_catalog: true, created_draft: true, categories: true, variants: true, published: false, commerce: false, billing: false };
+
+  // Exercise the remaining creator-tool persistence and local signed-output
+  // flows against the same disposable database. No provider publication is
+  // performed; all created rows disappear with the isolated database.
+  const toolPages = ["/pages/audio-studio.html", "/pages/cut-studio.html", "/pages/widget-studio.html", "/pages/scene-studio.html", "/pages/stream-maker.html", "/pages/universal-builder.html", "/pages/games.html"];
+  for (const toolPath of toolPages) {
+    await browserNavigate(toolPath);
+    await browserWait("document.readyState === 'interactive' || document.readyState === 'complete'", `${toolPath} load`);
+  }
+  const audioPreset = { preset_name: `Browser Audio ${randomUUID().slice(0, 8)}`, master: 80, voice: 85, game: 65, soundboard: 70 };
+  const audioSaved = await request("PUT", "/api/creator/modules/audio_studio/state", { cookie: accounts.creator.cookie, body: { expected_version: null, state: audioPreset } });
+  assert.equal(audioSaved.status, 200, JSON.stringify(audioSaved.data));
+  const audioReloaded = await request("GET", "/api/creator/modules/audio_studio/state", { cookie: accounts.creator.cookie });
+  assert.equal(audioReloaded.status, 200);
+  assert.equal(audioReloaded.data.state.preset_name, audioPreset.preset_name);
+  const cutCreated = await request("POST", "/api/creator/cut-studio/projects", { cookie: accounts.creator.cookie, body: { title: `Browser Cut ${randomUUID().slice(0, 8)}`, format: "vertical", source_kind: "audio-handoff" } });
+  assert.equal(cutCreated.status, 201, JSON.stringify(cutCreated.data));
+  const cutId = cutCreated.data.project.id;
+  const clipCreated = await request("POST", `/api/creator/cut-studio/projects/${cutId}/clips`, { cookie: accounts.creator.cookie, body: { label: "Audio-Handoff", source_name: audioPreset.preset_name, in_ms: 0, out_ms: 1000, audio_asset: true } });
+  assert.equal(clipCreated.status, 201, JSON.stringify(clipCreated.data));
+  const cutReloaded = await request("GET", `/api/creator/cut-studio/projects/${cutId}`, { cookie: accounts.creator.cookie });
+  assert.equal(cutReloaded.status, 200);
+  assert.equal(cutReloaded.data.clips.length, 1);
+
+  const widgetCreated = await request("POST", "/api/creator/widget-studio/widgets", { cookie: accounts.creator.cookie, body: { widget_type: "obs_overlay", template_key: "blank", name: `Browser Widget ${randomUUID().slice(0, 8)}` } });
+  assert.equal(widgetCreated.status, 201, JSON.stringify(widgetCreated.data));
+  const widget = widgetCreated.data.widget;
+  const widgetDraft = await request("PUT", `/api/creator/widget-studio/widgets/${widget.id}/draft`, { cookie: accounts.creator.cookie, body: { name: widget.name, expected_version: widget.version, config: { ...widget.draft_config, elements: [{ type: "text", position: { x: 10, y: 10 }, size: { width: 320, height: 80 }, data: { text: "Browser Widget" } }] } } });
+  assert.equal(widgetDraft.status, 200, JSON.stringify(widgetDraft.data));
+  const widgetPublished = await request("POST", `/api/creator/widget-studio/widgets/${widget.id}/publish`, { cookie: accounts.creator.cookie, body: { expected_version: widgetDraft.data.widget.version } });
+  assert.equal(widgetPublished.status, 200, JSON.stringify(widgetPublished.data));
+  const publicWidget = await request("GET", `/api/public/widgets/${widget.id}`);
+  assert.equal(publicWidget.status, 200);
+  const sceneCreated = await request("POST", "/api/creator/widget-studio/scenes", { cookie: accounts.creator.cookie, body: { name: `Browser Scene ${randomUUID().slice(0, 8)}`, profile: "landscape", config: { profile: "landscape", canvas: { width: 1920, height: 1080, background: "#020711" }, items: [{ id: "browser-widget", widget_id: widget.id, x: 0, y: 0, scale: 1, visible: true }] } } });
+  assert.equal(sceneCreated.status, 201, JSON.stringify(sceneCreated.data));
+  const scene = sceneCreated.data.scene;
+  const scenePublished = await request("POST", `/api/creator/widget-studio/scenes/${scene.id}/publish`, { cookie: accounts.creator.cookie, body: { expected_version: scene.version } });
+  assert.equal(scenePublished.status, 200, JSON.stringify(scenePublished.data));
+  const publicScene = await request("GET", `/api/public/scenes/${scene.id}`);
+  assert.equal(publicScene.status, 200);
+
+  const makerConfig = { name: `Browser Maker ${randomUUID().slice(0, 8)}`, design: "aurora", elements: [{ id: "browser-countdown", template: "countdown", label: "Browser Countdown", text: "Browser Countdown", subtitle: "Isolierter Test", width: 960, height: 320, box: { x: 10, y: 28, w: 80, h: 48 }, cutout: { x: 3, y: 4, w: 94, h: 87 }, runtime: { running: false, anchor: 0, elapsed: 0, alertUntil: 0 } }] };
+  const makerSaved = await request("POST", "/api/creator/stream-maker", { cookie: accounts.creator.cookie, body: { config: makerConfig } });
+  assert.equal(makerSaved.status, 201, JSON.stringify(makerSaved.data));
+  const makerToken = makerSaved.data.bundle.public_token;
+  const publicMaker = await request("GET", `/api/public/stream-maker/${encodeURIComponent(makerToken)}`);
+  assert.equal(publicMaker.status, 200);
+  assert.equal(publicMaker.data.config.elements.length, 1);
+
+  const builderConfig = { design_key: "blitze", platforms: ["obs"], elements: [{ id: "browser-text", type: "text", platform: "obs", position: { x: 0, y: 0 }, size: { width: 320, height: 80 }, source_url: "/assets/img/brand/cfs-zockt-mark-clean.png" }], settings: {} };
+  const bundleSaved = await request("POST", "/api/creator/universal-builder/bundles", { cookie: accounts.creator.cookie, body: { name: `Browser Bundle ${randomUUID().slice(0, 8)}`, config: builderConfig } });
+  assert.equal(bundleSaved.status, 201, JSON.stringify(bundleSaved.data));
+  const gameStarted = await request("POST", "/api/creator/games/runtime/start", { cookie: accounts.creator.cookie, body: {} });
+  assert.equal(gameStarted.status, 200);
+  const gameScored = await request("POST", "/api/creator/games/runtime/score", { cookie: accounts.creator.cookie, body: { team: "a", delta: 2 } });
+  assert.equal(gameScored.status, 200);
+  const gamePublished = await request("POST", "/api/creator/games/runtime/publish", { cookie: accounts.creator.cookie, body: {} });
+  assert.equal(gamePublished.status, 200, JSON.stringify(gamePublished.data));
+  const gameToken = new URL(base + gamePublished.data.source_url).searchParams.get("game");
+  assert(gameToken);
+  const publicGame = await request("GET", `/api/public/games/runtime/${encodeURIComponent(gameToken)}`);
+  assert.equal(publicGame.status, 200);
+  assert(!JSON.stringify(publicGame.data).includes(accounts.creator.id), "Public game output leaked the account identifier");
+  const gameRevoked = await request("POST", "/api/creator/games/runtime/revoke", { cookie: accounts.creator.cookie, body: {} });
+  assert.equal(gameRevoked.status, 200);
+  const revokedGame = await request("GET", `/api/public/games/runtime/${encodeURIComponent(gameToken)}`);
+  assert.equal(revokedGame.status, 404);
+  functionalFlows.creator_tools = { audio_save_reload: true, audio_to_cut_project: true, cut_persistence: true, widget_saved_published: true, scene_saved_published: true, stream_maker_saved: true, universal_builder_saved: true, game_output_published: true, game_output_public_read: true, game_output_revoked: true, provider_publishing: false };
+  const flowRevoked = await request("DELETE", "/api/admin/creator-suite/elevation", { cookie: accounts.admin.cookie });
+  assert.equal(flowRevoked.status, 200);
+  assert.equal(flowRevoked.data.active, false);
   const accessibilityErrors = results.filter(record => record.missingAlt || record.unlabeledInputs);
   const layoutErrors = results.filter(record => record.overflow);
-  await writeFile(join(reportRoot, "authenticated-browser-results.json"), JSON.stringify({ generated_at: new Date().toISOString(), base, accounts: Object.fromEntries(Object.entries(accounts).map(([key, account]) => [key, { email: "[redacted]", display_name: account.display_name, synthetic: true }])), page_count: paths.length, viewports: widths, results, accessibility_scope: "DOM-level automated checks plus layout/focus/form labels; screen-reader/manual WCAG audit not claimed", error_records: errors, accessibility_errors: accessibilityErrors, layout_overflow_records: layoutErrors, screenshot_errors: screenshotErrors }, null, 2));
+  await writeFile(join(reportRoot, "authenticated-browser-results.json"), JSON.stringify({ generated_at: new Date().toISOString(), base, accounts: Object.fromEntries(Object.entries(accounts).map(([key, account]) => [key, { email: "[redacted]", display_name: account.display_name, synthetic: true }])), page_count: paths.length, viewports: widths, results, functional_flows: functionalFlows, accessibility_scope: "DOM-level automated checks plus layout/focus/form labels; screen-reader/manual WCAG audit not claimed", error_records: errors, accessibility_errors: accessibilityErrors, layout_overflow_records: layoutErrors, screenshot_errors: screenshotErrors }, null, 2));
   assert.equal(accessibilityErrors.length, 0, `Browser accessibility checks found ${accessibilityErrors.length} records; see report.`);
   cdp.socket.close();
   actualBrowser.kill();
   await pool.end();
-  console.log(JSON.stringify({ ok: true, pages: paths.length, viewports: widths.length, authenticated_accounts: ["creator", "admin"], anonymous_login_screenshots: anonymousLoginScreenshots, screenshots: screenshots.size * 2 + anonymousLoginScreenshots.length, report: join(reportRoot, "authenticated-browser-results.json") }, null, 2));
+  console.log(JSON.stringify({ ok: true, browser_engine: browserEngine, pages: paths.length, viewports: widths.length, authenticated_accounts: ["creator", "admin"], functional_flows: functionalFlows, anonymous_login_screenshots: anonymousLoginScreenshots, screenshots: screenshots.size * 2 + anonymousLoginScreenshots.length, report: join(reportRoot, "authenticated-browser-results.json") }, null, 2));
 } finally {
   try { cdp?.socket?.close(); } catch {}
-  try { if (actualBrowser?.exitCode === null) actualBrowser.kill(); } catch {}
+  try { if (actualBrowser?.exitCode === null) await actualBrowser.kill(); } catch {}
   if (server.exitCode === null) server.kill();
 }

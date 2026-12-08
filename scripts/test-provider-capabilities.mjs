@@ -45,28 +45,46 @@ assert.equal(empty.find(p => p.provider === "playstation").sync.state, "not_conf
 for (const invalid of [null, [null], [{provider:"kick"}], [rows[0], rows[0]]])
   assert.throws(() => buildProviderCapabilities(invalid, configured, now), /INVALID_PROVIDER_METADATA/);
 const calls = [];
-const db = { async query(sql, values) { calls.push({sql, values}); return {rows: []}; } };
-await readProviderCapabilities(db, "account-a", configured, now);
-assert.equal(calls.length, 1);
-assert.deepEqual(calls[0].values, ["account-a"]);
-assert.equal((calls[0].sql.match(/where (?:c\.)?account_id=\$1/g)||[]).length, 5);
-assert.match(calls[0].sql, /^select /i);
-assert.doesNotMatch(calls[0].sql, /\b(access_token|refresh_token|open_id|email|insert|update|delete)\b/i);
-assert.match(calls[0].sql, /provider_sync_states/);
-assert.match(calls[0].sql, /last_success_at/);
-await assert.rejects(readProviderCapabilities(db, "", configured, now), /PROVIDER_ACCOUNT_REQUIRED/);
-assert.equal(calls.length, 1);
-
-const fallbackCalls = [];
-const legacyDb = { async query(sql, values) {
-  fallbackCalls.push({ sql, values });
-  if (fallbackCalls.length === 1) throw Object.assign(new Error("missing additive table"), { code: "42P01" });
+const db = { async query(sql, values) {
+  calls.push({sql, values});
+  if (/information_schema\.tables/.test(sql)) return { rows: [
+    { table_name: "tiktok_connections" },
+    { table_name: "twitch_connections" },
+    { table_name: "youtube_connections" },
+    { table_name: "instagram_connections" },
+    { table_name: "facebook_connections" },
+    { table_name: "provider_sync_states" }
+  ] };
   return { rows: [] };
 } };
-await readProviderCapabilities(legacyDb, "account-legacy", configured, now);
-assert.equal(fallbackCalls.length, 2);
-assert.doesNotMatch(fallbackCalls[1].sql, /provider_sync_states/);
-assert.deepEqual(fallbackCalls[1].values, ["account-legacy"]);
+await readProviderCapabilities(db, "account-a", configured, now);
+assert.equal(calls.length, 2);
+assert.match(calls[0].sql, /information_schema\.tables/);
+assert.equal(calls[0].values.length, 1);
+assert.deepEqual(calls[1].values, ["account-a"]);
+assert.equal((calls[1].sql.match(/where c\.account_id=\$1/g)||[]).length, 5);
+assert.match(calls[1].sql, /^select /i);
+assert.doesNotMatch(calls[1].sql, /\b(access_token|refresh_token|open_id|email|insert|update|delete)\b/i);
+assert.match(calls[1].sql, /provider_sync_states/);
+assert.match(calls[1].sql, /last_success_at/);
+await assert.rejects(readProviderCapabilities(db, "", configured, now), /PROVIDER_ACCOUNT_REQUIRED/);
+assert.equal(calls.length, 2);
+
+const regularCalls = [];
+const regularDb = { async query(sql, values) {
+  regularCalls.push({ sql, values });
+  if (/information_schema\.tables/.test(sql)) return { rows: [
+    { table_name: "tiktok_connections" },
+    { table_name: "twitch_connections" },
+    { table_name: "provider_sync_states" }
+  ] };
+  return { rows: [] };
+} };
+await readProviderCapabilities(regularDb, "account-legacy", configured, now);
+assert.equal(regularCalls.length, 2);
+assert.doesNotMatch(regularCalls[1].sql, /facebook_connections/);
+assert.match(regularCalls[1].sql, /tiktok_connections/);
+assert.deepEqual(regularCalls[1].values, ["account-legacy"]);
 console.log("Provider capabilities: account-scoped metadata, exact scope checks, expiry, no secret projection and fail-closed publishing.");
 
 const server = await readFile(new URL("../server.js", import.meta.url), "utf8");
@@ -76,10 +94,21 @@ assert(route.indexOf('if(!account)return json(res,401') >= 0);
 assert(route.indexOf('if(!account)return json(res,401') < route.indexOf('readProviderCapabilities(getPool(), account.id'));
 assert(route.includes('platforms_status:platforms === null ? "unavailable" : "ok"'));
 assert(route.includes('oauth:'));
+assert(route.includes('playstation:launcherConfigured() || Boolean(process.env.PSN_PROVIDER&&process.env.PSN_CLIENT_ID)'));
+assert(server.includes('playstation: launcherConfigured() || Boolean(process.env.PSN_PROVIDER && process.env.PSN_CLIENT_ID)'));
 const html = await readFile(new URL("../pages/integrations.html", import.meta.url), "utf8");
 const ui = await readFile(new URL("../assets/js/page-integrations.js", import.meta.url), "utf8");
 assert.equal((html.match(/id="platformCapabilitiesGrid"/g)||[]).length, 1);
 assert(html.includes("hier werden keine Videos veröffentlicht"));
 assert(ui.includes('renderPlatformCapabilities(null)'));
 assert(ui.includes('line.textContent = text'));
+assert(ui.includes('const boundedStatus = url =>'));
+assert(ui.includes('AbortController'));
+for (const endpoint of ['tiktok/status', 'integration-capabilities', 'twitch/status', 'youtube/status', 'instagram/status', 'facebook/status']) {
+  assert(ui.includes(`boundedStatus("/api/creator/${endpoint}")`), `independent bounded status request missing: ${endpoint}`);
+}
+assert(ui.includes('const ttStatus = document.getElementById("ttStatus")'));
+assert(ui.includes('const obsIntegrationStatus = document.getElementById("obsIntegrationStatus")'));
+assert.match(ui, /playstation:"PlayStation"/);
+assert.match(ui, /discord:"Discord"/);
 console.log("Existing authenticated route and integration hub contract checked.");

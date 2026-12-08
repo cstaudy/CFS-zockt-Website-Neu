@@ -1,11 +1,24 @@
 # Auftrag 14.16 – lokales Freigabepaket
 
-Stand: 2026-12-02
+Stand: 2026-12-05
 Ausgangscommit des Auftraggebers: `99070b83ab40250bfeceb2a7a04abb95163e9597`
 Persönlicher Abnahmestand: `1067ac404e45ff51661dc988ab65fd0557d70f3a`
 Korrekturcommit: nach der letzten lokalen Fehlerkorrektur aus diesem Arbeitsbaum zu bilden.
 
 ## Ergebnis
+
+## Kanonischer Nachtrag 2026-12-05
+
+Der aktuelle lokale Normalbenutzerstand ersetzt widersprechende historische
+Zwischenzeilen dieses Dokuments: vollständige Regression, PostgreSQL-18.6-
+Lifecycle, lokaler Backup-/isolierter Restore, Website-Studio- und Shop-
+Browserabläufe sowie PowerShell-5.1-Prüfung sind PASS. Der lokale Restore lief
+auf der Quelle `127.0.0.1:64549/postgres` mit Ledger 36/36, 139.180-Byte-Dump,
+isoliertem Restore auf Port 52886, identischem Schema-Digest und
+`source_unchanged=true`. Der Restricted-Token-/Fehler-87-Befund betrifft nur
+den eingeschränkten Hostlauf. Persönliche Abnahme, autorisiertes Render-Backup,
+Migration 026, Migrationen 037–039, dauerhafte externe Medienablage und
+Lighthouse-Zielwerte bleiben offen oder gesperrt.
 
 Die lokal prüfbaren Implementierungs- und Regressionstests sind bestanden. Website Studio hat nun die wesentlichen produktiven Pfade für die lokale Nutzung: bestehende Seiten können in einen Studio-Entwurf importiert, Texte und Dokumentstruktur bearbeitet, individuelle Hintergründe gesetzt, globale Gestaltung und Navigation geändert sowie Vorlagen und Komponenten gespeichert werden. Entwürfe werden über die vorhandenen Studio-Tabellen dauerhaft gespeichert und können lokal übernommen bzw. über Fassungen wiederhergestellt werden.
 
@@ -57,7 +70,7 @@ Ausführbares Hilfsskript:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\auftrag-14-16-start.ps1
 ```
 
-Die Optionen `-RunPg18`, `-SchemaPreview`, `-SchemaPreflight`, `-StartWebsite` und `-StopWebsite` sind ausdrücklich getrennt und arbeiten nur lokal. Eine nicht-loopback gebundene `DATABASE_URL` wird abgelehnt; ein Website-Start mit Datenbank verlangt zusätzlich `CFS_LOCAL_SCHEMA_APPROVAL=yes`.
+Die Optionen `-RunPg18`, `-SchemaPreview`, `-SchemaPreflight`, `-StartWebsite` und `-StopWebsite` sind ausdrücklich getrennt und arbeiten nur lokal. Eine nicht-loopback gebundene `DATABASE_URL` wird abgelehnt; Control Center und Plattformassistent übernehmen die vorhandene lokale PG18-/DPAPI-Konfiguration gemeinsam. Der Website-Start akzeptiert ausschließlich den bereits vollständigen Ledgerstand 001–036 und wendet keine Migration automatisch an. Die aktuelle Fehlerkorrektur steht in [AUFTRAG_14_16_LAUFZEITFEHLER_20261202.md](AUFTRAG_14_16_LAUFZEITFEHLER_20261202.md).
 
 ## Schutzgrenzen und offene Freigaben
 

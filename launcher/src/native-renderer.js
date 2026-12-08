@@ -94,7 +94,7 @@ function buildClipArgs(manifest, clip, outputPath) {
     "-i", manifest.source,
     "-map", "0:v:0?", "-map", "0:a:0?",
     "-vf", `scale=${width}:${height}:force_original_aspect_ratio=decrease,pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2`,
-    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-movflags", "+faststart", outputPath
+    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-movflags", "+faststart", "-progress", "pipe:1", "-nostats", outputPath
   ];
 }
 
@@ -106,17 +106,28 @@ function buildRenderPlan(manifest) {
   });
 }
 
-async function runProcess(executable, args, { timeoutMs = 30 * 60 * 1000, signal } = {}) {
+async function runProcess(executable, args, { timeoutMs = 30 * 60 * 1000, signal, onProgress } = {}) {
   const timeout = Math.max(1_000, Math.min(MAX_TIMEOUT_MS, Number(timeoutMs) || MAX_TIMEOUT_MS));
   return await new Promise((resolve, reject) => {
-    const child = spawn(executable, args, { shell: false, windowsHide: true, stdio: ["ignore", "ignore", "pipe"] });
+    const child = spawn(executable, args, { shell: false, windowsHide: true, stdio: ["ignore", onProgress ? "pipe" : "ignore", "pipe"] });
     let stderr = "";
+    let progress = {};
     let settled = false;
     const finish = (error, result) => { if (settled) return; settled = true; clearTimeout(timer); signal?.removeEventListener?.("abort", abort); error ? reject(error) : resolve(result); };
     const abort = () => { child.kill("SIGTERM"); finish(rendererError("Render was canceled", "RENDER_CANCELED")); };
     const timer = setTimeout(() => { child.kill("SIGTERM"); finish(rendererError("Render timed out", "RENDER_TIMEOUT")); }, timeout);
     signal?.addEventListener?.("abort", abort, { once: true });
     child.stderr.on("data", chunk => { stderr = (stderr + String(chunk)).slice(-4_000); });
+    child.stdout?.on("data", chunk => {
+      for (const line of String(chunk).split(/\r?\n/)) {
+        const separator = line.indexOf("=");
+        if (separator <= 0) continue;
+        progress[line.slice(0, separator)] = line.slice(separator + 1);
+        if (line.startsWith("progress=")) {
+          try { onProgress?.({ ...progress }); } catch { /* progress observers cannot fail a render */ }
+        }
+      }
+    });
     child.on("error", error => finish(rendererError(error.code === "ENOENT" ? "FFmpeg executable was not found" : "Native renderer failed to start", error.code === "ENOENT" ? "FFMPEG_NOT_FOUND" : "RENDER_START_FAILED")));
     child.on("close", code => code === 0 ? finish(null, { code: 0, stderr }) : finish(rendererError(`FFmpeg exited with code ${code}`, "RENDER_PROCESS_FAILED")));
   });
@@ -164,7 +175,7 @@ async function validateRenderedOutput(filePath, { ffprobePath, timeoutMs, signal
   return { bytes: stat.size, probe };
 }
 
-async function renderNative(manifest, { ffmpegPath, ffprobePath, timeoutMs, signal, validateWithFfprobe = Boolean(ffprobePath || process.env.CFS_FFPROBE_PATH) } = {}) {
+async function renderNative(manifest, { ffmpegPath, ffprobePath, timeoutMs, signal, onProgress, validateWithFfprobe = true } = {}) {
   const executable = ffmpegExecutable(ffmpegPath);
   const checked = validateManifest(manifest);
   const plan = buildRenderPlan(manifest);
@@ -172,7 +183,7 @@ async function renderNative(manifest, { ffmpegPath, ffprobePath, timeoutMs, sign
   await fs.mkdir(checked.outputDirectory, { recursive: true });
   const outputs = [];
   for (const item of plan) {
-    await runProcess(executable, item.args, { timeoutMs, signal });
+    await runProcess(executable, item.args, { timeoutMs, signal, onProgress });
     const checkedOutput = validateWithFfprobe
       ? await validateRenderedOutput(item.output, { ffprobePath, timeoutMs, signal })
       : { bytes: (await fs.stat(item.output)).size };
@@ -181,4 +192,62 @@ async function renderNative(manifest, { ffmpegPath, ffprobePath, timeoutMs, sign
   return { ok: true, renderer: "ffmpeg-local", outputs };
 }
 
-module.exports = { MAX_CLIPS, buildRenderPlan, validateManifest, ffmpegExecutable, ffprobeExecutable, probeMedia, validateRenderedOutput, renderNative };
+const AUDIO_FORMATS = Object.freeze({
+  wav: { extension: ".wav", args: ["-c:a", "pcm_s16le"] },
+  mp3: { extension: ".mp3", args: ["-c:a", "libmp3lame", "-b:a", "192k"] },
+  m4a: { extension: ".m4a", args: ["-c:a", "aac", "-b:a", "192k"] },
+  ogg: { extension: ".ogg", args: ["-c:a", "libvorbis", "-q:a", "5"] }
+});
+
+function validateAudioManifest(manifest) {
+  if (!object(manifest)) throw rendererError("An audio render manifest is required", "INVALID_AUDIO_MANIFEST");
+  const source = absolutePath(manifest.source_path, "source_path");
+  const outputDirectory = absolutePath(manifest.output_directory, "output_directory");
+  const format = String(manifest.format || "wav").toLowerCase();
+  if (!Object.hasOwn(AUDIO_FORMATS, format)) throw rendererError("Unsupported audio render format", "INVALID_AUDIO_FORMAT");
+  const prefix = String(manifest.output_prefix || "cfs-audio").trim();
+  if (!SAFE_NAME.test(prefix)) throw rendererError("output_prefix is invalid", "INVALID_RENDER_OUTPUT_NAME");
+  const start = manifest.start_ms === undefined ? 0 : Number(manifest.start_ms);
+  const end = manifest.end_ms === undefined ? null : Number(manifest.end_ms);
+  if (!Number.isSafeInteger(start) || start < 0 || (end !== null && (!Number.isSafeInteger(end) || end <= start))) {
+    throw rendererError("Audio boundaries are invalid", "INVALID_AUDIO_RANGE");
+  }
+  return { source, outputDirectory, format, prefix, start, end };
+}
+
+function buildAudioExportArgs(manifest, outputPath) {
+  const format = AUDIO_FORMATS[manifest.format];
+  const args = ["-hide_banner", "-nostdin", "-y", "-i", manifest.source, "-vn", "-map", "0:a:0"];
+  if (manifest.start > 0) args.push("-ss", seconds(manifest.start));
+  if (manifest.end !== null) args.push("-t", seconds(manifest.end - manifest.start));
+  return [...args, "-ar", "48000", ...format.args, "-progress", "pipe:1", "-nostats", outputPath];
+}
+
+async function validateRenderedAudioOutput(filePath, { ffprobePath, timeoutMs, signal } = {}) {
+  const stat = await fs.stat(filePath).catch(() => null);
+  if (!stat || !stat.isFile() || stat.size <= 0) throw rendererError("Native audio renderer produced no output", "AUDIO_OUTPUT_INVALID");
+  const probe = await probeMedia(filePath, { ffprobePath, timeoutMs, signal });
+  if (!Array.isArray(probe.streams) || !probe.streams.some(stream => stream.codec_type === "audio")) {
+    throw rendererError("Rendered audio output has no audio stream", "AUDIO_OUTPUT_INVALID");
+  }
+  return { bytes: stat.size, probe };
+}
+
+async function renderAudioNative(manifest, { ffmpegPath, ffprobePath, timeoutMs, signal, onProgress, validateWithFfprobe = true } = {}) {
+  const executable = ffmpegExecutable(ffmpegPath);
+  const checked = validateAudioManifest(manifest);
+  const output = path.join(checked.outputDirectory, `${checked.prefix}${AUDIO_FORMATS[checked.format].extension}`);
+  await fs.access(checked.source);
+  await fs.mkdir(checked.outputDirectory, { recursive: true });
+  await runProcess(executable, buildAudioExportArgs(checked, output), { timeoutMs, signal, onProgress });
+  const verified = validateWithFfprobe
+    ? await validateRenderedAudioOutput(output, { ffprobePath, timeoutMs, signal })
+    : { bytes: (await fs.stat(output)).size };
+  return { ok: true, renderer: "ffmpeg-local", output: { path: output, bytes: verified.bytes, ...(verified.probe ? { probe: verified.probe } : {}) } };
+}
+
+module.exports = {
+  MAX_CLIPS, AUDIO_FORMATS, buildRenderPlan, validateManifest, ffmpegExecutable, ffprobeExecutable,
+  probeMedia, validateRenderedOutput, renderNative, validateAudioManifest, buildAudioExportArgs,
+  validateRenderedAudioOutput, renderAudioNative
+};

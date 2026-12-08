@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { buildProviderCapabilities } from "../src/provider-capabilities.js";
+import { buildProviderCapabilities, readProviderCapabilities } from "../src/provider-capabilities.js";
 import { buildProviderSyncMetadata, PROVIDER_CONNECTION_TYPES, PROVIDER_SYNC_STATES, publicProviderProjection } from "../src/provider-contracts.js";
 import { providerEndpoint, providerRequest, ProviderHttpError } from "../src/provider-http.js";
 import { consumeOAuthState, createOAuthState, hashOAuthState, redirectUri, sameSecretValue } from "../src/provider-oauth.js";
@@ -84,6 +84,27 @@ const sync = buildProviderSyncMetadata({ provider: "twitch", configured: true, c
 const publicView = publicProviderProjection(sync);
 assert.equal(publicView.provider, "twitch");
 assert.equal("scopes" in publicView, false);
+
+// Optional provider tables are additive. A regular 001-036 database must not
+// emit PostgreSQL 42P01 errors merely because the Facebook draft is absent.
+const capabilityQueries = [];
+const capabilityDb = {
+  async query(sql, values) {
+    capabilityQueries.push({ sql, values });
+    if (/information_schema\.tables/.test(sql)) return { rows: [
+      { table_name: "tiktok_connections" },
+      { table_name: "twitch_connections" },
+      { table_name: "provider_sync_states" }
+    ] };
+    return { rows: [] };
+  }
+};
+const additiveSafeCapabilities = await readProviderCapabilities(capabilityDb, "account-a", { tiktok: true, twitch: true });
+assert.equal(additiveSafeCapabilities.length, capabilities.length);
+assert.equal(capabilityQueries.length, 2);
+assert.doesNotMatch(capabilityQueries[1].sql, /facebook_connections/);
+assert.match(capabilityQueries[1].sql, /tiktok_connections/);
+assert.match(capabilityQueries[1].sql, /provider_sync_states/);
 
 // The advisory transaction lock plus SELECT FOR UPDATE prevents two server
 // processes from rotating one refresh token concurrently. This fake database

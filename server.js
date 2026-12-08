@@ -15,7 +15,7 @@ import { requestEmailVerification as requestVerifiedEmail, verifyEmail as verify
 import { mfaStatus, mfaSetup, mfaEnable, mfaDisable, mfaRecovery } from "./src/mfa.js";
 import { finishMfaLogin, pendingMfaCookie, clearPendingMfaCookie } from "./src/mfa-login.js";
 import { createSupportReport, listSupportReports, updateSupportReport } from "./src/support.js";
-import { gameState, gameRuntime, gameRules } from "./src/games.js";
+import { gameState, gameRuntime, gameRules, getPublicGameRuntime } from "./src/games.js";
 import { modulesState, launcherModuleState, audioModuleState } from "./src/modules.js";
 import { readCreatorEvidence, readLauncherEvidence, streamReadiness, technicalStatus } from "./src/creator-status-evidence.js";
 import { publicReviews } from "./src/reviews.js";
@@ -24,7 +24,7 @@ import { createScene, listScenes, updateScene } from "./src/studio-adapter.js";
 import { getPublicScene } from "./src/scene-output.js";
 import { createWidget, getWidget, listWidgets, updateWidget } from "./src/widget-adapter.js";
 import { getPublicWidget } from "./src/widget-output.js";
-import { listAssets, uploadAsset } from "./src/assets.js";
+import { listAssets, uploadAsset, updateAsset, deleteAsset } from "./src/assets.js";
 import { createPackage, listPackages, listShopCatalog, listPublicShopCatalog, getTechnicalShopProduct, convertBundle } from "./src/packages.js";
 import { startTikTok, finishTikTok, tiktokConfigured, getTikTokStatus, getTikTokContent, disconnectTikTok, syncTikTok, publicTikTokVideos } from "./src/tiktok.js";
 import { startTwitch, finishTwitch, twitchConfigured, getTwitchStatus, getTwitchContent, disconnectTwitch, syncTwitch } from "./src/twitch.js";
@@ -67,7 +67,7 @@ import { getAnalyticsCenter } from "./src/analytics-center.js";
 import { getStreamPreflight } from "./src/stream-preflight.js";
 import { releaseOperations, createReleaseCohort, saveCohortMember, saveReleaseAcceptance, saveReleaseDecision, creatorBetaFeedback, adminBetaFeedback, ownerBetaTesters, ownerBetaCandidates, ownerBetaGate, ownerBetaPreview, ownerBetaInvitations, ownerBetaCancel } from "./src/admin-beta.js";
 import { listAdminCatalog, createAdminCatalogProduct, updateAdminCatalogProduct, duplicateAdminCatalogProduct, setAdminCatalogStatus, bumpAdminCatalogVersion } from "./src/admin-catalog.js";
-import { readAdminElevation, grantAdminElevation, revokeAdminElevation } from "./src/admin-elevation.js";
+import { readAdminElevation, grantAdminElevation, revokeAdminElevation, requireAdminMutation } from "./src/admin-elevation.js";
 import { exportAdminAudit, adminIncidentState, listAdminReviews, moderateAdminReview, adminCspReports, adminConfigDoctor, adminBillingCenter, adminProductionEvidence, adminProductionReadiness, updateCreatorBeta } from "./src/admin-operations.js";
 import { listWebsitePages, getWebsitePage, createWebsitePage, saveWebsiteDraft, publishWebsitePage, listWebsiteVersions, restoreWebsiteVersion, getWebsiteStudioWorkspace, saveWebsiteStudioWorkspace, registerWebsiteMedia, saveWebsiteTemplate, saveWebsiteComponent, publicWebsiteContent } from "./src/website-studio.js";
 
@@ -133,6 +133,17 @@ async function readJson(req) {
   return readJsonBody(req, maxJsonBytes);
 }
 
+async function countRows(pool, sql, values = []) {
+  try {
+    const result = await pool.query(sql, values);
+    const value = Number(result.rows?.[0]?.count);
+    return Number.isSafeInteger(value) && value >= 0 ? value : null;
+  } catch (error) {
+    if (error?.code === "42P01") return null;
+    throw error;
+  }
+}
+
 const publicRootFiles = new Set([
   "index.html", "favicon.ico", "app-icon.png",
   "robots.txt", "sitemap.xml", "site.webmanifest", "cfs-studio.webmanifest"
@@ -171,6 +182,22 @@ async function serveStatic(req, res) {
     // Never expose user_media or another creator's unpublished files.
     let published = { rows: [{ allowed: false }] };
     if (pool) {
+      let websiteStudioPublicAssetSchema = false;
+      try {
+        const schema = (await pool.query(
+          "select to_regclass('public.website_studio_pages') as pages, to_regclass('public.website_studio_page_versions') as versions, to_regclass('public.website_studio_media') as media"
+        )).rows[0];
+        websiteStudioPublicAssetSchema = Boolean(schema?.pages && schema?.versions && schema?.media);
+      } catch { /* Missing optional schema must remain a neutral private-asset state. */ }
+      const websiteStudioPublicAssetSql = websiteStudioPublicAssetSchema
+        ? `union all
+            select 1 from creator_assets asset
+            join website_studio_pages page on page.account_id=asset.account_id and page.status='published'
+            join website_studio_page_versions version on version.page_id=page.id and version.account_id=page.account_id and version.revision=page.published_revision and version.state='published'
+            join website_studio_media website_media on website_media.account_id=asset.account_id and website_media.storage_path=asset.storage_path and website_media.visibility='published'
+            where asset.storage_path=$1
+              and jsonb_path_exists(version.document,'$.** ? (@ == $url)'::jsonpath,jsonb_build_object('url',$2::text))`
+        : "";
       try {
         published = await pool.query(
           `select exists(
@@ -180,13 +207,7 @@ async function serveStatic(req, res) {
               and project.status='published'
               and project.kind in ('widget','scene')
               and jsonb_path_exists(project.data,'$.** ? (@ == $url)'::jsonpath,jsonb_build_object('url',$2::text))
-            union all
-            select 1 from creator_assets asset
-            join website_studio_pages page on page.account_id=asset.account_id and page.status='published'
-            join website_studio_page_versions version on version.page_id=page.id and version.account_id=page.account_id and version.revision=page.published_revision and version.state='published'
-            join website_studio_media website_media on website_media.account_id=asset.account_id and website_media.storage_path=asset.storage_path and website_media.visibility='published'
-            where asset.storage_path=$1
-              and jsonb_path_exists(version.document,'$.** ? (@ == $url)'::jsonpath,jsonb_build_object('url',$2::text))
+            ${websiteStudioPublicAssetSql}
           ) as allowed`,
           [storagePath, `/assets/uploads/${storagePath}`]
         );
@@ -271,7 +292,7 @@ async function handle(req, res) {
     return json(res, 200, { ok: true, service: "cfs-zockt", status: "healthy", started_at: startedAt, uptime_seconds: Math.floor(process.uptime()), version });
   }
   if (url.pathname === "/api/integrations/status" && ["GET", "HEAD"].includes(method)) {
-    return json(res, 200, { ok: true, integrations: { database: Boolean(process.env.DATABASE_URL), session_secret: Boolean(process.env.SESSION_SECRET), twitch: twitchConfigured(), twitch_eventsub_ingestion: eventSubIngestionConfigured(), tiktok: tiktokConfigured(), youtube: youtubeConfigured() || youtubePublicConfigured(), instagram: instagramConfigured(), discord: discordPublicConfigured(), facebook: facebookConfigured(), launcher: launcherConfigured(), obs: Boolean(process.env.OBS_WEBSOCKET_URL || process.env.OBS_WS_URL), email: mailStatus().email_verification_available, paypal: Boolean(process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_CLIENT_SECRET), playstation: Boolean(process.env.PSN_PROVIDER && process.env.PSN_CLIENT_ID), storage: Boolean(process.env.ASSET_STORAGE_BUCKET) || (process.env.ASSET_STORAGE_PROVIDER || "local") === "local", persistent_upload_path: persistentUploadsConfigured }, note: "Nur Konfigurationsstatus; keine Secrets werden ausgegeben. Ein Upload-Pfad ist erst mit persistentem Mount dauerhaft." });
+    return json(res, 200, { ok: true, integrations: { database: Boolean(process.env.DATABASE_URL), session_secret: Boolean(process.env.SESSION_SECRET), twitch: twitchConfigured(), twitch_eventsub_ingestion: eventSubIngestionConfigured(), tiktok: tiktokConfigured(), youtube: youtubeConfigured() || youtubePublicConfigured(), instagram: instagramConfigured(), discord: discordPublicConfigured(), facebook: facebookConfigured(), launcher: launcherConfigured(), obs: Boolean(process.env.OBS_WEBSOCKET_URL || process.env.OBS_WS_URL), email: mailStatus().email_verification_available, paypal: Boolean(process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_CLIENT_SECRET), playstation: launcherConfigured() || Boolean(process.env.PSN_PROVIDER && process.env.PSN_CLIENT_ID), storage: true, persistent_upload_path: persistentUploadsConfigured }, note: "Nur Konfigurationsstatus; keine Secrets werden ausgegeben. Die aktive Ablage ist lokal; ein Upload-Pfad ist erst mit bestätigtem persistentem Mount dauerhaft." });
   }
   if (url.pathname === "/api/creator/integration-capabilities" && method === "GET") {
     const account=await currentAccount(req); if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});
@@ -282,7 +303,7 @@ async function handle(req, res) {
       facebook:facebookConfigured(),
       discord:discordPublicConfigured(),
       youtube:youtubeConfigured(),
-      playstation:Boolean(process.env.PSN_PROVIDER&&process.env.PSN_CLIENT_ID),
+      playstation:launcherConfigured() || Boolean(process.env.PSN_PROVIDER&&process.env.PSN_CLIENT_ID),
       obs:Boolean(process.env.OBS_WEBSOCKET_URL||process.env.OBS_WS_URL)
     };
     let platforms = null;
@@ -415,6 +436,11 @@ async function handle(req, res) {
     if (studioContent.available) return json(res, 200, studioContent);
     // Keep the explicit static fallback contract until the additive store is approved.
     return json(res, 200, { ok: true, available: false, source: "static_page_defaults", content: {} });
+  }
+  const publicGameRuntime = url.pathname.match(/^\/api\/public\/games\/runtime\/([^/]+)$/);
+  if (publicGameRuntime && ["GET", "HEAD"].includes(method)) {
+    const result = await getPublicGameRuntime(decodeURIComponent(publicGameRuntime[1]));
+    return result.error ? json(res, result.status, { error: result.error }) : json(res, 200, result.payload);
   }
 
   if (url.pathname === "/api/public/status" && ["GET", "HEAD"].includes(method)) {
@@ -582,7 +608,7 @@ async function handle(req, res) {
   if(url.pathname==="/api/creator/suite-readiness"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});return json(res,200,{ok:true,ready:false,checks:{database:true,account:true,creator_tools:false,persistent_uploads:persistentUploadsConfigured},message:"Account-Datenbank erreichbar; Creator-Geräteabnahme und dauerhafte Medienspeicherung nicht bestätigt."});}
   if(url.pathname==="/api/creator/release-readiness"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});return json(res,200,{ok:true,release:{local_ready:false,production_release_approved:false,production_deploy_required:true,provider_acceptance_pending:true},message:"Status-API erreichbar; lokale Abnahme, Datenbank-/Restore-Prüfung und externe Freigaben separat erforderlich."});}
   if(url.pathname==="/api/plans/catalog"&&method==="GET")return json(res,200,{ok:true,configured:false,plans:[],message:"Kein kostenpflichtiger Produktkatalog freigegeben. Statische Planübersicht bleibt verfügbar."});
-  if(url.pathname==="/api/creator/billing/status"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});return json(res,200,{ok:true,configured:false,subscription:{plan:account.plan||"free",access_active:true},paypal:paypalStatus(),message:"Billing ist vorbereitet, aber kostenpflichtige Planwechsel sind noch gesperrt."});}
+  if(url.pathname==="/api/creator/billing/status"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});return json(res,200,{ok:true,configured:false,subscription:{plan:account.plan||"free",configured:false,status:"not_configured",access_active:false},paypal:paypalStatus(),message:"Billing ist vorbereitet, aber kostenpflichtige Planwechsel sind noch gesperrt."});}
   if((url.pathname==="/api/creator/billing/checkout"||url.pathname==="/api/creator/billing/portal")&&method==="POST"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});return json(res,503,{error:"BILLING_NOT_CONFIGURED",message:"Kostenpflichtige Billing-Funktionen sind bis zur Produkt- und Providerfreigabe gesperrt."});}
   if(url.pathname==="/api/creator/public-live-control"&&(method==="GET"||method==="POST")){const result=await publicLiveControl(req,method==="POST"?await readJson(req):null);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/creator/stream-studio/runtime"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});const evidence=await readLauncherEvidence(getPool(),account.id);return json(res,200,{ok:true,runtime:{connected:evidence.online,paired:evidence.paired,launcher:evidence.device?{machine_name:evidence.device.machine_name,client_version:evidence.device.client_version}:null,obs_connected:evidence.obs_connected,status:evidence.status,live_ready:false}});}
@@ -631,7 +657,7 @@ async function handle(req, res) {
   if(url.pathname==="/api/creator/modules/games/state"&&method==="GET"){const result=await gameState(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/creator/modules/games/state"&&method==="PUT"){const result=await gameState(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/creator/games/runtime"&&method==="GET"){const result=await gameRuntime(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
-  const gameAction=url.pathname.match(/^\/api\/creator\/games\/runtime\/(start|stop|reset|score)$/);if(gameAction&&method==="POST"){const result=await gameRuntime(req,gameAction[1],await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  const gameAction=url.pathname.match(/^\/api\/creator\/games\/runtime\/(start|stop|reset|score|pause|resume|next_round|participant|event|publish|revoke)$/);if(gameAction&&method==="POST"){const result=await gameRuntime(req,gameAction[1],await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/creator/games/rules"&&(method==="GET"||method==="POST")){const result=await gameRules(req,method,null,method==="POST"?await readJson(req):{});return result.error?json(res,result.status,{error:result.error}):json(res,method==="POST"?201:200,result);}
   const gameRule=url.pathname.match(/^\/api\/creator\/games\/rules\/([^/]+)$/);if(gameRule&&(method==="PUT"||method==="DELETE")){const result=await gameRules(req,method,decodeURIComponent(gameRule[1]),method==="PUT"?await readJson(req):{});return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/admin/creator-suite/support-reports"&&method==="GET"){const result=await listSupportReports(req,url);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
@@ -669,7 +695,26 @@ async function handle(req, res) {
     const result=action==="duplicate"?await duplicateAdminCatalogProduct(req,productKey):action==="version"?await bumpAdminCatalogVersion(req,productKey,await readJson(req)):await setAdminCatalogStatus(req,productKey,action==="publish"?"ready":"paused");
     return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
   }
-  if(url.pathname==="/api/admin/control-center/summary"&&method==="GET"){const admin=await requireAdmin(req);if(admin.error)return json(res,admin.status,{error:admin.error});const pool=getPool(),counts=await Promise.all([pool.query("select count(*)::int as n from accounts"),pool.query("select count(*)::int as n from creator_projects where status<>'archived'"),pool.query("select count(*)::int as n from support_reports where status='new'")]);return json(res,200,{ok:true,summary:{accounts:counts[0].rows[0].n,projects:counts[1].rows[0].n,open_support:counts[2].rows[0].n}});}
+  if(url.pathname==="/api/admin/control-center/summary"&&method==="GET"){
+    const admin=await requireAdmin(req);if(admin.error)return json(res,admin.status,{error:admin.error});
+    const pool=getPool();if(!pool)return json(res,503,{error:"DATABASE_NOT_CONFIGURED"});
+    try{
+      const [accounts,creators,projects,openSupport,websiteTotal,websitePublished,websiteDirty,shopProducts,shopDraft,shopPublished,assetsTotal]=await Promise.all([
+        countRows(pool,"select count(*)::int as count from accounts"),
+        countRows(pool,"select count(*)::int as count from accounts where role='creator'"),
+        countRows(pool,"select count(*)::int as count from creator_projects where status<>'archived'"),
+        countRows(pool,"select count(*)::int as count from support_reports where status='new'"),
+        countRows(pool,"select count(*)::int as count from website_studio_pages where status<>'archived'"),
+        countRows(pool,"select count(*)::int as count from website_studio_pages where status='published'"),
+        countRows(pool,"select count(*)::int as count from website_studio_pages where status<>'archived' and (published_revision is null or revision>coalesce(published_revision,0))"),
+        countRows(pool,"select count(*)::int as count from shop_products where status<>'archived'"),
+        countRows(pool,"select count(*)::int as count from shop_products where status='draft'"),
+        countRows(pool,"select count(*)::int as count from shop_products where status='ready'"),
+        countRows(pool,"select count(*)::int as count from creator_assets")
+      ]);
+      return json(res,200,{ok:true,summary:{accounts,creators,projects,open_support:openSupport,website:{total:websiteTotal,published:websitePublished,dirty:websiteDirty},shop:{products:shopProducts,draft:shopDraft,published:shopPublished,bundles:null},assets:{total:assetsTotal,approved:null,pending:null}}});
+    }catch(error){console.error("admin_summary_unavailable",error?.code||"UNKNOWN");return json(res,503,{error:"ADMIN_SUMMARY_UNAVAILABLE"});}
+  }
   if(url.pathname==="/api/admin/store/checkout-readiness"&&method==="GET"){const admin=await requireAdmin(req);if(admin.error)return json(res,admin.status,{error:admin.error});const paypal=paypalStatus(),reasons=[];if(!paypal.configured)reasons.push("PayPal-Katalog oder PayPal-Variablen fehlen.");reasons.push("Produktfreigabe und Zahlungsstatus müssen vor kostenpflichtigen Käufen geprüft werden.");return json(res,200,{ok:true,paid_checkout_enabled:false,paid_preview_products:0,stripe_subscription_mode:"not_configured",paypal, reasons});}
   if(url.pathname==="/api/admin/creator-suite/audit-events"&&method==="GET"){const admin=await requireAdmin(req);if(admin.error)return json(res,admin.status,{error:admin.error});const rows=(await getPool().query("select id,event_name,account_id,metadata,created_at from audit_events order by created_at desc limit 200")).rows;return json(res,200,{ok:true,events:rows});}
   if(url.pathname==="/api/admin/creator-suite/elevation"&&method==="GET"){const result=await readAdminElevation(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
@@ -797,7 +842,9 @@ async function handle(req, res) {
   if (url.pathname === "/api/admin/accounts" && ["GET", "HEAD"].includes(method)) {
     const account = await requireAdmin(req);
     if (account.error) return json(res, account.status, { error: account.error });
-    const result = await getPool().query("select id, email, display_name, role, plan, email_verified_at, created_at, updated_at from accounts order by created_at desc");
+    const pool = getPool();
+    if (!pool) return json(res, 503, { error: "DATABASE_NOT_CONFIGURED" });
+    const result = await pool.query("select id, email, display_name, role, plan, email_verified_at, created_at, updated_at from accounts order by created_at desc");
     return json(res, 200, { accounts: result.rows.map(accountAccessView), total: result.rowCount });
   }
 
@@ -917,6 +964,15 @@ async function handle(req, res) {
     if (!await requireAccount(req)) return json(res, 401, { error: "AUTHENTICATION_REQUIRED" });
     const result = await uploadAsset(req, await readRaw(req));
     return result.error ? json(res, result.status, { error: result.error }) : json(res, 201, result);
+  }
+  const creatorAssetMatch = url.pathname.match(/^\/api\/creator\/widget-studio\/assets\/([^/]+)$/);
+  if (creatorAssetMatch && method === "PATCH") {
+    const result = await updateAsset(req, decodeURIComponent(creatorAssetMatch[1]), await readJson(req));
+    return result.error ? json(res, result.status, { error: result.error }) : json(res, 200, result);
+  }
+  if (creatorAssetMatch && method === "DELETE") {
+    const result = await deleteAsset(req, decodeURIComponent(creatorAssetMatch[1]));
+    return result.error ? json(res, result.status, { error: result.error }) : json(res, 200, result);
   }
   if (url.pathname === "/api/creator/widget-studio/packages" && method === "GET") {
     const result = await listPackages(req);

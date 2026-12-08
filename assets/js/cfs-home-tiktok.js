@@ -2,6 +2,7 @@
   "use strict";
 
   const profileUrl = "https://www.tiktok.com/@cfs_zockt";
+  const VIDEO_REQUEST_TIMEOUT_MS = 5000;
   const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[char]);
@@ -77,8 +78,10 @@
     const container = document.getElementById("refTikTokVideos");
     if (!container) return;
     const meta = document.getElementById("refTikTokMeta");
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), VIDEO_REQUEST_TIMEOUT_MS);
     try {
-      const response = await fetch("/api/public/tiktok/videos", { cache: "no-store" });
+      const response = await fetch("/api/public/tiktok/videos", { cache: "no-store", signal: controller.signal });
       if (!response.ok) throw new Error("TIKTOK_VIDEO_STATUS_UNAVAILABLE");
       const data = await response.json();
       renderMeta(data, meta);
@@ -86,6 +89,8 @@
     } catch {
       renderMeta(null, meta);
       container.innerHTML = emptyMarkup();
+    } finally {
+      clearTimeout(timeout);
     }
   }
 

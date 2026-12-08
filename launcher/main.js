@@ -259,11 +259,17 @@ async function renderClaimedExport() {
   if (state.website.status !== "active") throw Object.assign(new Error("An active Website-3 device is required"), { code: "WEBSITE_NOT_ACTIVE" });
   const manifest = state.job?.payload?.manifest;
   if (!manifest) throw Object.assign(new Error("The claimed job has no render manifest"), { code: "RENDER_MANIFEST_MISSING" });
+  const processing = await activeRuntime.reportJob("processing");
+  state.job = sanitizeJob(processing);
   const source = await dialog.showOpenDialog(mainWindow, { title: "Lokale Videodatei wählen", properties: ["openFile"], filters: [{ name: "Video", extensions: ["mp4", "mov", "mkv", "webm"] }] });
   if (source.canceled || !source.filePaths[0]) throw Object.assign(new Error("Render canceled"), { code: "RENDER_CANCELED" });
   const destination = await dialog.showOpenDialog(mainWindow, { title: "Exportordner wählen", properties: ["openDirectory", "createDirectory"] });
   if (destination.canceled || !destination.filePaths[0]) throw Object.assign(new Error("Render canceled"), { code: "RENDER_CANCELED" });
-  const result = await activeRuntime.renderClaimedJob({ ...manifest, source_path: source.filePaths[0], output_directory: destination.filePaths[0] }, { ffmpegPath: process.env.CFS_FFMPEG_PATH });
+  const result = await activeRuntime.renderClaimedJob({ ...manifest, source_path: source.filePaths[0], output_directory: destination.filePaths[0] }, {
+    ffmpegPath: process.env.CFS_FFMPEG_PATH,
+    ffprobePath: process.env.CFS_FFPROBE_PATH,
+    validateWithFfprobe: true
+  });
   const job = await activeRuntime.reportJob("completed", { result });
   state.job = sanitizeJob(job);
   return safeState();

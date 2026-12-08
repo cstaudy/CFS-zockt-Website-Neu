@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { execFileSync, spawn } from "node:child_process";
-import { mkdir, readFile, readdir, rm, stat } from "node:fs/promises";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,10 +15,17 @@ const parsedDatabaseUrl = new URL(databaseUrl);
 assert.equal(parsedDatabaseUrl.hostname, "127.0.0.1", "30-minute stability test requires local PostgreSQL");
 assert.equal(parsedDatabaseUrl.port, "64549", "30-minute stability test requires isolated PG18 port 64549");
 const uploadRoot = process.env.ASSET_UPLOAD_ROOT || join(process.env.TEMP || ".", `cfs-zockt-30m-${process.pid}`);
+const runtimeRoot = join(process.env.TEMP || ".", "cfs-zockt-pg18-local-14-9-runtime");
+const postgresPidFile = join(runtimeRoot, "data", "postmaster.pid");
+const pgIsReady = "C:\\Program Files\\PostgreSQL\\18\\bin\\pg_isready.exe";
 const ffmpeg = process.env.CFS_FFMPEG_PATH || "";
 const ffprobe = process.env.CFS_FFPROBE_PATH || "";
+const nativeMediaAvailable = Boolean(ffmpeg && ffprobe);
+const stabilityReportPath = String(process.env.CFS_STABILITY_REPORT_PATH || "").trim();
 const sessionSecret = process.env.STABILITY_SESSION_SECRET || randomUUID();
 const durationMs = Math.min(2 * 60 * 60 * 1000, Math.max(5_000, Number(process.env.CFS_STABILITY_DURATION_MS) || 30 * 60 * 1000));
+const useExistingWebsite = process.env.CFS_STABILITY_USE_EXISTING_WEBSITE === "yes";
+const configuredBase = String(process.env.CFS_STABILITY_BASE_URL || "").replace(/\/$/, "");
 const longRun = durationMs >= 30 * 60 * 1000;
 const testAccountEmail = `stability-${randomUUID()}@example.test`;
 const testPassword = "local-stability-passphrase-2026";
@@ -31,9 +38,28 @@ async function freePort() {
   });
 }
 function processSnapshot(pid) {
+  if (!Number.isInteger(Number(pid)) || Number(pid) <= 0) return null;
   try {
-    return JSON.parse(execFileSync("powershell.exe", ["-NoProfile", "-Command", `(Get-Process -Id ${Number(pid)} | Select-Object WorkingSet64,HandleCount,@{n='cpu_ms';e={$_.TotalProcessorTime.TotalMilliseconds}} | ConvertTo-Json -Compress)`], { encoding: "utf8", timeout: 5000 }).trim());
+    return JSON.parse(execFileSync("powershell.exe", ["-NoProfile", "-Command", `(Get-Process -Id ${Number(pid)} | Select-Object ProcessName,WorkingSet64,HandleCount,@{n='cpu_ms';e={$_.TotalProcessorTime.TotalMilliseconds}} | ConvertTo-Json -Compress)`], { encoding: "utf8", timeout: 5000 }).trim());
   } catch { return null; }
+}
+function listeningProcessId(port) {
+  try {
+    const value = Number(execFileSync("powershell.exe", ["-NoProfile", "-Command", `(Get-NetTCPConnection -LocalAddress 127.0.0.1 -LocalPort ${Number(port)} -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty OwningProcess)`], { encoding: "utf8", timeout: 5000, stdio: ["ignore", "pipe", "ignore"] }).trim());
+    if (Number.isInteger(value) && value > 0) return value;
+  } catch {}
+  try {
+    const output = execFileSync("netstat.exe", ["-ano", "-p", "tcp"], { encoding: "utf8", timeout: 5000, stdio: ["ignore", "pipe", "ignore"] });
+    const match = output.split(/\r?\n/).find(line => new RegExp(`^\\s*TCP\\s+127\\.0\\.0\\.1:${Number(port)}\\s+\\S+\\s+\\S+\\s+(\\d+)\\s*$`, "i").test(line));
+    const value = Number(match?.trim().split(/\s+/).at(-1));
+    return Number.isInteger(value) && value > 0 ? value : null;
+  } catch { return null; }
+}
+async function postgresSnapshot() {
+  let pid = null;
+  try { pid = Number((await readFile(postgresPidFile, "utf8")).split(/\r?\n/)[0]); } catch {}
+  const ready = spawnSync(pgIsReady, ["-h", "127.0.0.1", "-p", "64549", "-U", "cfs_local_14_9", "-d", "postgres"], { windowsHide: true, stdio: "ignore" });
+  return { pid: Number.isInteger(pid) && pid > 0 ? pid : null, ready: ready.status === 0, process: pid ? processSnapshot(pid) : null };
 }
 async function fileStats(directory) {
   let count = 0, bytes = 0;
@@ -71,10 +97,11 @@ async function request(base, method, path, { cookie = "", body, headers = {} } =
 }
 function assertStatus(result, expected, label) { assert.equal(result.status, expected, `${label}: ${result.status} ${JSON.stringify(result.data || result.text).slice(0, 400)}`); }
 
-const port = await freePort();
-const base = `http://127.0.0.1:${port}`;
+const port = useExistingWebsite ? Number(new URL(configuredBase || "http://127.0.0.1:10001").port || 80) : await freePort();
+const base = useExistingWebsite ? (configuredBase || "http://127.0.0.1:10001") : `http://127.0.0.1:${port}`;
 await mkdir(uploadRoot, { recursive: true });
-const server = spawn(process.execPath, ["server.js"], { cwd: root, env: { ...process.env, HOST: "127.0.0.1", PORT: String(port), DATABASE_URL: databaseUrl, DATABASE_SSL: "false", NODE_ENV: "test", SESSION_SECRET: sessionSecret, ASSET_UPLOAD_ROOT: uploadRoot, CFS_FFMPEG_PATH: ffmpeg, CFS_FFPROBE_PATH: ffprobe }, stdio: ["ignore", "ignore", "ignore"] });
+const server = useExistingWebsite ? null : spawn(process.execPath, ["server.js"], { cwd: root, env: { ...process.env, HOST: "127.0.0.1", PORT: String(port), APP_BASE_URL: base, DATABASE_URL: databaseUrl, DATABASE_SSL: "false", NODE_ENV: "test", SESSION_SECRET: sessionSecret, ASSET_UPLOAD_ROOT: uploadRoot, CFS_FFMPEG_PATH: ffmpeg, CFS_FFPROBE_PATH: ffprobe }, stdio: ["ignore", "ignore", "ignore"] });
+const websitePid = useExistingWebsite ? Number(process.env.CFS_STABILITY_WEBSITE_PID || listeningProcessId(port)) || null : null;
 const pool = new Pool({ connectionString: databaseUrl, ssl: false, max: 5, idleTimeoutMillis: 10_000, connectionTimeoutMillis: 5_000 });
 let accountId = null;
 let cookie = "";
@@ -91,6 +118,8 @@ let iterations = 0;
 let requestCount = 0;
 let serverReady = false;
 const runStarted = Date.now();
+
+assert.equal((await stat(pgIsReady).then(() => true).catch(() => false)), true, `pg_isready fehlt: ${pgIsReady}`);
 
 try {
   for (let attempt = 0; attempt < 120; attempt += 1) {
@@ -148,11 +177,15 @@ try {
       if (multi.status !== 200) failures.push({ iteration: iterations, path: "multistream", status: multi.status, error: multi.data?.error || "MULTISTREAM_FAILED" });
     }
     if (iterations % 12 === 0 || !longRun) {
-      const process = processSnapshot(server.pid);
+      const process = processSnapshot(server?.pid || websitePid);
+      const postgres = await postgresSnapshot();
+      if (!postgres.ready || postgres.process?.ProcessName?.toLowerCase() !== "postgres") {
+        failures.push({ iteration: iterations, path: "postgres-runtime", status: postgres.ready ? 0 : 2, error: "SOURCE_POSTGRES_NOT_READY" });
+      }
       const db = await pool.query("select count(*)::int as connections from pg_stat_activity where datname=current_database() and usename=current_user");
       const leases = await pool.query("select count(*)::int as total, count(*) filter (where claimed_by_device is not null)::int as claimed from tool_jobs where account_id=$1", [accountId]);
       const files = await fileStats(uploadRoot);
-      samples.push({ elapsed_ms: elapsed, process, db_connections: db.rows[0].connections, pool: { total: pool.totalCount, idle: pool.idleCount, waiting: pool.waitingCount }, files, job_leases: leases.rows[0] });
+      samples.push({ elapsed_ms: elapsed, process, postgres, db_connections: db.rows[0].connections, pool: { total: pool.totalCount, idle: pool.idleCount, waiting: pool.waitingCount }, files, job_leases: leases.rows[0] });
       console.log(JSON.stringify({ progress: `${Math.floor(elapsed / 60_000)}m`, iterations, requests: requestCount, failures: failures.length, publisher_runs: publisherRuns.length, multistream_runs: multistreamRuns.length, sample: samples.at(-1) }));
     }
     await delay(Math.max(100, 5000 - (performance.now() - cycleStart)));
@@ -160,14 +193,18 @@ try {
   assert.equal(failures.length, 0, `30-minute stability failures: ${JSON.stringify(failures.slice(0, 5))}`);
   assert.ok(iterations >= (longRun ? 300 : 1), `expected stability iterations, got ${iterations}`);
   if (longRun) {
-    assert.ok(publisherRuns.length >= 2, `expected native publisher runs, got ${publisherRuns.length}`);
+    if (nativeMediaAvailable) assert.ok(publisherRuns.length >= 2, `expected native publisher runs, got ${publisherRuns.length}`);
     assert.ok(multistreamRuns.length >= 20, `expected multistream runs, got ${multistreamRuns.length}`);
   }
   const first = samples[0], last = samples.at(-1);
-  console.log(JSON.stringify({ status: "PASS", duration_minutes: Number((durationMs / 60_000).toFixed(2)), iterations, requests: requestCount, request_median_ms: percentile(requestTimes, 0.5), request_p95_ms: percentile(requestTimes, 0.95), publisher_runs: publisherRuns, multistream_runs: multistreamRuns.length, first_sample: first, last_sample: last, rss_delta_bytes: last.process.WorkingSet64 - first.process.WorkingSet64, handle_delta: last.process.HandleCount - first.process.HandleCount, max_db_connections: Math.max(...samples.map(sample => sample.db_connections)), max_temp_files: Math.max(...samples.map(sample => sample.files.count)), max_claimed_leases: Math.max(...samples.map(sample => sample.job_leases.claimed)) }, null, 2));
+  const processSamples = samples.map(sample => sample.process).filter(Boolean);
+  const processMonitoring = processSamples.length === samples.length ? "PASS" : "BLOCKED_PROCESS_SNAPSHOT";
+  const summary = { status: processMonitoring === "PASS" ? "PASS" : "BLOCKED", duration_minutes: Number((durationMs / 60_000).toFixed(2)), iterations, requests: requestCount, request_median_ms: percentile(requestTimes, 0.5), request_p95_ms: percentile(requestTimes, 0.95), error_count: failures.length, process_monitoring: processMonitoring, native_media: nativeMediaAvailable ? "PASS" : "BLOCKED_TOOLS_MISSING", publisher_runs: publisherRuns, multistream_runs: multistreamRuns.length, first_sample: first, last_sample: last, rss_delta_bytes: processMonitoring === "PASS" ? last.process.WorkingSet64 - first.process.WorkingSet64 : null, handle_delta: processMonitoring === "PASS" ? last.process.HandleCount - first.process.HandleCount : null, max_db_connections: Math.max(...samples.map(sample => sample.db_connections)), max_temp_files: Math.max(...samples.map(sample => sample.files.count)), max_claimed_leases: Math.max(...samples.map(sample => sample.job_leases.claimed)) };
+  if (stabilityReportPath) await writeFile(stabilityReportPath, `${JSON.stringify(summary, null, 2)}\n`, "utf8");
+  console.log(JSON.stringify(summary, null, 2));
 } finally {
-  if (!server.killed) server.kill("SIGTERM");
-  await new Promise(resolveExit => { if (server.exitCode !== null) resolveExit(); else server.once("exit", resolveExit); });
+  if (server && !server.killed) server.kill("SIGTERM");
+  if (server) await new Promise(resolveExit => { if (server.exitCode !== null) resolveExit(); else server.once("exit", resolveExit); });
   await pool.query("delete from accounts where id=$1", [accountId]).catch(() => {});
   await pool.end();
   await rm(uploadRoot, { recursive: true, force: true }).catch(() => {});

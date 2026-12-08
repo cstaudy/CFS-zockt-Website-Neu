@@ -436,6 +436,16 @@ test("OBS disconnect cancels an in-flight handshake and identify-before-hello fa
   await assert.rejects(() => malformed.connect(), /identify arrived before hello/);
 });
 
+test("OBS reconnect remains bounded and read-only", async () => {
+  const controller = new ObsReadOnlyController({ WebSocketImpl: FakeObsWebSocket, password: "local-test-password" });
+  await controller.connect();
+  const snapshot = await controller.reconnect({ attempts: 2, delayMs: 0 });
+  assert.equal(snapshot.connected, true);
+  assert.equal(FakeObsWebSocket.requests.every(message => message.op === 6 && READ_REQUESTS.has(message.d.requestType)), true);
+  await assert.rejects(() => controller.reconnect({ attempts: 6 }), /bounds/);
+  await controller.disconnect();
+});
+
 test("OBS transport errors clear the connected state", async () => {
   const controller = new ObsReadOnlyController({ WebSocketImpl: FakeObsWebSocket, password: "local-test-password" });
   await controller.connect();

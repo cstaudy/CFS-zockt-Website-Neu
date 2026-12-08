@@ -31,6 +31,7 @@ $portProbe.Start()
 $port = $portProbe.LocalEndpoint.Port
 $portProbe.Stop()
 $started = $false
+$pgCtlProcess = $null
 $oldDatabaseUrl = $env:DATABASE_URL
 $oldDatabaseSsl = $env:DATABASE_SSL
 $oldAcceptance = $env:CFS_CI_DATABASE_ACCEPTANCE
@@ -41,8 +42,25 @@ $oldPassword = $env:PGPASSWORD
 
 function Invoke-Native {
   param([string]$Path, [string[]]$Arguments)
-  & $Path @Arguments
-  if ($LASTEXITCODE -ne 0) { throw "Native command failed ($LASTEXITCODE): $Path" }
+  $errorPath = Join-Path $env:TEMP ('cfs-pg18-native-' + [guid]::NewGuid().ToString('N') + '.err')
+  $previousErrorActionPreference = $ErrorActionPreference
+  try {
+    $ErrorActionPreference = 'Continue'
+    $output = @(& $Path @Arguments 2> $errorPath)
+    $exitCode = $LASTEXITCODE
+    $errorOutput = if (Test-Path -LiteralPath $errorPath -PathType Leaf) { Get-Content -LiteralPath $errorPath -Raw } else { '' }
+  } finally {
+    $ErrorActionPreference = $previousErrorActionPreference
+    Remove-Item -LiteralPath $errorPath -Force -ErrorAction SilentlyContinue
+  }
+  if ($exitCode -ne 0) {
+    $message = ((@($output) + @($errorOutput)) -join ' ').Trim()
+    if ($message -match '(?i)restricted token|error code [37]') {
+      throw "RESTRICTED_TOKEN_BLOCKED: $([IO.Path]::GetFileName($Path)) konnte im aktuellen Windows-Ausfuehrungskontext keinen eingeschraenkten Prozess starten. Keine ACL-/Sandbox-Umgehung versucht."
+    }
+    throw "Native command failed ($LASTEXITCODE): $([IO.Path]::GetFileName($Path))"
+  }
+  return $output
 }
 
 function Get-Sha256Hex {
@@ -55,12 +73,13 @@ function Get-Sha256Hex {
 
 function Invoke-Psql {
   param([string]$Db, [string]$Sql)
-  $result = & (Join-Path $pgBin "psql.exe") -h 127.0.0.1 -p $port -U $adminUser -d $Db -v ON_ERROR_STOP=1 -At -c $Sql 2>&1
+  $result = & (Join-Path $pgBin "psql.exe") -w -h 127.0.0.1 -p $port -U $adminUser -d $Db -v ON_ERROR_STOP=1 -At -c $Sql 2>&1
   if ($LASTEXITCODE -ne 0) { throw "psql failed for ${Db}: $($result -join ' ')" }
   return ($result -join "`n").Trim()
 }
 
 try {
+  Write-Output "PG18 stage: initdb"
   New-Item -ItemType Directory -Path $tempRoot,$uploadDir -Force | Out-Null
   Set-Content -LiteralPath $passwordFile -Value $password -NoNewline -Encoding ASCII
   Invoke-Native (Join-Path $pgBin "initdb.exe") @(
@@ -68,11 +87,35 @@ try {
     "--auth-host=scram-sha-256", "--auth-local=scram-sha-256",
     "--encoding=UTF8", "--no-locale"
   )
-  Invoke-Native (Join-Path $pgBin "pg_ctl.exe") @(
-    "-D", $dataDir, "-o", "-h 127.0.0.1 -p $port", "-l", $logFile, "-w", "start"
-  )
+  Write-Output "PG18 stage: start PostgreSQL"
+  $pgCtlOutputFile = Join-Path $tempRoot "pg_ctl.stdout.log"
+  $pgCtlErrorFile = Join-Path $tempRoot "pg_ctl.stderr.log"
+  $pgCtlArguments = "-D `"$dataDir`" -o `"-h 127.0.0.1 -p $port`" -l `"$logFile`" -w start"
+  $pgCtlProcess = Start-Process -FilePath (Join-Path $pgBin "pg_ctl.exe") -ArgumentList $pgCtlArguments -WorkingDirectory $tempRoot -WindowStyle Hidden -PassThru -RedirectStandardOutput $pgCtlOutputFile -RedirectStandardError $pgCtlErrorFile
   $started = $true
+  $pgReady = $false
+  for ($attempt = 0; $attempt -lt 120; $attempt++) {
+    $probe = @(& (Join-Path $pgBin "pg_isready.exe") -h 127.0.0.1 -p $port -U $adminUser 2>&1)
+    $probeExit = $LASTEXITCODE
+    $pgCtlProcess.Refresh()
+    if ($probeExit -eq 0) { $pgReady = $true; break }
+    if ($pgCtlProcess.HasExited) {
+      $details = @()
+      if (Test-Path -LiteralPath $pgCtlOutputFile -PathType Leaf) { $details += @(Get-Content -LiteralPath $pgCtlOutputFile -ErrorAction SilentlyContinue) }
+      if (Test-Path -LiteralPath $pgCtlErrorFile -PathType Leaf) { $details += @(Get-Content -LiteralPath $pgCtlErrorFile -ErrorAction SilentlyContinue) }
+      throw "PG18 PostgreSQL start failed before readiness: $($details -join ' ')"
+    }
+    Start-Sleep -Milliseconds 250
+  }
+  if (-not $pgReady) { throw "PG18 PostgreSQL start did not become ready within 30 seconds; see $logFile." }
+  $pgCtlProcess.Refresh()
+  if (-not $pgCtlProcess.HasExited) { $pgCtlProcess.WaitForExit(5000) | Out-Null; $pgCtlProcess.Refresh() }
+  if (-not $pgCtlProcess.HasExited) {
+    $helper = Get-Process -Id $pgCtlProcess.Id -ErrorAction SilentlyContinue
+    if ($helper -and $helper.ProcessName -eq 'pg_ctl') { $helper.Kill(); $helper.WaitForExit(5000) }
+  }
 
+  Write-Output "PG18 stage: readiness"
   $env:PGPASSWORD = $password
   $ready = & (Join-Path $pgBin "pg_isready.exe") -h 127.0.0.1 -p $port -U $adminUser 2>&1
   if ($LASTEXITCODE -ne 0) { throw "Isolated PostgreSQL 18 instance did not become ready." }
@@ -81,7 +124,8 @@ try {
   $runtime = Invoke-Psql "postgres" "select current_setting('listen_addresses') || '|' || current_setting('port');"
   if ($runtime -ne "127.0.0.1|$port") { throw "Isolation check failed: $runtime" }
 
-  Invoke-Native (Join-Path $pgBin "createdb.exe") @("-h", "127.0.0.1", "-p", "$port", "-U", $adminUser, $database)
+  Write-Output "PG18 stage: create source database"
+  Invoke-Native (Join-Path $pgBin "createdb.exe") @("-w", "-h", "127.0.0.1", "-p", "$port", "-U", $adminUser, $database)
   $env:DATABASE_URL = "postgresql://$adminUser`:$password@127.0.0.1`:$port/$database"
   $env:DATABASE_SSL = "false"
   $env:CFS_CI_DATABASE_ACCEPTANCE = "yes"
@@ -91,10 +135,12 @@ try {
 
   Push-Location $repoRoot
   try {
+    Write-Output "PG18 stage: legacy upgrade"
     Invoke-Native "node.exe" @("scripts/test-legacy-upgrade-pg18.mjs")
+    Write-Output "PG18 stage: regular migrations"
     Invoke-Native "npm.cmd" @("run", "migrate")
     $schemaBundle = (Resolve-Path (Join-Path $repoRoot "docs/operations/WEBSITE3_SCHEMA_FREIGABE_GESAMTENTWURF.sql")).Path
-    Invoke-Native (Join-Path $pgBin "psql.exe") @("-h", "127.0.0.1", "-p", "$port", "-U", $adminUser, "-d", $database, "-v", "ON_ERROR_STOP=1", "-f", $schemaBundle)
+    Invoke-Native (Join-Path $pgBin "psql.exe") @("-w", "-h", "127.0.0.1", "-p", "$port", "-U", $adminUser, "-d", $database, "-v", "ON_ERROR_STOP=1", "-f", $schemaBundle)
     $websiteStudioTables = [int](Invoke-Psql $database "select count(*) from information_schema.tables where table_schema='public' and table_name = any(array['website_studio_pages','website_studio_page_versions','website_studio_designs','website_studio_navigation','website_studio_templates','website_studio_components','website_studio_media','website_studio_audit']);")
     if ($websiteStudioTables -ne 8) { throw "Website Studio additive schema count $websiteStudioTables differs from expected 8." }
     Invoke-Native "node.exe" @("scripts/test-auth-concurrency-pg18.mjs")
@@ -108,7 +154,8 @@ try {
   $sourceMigrations = [int](Invoke-Psql $database "select count(*) from public.schema_migrations;")
   if ($sourceMigrations -ne $expected) { throw "Source migration count $sourceMigrations differs from manifest $expected." }
 
-  Invoke-Native (Join-Path $pgBin "pg_dump.exe") @("-h", "127.0.0.1", "-p", "$port", "-U", $adminUser, "-d", $database, "-Fc", "--no-owner", "--no-acl", "-f", $archive)
+  Write-Output "PG18 stage: dump and restore"
+  Invoke-Native (Join-Path $pgBin "pg_dump.exe") @("-w", "-h", "127.0.0.1", "-p", "$port", "-U", $adminUser, "-d", $database, "-Fc", "--no-owner", "--no-acl", "-f", $archive)
   if (-not (Test-Path -LiteralPath $archive -PathType Leaf) -or (Get-Item -LiteralPath $archive).Length -le 1024) { throw "Synthetic PG18 dump is missing or unexpectedly empty." }
   Copy-Item -LiteralPath $archive -Destination $tampered
   Add-Content -LiteralPath $tampered -Value "tampered" -Encoding ASCII
@@ -116,8 +163,8 @@ try {
   $tamperedHash = Get-Sha256Hex $tampered
   if ($sourceHash -eq $tamperedHash) { throw "Tampered dump unexpectedly kept the source checksum." }
 
-  Invoke-Native (Join-Path $pgBin "createdb.exe") @("-h", "127.0.0.1", "-p", "$port", "-U", $adminUser, $restoreDatabase)
-  Invoke-Native (Join-Path $pgBin "pg_restore.exe") @("-h", "127.0.0.1", "-p", "$port", "-U", $adminUser, "-d", $restoreDatabase, "--no-owner", "--no-acl", "--exit-on-error", $archive)
+  Invoke-Native (Join-Path $pgBin "createdb.exe") @("-w", "-h", "127.0.0.1", "-p", "$port", "-U", $adminUser, $restoreDatabase)
+  Invoke-Native (Join-Path $pgBin "pg_restore.exe") @("-w", "-h", "127.0.0.1", "-p", "$port", "-U", $adminUser, "-d", $restoreDatabase, "--no-owner", "--no-acl", "--exit-on-error", $archive)
   $restoreMigrations = [int](Invoke-Psql $restoreDatabase "select count(*) from public.schema_migrations;")
   if ($restoreMigrations -ne $expected) { throw "Restored migration count $restoreMigrations differs from manifest $expected." }
 
@@ -139,6 +186,13 @@ try {
   $env:PGPASSWORD = $oldPassword
   if ($started) {
     & (Join-Path $pgBin "pg_ctl.exe") -D $dataDir -w stop -m fast 2>&1 | Out-Null
+  }
+  if ($pgCtlProcess) {
+    $pgCtlProcess.Refresh()
+    if (-not $pgCtlProcess.HasExited) {
+      $helper = Get-Process -Id $pgCtlProcess.Id -ErrorAction SilentlyContinue
+      if ($helper -and $helper.ProcessName -eq 'pg_ctl') { $helper.Kill(); $helper.WaitForExit(5000) }
+    }
   }
   if ($tempRoot -like (Join-Path $env:TEMP "cfs-zockt-pg18-windows-*") -and (Test-Path -LiteralPath $tempRoot)) {
     Remove-Item -LiteralPath $tempRoot -Recurse -Force

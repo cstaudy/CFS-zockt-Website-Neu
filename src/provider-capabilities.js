@@ -96,40 +96,31 @@ export function buildProviderCapabilities(rows, configured = {}, now = Date.now(
 // Select only expiry/scope/timing metadata; never read profile IDs or tokens.
 export async function readProviderCapabilities(db, accountId, configured, now = Date.now()) {
   if (typeof accountId !== "string" || !accountId || !db || typeof db.query !== "function") throw new Error("PROVIDER_ACCOUNT_REQUIRED");
-  const legacySql =
-    "select 'tiktok' as provider, scope, expires_at, updated_at from tiktok_connections where account_id=$1 " +
-    "union all select 'twitch' as provider, scope, expires_at, updated_at from twitch_connections where account_id=$1";
-  let result;
-  try {
-    result = await db.query(
-      "select 'tiktok' as provider, c.scope, c.expires_at, c.updated_at, s.source, s.state as sync_state, " +
-      "s.last_success_at, s.last_attempt_at, s.freshness_at, s.last_error_code, case when s.state='authorization_required' then true else false end as authorization_required " +
-      "from tiktok_connections c left join provider_sync_states s " +
-      "on s.account_id=c.account_id and s.provider='tiktok' where c.account_id=$1 " +
-      "union all select 'twitch' as provider, c.scope, c.expires_at, c.updated_at, s.source, s.state as sync_state, " +
-      "s.last_success_at, s.last_attempt_at, s.freshness_at, s.last_error_code, case when s.state='authorization_required' then true else false end as authorization_required " +
-      "from twitch_connections c left join provider_sync_states s " +
-      "on s.account_id=c.account_id and s.provider='twitch' where c.account_id=$1 " +
-      "union all select 'youtube' as provider, c.scope, c.expires_at, c.updated_at, s.source, s.state as sync_state, " +
-      "s.last_success_at, s.last_attempt_at, s.freshness_at, s.last_error_code, case when s.state='authorization_required' then true else false end as authorization_required " +
-      "from youtube_connections c left join provider_sync_states s " +
-      "on s.account_id=c.account_id and s.provider='youtube' where c.account_id=$1 " +
-      "union all select 'instagram' as provider, c.scope, c.expires_at, c.updated_at, s.source, s.state as sync_state, " +
-      "s.last_success_at, s.last_attempt_at, s.freshness_at, s.last_error_code, case when s.state='authorization_required' then true else false end as authorization_required " +
-      "from instagram_connections c left join provider_sync_states s " +
-      "on s.account_id=c.account_id and s.provider='instagram' where c.account_id=$1 " +
-      "union all select 'facebook' as provider, c.scope, c.expires_at, c.updated_at, s.source, s.state as sync_state, " +
-      "s.last_success_at, s.last_attempt_at, s.freshness_at, s.last_error_code, case when s.state='authorization_required' then true else false end as authorization_required " +
-      "from facebook_connections c left join provider_sync_states s " +
-      "on s.account_id=c.account_id and s.provider='facebook' where c.account_id=$1",
-      [accountId]
-    );
-  } catch (error) {
-    // Deployments that have not applied additive migration 028 keep the old
-    // read-only capability contract. Do not hide unrelated database outages.
-    if (error?.code !== "42P01") throw error;
-    result = await db.query(legacySql, [accountId]);
-  }
+  const providerTables = Object.freeze([
+    ["tiktok", "tiktok_connections"],
+    ["twitch", "twitch_connections"],
+    ["youtube", "youtube_connections"],
+    ["instagram", "instagram_connections"],
+    ["facebook", "facebook_connections"]
+  ]);
+  const tableRows = (await db.query(
+    "select table_name from information_schema.tables where table_schema='public' and table_name = any($1::text[])",
+    [[...providerTables.map(([, table]) => table), "provider_sync_states"]]
+  )).rows;
+  const available = new Set(tableRows.map(row => String(row.table_name)));
+  const hasSyncState = available.has("provider_sync_states");
+  const syncProjection = hasSyncState
+    ? "s.source, s.state as sync_state, s.last_success_at, s.last_attempt_at, s.freshness_at, s.last_error_code, case when s.state='authorization_required' then true else false end as authorization_required"
+    : "null::text as source, null::text as sync_state, null::timestamptz as last_success_at, null::timestamptz as last_attempt_at, null::timestamptz as freshness_at, null::text as last_error_code, false as authorization_required";
+  const sql = providerTables
+    .filter(([, table]) => available.has(table))
+    .map(([provider, table]) =>
+      `select '${provider}' as provider, c.scope, c.expires_at, c.updated_at, ${syncProjection} from ${table} c` +
+      (hasSyncState ? ` left join provider_sync_states s on s.account_id=c.account_id and s.provider='${provider}'` : "") +
+      " where c.account_id=$1"
+    )
+    .join(" union all ");
+  const result = sql ? await db.query(sql, [accountId]) : { rows: [] };
   return buildProviderCapabilities(result?.rows, configured, now);
 }
 

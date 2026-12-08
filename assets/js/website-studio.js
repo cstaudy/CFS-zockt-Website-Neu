@@ -2,6 +2,7 @@
   "use strict";
   const $ = selector => document.querySelector(selector);
   const state = { pages: [], availablePages: [], selected: null, version: null, history: [], historyIndex: -1, selectedPath: null, workspace: null, previewMode: "desktop" };
+  let workspaceReady = Promise.resolve();
   const originalDesign = { background: "/assets/img/brand/cfs-site-background-r110.webp", logo: "/assets/img/brand/cfs-zockt-mark-clean-lossless.webp", font_family: "Inter, system-ui, sans-serif", colors: { accent: "#18d7f0", surface: "#071a2a", text: "#f4fbff", muted: "#a7bfd2" }, header: { title: "cfs_zockt", show_logo: "true" }, footer: { text: "Gaming. Streams. Designs." } };
   const components = ["section", "container", "heading", "text", "image", "button", "card", "hero", "divider", "notice", "product_grid", "community", "platform_stats", "creator_tool_link"];
   const escape = value => window.CFS?.escape ? CFS.escape(String(value ?? "")) : String(value ?? "").replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[character]));
@@ -126,8 +127,7 @@
     $("#studioHeaderTitle").value = design.header?.title || "cfs_zockt";
     $("#studioFooterText").value = design.footer?.text || "Gaming. Streams. Designs.";
     renderNavigation();
-    $("#studioNavList").innerHTML = (workspace.navigation || []).filter(item => item.location === "primary").flatMap(item => (item.document || []).map((nav, index) => `<div class="studio-nav-row" data-location="primary" data-index="${index}"><input data-nav-label value="${escape(nav.label)}" aria-label="Navigationslabel"><input data-nav-href value="${escape(nav.href)}" aria-label="Navigationsziel"><button data-nav-remove type="button">ENTFERNEN</button></div>`)).join("") || "<div class=\"studio-empty\">Noch keine Primärnavigation gespeichert.</div>";
-    $("#studioMediaList").innerHTML = (workspace.media || []).length ? workspace.media.map(media => `<div class="studio-media-row"><img src="${escape(media.url)}" alt="${escape(media.alt_text)}"><span><strong>${escape(media.alt_text || media.asset_key)}</strong><small>${escape(media.url)}</small></span><button type="button" data-use-media="${escape(media.url)}">EINFÜGEN</button></div>`).join("") : "<div class=\"studio-empty\">Noch keine Website-Medien.</div>";
+    $("#studioMediaList").innerHTML = (workspace.media || []).length ? workspace.media.map(media => `<div class="studio-media-row"><img src="${escape(media.url)}" alt="${escape(media.alt_text)}"><span><strong>${escape(media.alt_text || media.asset_key)}</strong><small>${escape(media.url)}</small></span><div class="studio-media-actions"><button type="button" data-use-media="${escape(media.url)}">EINFÜGEN</button><button type="button" data-use-page-background="${escape(media.url)}">SEITE</button><button type="button" data-use-global-background="${escape(media.url)}">GLOBAL</button></div></div>`).join("") : "<div class=\"studio-empty\">Noch keine Website-Medien.</div>";
   }
 
   async function loadPages() {
@@ -140,11 +140,16 @@
   }
 
   async function loadWorkspace() {
-    state.workspace = await api("/api/admin/website-studio/workspace");
-    renderWorkspace();
+    workspaceReady = api("/api/admin/website-studio/workspace").then(data => {
+      state.workspace = data;
+      renderWorkspace();
+      return data;
+    });
+    return workspaceReady;
   }
 
   async function selectPage(id) {
+    await workspaceReady;
     const data = await api(`/api/admin/website-studio/pages/${encodeURIComponent(id)}`);
     state.selected = data.page;
     state.version = data.version || { revision: data.page.revision, document: emptyDocument() };
@@ -219,7 +224,7 @@
   async function saveDesign() {
     const documentData = { background: $("#studioDesignBackground").value.trim(), logo: $("#studioDesignLogo").value.trim(), font_family: $("#studioDesignFont").value.trim(), colors: { accent: $("#studioDesignAccent").value.trim(), surface: $("#studioDesignSurface").value.trim(), text: $("#studioDesignText").value.trim(), muted: $("#studioDesignMuted").value.trim() }, header: { title: $("#studioHeaderTitle").value.trim(), show_logo: "true" }, footer: { text: $("#studioFooterText").value.trim() } };
     const saved = await api("/api/admin/website-studio/workspace", { method: "PUT", body: JSON.stringify({ design: { expected_revision: Number(state.workspace?.design?.revision || 0), document: documentData }, navigation: [] }) });
-    state.workspace = saved; notice("Globaler Designentwurf gespeichert."); render();
+    state.workspace = saved; notice("Globaler Designentwurf gespeichert."); render(); renderNavigation();
   }
 
   async function restoreDesign() {
@@ -231,7 +236,7 @@
   async function saveNavigation() {
     const navigation = ["primary", "footer", "mobile"].map(location => { const current = (state.workspace?.navigation || []).find(item => item.location === location); const rows = [...document.querySelectorAll("#studioNavList .studio-nav-row[data-location='" + location + "']")].map(row => ({ label: row.querySelector("[data-nav-label]").value.trim(), href: row.querySelector("[data-nav-href]").value.trim(), visible: true })); return { location, expected_revision: Number(current?.revision || 0), document: rows }; });
     const saved = await api("/api/admin/website-studio/workspace", { method: "PUT", body: JSON.stringify({ navigation }) });
-    state.workspace = saved; notice("Header-, Footer- und Smartphone-Navigation gespeichert."); render();
+    state.workspace = saved; notice("Header-, Footer- und Smartphone-Navigation gespeichert."); render(); renderNavigation();
   }
 
   async function uploadMedia() {
@@ -240,18 +245,22 @@
     const response = await fetch("/api/admin/website-studio/media/upload", { method: "POST", credentials: "same-origin", headers: { "x-cfs-file-name": file.name, "x-cfs-alt-text": $("#studioMediaAlt").value.trim(), "origin": location.origin }, body: file });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) { notice(data.error || "Bild konnte nicht gespeichert werden.", true); return; }
-    state.workspace.media = [data.media, ...(state.workspace.media || [])]; $("#studioMediaFile").value = ""; $("#studioMediaAlt").value = ""; notice("Bild sicher als Website-Medium registriert."); renderWorkspace();
+    state.workspace.media = [data.media, ...(state.workspace.media || [])]; $("#studioMediaFile").value = ""; $("#studioMediaAlt").value = ""; notice("Bild sicher als Website-Medium registriert."); renderWorkspace(); renderNavigation();
   }
 
   function addNavigationRow() {
     const host = $("#studioNavList");
     const location = $("#studioNavLocation").value;
-    const section = [...host.querySelectorAll(".studio-nav-section")].find(item => item.querySelector("strong")?.textContent.toLowerCase().includes(location === "primary" ? "header" : location === "footer" ? "footer" : "smartphone"));
+    let section = [...host.querySelectorAll(".studio-nav-section")].find(item => item.querySelector("strong")?.textContent.toLowerCase().includes(location === "primary" ? "header" : location === "footer" ? "footer" : "smartphone"));
+    if (!section) {
+      renderNavigation();
+      section = [...host.querySelectorAll(".studio-nav-section")].find(item => item.querySelector("strong")?.textContent.toLowerCase().includes(location === "primary" ? "header" : location === "footer" ? "footer" : "smartphone"));
+    }
     if (!section) return;
     section.querySelector(".studio-empty")?.remove();
     const row = document.createElement("div"); row.className = "studio-nav-row"; row.dataset.location = location;
     row.innerHTML = "<input data-nav-label aria-label=\"Navigationslabel\" placeholder=\"Label\"><input data-nav-href aria-label=\"Navigationsziel\" placeholder=\"/pages/...\"><button data-nav-remove type=\"button\">ENTFERNEN</button>";
-    host.append(row);
+    section.append(row);
   }
 
   async function saveTemplate() {
@@ -290,7 +299,24 @@
     $("#studioPageBackground").onchange = event => { if (!state.version) return; const value = event.target.value.trim(); if (value) state.version.document.background = value; else delete state.version.document.background; pushHistory(); render(); };
     $("#studioDesignSave").onclick = () => saveDesign().catch(() => {}); $("#studioDesignRestore").onclick = () => restoreDesign().catch(() => {}); $("#studioNavAdd").onclick = addNavigationRow; $("#studioNavSave").onclick = () => saveNavigation().catch(() => {}); $("#studioMediaUpload").onclick = () => uploadMedia().catch(() => {}); $("#studioSaveTemplate").onclick = () => saveTemplate().catch(() => {}); $("#studioSaveComponent").onclick = () => saveComponent().catch(() => {});
     $("#studioNavList").onclick = event => { if (event.target.matches("[data-nav-remove]")) { event.target.closest(".studio-nav-row").remove(); } };
-    $("#studioMediaList").onclick = event => { const button = event.target.closest("[data-use-media]"); const node = selectedNode(); if (button && node?.type === "image") { node.src = button.dataset.useMedia; pushHistory(); render(); notice("Bild im Entwurf eingesetzt. Bitte Entwurf speichern."); } };
+    $("#studioMediaList").onclick = event => {
+      const button = event.target.closest("[data-use-media], [data-use-page-background], [data-use-global-background]");
+      if (!button) return;
+      const url = button.dataset.useMedia || button.dataset.usePageBackground || button.dataset.useGlobalBackground;
+      if (button.hasAttribute("data-use-page-background")) {
+        if (!state.version) return notice("Bitte zuerst eine Seite auswählen.", true);
+        state.version.document.background = url;
+        pushHistory(); render(); notice("Bild als Seitenhintergrund gesetzt. Bitte Entwurf speichern.");
+        return;
+      }
+      if (button.hasAttribute("data-use-global-background")) {
+        $("#studioDesignBackground").value = url;
+        notice("Bild als globaler Hintergrund ausgewählt. Bitte Designentwurf speichern.");
+        return;
+      }
+      const node = selectedNode();
+      if (node?.type === "image") { node.src = url; pushHistory(); render(); notice("Bild im Entwurf eingesetzt. Bitte Entwurf speichern."); }
+    };
     try { await Promise.all([loadPages(), loadWorkspace()]); } catch {}
   });
 })();

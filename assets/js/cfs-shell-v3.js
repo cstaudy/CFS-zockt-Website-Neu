@@ -340,7 +340,7 @@
       skip.addEventListener("blur", () => { skip.style.transform="translateY(-180%)"; });
     }
     skip.addEventListener("click", () => main.focus({preventScroll:true}));
-    document.body.prepend(skip);
+    (document.querySelector("header") || document.body).prepend(skip);
   }
 
   function init() {

@@ -56,7 +56,7 @@
 
   const menu = node('details', 'cfs-r23-menu');
   const summary = node('summary', '', 'Menü');
-  summary.setAttribute('aria-label', 'Hauptnavigation öffnen');
+  summary.setAttribute('aria-label', 'Menü – Hauptnavigation öffnen');
   const links = node('nav','cfs-r14-links');
   links.setAttribute('aria-label','Hauptnavigation');
   const add = (label, href, extraClass = '') => {
@@ -101,7 +101,7 @@
   const breakpoint = window.matchMedia('(max-width: 760px)');
   const adapt = () => {
     menu.open = !breakpoint.matches;
-    summary.setAttribute('aria-label', breakpoint.matches ? 'Hauptnavigation öffnen' : 'Hauptnavigation');
+    summary.setAttribute('aria-label', breakpoint.matches ? 'Menü – Hauptnavigation öffnen' : 'Menü – Hauptnavigation');
   };
   adapt();
   if (breakpoint.addEventListener) breakpoint.addEventListener('change',adapt);

@@ -1,12 +1,35 @@
 # CFS Zockt – zentrale Entwicklungsübersicht
 
-Stand: 29.11.2026
+Stand: 05.12.2026
 Arbeitsbranch: `security/staging-neon-tls-20261125`
 Ausgangs-HEAD Auftrag 11.3: `f6d6428f09c947e1fddcd13b1ad6fe4c6ec44f39`
 Ausgangs-HEAD Auftrag 11.2: `9869e7d791cf5fc72d3e9a06639cc935eddfb70f`
 Ausgangs-HEAD Auftrag 11.1: `ea1cf4b090a1fe8dcb14fa3a8b5d0c83c069b1ac`
-Aktueller dokumentierter Stand: Auftrag 11.3 lokal implementiert; finaler HEAD
-steht im lokalen Übergabe-Commit fest. Es wurde nichts gepusht.
+Aktueller dokumentierter Stand: Generalauftrag 16 wurde lokal technisch weitgehend
+abgearbeitet; finaler HEAD bleibt `1e809952e39e801d00212f9df673476e492c18c0`.
+Es wurde nichts gepusht, gemergt oder deployed. Die nachstehende historische
+Auftragschronik bleibt erhalten; der folgende Block ist für den aktuellen
+Freigabestand maßgeblich.
+
+## Kanonischer Stand Generalauftrag 16 – 05.12.2026
+
+- Regression: `npm.cmd run check` vollständig PASS; PowerShell 5.1 mit 11 Skripten PASS.
+- PostgreSQL 18.6: lokales Ziel `127.0.0.1:64549/postgres`, Ledger 36/36; Website-Readiness `ok=true` und `database.connected=true`.
+- PG18-Abnahme: isolierte Migrationen 001–036, gemeinsames Additivschema, Creator-/Studio-/Shop-Flows sowie Dump/Tamper/Restore PASS.
+- Backup/Restore: normaler Windows-Benutzerlauf PASS; der Restricted-Token-/Fehler-87-Befund bleibt ausschließlich historischer eingeschränkter Hostlauf. Das autorisierte Render-Backup bleibt persönlich offen.
+- Website Studio und Shops: isolierter authentifizierter Browserlauf PASS; persönliche Bedienabnahme und freigegebenes Schema 039 bleiben offen.
+- Lighthouse: real `WARN`, zuletzt Performance 59 Desktop / 72 Mobil mit LCP 5.969 / 6.018 ms; Accessibility, Best Practices und SEO jeweils 100. Die optimierte öffentliche Marken-WebP reduziert den Bildtransfer, der Hero-CSS-Hintergrund bleibt der gemessene LCP-Pfad; die Zielwerte bleiben offen.
+- Medien: lokale Ablage aktiv, aber kein bestätigter dauerhafter Render-/Object-Storage-Mount; nicht unterstützte Bucket-/Provider-Konfigurationen schlagen fail-closed fehl.
+- Migration 026 bleibt Produktionsfreigabeblocker; 037–039 sind vorbereitet, nicht registriert und nicht angewendet.
+- Freigabepaket: 89 Dateien; der aktuelle SHA-256 steht ausschließlich in der benachbarten Sidecar-Datei. Der Arbeitsbaum enthält 108 geänderte/neue Pfade und ist nicht committet.
+
+Ältere Statuswerte in der folgenden Chronik sind historische Zwischenstände und
+werden durch diesen kanonischen Block sowie `docs/operations/GENERALAUFTRAG_16_29_PHASEN_AUDIT.md`
+überschrieben.
+
+## Aktueller Laufzeit-/Hygienenachtrag 2026-12-06
+
+Der aktuelle Arbeitsbaum umfasst 109 geänderte oder neue Pfade und ist nicht committet. Der Control-Center-Fehlerpfad und der darüberliegende Normalbenutzer-Lifecycle-Wrapper sind gegen die vollständige Regression abgesichert; der Gesamtmodus weist diagnostische DB-Stop-Blocker jetzt korrekt als `BLOCKED/FAIL` aus. Das Freigabepaket enthält 89 Dateien und die aktuelle ZIP-SHA-256 steht in der benachbarten Sidecar-Datei. Diese Fortschreibung hebt keine persönlichen, externen oder produktiven Freigaben auf.
 
 ## Auftrag 14.7.4: Guide aktiv, CFS AI pausiert
 
@@ -29,12 +52,12 @@ CFS AI ist kein aktives Websitefeature: Navigation, Chat-, Bridge-, Proposal- un
 |---|---|---|
 | Repository und Entwicklungsbranch | GETESTET | Checkout auf `security/staging-neon-tls-20261125`; Auftrag 11.3 startete bei `f6d6428` |
 | Website-3-Mastercode | IMPLEMENTIERT | `index.html`, `server.js`, `src/`, `pages/`, `migrations/` an der Projektwurzel; Archive unter `_codex_sources/` bleiben Read-only-Referenzen |
-| HTML-Seiten | IMPLEMENTIERT | 59 HTML-Dateien im Responsive-Vertrag geprüft |
-| Datenbankmigrationen | IMPLEMENTIERT / TEILWEISE OFFEN | Migrationen 001–035; 026 bleibt separater Recovery-Blocker, 028–035 sind additive CFS-Schemabausteine und noch nicht auf ein Zielsystem ausgerollt |
+| HTML-Seiten | GETESTET | 64 HTML-Dateien, davon 54 reguläre Seiten und 10 technische Endpunkte, im Inventar geprüft |
+| Datenbankmigrationen | IMPLEMENTIERT / TEILWEISE OFFEN | Migrationen 001–036 lokal geprüft; additive 037–039 nur vorbereitet und unregistriert; 026 bleibt separater Recovery-/Release-Blocker |
 | Automatisierte Prüfung | GETESTET | `npm ci --no-audit --no-fund` und vollständiges `npm run check` mit separatem Temp-npm-Cache erfolgreich; neue Status-/Katalog-/Backup-Verträge eingeschlossen |
-| PostgreSQL-18-Integration | BLOCKIERT | Statischer PG18-Backupvertrag und sichere Verweigerung sind getestet; lokale Bash/Docker- und disposable PostgreSQL-18-Abnahme fehlen. Für den Remote-Branch wurden keine Workflow-Runs/Statuschecks gefunden; keine produktive DB wurde angesprochen |
+| PostgreSQL-18-Integration | GETESTET / EXTERNE ABNAHME OFFEN | Tatsächlicher normaler Windows-Benutzerlauf mit PostgreSQL 18.6, Migrationen 001–036, Additivschema, Browser-/Creator-/Shop-Flows und Dump/Restore PASS; Bash-/Docker-only Prüfungen bleiben hostbedingt CI-/extern abhängig |
 | Externe Provider | BLOCKIERT | Twitch, TikTok, PlayStation und Discord-Statistik benötigen echte, nicht im Repository gespeicherte Zugangsdaten bzw. Providerfreigaben |
-| Browser-/Screenshot-Abnahme | GETESTET | Öffentliche Startseite und Login wurden bei 320/375/390/430/768/1280/1920 px im lokalen Browser geprüft; bei 768 px wurde die Startseiten-Navigation auf das mobile Menü umgestellt. Geschützte Seiten bleiben ohne Testkonto BLOCKIERT |
+| Browser-/Screenshot-Abnahme | GETESTET / PERSONAL OFFEN | Öffentliche und isoliert authentifizierte Browsermatrizen einschließlich Website Studio und Shops bestanden; persönliche Bedienung, visuelle Referenzabnahme und externe Geräteabnahme bleiben offen |
 
 ## Masterplan nach Funktionsbereich
 
@@ -52,8 +75,8 @@ CFS AI ist kein aktives Websitefeature: Navigation, Chat-, Bridge-, Proposal- un
 | Shop und Zahlungen | BLOCKIERT | Katalog-/PayPal-Vorbereitung vorhanden; kostenpflichtige Käufe bleiben bis Provider-, Rechts- und Abnahmetests gesperrt |
 | Datenschutz und Kontowerkzeuge | IMPLEMENTIERT | Sessions, Export, Kontolöschung, MFA- und Passkey-Oberflächen vorhanden; reale Accountabnahme bleibt DB-abhängig |
 | Responsive Design und Barrierefreiheit | GETESTET | Gemeinsames Designsystem, Fokus-/Skip-Mechanismen und Breakpoints 980/760/520 vorhanden; Startseiten-Shell nutzt bis 820 px das zugängliche mobile Menü |
-| Persistente Speicherung | IMPLEMENTIERT | PostgreSQL-Projekte, Sessions, Upload-Speicher und Quota-Pfade vorhanden; isolierte Ende-zu-Ende-Abnahme noch offen |
-| Backup und Wiederherstellung | ABGESCHLOSSEN | Vorheriger Migrationsnachweis mit unabhängiger Neon-Sicherung und isolierter Wiederherstellung bleibt dokumentiert; in diesem Auftrag keine neuen Produktions-Backups |
+| Persistente Speicherung | TEILWEISE GETESTET | PostgreSQL-Projekte, Sessions, Upload-Speicher und Quota-Pfade vorhanden; lokale Medienpersistenz PASS, dauerhafter Render-/Object-Storage-Mount nicht nachgewiesen |
+| Backup und Wiederherstellung | PASS / PERSONAL OFFEN | Lokaler Normalbenutzer-Dump und isolierter Restore PASS; autorisiertes Render-Backup und Zielsystemfreigabe bleiben offen |
 
 ## Abgleich der GitHub-Entwürfe
 

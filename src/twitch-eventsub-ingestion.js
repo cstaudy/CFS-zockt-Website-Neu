@@ -5,6 +5,7 @@ import {
   readEventSubBody,
   verifyEventSubMessage
 } from "./twitch-eventsub-verification.js";
+import { applyGameEventForAccount, normalizeTwitchGameEvent } from "./games.js";
 
 const ENABLED_VALUES = new Set(["true", "1", "yes"]);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -127,6 +128,10 @@ export async function persistVerifiedEvent({ client, verified, rawBody, now = ne
        values ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
       [verified.id, accountId, chat.broadcaster_user_id, chat.chatter_user_id, chat.chatter_login, chat.chatter_name, chat.message_text, chat.sent_at, expiresAt]
     );
+  }
+  if (verified.type === "notification" && accountId) {
+    const gameEvent = normalizeTwitchGameEvent({ payload, verified });
+    if (gameEvent) await applyGameEventForAccount({ client, accountId, event: gameEvent, now });
   }
   await client.query(
     "update twitch_eventsub_events set processed_at=$2, processing_state='processed' where event_id=$1",

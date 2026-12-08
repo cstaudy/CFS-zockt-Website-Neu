@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildRenderPlan, validateManifest, ffmpegExecutable } from "../src/native-renderer.js";
+import { buildRenderPlan, validateManifest, ffmpegExecutable, validateAudioManifest, buildAudioExportArgs, AUDIO_FORMATS } from "../src/native-renderer.js";
 
 const base = {
   source_path: "C:\\media\\input.mp4",
@@ -25,6 +25,25 @@ test("native renderer rejects traversal-like output names and non-ffmpeg executa
   assert.throws(() => validateManifest({ ...base, output_prefix: "..\\secret" }), /output_prefix is invalid/);
   assert.throws(() => ffmpegExecutable("C:\\tools\\powershell.exe"), /Only a local ffmpeg executable/);
   assert.equal(ffmpegExecutable("C:\\tools\\ffmpeg.exe"), "C:\\tools\\ffmpeg.exe");
+});
+
+test("native renderer builds bounded audio exports and validates their local manifest", () => {
+  const audioInput = {
+    source_path: "C:\\media\\voice.wav",
+    output_directory: "C:\\media\\exports",
+    format: "wav",
+    output_prefix: "voice-cut",
+    start_ms: 500,
+    end_ms: 2500
+  };
+  const manifest = validateAudioManifest(audioInput);
+  const args = buildAudioExportArgs(manifest, "C:\\media\\exports\\voice-cut.wav");
+  assert.equal(AUDIO_FORMATS.wav.extension, ".wav");
+  assert.equal(args.includes("-vn"), true);
+  assert.equal(args.includes("0:a:0"), true);
+  assert.equal(args.includes("pipe:1"), true);
+  assert.throws(() => validateAudioManifest({ ...audioInput, format: "flac" }), /Unsupported audio render format/);
+  assert.throws(() => validateAudioManifest({ ...audioInput, end_ms: 100 }), /Audio boundaries are invalid/);
 });
 
 console.log("Native renderer contract: local-only paths, explicit FFmpeg args, clip duration and safe failures passed.");

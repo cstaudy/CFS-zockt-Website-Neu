@@ -184,8 +184,8 @@
           <div class="cut-section-head"><div><span>SCHRITT 3</span><h3>Ton & Musik</h3><p>Optional. Aktiviere nur, was du wirklich brauchst. Dateien werden später lokal im Launcher zugeordnet.</p></div><strong class="cut-section-badge optional">OPTIONAL</strong></div>
           <div class="cut-audio-quick-grid">
             <article class="cut-audio-quick-card"><div><b>Originalton</b><small>Ton aus deinem Stream-Video</small></div><label><span>ORIGINALTON</span><select id="cutSourceMute"><option value="false">An</option><option value="true">Stumm</option></select></label></article>
-            <article class="cut-audio-quick-card"><div><b>Musik</b><small>Eine Musikspur unter den Reel-Export legen</small></div><label><span>MUSIK</span><select id="cutMusicEnabled"><option value="false">Aus</option><option value="true">Aktiv</option></select></label><label><span>DATEINAME</span><input id="cutMusicName" maxlength="240" placeholder="z. B. background.mp3"></label></article>
-            <article class="cut-audio-quick-card"><div><b>Voiceover</b><small>Gesprochene Spur über den Clip legen</small></div><label><span>VOICEOVER</span><select id="cutVoiceEnabled"><option value="false">Aus</option><option value="true">Aktiv</option></select></label><label><span>DATEINAME</span><input id="cutVoiceName" maxlength="240" placeholder="z. B. voiceover.wav"></label></article>
+            <article class="cut-audio-quick-card"><div><b>Musik</b><small>Eine Musikspur unter den Reel-Export legen</small></div><label><span>MUSIK</span><select id="cutMusicEnabled"><option value="false">Aus</option><option value="true">Aktiv</option></select></label><label><span>MEDIENBIBLIOTHEK</span><select id="cutMusicAsset"><option value="">Keine Bibliotheksdatei gewählt</option></select></label><label><span>DATEINAME / REFERENZ</span><input id="cutMusicName" maxlength="240" placeholder="z. B. background.mp3"></label></article>
+            <article class="cut-audio-quick-card"><div><b>Voiceover</b><small>Gesprochene Spur über den Clip legen</small></div><label><span>VOICEOVER</span><select id="cutVoiceEnabled"><option value="false">Aus</option><option value="true">Aktiv</option></select></label><label><span>MEDIENBIBLIOTHEK</span><select id="cutVoiceAsset"><option value="">Keine Bibliotheksdatei gewählt</option></select></label><label><span>DATEINAME / REFERENZ</span><input id="cutVoiceName" maxlength="240" placeholder="z. B. voiceover.wav"></label></article>
             <article class="cut-audio-quick-card"><div><b>Automatisches Ducking</b><small>Musik wird leiser, sobald Voiceover läuft</small></div><label><span>DUCKING</span><select id="cutDuckingEnabled"><option value="false">Aus</option><option value="true">Aktiv</option></select></label></article>
           </div>
 
@@ -295,7 +295,7 @@
 <div class="cut-toast" id="cutToast" hidden></div>
 <script src="/assets/js/app.js"></script>
 <script src="/assets/js/cut-audition-clock.js"></script>
-<script src="/assets/js/cut-studio.js"></script>
+<script src="/assets/js/cut-studio.js"></script><script src="/assets/js/cfs-cut-audio-library.js"></script>
 <script src="/assets/js/cfs-creator-ux-v189.js"></script>
 <script src="/assets/js/cfs-product-v199.js" defer></script>
 <script src="/assets/js/cfs-help-v6.js" defer></script><script src="/assets/js/cfs-guide-v5.js" defer></script><script src="/assets/js/cfs-guide-journeys.js" defer></script><script src="/assets/js/cfs-workspace-v205.js" defer></script>

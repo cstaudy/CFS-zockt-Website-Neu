@@ -1,13 +1,26 @@
 # Technische Abschlussmatrix – CFS Zockt Website 3
 
-Stand: 30.11.2026 · Branch `security/staging-neon-tls-20261125` · lokaler HEAD
-`99d1431` (uncommitted Arbeitsbaum)
+Stand: 06.12.2026 · Branch `security/staging-neon-tls-20261125` · lokaler HEAD
+`1e809952e39e801d00212f9df673476e492c18c0` (uncommitted Arbeitsbaum)
 
 Diese Matrix trennt technische Implementierung, lokale Automatisierung,
 Datenbankabnahme und externe Realabnahme. Das kanonische Detailinventar mit
 Backend-Route, Frontend-Handler, Berechtigung und Persistenz bleibt
 `docs/WEBSITE_FUNKTIONSINVENTAR.csv`; diese Matrix bewertet zusätzlich die
 tatsächliche technische Vollständigkeit.
+
+## Kanonischer Nachtrag 06.12.2026
+
+Die aktuelle lokale Abnahme umfasst 64 HTML-Dateien und 27 inventarisierte
+Kernflüsse. Die vollständige Regression `npm.cmd run check` ist PASS; der
+normale lokale Website-/PostgreSQL-Lifecycle, der isolierte Website-Studio-/
+Shop-Browserlauf, der 30-Minuten-Stabilitätslauf sowie der lokale Backup-/
+Restore-Nachweis sind separat belegt. Diese Matrix trennt weiterhin lokale
+Nachweise von persönlicher und externer Freigabe. Migration 026 bleibt
+Produktionsfreigabeblocker; 037–039 bleiben unregistrierte Entwürfe.
+Der aktuelle Lighthouse-Lauf bleibt WARN (Performance 59 Desktop / 72 Mobil,
+übrige Kategorien jeweils 100). Der Arbeitsbaum ist uncommitted; es wurden
+keine externen Änderungen vorgenommen.
 
 ## P0 – Erklärung der HTML-Seitendifferenz
 
@@ -248,6 +261,14 @@ synthetischer `pg_dump`-/Tamper-/`pg_restore`-Vergleich sind bestanden.
 Detailnachweis: `docs/operations/AUFTRAG_14_2_POSTGRESQL_TECHNISCHE_ENDABNAHME.md`.
 Der echte Betreiber-Ledger-/Backup-Abgleich von Migration 026 bleibt trotz
 bestandenem synthetischem Guard-Test ein separater Release-Blocker.
+
+## Aktueller Nachtrag 2026-12-06
+
+Der isolierte authentifizierte Playwright-Lauf gegen eine temporäre Datenbank mit Migrationen 001-036 und unregistrierten Additiv-Entwürfen bestand für Website Studio sowie Creator Shop und Merch Shop. Der gemeinsame Katalog, Bilder, Kategorien und Varianten wurden real über die Oberfläche gespeichert und nach Reload geprüft. Die reguläre Zieldatenbank blieb unverändert; persönliche Abnahme und Migration 039 bleiben offen.
+
+Erweiterter Nachweis 2026-12-06: Der isolierte Browserlauf beendet und startet den Website-Prozess zwischen dem Speichern und dem erneuten Öffnen des Entwurfs. Seiten- und globaler Hintergrund, Medien, Navigation, Vorlagen, Komponenten und Entwurfsrevisionen wurden danach erneut geladen (`server_restart_reopen=true`). Eine Race-Condition beim parallelen Workspace-Laden wurde durch `workspaceReady` in `assets/js/website-studio.js` behoben; Contract-, Syntax- und vollständige Regressionstests blieben PASS.
+
+Der Shop-Teil desselben Laufs prüfte zusätzlich die administrative Bearbeitung: Beschreibung und Kategorie eines Creator-Entwurfs wurden geändert, eine Variante umbenannt, ein weiteres Produktbild hochgeladen und alle Werte nach Reload sowie im Datenbank-Payload bestätigt. Commerce und Billing blieben deaktiviert.
 
 ## Migration-026-Nachweis
 

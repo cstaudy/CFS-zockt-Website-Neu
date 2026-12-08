@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { join, resolve } from "node:path";
@@ -37,8 +37,11 @@ try {
   accountId = registration.data.account.id;
   const mediaId = randomUUID();
   const storagePath = `${accountId}/restart-input.mp4`;
+  const mediaFile = join(uploadRoot, storagePath.replaceAll("/", "\\"));
   await mkdir(join(uploadRoot, accountId), { recursive: true });
-  await writeFile(join(uploadRoot, storagePath.replaceAll("/", "\\")), Buffer.from("synthetic restart media"));
+  const mediaBytes = Buffer.from("synthetic restart media");
+  await writeFile(mediaFile, mediaBytes);
+  assert.deepEqual(await readFile(mediaFile), mediaBytes, "synthetic media must exist before restart");
   await pool.query("insert into user_media(id,account_id,folder,name,mime_type,size_bytes,storage_path,duration_ms) values($1,$2,'videos','restart-input.mp4','video/mp4',23,$3,1000)", [mediaId, accountId, storagePath]);
   const requestId = randomUUID();
   const queued = await request(base, "POST", "/api/creator/publisher/jobs", { cookie, body: { request_id: requestId, draft: { media_id: mediaId, targets: ["youtube_video"], title: "Restart recovery", description: "Synthetic local recovery", captions: false, brand_style: "none" } } });
@@ -49,6 +52,7 @@ try {
   await new Promise(resolveExit => server.once("exit", resolveExit));
   server = start(port);
   await waitReady(base, server);
+  assert.deepEqual(await readFile(mediaFile), mediaBytes, "media bytes must survive website restart");
   const listed = await request(base, "GET", "/api/creator/publisher/jobs", { cookie });
   assert.equal(listed.status, 200);
   assert.equal(listed.data.jobs.some(job => job.id === jobId && job.status === "queued"), true, "queued publisher job must survive restart");
@@ -57,7 +61,7 @@ try {
   assert.equal(prepared.data.job.result.processor, "mock");
   const persisted = await pool.query("select status,result->>'processor' as processor from tool_jobs where id=$1 and account_id=$2", [jobId, accountId]);
   assert.deepEqual(persisted.rows[0], { status: "completed", processor: "mock" });
-  console.log(JSON.stringify({ status: "PASS", persisted_job_id: jobId, pre_restart: "queued", post_restart: "queued", resumed: "completed", processor: "mock" }));
+  console.log(JSON.stringify({ status: "PASS", persisted_job_id: jobId, media_persisted: true, pre_restart: "queued", post_restart: "queued", resumed: "completed", processor: "mock" }));
 } finally {
   if (server && !server.killed) server.kill("SIGTERM");
   if (server && server.exitCode === null) await new Promise(resolveExit => server.once("exit", resolveExit));

@@ -21,6 +21,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   const twitchContentProfile = document.getElementById("twitchContentProfile");
   const twitchContentVideos = document.getElementById("twitchContentVideos");
   const twitchContentClips = document.getElementById("twitchContentClips");
+  const ttStatus = document.getElementById("ttStatus");
+  const ttText = document.getElementById("ttText");
+  const obsIntegrationStatus = document.getElementById("obsIntegrationStatus");
   const youtubeIntegrationBadge = document.getElementById("youtubeIntegrationBadge");
   const youtubeIntegrationStatus = document.getElementById("youtubeIntegrationStatus");
   const youtubeConnect = document.getElementById("youtubeConnect");
@@ -43,6 +46,22 @@ document.addEventListener("DOMContentLoaded", async () => {
   const facebookPublicVisibility = document.getElementById("facebookPublicVisibility");
   const facebookVisibilityStatus = document.getElementById("facebookVisibilityStatus");
   const facebookAnalyticsSummary = document.getElementById("facebookAnalyticsSummary");
+
+  const boundedStatus = url => {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    return CFS.json(url, { signal: controller.signal }).finally(() => clearTimeout(timeout));
+  };
+  // Start independent provider reads together. A slow provider can fail on its
+  // own without holding back the other cards or the general capability view.
+  const initialStatus = {
+    tiktok: boundedStatus("/api/creator/tiktok/status"),
+    capabilities: boundedStatus("/api/creator/integration-capabilities"),
+    twitch: boundedStatus("/api/creator/twitch/status"),
+    youtube: boundedStatus("/api/creator/youtube/status"),
+    instagram: boundedStatus("/api/creator/instagram/status"),
+    facebook: boundedStatus("/api/creator/facebook/status")
+  };
 
   const twitchLink = value => {
     try {
@@ -159,7 +178,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   try {
-    const tt = await CFS.json("/api/creator/tiktok/status");
+    const tt = await initialStatus.tiktok;
     const ttDetails = document.getElementById("tiktokIntegrationDetails");
     const betaBlocked = tt?.beta_access?.required === true && tt?.beta_access?.allowed !== true;
     ttStatus.textContent = betaBlocked ? "BETA AUSSTEHEND" : tt?.authorization_required ? "NEUAUTORISIERUNG" : tt.verified ? "BESTÄTIGT" : tt.connected ? "GESPEICHERT" : "OFFLINE";
@@ -181,7 +200,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
   try {
-    const caps = await CFS.json("/api/creator/integration-capabilities");
+    const caps = await initialStatus.capabilities;
     renderPlatformCapabilities(caps);
     const oauth = Array.isArray(caps?.integrations?.oauth) ? caps.integrations.oauth : [];
     const twitch = oauth.find(item => item.provider === "twitch");
@@ -206,7 +225,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     // Bis zur erfolgreichen Auth-Statusprüfung keine Provider-Aktion anbieten.
     for (const button of [twitchConnect, twitchSync, twitchDisconnect]) if (button) button.hidden = true;
     try {
-    const tw = await CFS.json("/api/creator/twitch/status");
+    const tw = await (initialStatus.twitch || boundedStatus("/api/creator/twitch/status"));
+    initialStatus.twitch = null;
     const betaBlocked = tw?.beta_access?.required === true && tw?.beta_access?.allowed !== true;
     if (twitchIntegrationStatus) {
       twitchIntegrationStatus.dataset.liveStatus = "1";
@@ -316,7 +336,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (youtubeIntegrationBadge) youtubeIntegrationBadge.textContent = "PRÜFE…";
     for (const button of [youtubeConnect, youtubeSync, youtubeDisconnect]) if (button) button.hidden = true;
     try {
-      const yt = await CFS.json("/api/creator/youtube/status");
+      const yt = await (initialStatus.youtube || boundedStatus("/api/creator/youtube/status"));
+      initialStatus.youtube = null;
       if (youtubeIntegrationStatus) youtubeIntegrationStatus.textContent = yt.connected
         ? `${yt.channel?.title || "YouTube-Kanal"} ist verbunden · ${yt.verified ? "Kanal bestätigt" : "Bestätigung offen"}.`
         : (yt.configured ? "Bereit zum Verbinden. YouTube-OAuth ist serverseitig konfiguriert." : "YouTube-OAuth ist vorhanden, aber Server-Konfiguration oder Migration fehlt.");
@@ -374,7 +395,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     for (const button of [instagramConnect, instagramSync, instagramDisconnect]) if (button) button.hidden = true;
     if (instagramPublicVisibility) instagramPublicVisibility.disabled = true;
     try {
-      const ig = await CFS.json("/api/creator/instagram/status");
+      const ig = await (initialStatus.instagram || boundedStatus("/api/creator/instagram/status"));
+      initialStatus.instagram = null;
       const profile = ig.profile?.username || ig.profile?.name;
       if (instagramIntegrationStatus) instagramIntegrationStatus.textContent = ig.connected
         ? `${profile || "Instagram-Profil"} ist verbunden · ${ig.verified ? "Profil bestätigt" : "Profil gespeichert"}.`
@@ -436,7 +458,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     for (const button of [facebookConnect, facebookSync, facebookDisconnect]) if (button) button.hidden = true;
     if (facebookPublicVisibility) facebookPublicVisibility.disabled = true;
     try {
-      const fb = await CFS.json("/api/creator/facebook/status");
+      const fb = await (initialStatus.facebook || boundedStatus("/api/creator/facebook/status"));
+      initialStatus.facebook = null;
       const profile = fb.page?.name || fb.page?.username;
       if (facebookIntegrationStatus) facebookIntegrationStatus.textContent = fb.connected
         ? `${profile || "Facebook-Page"} ist verbunden · ${fb.verified ? "Page bestätigt" : "Page gespeichert"}.`

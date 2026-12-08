@@ -200,6 +200,24 @@ class ObsReadOnlyController extends EventEmitter {
     this.emit("status", this.getSnapshot());
   }
 
+  async reconnect({ attempts = 2, delayMs = 250 } = {}) {
+    if (!Number.isSafeInteger(attempts) || attempts < 1 || attempts > 5 ||
+        !Number.isSafeInteger(delayMs) || delayMs < 0 || delayMs > 5000) {
+      throw new TypeError("OBS reconnect bounds are invalid");
+    }
+    let lastError;
+    for (let attempt = 0; attempt < attempts; attempt += 1) {
+      try {
+        await this.disconnect();
+        return await this.connect();
+      } catch (error) {
+        lastError = error;
+        if (attempt + 1 < attempts && delayMs) await new Promise(resolve => setTimeout(resolve, delayMs));
+      }
+    }
+    throw lastError || new Error("OBS reconnect failed");
+  }
+
   async refresh() {
     if (!this.state.connected) throw new Error("OBS is not connected");
     const [version, sceneList, current, inputList] = await Promise.all([

@@ -144,6 +144,7 @@
           <span class="cfs-guide-badge" id="cfsGuideBadge" hidden>1</span>
         </span>
         <span class="cfs-guide-launcher-copy"><strong>CFS Guide</strong><small>Hilfe & nächste Schritte</small></span>
+        <span class="cfs-guide-launcher-label">CFS Guide öffnen</span>
       </button>
 
       <section class="cfs-guide-panel" id="cfsGuidePanel" role="dialog" aria-label="CFS Guide" hidden>
@@ -3002,7 +3003,7 @@
     const sync = () => {
       const launcher = document.getElementById("cfsGuideLauncher");
       if (!launcher) return;
-      launcher.setAttribute("aria-label","CFS Guide öffnen");
+      launcher.removeAttribute("aria-label");
     };
 
     sync();

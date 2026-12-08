@@ -120,7 +120,7 @@ function Test-WebsiteReady {
 function Test-PostgresReady {
   $password = (Get-Content -LiteralPath $dbPasswordFile -Raw).Trim()
   $env:PGPASSWORD = $password
-  & "C:\Program Files\PostgreSQL\18\bin\pg_isready.exe" -h 127.0.0.1 -p $pgPort -U cfs_local_14_9 2>$null | Out-Null
+  & "C:\Program Files\PostgreSQL\18\bin\pg_isready.exe" -h 127.0.0.1 -p $pgPort -U cfs_local_14_9 -d postgres 2>$null | Out-Null
   $ready = $LASTEXITCODE -eq 0
   Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue
   return $ready

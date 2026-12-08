@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
 
 const root = new URL('../', import.meta.url);
 const html = await readFile(new URL('index.html', root), 'utf8');
 const script = await readFile(new URL('assets/js/cfs-home-tiktok.js', root), 'utf8');
+const helpScript = await readFile(new URL('assets/js/cfs-help-v6.js', root), 'utf8');
+const guideScript = await readFile(new URL('assets/js/cfs-guide-v5.js', root), 'utf8');
+const optimizedMark = await stat(new URL('assets/img/brand/cfs-zockt-mark-clean-540.webp', root));
+assert.match(script, /VIDEO_REQUEST_TIMEOUT_MS = 5000/, 'TikTok homepage request must have a bounded timeout');
 
 const mainNav = html.match(/<nav\b[^>]*id="r104MainNav"[^>]*>[\s\S]*?<\/nav>/)?.[0];
 assert(mainNav, 'Main navigation must exist');
@@ -13,13 +17,20 @@ assert.match(html, /class="r104-discord" href="https:\/\/discord\.gg\/3bfAkcJTp"
 assert.match(html, /href="https:\/\/www\.twitch\.tv\/cfs_zockt"/, 'Twitch channel must be linked');
 assert.match(html, /id="refTikTokVideos"/, 'Video grid is required');
 assert.match(html, /id="liveStatusBadge"/, 'Live-status panel is required');
+assert.match(html, /<link\s+rel="preload"\s+as="image"\s+href="\/assets\/img\/brand\/cfs-site-background-r110\.webp"\s+fetchpriority="high"\s*\/?\s*>/, 'Visible hero background must be discoverable before CSS evaluation');
+assert.match(helpScript, /const MARK = "\/assets\/img\/brand\/cfs-zockt-mark-clean-540\.webp";/, 'Help mark must use the approved optimized WebP delivery asset');
+assert.match(guideScript, /const MARK = "\/assets\/img\/brand\/cfs-zockt-mark-clean-540\.webp";/, 'Guide mark must use the approved optimized WebP delivery asset');
+assert(optimizedMark.size < 200_000, `Optimized public mark must remain below 200 KB (got ${optimizedMark.size})`);
+assert.doesNotMatch(helpScript, /cfs-zockt-mark-clean\.png/, 'Help must not reintroduce the large PNG mark');
+assert.doesNotMatch(guideScript, /cfs-zockt-mark-clean\.png/, 'Guide must not reintroduce the large PNG mark');
 
 const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
 assert.equal(new Set(ids).size, ids.length, 'Duplicate HTML IDs break UI controls');
 const anchors = [...html.matchAll(/href="#([^"]+)"/g)].map(match => match[1]);
 assert.deepEqual([...new Set(anchors.filter(anchor => !ids.includes(anchor)))], [], 'All homepage anchors must have targets');
 
-async function renderVideos(response, fail = false) {
+async function renderVideos(response, options = {}) {
+  const { fail = false, timeout = false } = options === true ? { fail: true } : options;
   const box = { innerHTML: '' };
   const document = {
     readyState: 'complete',
@@ -28,11 +39,20 @@ async function renderVideos(response, fail = false) {
   const fetch = async (path, options) => {
     assert.equal(path, '/api/public/tiktok/videos');
     assert.equal(options.cache, 'no-store');
+    assert(options.signal, 'TikTok request must be abortable');
     if (fail) throw new Error('offline');
+    if (timeout) return new Promise((resolve, reject) => {
+      options.signal.addEventListener('abort', () => reject(new Error('timeout')), { once: true });
+    });
     return { ok: true, json: async () => response };
   };
-  runInNewContext(script, { document, fetch, URL, Set, console });
+  runInNewContext(script, {
+    document, fetch, URL, Set, console, AbortController,
+    setTimeout: (callback) => setTimeout(callback, 0),
+    clearTimeout
+  });
   await new Promise(resolve => setImmediate(resolve));
+  await new Promise(resolve => setTimeout(resolve, 10));
   return box.innerHTML;
 }
 
@@ -58,4 +78,5 @@ assert.match(unavailable, /https:\/\/www\.tiktok\.com\/@cfs_zockt/, 'Empty state
 assert(!unavailable.includes('<img'), 'Empty state must not display fake thumbnails');
 assert.match(await renderVideos(null, true), /keine bestätigten Videos verfügbar/i, 'Network failure must have honest fallback');
 
+assert.match(await renderVideos(null, { timeout: true }), /Videos verf/i, 'Timeout must have honest fallback');
 console.log('Public home: unique IDs, valid anchors, Discord/TikTok/Twitch, authentic unique videos and honest fallbacks verified.');
