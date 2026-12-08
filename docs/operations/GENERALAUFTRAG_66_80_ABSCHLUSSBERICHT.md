@@ -628,6 +628,20 @@ wurde automatisiert oder mit Secrets dokumentiert.
   wird zuerst PowerShell 5.1 genutzt, unter Linux der vorhandene `pwsh`-Host;
   es werden keine Sandbox- oder Sicherheitsflags ergänzt.
 
+- Danach wurden zwei echte Linux-Testfixture-Fehler selektiv behoben:
+  `launcher/test/native-renderer.test.mjs` und
+  `launcher/test/adapter.test.mjs` verwenden nun hostplattformneutrale
+  absolute Testpfade. Der lokale Launcher-Test bleibt `23/23 PASS`.
+- Der veraltete Erwartungswert im Legacy-Dump/Restore-Rehearsal wurde auf die
+  aktuelle vollständige Kette `migrationFiles.length` korrigiert; der Test
+  prüft damit die isolierte Anwendung `022-036`, ohne die Legacy-Quelle zu
+  verändern. Lokales Docker war nicht vorhanden; GitHub Actions Run `745`
+  bestand den vollständigen Workflow einschließlich PostgreSQL-18-Dump,
+  isoliertem Restore und Restore-Akzeptanz (`success`).
+- Die selektiv gepushte Integrationsbranch steht aktuell auf Commit
+  `2e00399d678f205c2fea9a82836b24f15c6db79d`; PR `#126` bleibt als Draft
+  offen. Es wurde weder gemergt noch ein Render-Deploy ausgelöst.
+
 ## 9. Einmalige persönliche Restaufgaben in Prioritätsreihenfolge
 
 1. **Sofort Render sichern:** Im Render-Dashboard `cfs-zockt-db` bestätigen,
