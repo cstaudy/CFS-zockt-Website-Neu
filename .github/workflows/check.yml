@@ -84,3 +84,9 @@ jobs:
           CFS_BROWSER_ACCEPTANCE: 'yes'
           CFS_BROWSER_TEST_SCRIPT: scripts/test-website-studio-playwright.mjs
         run: node scripts/test-website-studio-existing-pg.mjs
+      - name: Rehearse approved-candidate migrations 037-039 on synthetic backup restore
+        env:
+          DATABASE_URL: postgresql://cfs_ci:ci_test_only_password@127.0.0.1:5432/cfs_ci
+          DATABASE_SSL: 'false'
+          CFS_CI_DATABASE_ACCEPTANCE: 'yes'
+        run: node scripts/test-migrations-037-039-rehearsal.mjs
