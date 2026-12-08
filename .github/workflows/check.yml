@@ -17,6 +17,7 @@ jobs:
           POSTGRES_PASSWORD: ci_test_only_password
         ports:
           - 5432:5432
+          - 64549:5432
         options: >-
           --health-cmd "pg_isready -U cfs_ci -d cfs_ci"
           --health-interval 10s
@@ -71,3 +72,15 @@ jobs:
           DATABASE_URL: postgresql://cfs_ci:ci_test_only_password@127.0.0.1:5432/cfs_ci
           CFS_CI_DATABASE_ACCEPTANCE: 'yes'
         run: bash scripts/test-pg18-backup-restore.sh
+      - name: Install Chromium for isolated Website Studio acceptance
+        run: npx playwright install --with-deps chromium
+      - name: Website Studio publication and media isolation on PostgreSQL 18
+        env:
+          DATABASE_URL: postgresql://cfs_ci:ci_test_only_password@127.0.0.1:64549/postgres
+          WEBSITE_STUDIO_LOCAL_SOURCE_DATABASE_URL: postgresql://cfs_ci:ci_test_only_password@127.0.0.1:64549/postgres
+          DATABASE_SSL: 'false'
+          NODE_ENV: test
+          CFS_CI_DATABASE_ACCEPTANCE: 'yes'
+          CFS_BROWSER_ACCEPTANCE: 'yes'
+          CFS_BROWSER_TEST_SCRIPT: scripts/test-website-studio-playwright.mjs
+        run: node scripts/test-website-studio-existing-pg.mjs
