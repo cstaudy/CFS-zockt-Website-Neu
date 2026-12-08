@@ -37,7 +37,7 @@
       text:"Dein Passwort wird für sensible Account-Aktionen zusätzlich abgefragt. Gib es nur in den offiziellen cfs_zockt Formularen ein.",
       steps:[
         "Verwende ein langes, einzigartiges Passwort.",
-        "Gib dein Passwort niemals in Support-Nachrichten oder in den CFS Guide ein.",
+        "Gib dein Passwort niemals in Support-Nachrichten oder in den cfs_zockt Guide ein.",
         "Bei Verlust den offiziellen Recovery-Ablauf verwenden."
       ],
       actions:[["Passwort-Recovery","/pages/forgot-password.html","primary"],["Account-Sicherheit","/pages/account.html#account-security",""]]
@@ -421,7 +421,7 @@
     if (!keys.length) {
       const empty = document.createElement("div");
       empty.className = "cfs-help-empty";
-      empty.textContent = "Keine passende Schnellhilfe gefunden. Öffne den CFS Guide oder den Support-Bereich und beschreibe kurz, was du erreichen möchtest.";
+      empty.textContent = "Keine passende Schnellhilfe gefunden. Öffne den cfs_zockt Guide oder den Support-Bereich und beschreibe kurz, was du erreichen möchtest.";
       content.appendChild(empty);
       return;
     }

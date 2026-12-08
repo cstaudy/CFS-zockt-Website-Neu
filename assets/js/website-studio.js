@@ -1,10 +1,19 @@
 (() => {
   "use strict";
   const $ = selector => document.querySelector(selector);
-  const state = { pages: [], availablePages: [], selected: null, version: null, history: [], historyIndex: -1, selectedPath: null, workspace: null, previewMode: "desktop" };
+  const state = { pages: [], availablePages: [], selected: null, version: null, history: [], historyIndex: -1, selectedPath: null, workspace: null, previewMode: "desktop", available: false };
   let workspaceReady = Promise.resolve();
   const originalDesign = { background: "/assets/img/brand/cfs-site-background-r110.webp", logo: "/assets/img/brand/cfs-zockt-mark-clean-lossless.webp", font_family: "Inter, system-ui, sans-serif", colors: { accent: "#18d7f0", surface: "#071a2a", text: "#f4fbff", muted: "#a7bfd2" }, header: { title: "cfs_zockt", show_logo: "true" }, footer: { text: "Gaming. Streams. Designs." } };
   const components = ["section", "container", "heading", "text", "image", "button", "card", "hero", "divider", "notice", "product_grid", "community", "platform_stats", "creator_tool_link"];
+  const componentLabels = Object.freeze({
+    section: "Abschnitt", container: "Container", heading: "Überschrift", text: "Text", image: "Bild", button: "Schaltfläche", card: "Karte", hero: "Hero-Bereich", divider: "Trennlinie", notice: "Hinweis", product_grid: "Produktübersicht", community: "Community", platform_stats: "Plattform-Statistik", creator_tool_link: "Creator-Werkzeug-Link"
+  });
+  const componentGroups = [
+    ["Struktur", ["section", "container", "divider"]],
+    ["Inhalt", ["heading", "text", "image", "button", "card", "hero", "notice"]],
+    ["Verbindungen", ["product_grid", "community", "platform_stats", "creator_tool_link"]]
+  ];
+  const componentLabel = type => componentLabels[type] || String(type).replaceAll("_", " ");
   const escape = value => window.CFS?.escape ? CFS.escape(String(value ?? "")) : String(value ?? "").replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[character]));
   const clone = value => JSON.parse(JSON.stringify(value));
 
@@ -15,9 +24,47 @@
     element.classList.toggle("is-error", Boolean(bad));
   }
 
+  function userFacingError(error) {
+    const code = error?.data?.error || error?.code || error?.message;
+    if (code === "WEBSITE_STUDIO_SCHEMA_REQUIRED") return "Website Studio ist auf dieser Umgebung noch nicht freigegeben. Die Tabellen der Migrationen 037–039 fehlen. Bitte zuerst die separate Schemafreigabe erteilen; es wurde nichts gespeichert.";
+    if (error?.status === 401 || code === "AUTH_REQUIRED") return "Die Admin-Sitzung ist nicht mehr gültig. Bitte erneut anmelden.";
+    if (error?.status === 403) return "Diese Website-Studio-Aktion ist für dein Admin-Konto nicht freigegeben.";
+    return error?.message || "Website-Studio-Anfrage fehlgeschlagen.";
+  }
+
+  function setEditorAvailability(available) {
+    state.available = Boolean(available);
+    const main = document.querySelector("main");
+    if (!main) return;
+    main.dataset.studioAvailable = state.available ? "true" : "false";
+    applyControlState();
+  }
+
+  function applyControlState() {
+    const main = document.querySelector("main");
+    if (!main) return;
+    const hasPage = Boolean(state.selected && state.version);
+    main.querySelectorAll("button, input, textarea, select").forEach(control => {
+      if (control.id === "studioRefresh") return;
+      control.disabled = !state.available;
+    });
+    if (!state.available) return;
+    const setDisabled = (selector, disabled) => { const control = $(selector); if (control) control.disabled = Boolean(disabled); };
+    setDisabled("#studioSave", !hasPage);
+    setDisabled("#studioPublish", !hasPage);
+    setDisabled("#studioVersions", !state.selected);
+    setDisabled("#studioUndo", state.historyIndex <= 0);
+    setDisabled("#studioRedo", state.historyIndex < 0 || state.historyIndex >= state.history.length - 1);
+    main.querySelectorAll("#studioComponents button").forEach(control => { control.disabled = !hasPage; });
+    setDisabled("#studioSaveTemplate", !hasPage);
+    setDisabled("#studioSaveComponent", !state.selectedPath?.length);
+    main.querySelectorAll("#studioProperties input, #studioProperties textarea, #studioProperties button").forEach(control => { control.disabled = !state.selectedPath?.length; });
+    setDisabled("#studioPageBackground", !hasPage);
+  }
+
   async function api(url, options = {}) {
     try { return await CFS.json(url, options); }
-    catch (error) { notice(error.message || "Website-Studio-Anfrage fehlgeschlagen.", true); throw error; }
+    catch (error) { notice(userFacingError(error), true); throw error; }
   }
 
   function emptyDocument() { return { version: 1, children: [{ type: "hero", title: "Neue Website-Seite", text: "Sicherer Entwurf im Website Studio." }] }; }
@@ -32,7 +79,7 @@
     state.history = state.history.slice(0, state.historyIndex + 1);
     state.history.push(JSON.stringify(state.version.document));
     state.historyIndex = state.history.length - 1;
-    $("#studioSave").disabled = false;
+    applyControlState();
   }
 
   function renderNode(node, path = []) {
@@ -46,7 +93,7 @@
     else if (node.type === "button") inner = `<a href="${escape(node.href || "/")}">${escape(node.label || node.text || "Button")}</a>`;
     else if (node.type === "divider") inner = "<hr>";
     else if (node.type === "spacer") inner = "<div class=\"studio-spacer\"></div>";
-    else inner = `<h3>${escape(node.title || node.type.replaceAll("_", " "))}</h3>`;
+    else inner = `<h3>${escape(node.title || componentLabel(node.type))}</h3>`;
     if (Array.isArray(node.children)) inner += node.children.map((child, index) => renderNode(child, path.concat(index))).join("");
     return `<div class="${className}" data-node-path="${escape(JSON.stringify(path))}">${inner}</div>`;
   }
@@ -85,16 +132,16 @@
     $("#studioSave").disabled = !page || !state.version;
     $("#studioPublish").disabled = !page || !state.version;
     $("#studioVersions").disabled = !page;
-    $("#studioUndo").disabled = state.historyIndex <= 0;
-    $("#studioRedo").disabled = state.historyIndex < 0 || state.historyIndex >= state.history.length - 1;
+    applyControlState();
     renderProperties();
     renderWorkspace();
+    applyControlState();
   }
 
   function renderProperties() {
     const node = selectedNode(), host = $("#studioProperties");
     if (!node) { host.innerHTML = "<div class=\"studio-empty\">Komponente im Canvas auswählen.</div>"; return; }
-    host.innerHTML = `<div class="studio-selected-type">${escape(node.type)}</div><label>Titel<input data-prop="title" value="${escape(node.title || "")}"></label><label>Text<textarea data-prop="text">${escape(node.text || node.description || "")}</textarea></label>${["button", "image"].includes(node.type) ? `<label>${node.type === "image" ? "Bildpfad" : "Ziel"}<input data-prop="${node.type === "image" ? "src" : "href"}" value="${escape(node[node.type === "image" ? "src" : "href"] || "")}"></label>` : ""}<div class="studio-property-actions"><button class="btn" data-add-after type="button">KOMPONENTE DANACH</button><button class="btn" data-move-up type="button">NACH OBEN</button><button class="btn" data-move-down type="button">NACH UNTEN</button><button class="btn danger" data-remove-node type="button">ENTFERNEN</button></div>`;
+    host.innerHTML = `<div class="studio-selected-type">${escape(componentLabel(node.type))}</div><label>Titel<input data-prop="title" value="${escape(node.title || "")}"></label><label>Text<textarea data-prop="text">${escape(node.text || node.description || "")}</textarea></label>${["button", "image"].includes(node.type) ? `<label>${node.type === "image" ? "Bildpfad" : "Ziel"}<input data-prop="${node.type === "image" ? "src" : "href"}" value="${escape(node[node.type === "image" ? "src" : "href"] || "")}"></label>` : ""}<div class="studio-property-actions"><button class="btn" data-add-after type="button">KOMPONENTE DANACH</button><button class="btn" data-move-up type="button">NACH OBEN</button><button class="btn" data-move-down type="button">NACH UNTEN</button><button class="btn danger" data-remove-node type="button">ENTFERNEN</button></div>`;
   }
 
   function renderNavigation() {
@@ -163,7 +210,7 @@
   function addComponent(type) {
     if (!state.version) return;
     state.version.document.children = state.version.document.children || [];
-    state.version.document.children.push({ type, title: type.replaceAll("_", " "), text: "Neue Komponente" });
+    state.version.document.children.push({ type, title: componentLabel(type), text: "Neue Komponente" });
     state.selectedPath = [state.version.document.children.length - 1];
     pushHistory();
     render();
@@ -284,8 +331,33 @@
     const me = await CFS.requireAuth();
     if (!me) return;
     if (!me.admin) { location.replace("/pages/dashboard.html"); return; }
-    components.forEach(type => { const button = document.createElement("button"); button.type = "button"; button.textContent = type.replaceAll("_", " "); button.onclick = () => addComponent(type); $("#studioComponents").append(button); });
-    $("#studioRefresh").onclick = () => Promise.all([loadPages(), loadWorkspace()]).catch(() => {});
+    componentGroups.forEach(([groupLabel, types]) => {
+      const group = document.createElement("section");
+      group.className = "studio-component-group";
+      const heading = document.createElement("h3");
+      heading.textContent = groupLabel;
+      group.append(heading);
+      types.forEach(type => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.componentType = type;
+        button.textContent = componentLabel(type);
+        button.onclick = () => addComponent(type);
+        group.append(button);
+      });
+      $("#studioComponents").append(group);
+    });
+    $("#studioRefresh").onclick = async () => {
+      setEditorAvailability(false);
+      try {
+        await Promise.all([loadPages(), loadWorkspace()]);
+        setEditorAvailability(true);
+        notice(state.pages.length ? "Seite auswählen oder neuen Entwurf anlegen." : "Noch keine Website-Studio-Seite vorhanden.");
+      } catch (error) {
+        setEditorAvailability(false);
+        notice(userFacingError(error), true);
+      }
+    };
     $("#studioNew").onclick = openNew;
     $("#studioDialogClose").onclick = () => $("#studioDialog").hidden = true;
     $("#studioNewForm").onsubmit = createPage;
@@ -317,6 +389,14 @@
       const node = selectedNode();
       if (node?.type === "image") { node.src = url; pushHistory(); render(); notice("Bild im Entwurf eingesetzt. Bitte Entwurf speichern."); }
     };
-    try { await Promise.all([loadPages(), loadWorkspace()]); } catch {}
+    setEditorAvailability(false);
+    try {
+      await Promise.all([loadPages(), loadWorkspace()]);
+      setEditorAvailability(true);
+      notice(state.pages.length ? "Seite auswählen oder neuen Entwurf anlegen." : "Noch keine Website-Studio-Seite vorhanden.");
+    } catch (error) {
+      setEditorAvailability(false);
+      notice(userFacingError(error), true);
+    }
   });
 })();
