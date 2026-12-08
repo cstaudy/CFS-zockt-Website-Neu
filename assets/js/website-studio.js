@@ -44,6 +44,8 @@
     const main = document.querySelector("main");
     if (!main) return;
     const hasPage = Boolean(state.selected && state.version);
+    const design = state.workspace?.design;
+    const workspaceHasDraft = Boolean(design && design.revision > (design.published_revision || 0)) || (state.workspace?.navigation || []).some(item => item.revision > (item.published_revision || 0));
     main.querySelectorAll("button, input, textarea, select").forEach(control => {
       if (control.id === "studioRefresh") return;
       control.disabled = !state.available;
@@ -58,6 +60,7 @@
     main.querySelectorAll("#studioComponents button").forEach(control => { control.disabled = !hasPage; });
     setDisabled("#studioSaveTemplate", !hasPage);
     setDisabled("#studioSaveComponent", !state.selectedPath?.length);
+    setDisabled("#studioWorkspacePublish", !workspaceHasDraft);
     main.querySelectorAll("#studioProperties input, #studioProperties textarea, #studioProperties button").forEach(control => { control.disabled = !state.selectedPath?.length; });
     setDisabled("#studioPageBackground", !hasPage);
   }
@@ -286,6 +289,20 @@
     state.workspace = saved; notice("Header-, Footer- und Smartphone-Navigation gespeichert."); render(); renderNavigation();
   }
 
+  async function publishWorkspace() {
+    const design = state.workspace?.design;
+    const navigation = state.workspace?.navigation || [];
+    if (!design || !window.confirm("Den aktuellen Design- und Navigationsentwurf lokal veröffentlichen?")) return;
+    const data = await api("/api/admin/website-studio/workspace/publish", { method: "POST", body: JSON.stringify({
+      design: { expected_revision: Number(design.revision || 0) },
+      navigation: navigation.map(item => ({ location: item.location, expected_revision: Number(item.revision || 0) }))
+    }) });
+    state.workspace = data.workspace || state.workspace;
+    notice("Design und Navigation atomar veröffentlicht; externe Plattformaktionen wurden nicht ausgelöst.");
+    render();
+    renderWorkspace();
+  }
+
   async function uploadMedia() {
     const file = $("#studioMediaFile").files?.[0];
     if (!file) { notice("Bitte zuerst ein Bild auswählen.", true); return; }
@@ -369,7 +386,7 @@
     $("#studioProperties").addEventListener("input", event => { const key = event.target.dataset.prop; if (!key || !state.selectedPath?.length) return; let node = state.version.document; for (let index = 0; index < state.selectedPath.length - 1; index++) node = node.children[state.selectedPath[index]]; node.children[state.selectedPath.at(-1)][key] = event.target.value; pushHistory(); });
     $("#studioProperties").onclick = event => { if (event.target.matches("[data-add-after]")) addComponent("text"); if (event.target.matches("[data-move-up]")) moveSelected(-1); if (event.target.matches("[data-move-down]")) moveSelected(1); if (event.target.matches("[data-remove-node]") && state.selectedPath?.length) { let parent = state.version.document; for (let index = 0; index < state.selectedPath.length - 1; index++) parent = parent.children[state.selectedPath[index]]; parent.children.splice(state.selectedPath.at(-1), 1); state.selectedPath = null; pushHistory(); render(); } };
     $("#studioPageBackground").onchange = event => { if (!state.version) return; const value = event.target.value.trim(); if (value) state.version.document.background = value; else delete state.version.document.background; pushHistory(); render(); };
-    $("#studioDesignSave").onclick = () => saveDesign().catch(() => {}); $("#studioDesignRestore").onclick = () => restoreDesign().catch(() => {}); $("#studioNavAdd").onclick = addNavigationRow; $("#studioNavSave").onclick = () => saveNavigation().catch(() => {}); $("#studioMediaUpload").onclick = () => uploadMedia().catch(() => {}); $("#studioSaveTemplate").onclick = () => saveTemplate().catch(() => {}); $("#studioSaveComponent").onclick = () => saveComponent().catch(() => {});
+    $("#studioDesignSave").onclick = () => saveDesign().catch(() => {}); $("#studioDesignRestore").onclick = () => restoreDesign().catch(() => {}); $("#studioNavAdd").onclick = addNavigationRow; $("#studioNavSave").onclick = () => saveNavigation().catch(() => {}); $("#studioWorkspacePublish").onclick = () => publishWorkspace().catch(() => {}); $("#studioMediaUpload").onclick = () => uploadMedia().catch(() => {}); $("#studioSaveTemplate").onclick = () => saveTemplate().catch(() => {}); $("#studioSaveComponent").onclick = () => saveComponent().catch(() => {});
     $("#studioNavList").onclick = event => { if (event.target.matches("[data-nav-remove]")) { event.target.closest(".studio-nav-row").remove(); } };
     $("#studioMediaList").onclick = event => {
       const button = event.target.closest("[data-use-media], [data-use-page-background], [data-use-global-background]");
@@ -400,3 +417,4 @@
     }
   });
 })();
+

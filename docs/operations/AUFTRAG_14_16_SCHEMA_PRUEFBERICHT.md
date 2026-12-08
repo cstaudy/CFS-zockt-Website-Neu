@@ -20,7 +20,7 @@ Gesamtdatei: `docs/operations/WEBSITE3_SCHEMA_FREIGABE_GESAMTENTWURF.sql`
 |---|---|---|
 | `FACEBOOK_ADDITIVE_MIGRATION_DRAFT.sql` | Verbindungen, Profile, Posts, Insights | `633705021B1A9A8E736063BA97313AB73345A6D547095B9F2C8F5C9B6B3AE623` |
 | `CREATOR_PLANNER_ANALYTICS_PREFLIGHT_SHOP_DRAFT.sql` | Planner, Analytics, Preflight, Produktvisuals | `6D7EB1FF031A84FA866D2039A733DA53AE2DCBB8137A050FEBAC0E5DE63E3A45` |
-| `WEBSITE_STUDIO_ADDITIVE_MIGRATION_DRAFT.sql` | Seiten, Versionen, Design, Navigation, Vorlagen, Komponenten, Medien, Audit | `284B73EA11F5486E70F29884B2C20AF6FB759C3C827BF409EDFB312DCD536868` |
+| `WEBSITE_STUDIO_ADDITIVE_MIGRATION_DRAFT.sql` | Seiten, Versionen, Design, Navigation, Vorlagen, Komponenten, Medien, Audit | `D86EB2FC29989BBAD8B0F7135A1D70B47600C83688D070EB733DB31CA16D29EA` |
 | `WEBSITE3_SCHEMA_FREIGABE_GESAMTENTWURF.sql` | gebündelte Transaktion | `AAAAB817AB54A530C4E6F9F2E14DCE7570C4119E4EBDC03603347DFEE9A8D24D` |
 
 ## Tabellen, Abhängigkeiten und Löschregeln
@@ -46,3 +46,4 @@ Die Entwürfe enthalten bewusst keine `GRANT`, `REVOKE`, `DROP`, `TRUNCATE`- ode
 - Der Lauf vom 02.12.2026 wurde durch den Windows Restricted Token blockiert (`initdb`/`pg_ctl`, Win32 87/3). Das ist `BLOCKED` für diese Codex-Umgebung; ein normaler Benutzerlauf bleibt erforderlich.
 
 Keine produktive, externe Staging- oder reguläre Datenbank wurde kontaktiert.
+

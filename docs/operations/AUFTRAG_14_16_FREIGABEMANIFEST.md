@@ -34,7 +34,7 @@ Geprüfte SHA-256-Prüfsummen:
 
 - `docs/operations/FACEBOOK_ADDITIVE_MIGRATION_DRAFT.sql`: `633705021B1A9A8E736063BA97313AB73345A6D547095B9F2C8F5C9B6B3AE623`
 - `docs/operations/CREATOR_PLANNER_ANALYTICS_PREFLIGHT_SHOP_DRAFT.sql`: `6D7EB1FF031A84FA866D2039A733DA53AE2DCBB8137A050FEBAC0E5DE63E3A45`
-- `docs/operations/WEBSITE_STUDIO_ADDITIVE_MIGRATION_DRAFT.sql`: `284B73EA11F5486E70F29884B2C20AF6FB759C3C827BF409EDFB312DCD536868`
+- `docs/operations/WEBSITE_STUDIO_ADDITIVE_MIGRATION_DRAFT.sql`: `D86EB2FC29989BBAD8B0F7135A1D70B47600C83688D070EB733DB31CA16D29EA`
 - gemeinsamer Entwurf `docs/operations/WEBSITE3_SCHEMA_FREIGABE_GESAMTENTWURF.sql`: `AAAAB817AB54A530C4E6F9F2E14DCE7570C4119E4EBDC03603347DFEE9A8D24D`
 
 Tabellen, Abhängigkeiten, Constraints, Indizes, Berechtigungsgrenzen und Löschregeln sind im [Schema-Prüfbericht](AUFTRAG_14_16_SCHEMA_PRUEFBERICHT.md) dokumentiert. Es gibt keine Freigabe für `DROP`, `TRUNCATE`, Ledger-Änderungen oder produktive Datenbankzugriffe.
@@ -83,3 +83,4 @@ Die Optionen `-RunPg18`, `-SchemaPreview`, `-SchemaPreflight`, `-StartWebsite` u
 - Browserbasierte Studio-/Shop-Abnahme und echte Screenshots müssen vom Auftraggeber in der normalen lokalen Benutzerumgebung nachgeholt werden.
 
 Rollback für die lokalen Codeänderungen: Arbeitsbaum vor Anwendung sichern und die in diesem Paket aufgeführten lokalen Änderungen verwerfen oder den vorherigen Arbeitsstand wiederherstellen. Es wurden keine Datenbankänderungen durchgeführt, daher ist kein Datenbank-Rollback erforderlich.
+
