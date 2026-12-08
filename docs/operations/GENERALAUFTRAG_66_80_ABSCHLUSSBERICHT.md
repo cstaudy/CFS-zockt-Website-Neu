@@ -617,6 +617,17 @@ wurde automatisiert oder mit Secrets dokumentiert.
   meldet 13 Skripte PASS. Der externe Sicherheitsstand liegt außerhalb des
   Repositories unter `%TEMP%\cfs-zockt-git-safety-20261208-111907`.
 
+- Der erste GitHub-Workflow-Lauf war wegen zweier fehlender, im Arbeitsbaum
+  bereits vorhandener Testreferenzen unvollständig. Die referenzierte
+  Schemafreigabe sowie der 037-039-Vorbereitungsstand und die erforderlichen
+  gesperrten Operator-Gate-Dokumente wurden selektiv aufgenommen. Danach
+  liefen alle fachlichen Schritte bis zum letzten Host-Schritt PASS.
+- Der letzte CI-Fehler war ausschließlich der Windows-Aufruf
+  `powershell.exe` auf Ubuntu (`exit 127`). `package.json` verwendet nun den
+  lokalen Wrapper `scripts/run-powershell-syntax-check.mjs`: unter Windows
+  wird zuerst PowerShell 5.1 genutzt, unter Linux der vorhandene `pwsh`-Host;
+  es werden keine Sandbox- oder Sicherheitsflags ergänzt.
+
 ## 9. Einmalige persönliche Restaufgaben in Prioritätsreihenfolge
 
 1. **Sofort Render sichern:** Im Render-Dashboard `cfs-zockt-db` bestätigen,
