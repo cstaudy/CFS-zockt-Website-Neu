@@ -1,4 +1,4 @@
--- CFS Website Studio – additive schema draft (not registered, not applied).
+-- CFS Website Studio â€“ additive schema draft (not registered, not applied).
 -- Auftrag 14.16. Apply only after explicit schema approval.
 -- Rollback order: website_studio_audit, website_studio_media,
 -- website_studio_navigation, website_studio_designs,
@@ -49,9 +49,13 @@ create table if not exists website_studio_designs (
   account_id uuid primary key references accounts(id) on delete cascade,
   revision integer not null default 1 check (revision >= 1),
   document jsonb not null default '{}'::jsonb,
+  published_revision integer check (published_revision is null or (published_revision >= 1 and published_revision <= revision)),
+  published_document jsonb,
+  published_at timestamptz,
   updated_by uuid references accounts(id) on delete set null,
   updated_at timestamptz not null default now(),
-  check (jsonb_typeof(document) = 'object')
+  check (jsonb_typeof(document) = 'object'),
+  check (published_document is null or jsonb_typeof(published_document) = 'object')
 );
 
 create table if not exists website_studio_navigation (
@@ -59,10 +63,14 @@ create table if not exists website_studio_navigation (
   location text not null check (location in ('primary','footer','mobile')),
   revision integer not null default 1 check (revision >= 1),
   document jsonb not null default '[]'::jsonb,
+  published_revision integer check (published_revision is null or (published_revision >= 1 and published_revision <= revision)),
+  published_document jsonb,
+  published_at timestamptz,
   updated_by uuid references accounts(id) on delete set null,
   updated_at timestamptz not null default now(),
   primary key(account_id, location),
-  check (jsonb_typeof(document) = 'array')
+  check (jsonb_typeof(document) = 'array'),
+  check (published_document is null or jsonb_typeof(published_document) = 'array')
 );
 
 create index if not exists website_studio_navigation_updated_idx
@@ -137,3 +145,4 @@ create index if not exists website_studio_audit_account_idx
 
 -- No migration ledger entry is included by design. This draft must be reviewed,
 -- backed up, and applied as one additive unit after explicit approval.
+
