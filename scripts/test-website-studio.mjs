@@ -48,7 +48,7 @@ assert.match(shopAdapter, /COMMERCE_DISABLED/);
 assert.match(shopAdapter, /price_draft/);
 assert.match(shopAdmin, /price_draft/);
 assert.match(page, /ENTWURF SPEICHERN/);
-assert.match(page, /VERÃ–FFENTLICHEN/);
+assert.match(page, /VERÖFFENTLICHEN/);
 assert.match(page, /studioExistingPages/);
 assert.match(page, /studioDesignRestore/);
 assert.match(page, /studioNavLocation/);
