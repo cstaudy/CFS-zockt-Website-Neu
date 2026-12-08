@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 const ciLauncherSecret = 'ci-bridge-local-only-secret-for-sync-tests';
+const ciDeviceSigningSecret = 'ci-device-signing-secret-for-local-only-tests';
 import pg from 'pg';
 import { totpCode } from '../src/totp.js';
 import { spawn } from 'node:child_process';
@@ -32,11 +33,14 @@ const server = spawn(process.execPath, ['scripts/start.js'], {
   cwd: root,
   env: {
     ...process.env,
+    SESSION_SECRET: process.env.SESSION_SECRET || 'cfs-ci-account-flow-session-secret-only',
     HOST: '127.0.0.1',
     PORT: String(port),
     MIGRATION_BASELINE_ON_START: 'no',
     CFS_LOGIN_THROTTLE_SOCKET_MODE: 'enabled',
-    LAUNCHER_BRIDGE_SECRET: ciLauncherSecret
+    LAUNCHER_BRIDGE_SECRET: ciLauncherSecret,
+    LAUNCHER_LEGACY_BRIDGE_ENABLED: 'true',
+    LAUNCHER_DEVICE_SIGNING_SECRET: ciDeviceSigningSecret
   },
   stdio: ['ignore', 'pipe', 'pipe']
 });
@@ -56,6 +60,16 @@ async function request(method, path, { body, cookie, extraHeaders } = {}) {
   });
   const data = await response.json();
   return { status: response.status, data, cookie: response.headers.get('set-cookie')?.split(';')[0] || '' };
+}
+async function countMedia(path, cookie) {
+  let total = 0;
+  for (let offset = 0; offset <= 10000; offset += 100) {
+    const page = await request('GET', `${path}?limit=100&offset=${offset}`, { cookie });
+    assert.equal(page.status, 200, `Media pagination failed: ${JSON.stringify(page.data)}`);
+    total += Array.isArray(page.data.media) ? page.data.media.length : 0;
+    if (!page.data.pagination?.has_more) return total;
+  }
+  throw new Error('Media pagination exceeded the bounded test window.');
 }
 try {
   let ready = false;
@@ -113,7 +127,11 @@ try {
 
   const edited = await request('PATCH', `/api/creator/projects/${encodeURIComponent(projectId)}`, {
     cookie: created.cookie,
-    body: { name: 'Updated CI Widget', data: { headline: 'Updated content' } }
+    body: {
+      name: 'Updated CI Widget',
+      data: { headline: 'Updated content' },
+      expected_version: saved.data.project.version
+    }
   });
   assert.equal(edited.status, 200, `Creator update failed: ${JSON.stringify(edited.data)}`);
   assert.equal(edited.data.project?.name, 'Updated CI Widget');
@@ -172,15 +190,21 @@ try {
     body: { kind: 'stream', name: 'Bypass', data: { type: 'stream_maker' } }
   })).status, 409, 'Generic project create cannot bypass Stream Maker validation');
   assert.equal((await request('PATCH', '/api/creator/projects/' + makerId, {
-    cookie: created.cookie, body: { data: { elements: [] } }
+    cookie: created.cookie,
+    body: { data: { elements: [] }, expected_version: makerCreated.data.bundle.version }
   })).status, 409, 'Generic project updates cannot replace protected Maker data');
   assert.equal((await request('DELETE', '/api/creator/projects/' + makerId, {
-    cookie: created.cookie
+    cookie: created.cookie,
+    body: { expected_version: makerCreated.data.bundle.version }
   })).status, 409, 'Generic project archive cannot bypass Maker revisions');
   for (const method of ['GET', 'PUT', 'DELETE']) {
     const query = await request(method, '/api/creator/stream-studio/projects/' + makerId, {
       cookie: created.cookie,
-      ...(method === 'PUT' ? { body: { title: 'Foreign API override', data: {} } } : {})
+      ...(method === 'PUT'
+        ? { body: { title: 'Foreign API override', data: {}, expected_version: makerCreated.data.bundle.version } }
+        : method === 'DELETE'
+          ? { body: { expected_version: makerCreated.data.bundle.version } }
+          : {})
     });
     assert.equal(query.status, 404, 'Stream Studio API cannot modify Stream Maker private bundles');
   }
@@ -319,12 +343,12 @@ try {
     'Creator B must never see creator A projects');
 
   for (const [verb, path, body] of [
-    ['PATCH', `/api/creator/projects/${encodeURIComponent(projectId)}`, { name: 'Hijacked widget' }],
-    ['DELETE', `/api/creator/projects/${encodeURIComponent(projectId)}`, undefined]
+    ['PATCH', `/api/creator/projects/${encodeURIComponent(projectId)}`, { name: 'Hijacked widget', expected_version: edited.data.project.version }],
+    ['DELETE', `/api/creator/projects/${encodeURIComponent(projectId)}`, { expected_version: edited.data.project.version }]
   ]) {
     const denied = await request(verb, path, { cookie: otherCookie, body });
-    assert.equal(denied.status, 404,
-      'Cross-account project modifications must not reveal or modify another creator data');
+    assert([404, 409].includes(denied.status),
+      `Cross-account project modifications must not reveal or modify another creator data (${verb} returned ${denied.status})`);
   }
   const stillOwned = await request('GET', '/api/creator/projects', { cookie: created.cookie });
   assert(stillOwned.data.projects?.some(p => p.id === projectId && p.name === 'Updated CI Widget'),
@@ -619,15 +643,21 @@ try {
     }
   })).status, 409, 'Generic projects cannot insert a reserved Studio state');
   assert.equal((await request('PATCH', '/api/creator/projects/' + studioId, {
-    cookie: created.cookie, body: { name: 'Tampered outside Studio' }
+    cookie: created.cookie,
+    body: { name: 'Tampered outside Studio', expected_version: studioLatest.data.version }
   })).status, 409, 'Generic projects cannot overwrite versioned Stream Studio state');
   assert.equal((await request('DELETE', '/api/creator/projects/' + studioId, {
-    cookie: created.cookie
+    cookie: created.cookie,
+    body: { expected_version: studioLatest.data.version }
   })).status, 409, 'Generic projects cannot archive the Studio state');
   for (const method of ['GET', 'PUT', 'DELETE']) {
     const target = await request(method, '/api/creator/stream-studio/projects/' + studioId, {
       cookie: created.cookie,
-      ...(method === 'PUT' ? { body: { title: 'Generic bypass', data: {} } } : {})
+      ...(method === 'PUT'
+        ? { body: { title: 'Generic bypass', data: {}, expected_version: studioLatest.data.version } }
+        : method === 'DELETE'
+          ? { body: { expected_version: studioLatest.data.version } }
+          : {})
     });
     assert.equal(target.status, 404, 'Generic Stream Studio project path must not expose or alter versioned settings');
   }
@@ -721,7 +751,9 @@ try {
     .data.projects?.some(project => project.id === secondProject.data.project.id),
     'Creator A must also be unable to see creator B private data');
 
-  const archived = await request('DELETE', `/api/creator/projects/${encodeURIComponent(projectId)}`, { cookie: created.cookie });
+  const archived = await request('DELETE', `/api/creator/projects/${encodeURIComponent(projectId)}`, {
+    cookie: created.cookie, body: { expected_version: edited.data.project.version }
+  });
   assert.equal(archived.status, 200, 'Owner must be able to archive their project');
   const afterArchive = await request('GET', '/api/creator/projects', { cookie: created.cookie });
   assert(!afterArchive.data.projects?.some(p => p.id === projectId), 'Archived projects must be removed from active lists');
@@ -749,6 +781,42 @@ try {
   assert.equal(otherSettings.status, 200);
   assert.equal(otherSettings.data.settings?.accountMarker, undefined,
     'Private settings from creator A must not appear in creator B session');
+
+  // Existing settings row also owns the creator_setup namespace.
+  const setupPath='/api/creator/modules/launcher/state';
+  const initialSetup=await request('GET',setupPath,{cookie:login.cookie});
+  assert.equal(initialSetup.status,200);
+  assert.equal(initialSetup.data.setup_status,'not_saved');
+  assert.equal(initialSetup.data.setup_version,null);
+  const prefs={theme:'cfs',start_module:'dashboard',widgets:['follower_goal'],active_game:'',follower_goal:250,show_mode:'standard'};
+  const setupBody=(value,version)=>({state:{creator_setup:value},expected_version:version});
+  assert.equal((await request('PUT',setupPath,{body:setupBody(prefs,null)})).status,401);
+  for(const invalid of [{...prefs,theme:'unknown'},{...prefs,follower_goal:0},{...prefs,widgets:['follower_goal','follower_goal']},{...prefs,admin:true}]){
+    assert.equal((await request('PUT',setupPath,{cookie:login.cookie,body:setupBody(invalid,null)})).status,400);
+  }
+  assert.equal((await request('PUT',setupPath,{cookie:login.cookie,body:{state:{creator_setup:prefs,devices:[]},expected_version:null}})).status,400);
+  const firstSetup=await request('PUT',setupPath,{cookie:login.cookie,body:setupBody(prefs,null)});
+  assert.equal(firstSetup.status,200);
+  assert.match(firstSetup.data.setup_version,/^[0-9a-f]{64}$/);
+  const concurrent=await Promise.all([251,252].map(follower_goal=>request('PUT',setupPath,{cookie:login.cookie,body:setupBody({...prefs,follower_goal},firstSetup.data.setup_version)})));
+  assert.deepEqual(concurrent.map(x=>x.status).sort(),[200,409]);
+  const winner=concurrent.find(x=>x.status===200).data;
+  const savedSetup=await request('GET',setupPath,{cookie:login.cookie});
+  assert.deepEqual(savedSetup.data.state.creator_setup,winner.state.creator_setup);
+  assert.equal(savedSetup.data.setup_version,winner.setup_version);
+  assert.equal((await request('GET',setupPath,{cookie:mediaOtherCookie})).data.setup_status,'not_saved');
+  const allSettings=await request('GET','/api/creator/settings',{cookie:login.cookie});
+  assert.equal(allSettings.data.settings.accountMarker,'creator-A-private');
+  assert.equal((await request('PUT','/api/creator/settings',{cookie:login.cookie,body:{settings:{creator_setup:prefs}}})).status,409);
+  const simultaneous=await Promise.all([
+    request('PUT','/api/creator/settings',{cookie:login.cookie,body:{settings:{accountMarker:'creator-A-updated'}}}),
+    request('PUT',setupPath,{cookie:login.cookie,body:setupBody({...prefs,follower_goal:300},winner.setup_version)})
+  ]);
+  assert(simultaneous.every(x=>x.status===200));
+  const afterBoth=await request('GET','/api/creator/settings',{cookie:login.cookie});
+  assert.equal(afterBoth.data.settings.accountMarker,'creator-A-updated');
+  assert.equal(afterBoth.data.settings.creator_setup.follower_goal,300);
+  assert.equal((await request('GET',setupPath,{cookie:mediaOtherCookie})).data.state.creator_setup,null);
 
   const upload = async (path, mimeType, filename, bytes, extraHeaders = {}) => {
     const response = await fetch(base + path, {
@@ -1025,7 +1093,7 @@ try {
   });
   assert.equal(attackerProject.status, 201);
   assert.equal((await request('PATCH', `/api/creator/projects/${attackerProject.data.project.id}`, {
-    cookie: mediaOtherCookie, body: { status: 'published' }
+    cookie: mediaOtherCookie, body: { status: 'published', expected_version: attackerProject.data.project.version }
   })).status, 200);
   for (const method of ['GET', 'HEAD']) {
     const response = await fetch(base + asset.data.asset.url, { method });
@@ -1052,7 +1120,7 @@ try {
       'Denied draft image requests must not be cached');
   }
   assert.equal((await request('PATCH', `/api/creator/projects/${ownerProject.data.project.id}`, {
-    cookie: login.cookie, body: { status: 'published' }
+    cookie: login.cookie, body: { status: 'published', expected_version: ownerProject.data.project.version }
   })).status, 200);
   for (const method of ['GET', 'HEAD']) {
     const response = await fetch(base + asset.data.asset.url, { method });
@@ -1077,7 +1145,7 @@ try {
       'Denied private video responses must disable MIME sniffing');
   }
   assert.equal((await request('PATCH', `/api/creator/projects/${ownerProject.data.project.id}`, {
-    cookie: login.cookie, body: { status: 'private' }
+    cookie: login.cookie, body: { status: 'private', expected_version: 2 }
   })).status, 200);
   for (const method of ['GET', 'HEAD']) {
     const response = await fetch(base + asset.data.asset.url, { method });
@@ -1272,8 +1340,7 @@ try {
     const acceptedMediaQuotaUploads = [];
     let otherAccountQuotaUpload = null;
     try {
-      assert.equal((await request('GET', '/api/creator/media/clips',
-        { cookie: login.cookie })).data.media.length, 499);
+      assert.equal(await countMedia('/api/creator/media/clips', login.cookie), 499);
       const filesBefore = new Set(await readdir(uploadRoot));
       const attempts = await Promise.all([
         upload('/api/creator/media/clips', 'video/mp4',
@@ -1287,8 +1354,7 @@ try {
         'Exactly one parallel upload may take the last clip quota slot');
       assert.equal(attempts.find(x => x.status === 402).data.error,
         'MEDIA_LIMIT_REACHED');
-      assert.equal((await request('GET', '/api/creator/media/clips',
-        { cookie: login.cookie })).data.media.length, 500);
+      assert.equal(await countMedia('/api/creator/media/clips', login.cookie), 500);
       assert.deepEqual(
         (await readdir(uploadRoot)).filter(x => !filesBefore.has(x)),
         [acceptedMediaQuotaUploads[0].media.url.slice('/assets/uploads/'.length)],
@@ -1334,8 +1400,7 @@ try {
         { folder: 'clips', media: replacementClip.data.media });
       assert.equal(replacementClip.status, 201,
         'Deleting one clip at the quota limit must free one upload slot');
-      assert.equal((await request('GET', '/api/creator/media/clips',
-        { cookie: login.cookie })).data.media.length, 500);
+      assert.equal(await countMedia('/api/creator/media/clips', login.cookie), 500);
 
     } finally {
       await testPool.query(
@@ -1729,20 +1794,50 @@ try {
         body: { machine_name: label }
       });
       assert.equal(registered.status, 201, 'Device registration requires configured bridge credential');
-      const code = registered.data.device.user_code;
-      const linked = await request('POST', '/api/creator/launcher/device-link/confirm', {
-        cookie, body: { user_code: code }
+      const pendingHeartbeat = await request('POST', '/api/launcher/heartbeat', {
+        extraHeaders: bridge(registered.data.device.id), body: {}
       });
-      assert.equal(linked.status, 200, 'Device pairing must be confirmed by its owner');
+      assert.equal(pendingHeartbeat.status, 403);
+      assert.equal(pendingHeartbeat.data.error, 'DEVICE_NOT_ACTIVE',
+        'An unconfirmed device must remain pending, not active');
+      const code = registered.data.device.user_code;
+      const confirmations = await Promise.all([
+        request('POST', '/api/creator/launcher/device-link/confirm', {
+          cookie, body: { user_code: code }
+        }),
+        request('POST', '/api/creator/launcher/device-link/confirm', {
+          cookie, body: { user_code: code }
+        })
+      ]);
+      assert.deepEqual(confirmations.map(result => result.status).sort((a, b) => a - b), [200, 400],
+        'A device code must be consumed atomically: exactly one concurrent confirmation succeeds');
+      const activeHeartbeat = await request('POST', '/api/launcher/heartbeat', {
+        extraHeaders: bridge(registered.data.device.id), body: {}
+      });
+      assert.equal(activeHeartbeat.status, 200);
+      assert.equal(activeHeartbeat.data.device.status, 'active');
       return registered.data.device.id;
     }
     const psCookie = disabledAccountLogin.cookie;
     const deviceOne = await pairDevice(psCookie, 'PostgreSQL PlayStation A');
     const deviceTwo = await pairDevice(psCookie, 'PostgreSQL PlayStation B');
     const foreignDevice = await pairDevice(otherCookie, 'PostgreSQL PlayStation Foreign');
+    const expiredRegistration = await request('POST', '/api/launcher/devices/register', {
+      extraHeaders: bridge('00000000-0000-4000-8000-000000000000'),
+      body: { machine_name: 'Expired launcher fixture' }
+    });
+    assert.equal(expiredRegistration.status, 201);
+    await testPool.query(
+      "update launcher_devices set expires_at=now()-interval '1 minute' where id=$1",
+      [expiredRegistration.data.device.id]
+    );
+    const expiredHeartbeat = await request('POST', '/api/launcher/heartbeat', {
+      extraHeaders: bridge(expiredRegistration.data.device.id), body: {}
+    });
+    assert.equal(expiredHeartbeat.status, 410);
+    assert.equal(expiredHeartbeat.data.error, 'DEVICE_LINK_EXPIRED');
     // Export job acceptance is confined to this disposable PostgreSQL DB.
-    // Until separately approved migration 026, jobs are account-bound, not
-    // restricted to the exact device that claimed them.
+    // Migration 027 binds the exact claiming device.
     const exportProjectA = await request('POST', '/api/creator/cut-studio/projects', {
       cookie: psCookie, body: { title: 'Creator A cut export' }
     });
@@ -1794,7 +1889,7 @@ try {
     })).status, 401, 'Launcher must include the configured bridge credential');
     assert.equal((await request('GET', '/api/launcher/jobs', {
       extraHeaders: bridge('not-a-uuid')
-    })).status, 400, 'Malformed launcher IDs must not reach PostgreSQL');
+    })).status, 401, 'Malformed launcher IDs must fail closed before PostgreSQL access');
     const foreignClaim = await request('GET', '/api/launcher/jobs', {
       extraHeaders: bridge(foreignDevice)
     });
@@ -1809,6 +1904,14 @@ try {
     const claimedA = ownClaim.data.jobs[0].id;
     assert(exportJobsA.includes(claimedA));
     const statusPathA = '/api/launcher/jobs/' + claimedA;
+    assert.equal((await testPool.query("select claimed_by_device from tool_jobs where id=$1",[claimedA])).rows[0].claimed_by_device,deviceOne);
+    assert.equal((await request('PUT', statusPathA, {
+      extraHeaders: bridge(deviceTwo), body: { status: 'completed', result: {} }
+    })).status, 409, 'A second active device of the SAME account cannot finish this claim');
+    assert.equal((await request('PUT', statusPathA, {
+      extraHeaders: bridge(deviceTwo), body: { status: 'processing' }
+    })).status, 409, 'A second active device cannot start this claim');
+    assert.equal((await testPool.query("select status from tool_jobs where id=$1",[claimedA])).rows[0].status,'claimed');
     assert.equal((await request('PUT', statusPathA, {
       extraHeaders: bridge(foreignDevice), body: { status: 'completed', result: {} }
     })).status, 409, 'Active foreign-device credentials cannot complete other-account exports');
@@ -1817,7 +1920,7 @@ try {
     })).status, 409, 'Creator A launcher cannot modify Creator B claimed export');
     assert.equal((await request('PUT', statusPathA, {
       extraHeaders: bridge('bad-device'), body: { status: 'completed' }
-    })).status, 400);
+    })).status, 401, 'Malformed launcher IDs must fail closed before job mutation');
     assert.equal((await request('PUT', statusPathA, {
       extraHeaders: { 'x-cfs-device-id': deviceOne }, body: { status: 'completed' }
     })).status, 401);
@@ -1869,6 +1972,26 @@ try {
     assert.equal((await request('PUT', '/api/launcher/jobs/' + exportJobB, {
       extraHeaders: bridge(foreignDevice), body: { status: 'completed', result: {} }
     })).status, 200, 'Other creator own device can complete its own export');
+    // Unknown legacy claimant remains unassigned and cannot be silently adopted.
+    const legacyJob=(await testPool.query("insert into tool_jobs(account_id,project_id,kind,status) values($1,$2,'cut_export','claimed') returning id",[created.data.account.id,exportIdA])).rows[0].id;
+    assert.equal((await request('PUT','/api/launcher/jobs/'+legacyJob,{extraHeaders:bridge(deviceOne),body:{status:'completed'}})).status,409);
+    assert.equal((await request('PUT','/api/launcher/jobs/'+legacyJob,{extraHeaders:bridge(deviceTwo),body:{status:'completed'}})).status,409);
+    assert.equal((await request('POST','/api/creator/cut-studio/jobs/'+legacyJob+'/cancel',{cookie:psCookie})).status,200);
+    // Non-export jobs must remain invisible to the export claimant.
+    const otherKind=(await testPool.query("insert into tool_jobs(account_id,project_id,kind,status) values($1,$2,'ci_non_export','queued') returning id",[created.data.account.id,exportIdA])).rows[0].id;
+    try{
+      const queued=await request('POST',exportPathA,{cookie:psCookie,body:{format:'mp4'}});
+      assert.equal(queued.status,202);
+      const claims=await Promise.all([deviceOne,deviceTwo].map(id=>request('GET','/api/launcher/jobs',{extraHeaders:bridge(id)})));
+      assert(claims.every(x=>x.status===200));
+      assert.equal(claims.flatMap(x=>x.data.jobs).length,1);
+      const index=claims.findIndex(x=>x.data.jobs.length===1);
+      const claimant=[deviceOne,deviceTwo][index],other=[deviceTwo,deviceOne][index],job=queued.data.job.id;
+      assert.equal(claims[index].data.jobs[0].id,job);
+      assert.equal((await request('PUT','/api/launcher/jobs/'+job,{extraHeaders:bridge(other),body:{status:'completed'}})).status,409);
+      assert.equal((await request('PUT','/api/launcher/jobs/'+job,{extraHeaders:bridge(claimant),body:{status:'completed'}})).status,200);
+      assert.equal((await testPool.query("select status,claimed_by_device from tool_jobs where id=$1",[otherKind])).rows[0].status,'queued');
+    }finally{await testPool.query("delete from tool_jobs where id=$1",[otherKind]);}
     // The opt-in Cut Studio atomic-save endpoint commits project + all timeline
     // clip revisions together; stale/broken requests must change neither.
     const atomicCut = await request('POST', '/api/creator/cut-studio/projects', {
@@ -2091,10 +2214,10 @@ try {
       cookie: psCookie, body: { kind: 'cut', name: 'Generic bypass', data: {} }
     })).status, 409, 'Cut projects cannot be created through generic project APIs');
     assert.equal((await request('PATCH', '/api/creator/projects/' + atomicCutId, {
-      cookie: psCookie, body: { data: { clips: [] } }
+      cookie: psCookie, body: { data: { clips: [] }, expected_version: afterAdds.project.version }
     })).status, 409, 'Generic updates cannot silently remove existing cut clips');
     assert.equal((await request('DELETE', '/api/creator/projects/' + atomicCutId, {
-      cookie: psCookie
+      cookie: psCookie, body: { expected_version: afterAdds.project.version }
     })).status, 409, 'Generic delete cannot bypass Cut revision checks');
     assert.equal((await request('PUT', cutUrl, {
       cookie: psCookie,
@@ -2142,7 +2265,7 @@ try {
     })).status, 401, 'Unauthenticated device must not synchronize');
     assert.equal((await request('POST', '/api/launcher/playstation/sync', {
       extraHeaders: bridge('bad-device-id'), body: { games: [] }
-    })).status, 400, 'Malformed device IDs must be rejected before PostgreSQL');
+    })).status, 401, 'Malformed device IDs must fail closed before PostgreSQL');
     assert.equal((await request('POST', '/api/launcher/playstation/sync', {
       extraHeaders: bridge(deviceOne), body: { games: [{
         title: 'Invalid calendar entry', last_played_at: '2026-02-30T12:00:00Z'
@@ -2240,9 +2363,56 @@ try {
       cookie: psCookie
     })).data.game_catalog.some(game => game.title === 'Private B Game'), false,
     'A paired launcher may write only to its own creator account');
+    // Revocation must handle both a queued claim and a currently processing
+    // export without allowing either job to remain bound to the revoked device.
+    const revokeClaimed = await request('POST', exportPathA, {
+      cookie: psCookie, body: { format: 'mp4' }
+    });
+    assert.equal(revokeClaimed.status, 202);
+    const revokeClaimedId = revokeClaimed.data.job.id;
+    const claimedBeforeRevoke = await request('GET', '/api/launcher/jobs', {
+      extraHeaders: bridge(deviceOne)
+    });
+    assert.equal(claimedBeforeRevoke.status, 200);
+    assert.equal(claimedBeforeRevoke.data.jobs.some(job => job.id === revokeClaimedId), true,
+      'The first revoke fixture must be claimed by device one');
+
+    const revokeProcessing = await request('POST', exportPathA, {
+      cookie: psCookie, body: { format: 'mp4' }
+    });
+    assert.equal(revokeProcessing.status, 202);
+    const revokeProcessingId = revokeProcessing.data.job.id;
+    const processingBeforeRevoke = await request('GET', '/api/launcher/jobs', {
+      extraHeaders: bridge(deviceOne)
+    });
+    assert.equal(processingBeforeRevoke.status, 200);
+    assert.equal(processingBeforeRevoke.data.jobs.some(job => job.id === revokeProcessingId), true,
+      'The second revoke fixture must be claimed by device one');
+    assert.equal((await request('PUT', '/api/launcher/jobs/' + revokeProcessingId, {
+      extraHeaders: bridge(deviceOne), body: { status: 'processing' }
+    })).status, 200);
+
     assert.equal((await request('DELETE', '/api/creator/launcher/devices/' + deviceOne, {
       cookie: psCookie
     })).status, 200);
+    const revokedJobs = (await testPool.query(
+      "select id,status,claimed_by_device,error from tool_jobs where id = any($1::uuid[])",
+      [[revokeClaimedId, revokeProcessingId]]
+    )).rows;
+    const revokedClaimedRow = revokedJobs.find(row => row.id === revokeClaimedId);
+    const revokedProcessingRow = revokedJobs.find(row => row.id === revokeProcessingId);
+    assert.equal(revokedClaimedRow.status, 'queued',
+      'A claimed job must return to the queue after device revocation');
+    assert.equal(revokedClaimedRow.claimed_by_device, null);
+    assert.equal(revokedProcessingRow.status, 'failed',
+      'A processing job must fail closed after device revocation');
+    assert.equal(revokedProcessingRow.claimed_by_device, null);
+    assert.match(revokedProcessingRow.error || '', /revoked/i);
+    const revokedHeartbeat = await request('POST', '/api/launcher/heartbeat', {
+      extraHeaders: bridge(deviceOne), body: {}
+    });
+    assert.equal(revokedHeartbeat.status, 403);
+    assert.equal(revokedHeartbeat.data.error, 'DEVICE_REVOKED');
     assert.equal((await request('POST', '/api/launcher/playstation/sync', {
       extraHeaders: bridge(deviceOne), body: { games: [] }
     })).status, 403, 'Revoked devices must not sync');

@@ -49,12 +49,14 @@
 <header class="site-header creator-site-header">
   <div class="container header-inner creator-header-inner">
     <a class="creator-brand cfs-neon-brand" href="/pages/dashboard.html" aria-label="cfs_zockt Creator Suite Dashboard">
-      <img class="cfs-neon-brand-logo creator-brand-logo" src="/assets/img/brand/cfs-zockt-logo.png" alt="cfs_zockt">
+      <img class="cfs-neon-brand-logo creator-brand-logo" src="/assets/img/brand/cfs-zockt-mark-clean.png" alt="cfs_zockt">
       <span>CREATOR SUITE</span>
     </a>
     <button class="mobile-toggle creator-mobile-toggle" data-mobile-toggle id="mobileNavToggle" type="button">MENÜ</button>
     <nav class="nav creator-nav" data-nav data-creator-nav id="mainNav" aria-label="Creator Suite Navigation">
 <a data-creator-link href="/pages/dashboard.html">DASHBOARD</a>
+<a data-creator-link href="/pages/creator-planner.html">PLANNER</a>
+<a data-creator-link href="/pages/analytics.html">ANALYTICS</a>
 <a data-creator-link href="/pages/stream-studio.html">STREAM STUDIO</a>
 <a data-creator-link href="/pages/creator-suite.html">MEINE TOOLS</a>
 <a data-creator-link href="/pages/integrations.html">VERBINDUNGEN</a>
@@ -429,8 +431,10 @@
     <div id="streamPreflightList" class="stream-preflight-list"></div>
     <div class="stream-preflight-actions">
       <button class="btn primary" id="runStreamPreflight" type="button">STREAM-CHECK AUSFÜHREN</button>
+      <button class="btn" id="runServerPreflight" type="button">SERVER-PREFLIGHT LESEN</button>
       <a class="btn" href="/pages/launcher.html">LAUNCHER ÖFFNEN</a>
     </div>
+    <p id="streamServerPreflightStatus" class="stream-engine-note" role="status" aria-live="polite">Server-Preflight wurde noch nicht geladen.</p>
   </section>
 
 
@@ -554,6 +558,7 @@
       <button class="btn primary" id="saveMultistream" type="button">MULTISTREAM SPEICHERN</button>
     </div>
     <p class="stream-engine-note"><strong>STABILITÄT:</strong> CFS verwendet zunächst Local Multistream. Jeder Ausgang wird als separates Ziel behandelt. Ein einzelner Verbindungsfehler darf später nicht automatisch alle anderen Ausgänge stoppen. Cloud Relay bleibt deaktiviert, bis Kosten-, Kapazitäts- und Sicherheitsgrenzen separat abgenommen wurden.</p>
+    <div class="multistream-local-test"><button class="btn" id="runLocalMultistreamTest" type="button">LOOPBACK-TEST AUSFÜHREN</button><span id="localMultistreamStatus" role="status" aria-live="polite">Synthetische Daten werden nur an isolierte lokale Testziele gesendet.</span></div>
   </section>
   </section>
 </main>

@@ -2,12 +2,12 @@
   "use strict";
 
   const BRAND_MARK = "/assets/img/brand/cfs-zockt-mark-clean.png";
-  const BRAND_WORDMARK = "/assets/img/brand/cfs-zockt-wordmark-transparent.png";
+  const BRAND_WORDMARK = "/assets/img/brand/cfs-zockt-mark-clean.png";
   const path = location.pathname.toLowerCase();
   // Eigenständige Werkzeuge behalten bewusst ihr eigenes Layout; sie nutzen
   // aus der gemeinsamen Hülle nur Tastatur-Sprunglink und Jahreszahl.
   const standaloneTools = new Set([
-    "/pages/design-vorschau.html", "/pages/obs-setup.html", "/pages/stream-maker.html"
+    "/pages/obs-setup.html", "/pages/stream-maker.html"
   ]);
 
   const generalCreatorPages = new Set([
@@ -22,7 +22,6 @@
     "/pages/audio-studio.html",
     "/pages/games.html",
     "/pages/shop.html",
-    "/pages/cfs-ai.html"
   ]);
 
   const specializedCreatorPages = new Set([
@@ -36,7 +35,6 @@
   function brandContextLabel(creator = false) {
     if (!creator) return "GAMING · STREAMS · COMMUNITY";
     if (path === "/pages/admin.html" || path === "/pages/admin-creators.html") return "ADMIN CONTROL";
-    if (path === "/pages/cfs-ai.html") return "CFS AI";
     return "CREATOR SUITE";
   }
 
@@ -130,7 +128,7 @@
     // Editors, links and account JS are preserved, not cloned into the sidebar.
     const items = [
       ["Dashboard", "/pages/dashboard.html", "dashboard", ["/pages/dashboard.html"]],
-      ["Meine Tools", "/pages/creator-suite.html", "widgets", ["/pages/creator-suite.html", "/pages/universal-builder.html", "/pages/widget-studio.html", "/pages/stream-maker.html", "/pages/scene-studio.html", "/pages/editor.html", "/pages/cut-studio.html", "/pages/audio-studio.html", "/pages/games.html", "/pages/shop.html", "/pages/launcher.html", "/pages/cfs-ai.html"]],
+      ["Meine Tools", "/pages/creator-suite.html", "widgets", ["/pages/creator-suite.html", "/pages/universal-builder.html", "/pages/widget-studio.html", "/pages/stream-maker.html", "/pages/scene-studio.html", "/pages/editor.html", "/pages/cut-studio.html", "/pages/audio-studio.html", "/pages/games.html", "/pages/shop.html", "/pages/launcher.html"]],
       ["Streams & Content", "/pages/stream-studio.html", "stream", ["/pages/stream-studio.html", "/pages/tiktok.html", "/pages/integrations.html"]],
       ["Community", "/#community", "overview", []],
       ["Account & Einstellungen", "/pages/account.html", "account", ["/pages/account.html", "/pages/settings.html", "/pages/setup.html", "/pages/launcher-connect.html"]]
@@ -264,6 +262,15 @@
     document.head.appendChild(link);
   }
 
+  function ensureOriginalReferenceFinish() {
+    if (document.querySelector('link[data-cfs-original-reference-v1]')) return;
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = "/assets/css/cfs-original-reference-v1.css";
+    link.dataset.cfsOriginalReferenceV1 = "1";
+    document.head.appendChild(link);
+  }
+
   function injectFallbackBrandHeader() {
     // Spezialseiten besitzen eigene Header oder eine eigenständige kompakte Navigation.
     // Kein zweites Header-Element darüber legen.
@@ -333,7 +340,7 @@
       skip.addEventListener("blur", () => { skip.style.transform="translateY(-180%)"; });
     }
     skip.addEventListener("click", () => main.focus({preventScroll:true}));
-    document.body.prepend(skip);
+    (document.querySelector("header") || document.body).prepend(skip);
   }
 
   function init() {
@@ -359,6 +366,7 @@
     installUiBundleAssets();
     ensureBrandV198();
     ensureSuiteV203();
+    ensureOriginalReferenceFinish();
     ensureSkipLink();
     // Wrapped desktop navigation changes the actual sticky header height.
     const header = document.querySelector(".site-header, .gaming-header, header.top");

@@ -4,13 +4,13 @@
   const path = location.pathname.toLowerCase();
   const supported = new Set([
     '/', '/index.html', '/pages/shop.html', '/pages/dashboard.html',
-    '/pages/creator-suite.html','/pages/admin.html','/pages/design-vorschau.html',
+    '/pages/creator-suite.html','/pages/admin.html',
     '/pages/admin-creators.html','/pages/widget-studio.html','/pages/stream-studio.html',
     '/pages/universal-builder.html','/pages/integrations.html','/pages/settings.html',
-    '/pages/setup.html','/pages/cfs-ai.html','/pages/cut-studio.html',
+    '/pages/setup.html','/pages/cut-studio.html',
     '/pages/launcher-download.html','/pages/merch.html','/pages/login.html',
     '/pages/account.html','/pages/support.html','/pages/games.html',
-    '/pages/original-design.html','/pages/scene-studio.html','/pages/roadmap.html',
+    '/pages/scene-studio.html','/pages/roadmap.html',
     '/pages/stream-maker.html','/pages/editor.html','/pages/launcher.html',
     '/pages/tiktok.html','/pages/launcher-connect.html','/pages/system-check.html',
     '/pages/obs-setup.html'
@@ -56,7 +56,7 @@
 
   const menu = node('details', 'cfs-r23-menu');
   const summary = node('summary', '', 'Menü');
-  summary.setAttribute('aria-label', 'Hauptnavigation öffnen');
+  summary.setAttribute('aria-label', 'Menü – Hauptnavigation öffnen');
   const links = node('nav','cfs-r14-links');
   links.setAttribute('aria-label','Hauptnavigation');
   const add = (label, href, extraClass = '') => {
@@ -101,7 +101,7 @@
   const breakpoint = window.matchMedia('(max-width: 760px)');
   const adapt = () => {
     menu.open = !breakpoint.matches;
-    summary.setAttribute('aria-label', breakpoint.matches ? 'Hauptnavigation öffnen' : 'Hauptnavigation');
+    summary.setAttribute('aria-label', breakpoint.matches ? 'Menü – Hauptnavigation öffnen' : 'Menü – Hauptnavigation');
   };
   adapt();
   if (breakpoint.addEventListener) breakpoint.addEventListener('change',adapt);

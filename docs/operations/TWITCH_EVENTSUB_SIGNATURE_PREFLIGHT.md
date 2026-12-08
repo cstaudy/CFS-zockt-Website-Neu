@@ -41,3 +41,14 @@ inklusive Legacy-Migrations- und isoliertem Restore-Lauf muss weiterhin
 bestehen. Testdaten sind fiktiv und kein Beweis für eine produktive
 Twitch-Verbindung. Kein manueller Render-Deploy oder produktives Backup-
 Restore wird ausgelöst.
+
+## Ergänzung Auftrag 11.2
+
+Der Prüfer unterstützt zusätzlich stream.online v1, stream.offline v1,
+channel.update v2, channel.chat.message v1 und
+user.authorization.revoke v1. createEventSubReplayGuard() verhindert
+Wiederholungen nur pro Prozess; die frühere DB-gestützte Deduplikation ist
+weiterhin nicht aktiviert. Der Vertragsplan weist
+real_subscriptions_created: false aus. Vor einem produktiven Webhook bleiben
+persistent deduplication, Route, Chat-Ingestion, Retention und Betreiber-
+Freigabe erforderlich.

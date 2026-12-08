@@ -16,3 +16,8 @@ The endpoint starts a PostgreSQL transaction, locks the owner-bound project, ver
 The existing Creator cut/project/clip endpoints stay available for backwards compatibility. Their project revisions are now returned in read responses and are incremented on legacy project and clip edits, so those edits invalidate old atomic-save snapshots. **Legacy individual clip endpoints themselves still do not provide full cross-request optimistic concurrency**; migration to the atomic API should be a separately reviewed front-end task. This change does not replace the existing Cut Studio editor or start an export.
 
 No new tables or migrations, no Provider/EventSub, MFA or Admin changes. Release gates include isolated PostgreSQL HTTP tests for owner isolation, bad input, stale project/clip versions, invalid ranges, partial snapshots, full rollback, concurrent requests and legacy edit invalidation. CI database restore tests do not prove a real production backup or in-device Cut Studio acceptance.
+
+Auftrag 10 leaves the atomic Cut Studio snapshot contract unchanged and
+records it in the cross-studio matrix. The missing native video renderer and
+the real launcher export path remain explicitly blocked; a queued or prepared
+job is never reported as a completed media file.

@@ -11,3 +11,9 @@ The existing `/api/creator/stream-studio` GET/PUT endpoints now use a dedicated,
 This is **not** a live stream control bridge or multi-platform streaming service. OBS/Twitch events and the Launcher remain separately controlled. No migration 026/027, schema change, admin-role or MFA alteration. Existing accounts with multiple historical untyped stream rows are not destructively deduplicated; the most recent compatible row is selected.
 
 Acceptance requires disposable PostgreSQL HTTP tests: initial version, creator-scoped scene/widget visibility, malformed/oversized request refusal, stale and racing saves, stable row count, generic bypass denials, separate Creator accounts, and in-place legacy migration. Frontend contract tests and all isolated PostgreSQL migration/restore checks must also pass. A production backup restore and real Stream Studio/OBS device check remain separate.
+
+Auftrag 10 hardened the remaining generic fallback path as well: the
+`/api/creator/stream-studio/projects/:id` legacy update/delete route now
+requires the returned project version and uses an atomic SQL version
+predicate. The dedicated `/api/creator/stream-studio` single-state contract
+remains the preferred path; no additional project row is created per save.

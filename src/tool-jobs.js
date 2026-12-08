@@ -41,7 +41,7 @@ export async function createJob(req, projectId, kind, payload = {}) {
       return { error: "AUTHENTICATION_REQUIRED", status: 401 };
     }
     const project = await client.query(
-      "select id from creator_projects where id=$1 and account_id=$2 and kind='cut' and status <> 'archived'",
+      "select id,name,data from creator_projects where id=$1 and account_id=$2 and kind='cut' and status <> 'archived'",
       [projectId, account.id]
     );
     if (!project.rows[0]) {
@@ -56,9 +56,25 @@ export async function createJob(req, projectId, kind, payload = {}) {
       await client.query("ROLLBACK");
       return { error: "JOB_LIMIT_REACHED", status: 429 };
     }
+    const projectData = isObject(project.rows[0].data) ? project.rows[0].data : {};
+    const clips = Array.isArray(projectData.clips) ? projectData.clips.slice(0, 100).map((clip, index) => ({
+      index, label: String(clip?.label || `Clip ${index + 1}`).slice(0, 160),
+      in_ms: Number(clip?.in_ms || 0), out_ms: Number(clip?.out_ms || 0)
+    })) : [];
+    const manifest = {
+      project_id: project.rows[0].id, project_title: project.rows[0].name,
+      format: String(projectData.format || "vertical").slice(0, 40),
+      source_name: String(projectData.source_name || "").slice(0, 240),
+      export_preset: isObject(projectData.export_preset) ? projectData.export_preset : {}, clips
+    };
+    const jobPayload = { ...payload, manifest };
+    if (Buffer.byteLength(JSON.stringify(jobPayload), "utf8") > MAX_PAYLOAD_BYTES) {
+      await client.query("ROLLBACK");
+      return { error: "EXPORT_JOB_TOO_LARGE", status: 413 };
+    }
     const result = await client.query(
       "insert into tool_jobs(account_id,project_id,kind,payload) values($1,$2,$3,$4::jsonb) returning id,project_id,kind,status,payload,result,error,claimed_by_device,created_at,updated_at",
-      [account.id, projectId, kind, JSON.stringify(payload)]
+      [account.id, projectId, kind, JSON.stringify(jobPayload)]
     );
     await client.query("COMMIT");
     return { ok: true, job: view(result.rows[0]) };

@@ -276,7 +276,16 @@ function streamPreflightChecks(){
 }
 function renderStreamPreflight(){const host=$("#streamPreflightList");if(!host)return;const checks=streamPreflightChecks(),passed=checks.filter(item=>item.ok).length;$("#streamPreflightScore").textContent=`${passed} / ${checks.length}`;$("#streamPreflightLabel").textContent=passed===checks.length?"BEREIT FÜR DEN LAUNCHER-CHECK":passed>=checks.length-2?"FAST BEREIT":"OFFENE PUNKTE";host.innerHTML=checks.map(item=>`<div class="stream-preflight-item ${item.ok?"ok":"warn"}"><span aria-hidden="true">${item.ok?"✓":"!"}</span><div><strong>${CFS.escape(item.label)}</strong><small>${CFS.escape(item.detail)}</small></div></div>`).join("")}
 function runStreamPreflight(){renderStreamPreflight();const checks=streamPreflightChecks(),passed=checks.filter(item=>item.ok).length;toast(passed===checks.length?"Stream-Check vollständig. Launcher kann jetzt den lokalen Hardware-/Zieltest übernehmen.":`${checks.length-passed} Punkt${checks.length-passed===1?"":"e"} vor dem Livegang prüfen.`,passed!==checks.length)}
+async function runServerPreflight(){const status=$("#streamServerPreflightStatus"),button=$("#runServerPreflight");if(!status||!button)return;button.disabled=true;status.textContent="Server-Preflight wird gelesen …";try{const result=await CFS.json("/api/creator/stream-preflight");status.textContent=`Serverprüfung: ${result.passed}/${result.total} Punkte bestanden · ${result.ready?"lokal bereit":"offene Punkte vorhanden"}. Externe Veröffentlichung und OBS-Schreibzugriff bleiben deaktiviert.`}catch(error){status.textContent=error.message||"Server-Preflight derzeit nicht verfügbar."}finally{button.disabled=false}}
 
+
+async function runLocalMultistreamTest(){
+  const button=$("#runLocalMultistreamTest"),status=$("#localMultistreamStatus");if(!button||!status)return;
+  const targets=(state.config?.multistream?.destinations||[]).filter(target=>target.enabled).map(target=>({id:String(target.id),label:String(target.label||target.id)}));
+  const selected=targets.length>=2?targets.slice(0,4):[{id:"local_twitch",label:"Lokales Twitch-Testziel"},{id:"local_tiktok",label:"Lokales TikTok-Testziel"}];
+  button.disabled=true;status.textContent="Loopback-Test läuft …";
+  try{const result=await CFS.json("/api/creator/multistream/local-test",{method:"POST",body:JSON.stringify({targets:selected,payload_bytes:48*1024})});const completed=(result.targets||[]).filter(target=>target.state==="completed").length;status.textContent=`${completed}/${result.targets?.length||0} lokale Ziele übertragen · ${result.payload_bytes||0} Bytes · kein externer Stream.`;toast("Lokaler Multistream-Loopback erfolgreich.")}catch(error){status.textContent=error.message||"Lokaler Loopback-Test fehlgeschlagen.";toast(status.textContent,true)}finally{button.disabled=false}
+}
 
 const ACTIVITY_FILTERS=new Set(["all","chat","follow","gift","share","like"]);
 const ACTIVITY_PROVIDERS=new Set(["all","tiktok","twitch","kick","facebook","custom_rtmp","launcher_bridge","simulator"]);
@@ -602,6 +611,8 @@ function bind(){
   $$(`[data-scene-preset]`).forEach(button=>button.onclick=()=>Promise.resolve(createScenePreset(button.dataset.scenePreset)).catch(error=>toast(error.message||"Schnellstart-Scene konnte nicht erstellt werden.",true)));
   $$(`[data-output-preset]`).forEach(button=>button.onclick=()=>applyOutputPreset(button.dataset.outputPreset));
   $("#runStreamPreflight").onclick=runStreamPreflight;
+  $("#runServerPreflight").onclick=runServerPreflight;
+  $("#runLocalMultistreamTest").onclick=runLocalMultistreamTest;
   $("#composerSaveScene").onclick=()=>saveComposerScene().catch(error=>toast(error.message||"Scene konnte nicht gespeichert werden.",true));
   $("#composerPublishScene").onclick=()=>publishComposerScene().catch(error=>toast(error.message||"Scene konnte nicht veröffentlicht werden.",true));
   $("#composerDuplicateScene").onclick=()=>duplicateComposerScene().catch(error=>toast(error.message||"Scene konnte nicht dupliziert werden.",true));

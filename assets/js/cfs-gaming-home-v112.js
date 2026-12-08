@@ -24,6 +24,7 @@
   };
 
   const compactNumber = value => {
+    if (value === null || value === undefined || value === "") return "—";
     const n = Number(value);
     if (!Number.isFinite(n) || n < 0) return "—";
     if (n >= 1_000_000) return `${(n / 1_000_000).toLocaleString("de-DE", { maximumFractionDigits: 1 })} Mio.+`;
@@ -512,10 +513,10 @@
         profile_name:state?.creator?.name || "cfs_zockt",
         profile_url:state?.creator?.profile_url || "",
         channels:state?.creator?.channels || {},
-        viewers:Number(state?.live?.viewers || 0),
-        likes:Number(state?.live?.likes || 0),
-        shares:Number(state?.live?.shares || 0),
-        followers_gained:Number(state?.live?.followers_gained || 0),
+        viewers:state?.live?.viewers != null && Number.isFinite(Number(state.live.viewers)) ? Number(state.live.viewers) : null,
+        likes:state?.live?.likes != null && Number.isFinite(Number(state.live.likes)) ? Number(state.live.likes) : null,
+        shares:state?.live?.shares != null && Number.isFinite(Number(state.live.shares)) ? Number(state.live.shares) : null,
+        followers_gained:state?.live?.followers_gained != null && Number.isFinite(Number(state.live.followers_gained)) ? Number(state.live.followers_gained) : null,
         started_at:state?.live?.started_at || null,
         updated_at:state?.live?.updated_at || null,
         last_live_at:state?.live?.last_live_at || null,

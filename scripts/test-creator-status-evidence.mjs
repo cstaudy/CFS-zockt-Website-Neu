@@ -10,9 +10,14 @@ assert.equal(launcherEvidence([old],now).obs_connected,false);
 assert.equal(launcherEvidence([old,{...fresh,obs_connected:false}],now).status,"launcher_only");
 assert.equal(launcherEvidence([old,fresh],now).status,"obs_reported");
 const calls=[],configured={tiktok:true,twitch:true,bridge:true};
-const db={async query(sql,values){calls.push({sql,values});return {rows:sql.includes("tiktok_connections")?[{provider:"tiktok",scope:"user.info.basic",expires_at:new Date(now+10000)}]:[old]};}};
+const db={async query(sql,values){
+  calls.push({sql,values});
+  if(sql.includes("information_schema.tables")) return {rows:[{table_name:"tiktok_connections"},{table_name:"twitch_connections"},{table_name:"provider_sync_states"}]};
+  return {rows:sql.includes("tiktok_connections")?[{provider:"tiktok",scope:"user.info.basic",expires_at:new Date(now+10000)}]:[old]};
+}};
 const e=await readCreatorEvidence(db,"ci-account",configured,now);
-assert(calls.every(c=>c.values.length===1&&c.values[0]==="ci-account"));
+assert(calls.filter(c=>!c.sql.includes("information_schema.tables")).every(c=>c.values.length===1&&c.values[0]==="ci-account"));
+assert(calls.find(c=>c.sql.includes("information_schema.tables")).values[0].includes("tiktok_connections"));
 assert(calls.every(c=>/^select /i.test(c.sql)));
 assert.equal(providerEvidence(e.platforms.find(p=>p.provider==="tiktok")),"record_present_unverified");
 assert.equal(providerEvidence(e.platforms.find(p=>p.provider==="twitch")),"not_connected");

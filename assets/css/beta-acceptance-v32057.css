@@ -10,3 +10,4 @@ body.beta-acceptance-page{background:radial-gradient(circle at 18% -10%,rgba(22,
 /* 3.20.57 · Evidence/Notizen für denselben Vertrag wie CLI */
 .acceptance-evidence-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;grid-column:1/-1}.acceptance-evidence-fields .acceptance-reference{margin:0}.acceptance-reference span{display:block;margin-bottom:5px;font-size:9px;font-weight:900;letter-spacing:.08em;color:#7fa6c2}.acceptance-reference input{width:100%;box-sizing:border-box}
 @media(max-width:720px){.acceptance-evidence-fields{grid-template-columns:1fr}}
+.beta-acceptance-page .creator-nav{min-width:0;max-width:100%;overflow-x:auto}.beta-acceptance-page .acceptance-shell,.beta-acceptance-page .acceptance-block,.beta-acceptance-page .acceptance-item{min-width:0;overflow-wrap:anywhere}

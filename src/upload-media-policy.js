@@ -10,7 +10,13 @@ const uploadExtensions = Object.freeze({
   "video/mp4": ".mp4",
   "video/webm": ".webm",
   "video/quicktime": ".mov",
-  "video/x-matroska": ".mkv"
+  "video/x-matroska": ".mkv",
+  "audio/mpeg": ".mp3",
+  "audio/wav": ".wav",
+  "audio/x-wav": ".wav",
+  "audio/ogg": ".ogg",
+  "audio/webm": ".weba",
+  "audio/mp4": ".m4a"
 });
 const deliveryTypes = Object.fromEntries(
   Object.entries(uploadExtensions).map(([mime, extension]) => [extension, mime])
@@ -139,5 +145,17 @@ export function validVideoSignature(mime, data) {
     const docType = ebmlDocumentType(data);
     return docType === (mime === "video/webm" ? "webm" : "matroska");
   }
+  return false;
+}
+
+export function validAudioSignature(mime, data) {
+  if (!Buffer.isBuffer(data) || data.length < 4) return false;
+  if (mime === "audio/mpeg") return data.subarray(0, 3).equals(Buffer.from("ID3")) ||
+    (data[0] === 0xff && (data[1] & 0xe0) === 0xe0);
+  if (mime === "audio/wav" || mime === "audio/x-wav") return data.length >= 12 &&
+    data.toString("ascii", 0, 4) === "RIFF" && data.toString("ascii", 8, 12) === "WAVE";
+  if (mime === "audio/ogg") return data.toString("ascii", 0, 4) === "OggS";
+  if (mime === "audio/webm") return data.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]));
+  if (mime === "audio/mp4") return data.length >= 12 && data.toString("ascii", 4, 8) === "ftyp";
   return false;
 }

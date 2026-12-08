@@ -2,9 +2,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   const me = await CFS.requireAuth();
   if (!me) return;
 
+  let audioVersion = null;
   try {
     const data = await CFS.json("/api/creator/modules/audio_studio/state");
     const s = data.state || {};
+    audioVersion = Number.isSafeInteger(data.version) ? data.version : null;
     audioApp.classList.remove("hidden");
     audioForm.preset_name.value = s.preset_name || "Mein Stream";
     audioForm.master.value = Number(s.master ?? 80);
@@ -35,8 +37,9 @@ document.addEventListener("DOMContentLoaded", async () => {
       const saved = await CFS.json("/api/creator/modules/audio_studio/state", {
         method:"PUT",
         headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({state})
+        body:JSON.stringify({state,expected_version:audioVersion})
       });
+      audioVersion = Number.isSafeInteger(saved.version) ? saved.version : audioVersion;
       message.textContent = `Audio Preset gespeichert · ${new Date(saved.updated_at).toLocaleString("de-DE")}`;
       message.className = "notice";
     } catch(error) {

@@ -7,29 +7,39 @@ import { migrationFiles, loadMigrationSql } from "../src/migrations.js";
 import { inspectLegacySchemaShape, assertHistoricalBaselineShape } from "../src/legacy-schema-shape.js";
 
 // This integration test is destructive, so it may ONLY run inside the disposable
-// PostgreSQL service created by .github/workflows/check.yml, not Render/staging.
-const ciUrl = "postgresql://cfs_ci:ci_test_only_password@127.0.0.1:5432/cfs_ci";
-if (process.env.CFS_CI_DATABASE_ACCEPTANCE !== "yes" ||
-    process.env.DATABASE_URL !== ciUrl) {
-  throw new Error("REFUSED: legacy upgrade acceptance requires the exact disposable CI DB.");
+// PostgreSQL service created by CI or an explicitly opt-in local loopback PG18
+// instance. It must never accept Render/staging or a non-loopback target.
+const ciUrl = process.env.DATABASE_URL || "postgresql://cfs_ci:ci_test_only_password@127.0.0.1:5432/cfs_ci";
+let parsedCiUrl;
+try { parsedCiUrl = new URL(ciUrl); } catch { parsedCiUrl = null; }
+const exactCi = ciUrl === "postgresql://cfs_ci:ci_test_only_password@127.0.0.1:5432/cfs_ci";
+const localWindows = process.env.CFS_PG18_WINDOWS_ACCEPTANCE === "yes" &&
+  parsedCiUrl?.hostname === "127.0.0.1" && Number(parsedCiUrl.port) > 0;
+if (process.env.CFS_CI_DATABASE_ACCEPTANCE !== "yes" || (!exactCi && !localWindows)) {
+  throw new Error("REFUSED: legacy upgrade acceptance requires the exact disposable CI DB or an explicitly opted-in local loopback PG18 DB.");
 }
 
+const pgOptions = {
+  host: parsedCiUrl.hostname,
+  port: Number(parsedCiUrl.port || 5432),
+  user: decodeURIComponent(parsedCiUrl.username),
+  password: decodeURIComponent(parsedCiUrl.password),
+  ssl: false
+};
+
 const dbName = `cfs_ci_legacy_${randomBytes(6).toString("hex")}`;
-const admin = new pg.Client({ connectionString: ciUrl, ssl: false });
+const admin = new pg.Client({ ...pgOptions, database: parsedCiUrl.pathname.slice(1) });
 let legacy;
 let databaseCreated = false;
 await admin.connect();
 try {
   await admin.query(`create database "${dbName}"`);
   databaseCreated = true;
-  legacy = new pg.Client({
-    connectionString: `postgresql://cfs_ci:ci_test_only_password@127.0.0.1:5432/${dbName}`,
-    ssl: false
-  });
+  legacy = new pg.Client({ ...pgOptions, database: dbName });
   await legacy.connect();
 
   assert.equal(legacyBaselineFiles.length, 21);
-  assert.equal(pendingLegacyUpgradeFiles.length, 6);
+  assert.equal(pendingLegacyUpgradeFiles.length, migrationFiles.length - legacyBaselineFiles.length);
 
   // Simulate the pre-migration-ledger production era: 001–021 were applied
   // directly, and no schema_migrations table exists.
@@ -168,7 +178,7 @@ try {
 
   // All migrations must be safely repeatable on a second server startup.
   await applyMigrations(legacy, migrationFiles, loadMigrationSql);
-  assert.equal(Number((await legacy.query("select count(*) as n from schema_migrations")).rows[0].n), 27);
+  assert.equal(Number((await legacy.query("select count(*) as n from schema_migrations")).rows[0].n), migrationFiles.length);
   assert.deepEqual(await snapshot(), before);
 
   // A modified already-recorded migration is rejected by the checksum guard.

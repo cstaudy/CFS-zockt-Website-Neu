@@ -29,6 +29,7 @@
   <script src="/assets/js/cfson-private-lab.js" defer></script>
   <link rel="stylesheet" href="/assets/css/cfs-r194-creator-path.css?v=R194">
   <link rel="stylesheet" href="/assets/css/cfs-reference-system.css?v=4">
+  <link rel="stylesheet" href="/assets/css/cfs-project-overview.css?v=1">
 </head>
 <body data-cfs-product-v199="1" data-cfs-brand-v192="1" data-cfs-suite-v203="1" class="creator-workspace" data-cfs-brand-v198="1">
 <header class="site-header creator-site-header">
@@ -39,6 +40,8 @@
     <button class="mobile-toggle creator-mobile-toggle" data-mobile-toggle id="mobileNavToggle" type="button">MENÜ</button>
     <nav class="nav creator-nav" data-nav data-creator-nav id="mainNav" aria-label="Creator Suite Navigation">
 <a data-creator-link href="/pages/dashboard.html">DASHBOARD</a>
+<a data-creator-link href="/pages/creator-planner.html">PLANNER</a>
+<a data-creator-link href="/pages/analytics.html">ANALYTICS</a>
 <a data-creator-link href="/pages/stream-studio.html">STREAM STUDIO</a>
 <a data-creator-link href="/pages/creator-suite.html">MEINE TOOLS</a>
 <a data-creator-link href="/pages/integrations.html">VERBINDUNGEN</a>
@@ -77,6 +80,18 @@
     <a href="/#community"><span class="r106-icon" aria-hidden="true">♧</span><span><strong>Community</strong><small>Kanäle und Austausch</small></span><b aria-hidden="true">↗</b></a>
     <a href="/pages/account.html"><span class="r106-icon" aria-hidden="true">⚙</span><span><strong>Account</strong><small>Konto und Einstellungen</small></span><b aria-hidden="true">↗</b></a>
   </nav>
+
+  <section class="r106-panel cfs-project-overview" id="creatorProjectsPanel" aria-labelledby="creatorProjectsTitle">
+    <div class="r106-panel-title"><div><span class="r106-eyebrow">PROJEKT-WORKSPACE</span><h2 id="creatorProjectsTitle">Meine Projekte</h2></div><button class="btn" id="creatorProjectsRefresh" type="button">AKTUALISIEREN</button></div>
+    <p class="r106-panel-hint">Alle gespeicherten Creator-Projekte an einem Ort. Unbestätigte Medien- und Exportdaten bleiben als unbekannt markiert.</p>
+    <form class="cfs-project-create" id="creatorProjectCreateForm">
+      <label><span>NEUES PROJEKT</span><input id="creatorProjectName" name="name" maxlength="160" required placeholder="Projektname"></label>
+      <label><span>WERKZEUG</span><select id="creatorProjectKind" name="kind"><option value="widget">Widget Studio</option><option value="scene">Scene Studio</option><option value="stream">Stream Studio</option><option value="audio">Audio Studio</option><option value="design">Universal Builder</option></select></label>
+      <button class="btn primary" type="submit">PROJEKT ANLEGEN</button>
+    </form>
+    <p class="cfs-project-status" id="creatorProjectsStatus" role="status" aria-live="polite">Projekte werden geladen …</p>
+    <div class="cfs-project-list" id="creatorProjectList" aria-live="polite"></div>
+  </section>
 
   <div class="r106-main-grid">
     <section class="r106-panel r106-live" id="r106Live" aria-labelledby="r106LiveTitle">
@@ -173,6 +188,7 @@
           <article id="dashboardStreamCard" class="creator-operation-card wait"><span>STREAM STUDIO</span><strong id="dashboardStreamTitle">Status wird geladen …</strong><small id="dashboardStreamMeta">Studio wird geprüft</small><a href="/pages/stream-studio.html">STREAM ÖFFNEN →</a></article>
           <article id="dashboardCutCard" class="creator-operation-card wait"><span>CUT STUDIO</span><strong id="dashboardCutTitle">Status wird geladen …</strong><small id="dashboardCutMeta">Projekte werden geprüft</small><a href="/pages/cut-studio.html">CUT ÖFFNEN →</a></article>
           <article id="dashboardLauncherCard" class="creator-operation-card wait"><span>LOCAL ENGINE</span><strong id="dashboardLauncherTitle">Status wird geladen …</strong><small id="dashboardLauncherMeta">Launcher wird geprüft</small><a href="/pages/launcher.html">LAUNCHER ÖFFNEN →</a></article>
+          <article id="dashboardPreflightCard" class="creator-operation-card wait"><span>STREAM PREFLIGHT</span><strong id="dashboardPreflightTitle">Status wird geladen …</strong><small id="dashboardPreflightMeta">Stream Studio und Ziele werden geprüft</small><a href="/pages/stream-studio.html#stream-preflight">PREFLIGHT ÖFFNEN →</a></article>
         </div>
       </section>
 
@@ -201,6 +217,9 @@
         <a href="/pages/universal-builder.html#erstellen">Design erstellen</a>
         <a href="/pages/universal-builder.html#vorlagen">Vorlagen entdecken</a>
         <a href="/pages/stream-studio.html">Stream Studio</a>
+        <a href="/pages/creator-planner.html">Creator Planner</a>
+        <a href="/pages/analytics.html">Analytics Center</a>
+        <a href="/pages/media-converter.html">Medien-Konverter</a>
         <a href="/pages/universal-builder.html#meine-designs">Meine Designs</a>
       </div>
     </section>
@@ -225,5 +244,6 @@
 <script src="/assets/js/cfs-product-v199.js" defer></script>
 <script src="/assets/js/cfs-help-v6.js" defer></script><script src="/assets/js/cfs-guide-v5.js" defer></script><script src="/assets/js/cfs-guide-journeys.js" defer></script><script src="/assets/js/cfs-workspace-v205.js" defer></script>
 <script src="/assets/js/cfs-r106-live.js?v=R106" defer></script>
+<script src="/assets/js/cfs-project-overview.js?v=1" defer></script>
 </body>
 </html>

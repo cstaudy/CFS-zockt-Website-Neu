@@ -52,10 +52,10 @@ export async function registerAssetWithinQuota(pool, accountId, fields) {
     if (violation) throw quotaError(violation, 402);
 
     const inserted = await client.query(
-      "insert into creator_assets (account_id, name, mime_type, size_bytes, storage_path) " +
-      "values ($1, $2, $3, $4, $5) returning id, name, media_type, mime_type, " +
+      "insert into creator_assets (account_id, name, media_type, mime_type, size_bytes, storage_path, category) " +
+      "values ($1, $2, $3, $4, $5, $6, $7) returning id, name, media_type, mime_type, " +
       "size_bytes, storage_path, category, created_at",
-      [accountId, fields.name, fields.mime, fields.size, fields.stored]
+      [accountId, fields.name, fields.mediaType || "image", fields.mime, fields.size, fields.stored, fields.category || "image"]
     );
     await client.query("COMMIT");
     return inserted;

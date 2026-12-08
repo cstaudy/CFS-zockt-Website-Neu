@@ -12,6 +12,7 @@
   <link rel="icon" href="/assets/img/favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="600x600" href="/assets/img/app-icon.png">
   <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+  <link rel="preload" as="image" href="/assets/img/brand/cfs-site-background-r110.webp" fetchpriority="high">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="cfs_zockt">
   <meta property="og:locale" content="de_AT">
@@ -26,7 +27,7 @@
   <meta name="twitter:title" content="cfs_zockt – Gaming, Streams, Games & Community">
   <meta name="twitter:description" content="Gaming, LIVE-Streams, aktuelle Games und Community bei cfs_zockt.">
   <meta name="twitter:image" content="https://cfs-zockt.de/assets/img/social-preview.jpg">
-  <script type="application/ld+json" data-cfs-seo>{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://cfs-zockt.de/#organization","name":"cfs_zockt","url":"https://cfs-zockt.de/","logo":{"@type":"ImageObject","url":"https://cfs-zockt.de/assets/img/brand/cfs-zockt-mark.png"},"sameAs":["https://www.twitch.tv/cfs_zockt","https://www.tiktok.com/@cfs_zockt"]},{"@type":"WebSite","@id":"https://cfs-zockt.de/#website","url":"https://cfs-zockt.de/","name":"cfs_zockt","inLanguage":"de-AT","publisher":{"@id":"https://cfs-zockt.de/#organization"}},{"@type":"WebPage","@id":"https://cfs-zockt.de/#webpage","url":"https://cfs-zockt.de/","name":"cfs_zockt – Gaming, Streams, Games & Community","description":"Gaming, LIVE-Streams, aktuelle Games und Community bei cfs_zockt.","inLanguage":"de-AT","isPartOf":{"@id":"https://cfs-zockt.de/#website"},"about":{"@id":"https://cfs-zockt.de/#organization"}}]}</script>
+  <script type="application/ld+json" data-cfs-seo>{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://cfs-zockt.de/#organization","name":"cfs_zockt","url":"https://cfs-zockt.de/","logo":{"@type":"ImageObject","url":"https://cfs-zockt.de/assets/img/brand/cfs-zockt-mark-clean.png"},"sameAs":["https://www.twitch.tv/cfs_zockt","https://www.tiktok.com/@cfs_zockt"]},{"@type":"WebSite","@id":"https://cfs-zockt.de/#website","url":"https://cfs-zockt.de/","name":"cfs_zockt","inLanguage":"de-AT","publisher":{"@id":"https://cfs-zockt.de/#organization"}},{"@type":"WebPage","@id":"https://cfs-zockt.de/#webpage","url":"https://cfs-zockt.de/","name":"cfs_zockt – Gaming, Streams, Games & Community","description":"Gaming, LIVE-Streams, aktuelle Games und Community bei cfs_zockt.","inLanguage":"de-AT","isPartOf":{"@id":"https://cfs-zockt.de/#website"},"about":{"@id":"https://cfs-zockt.de/#organization"}}]}</script>
   <link rel="stylesheet" href="/assets/css/styles.css">
   <link rel="stylesheet" href="/assets/css/cfs-r104-home.css?v=R104.1">
   <link rel="stylesheet" href="/assets/css/cfs-r106-public.css?v=R106">
@@ -40,6 +41,9 @@
   <script src="/assets/js/cfs-r104-home.js?v=R104" defer></script>
   <script src="/assets/js/cfs-home-playstation.js?v=1" defer></script>
   <script src="/assets/js/cfs-home-tiktok.js?v=2" defer></script>
+  <script src="/assets/js/cfs-home-twitch.js?v=1" defer></script>
+  <script src="/assets/js/cfs-home-youtube.js?v=1" defer></script>
+  <script src="/assets/js/cfs-home-instagram.js?v=1" defer></script>
   <link rel="stylesheet" href="/assets/css/cfs-r111-atmosphere.css?v=R111" data-cfs-r111>
   <link rel="stylesheet" href="/assets/css/cfs-r112-interface.css?v=R112" data-cfs-r112>
   <link rel="stylesheet" href="/assets/css/cfs-r152-community.css?v=R152">
@@ -47,13 +51,14 @@
   <link rel="stylesheet" href="/assets/css/cfs-r194-creator-path.css?v=R194">
   <link rel="stylesheet" href="/assets/css/cfs-reference-home-v1.css?v=3">
   <link rel="stylesheet" href="/assets/css/cfs-reference-system.css?v=5">
+<link rel="stylesheet" href="/assets/css/cfs-guide-v5.css">
 </head>
 <body class="public-home cfs-gaming-home-v116 cfs-r104 cfs-r107 cfs-r111-atmosphere cfs-r119" data-cfs-product-v199="1" data-cfs-r104="1">
 <a class="r104-skip" href="#main">Zum Inhalt springen</a>
 <header class="site-header gaming-header r104-header">
   <div class="container r104-header-inner">
     <a class="r104-brand" href="/" aria-label="cfs_zockt – Startseite">
-      <img src="/assets/img/brand/cfs-zockt-mark-clean-lossless.webp" alt="" width="42" height="42"><strong>cfs_zockt</strong>
+      <img src="/assets/img/brand/cfs-zockt-mark-clean-540.webp" alt="" width="42" height="42"><strong>cfs_zockt</strong>
     </a>
     <nav class="nav gaming-nav r104-nav" id="r104MainNav" data-nav aria-label="Hauptnavigation">
       <a class="active" href="#start" aria-current="page">Start</a>
@@ -64,13 +69,14 @@
       <a href="/pages/creator-suite.html">Creator Suite</a>
     </nav>
     <div class="r104-header-actions">
-      <button class="mobile-toggle gaming-mobile-toggle r104-toggle" data-mobile-toggle type="button" aria-controls="r104MainNav" aria-expanded="false" aria-label="Navigation öffnen">MENÜ</button>
+      <button class="mobile-toggle gaming-mobile-toggle r104-toggle" data-mobile-toggle type="button" aria-controls="r104MainNav" aria-expanded="false" aria-label="MENÜ – Navigation öffnen">MENÜ</button>
       <a class="r104-discord" href="https://discord.gg/3bfAkcJTp" target="_blank" rel="noopener noreferrer">Discord</a>
       <a class="r104-login" href="/pages/login.html" data-login-link>Anmelden</a>
     </div>
   </div>
 </header>
 <main id="main">
+  <section id="cfsStudioPublishedHome" class="cfs-studio-published-home" hidden aria-label="Veröffentlichte Website-Studio-Inhalte"></section>
   <section class="gaming-hero" id="start" aria-labelledby="r104HeroTitle">
     <div class="container r104-hero-inner">
       <div class="r104-hero-copy">
@@ -82,14 +88,14 @@
           <a class="r104-button r104-button-outline" href="#community">Teil der Community werden <span aria-hidden="true">→</span></a>
         </div>
       </div>
-      <img class="r104-hero-mark" src="/assets/img/brand/cfs-zockt-mark-clean-lossless.webp" alt="" aria-hidden="true" width="540" height="540">
+    <img class="r104-hero-mark" src="/assets/img/brand/cfs-zockt-mark-clean-540.webp" alt="" aria-hidden="true" width="540" height="540" fetchpriority="high">
       <span class="r104-hero-side" aria-hidden="true">GAMING<br>STREAMS<br>DESIGNS.</span>
     </div>
   </section>
 
   <section class="cfs-about" id="ueber-mich" aria-labelledby="cfsAboutTitle">
     <div class="cfs-about-heading"><span class="ref-kicker">ÜBER MICH</span><h2 id="cfsAboutTitle">Hi, ich bin cfs_zockt!</h2></div>
-    <div class="cfs-about-card"><img src="/assets/img/brand/cfs-zockt-mark-clean-lossless.webp" alt="" width="92" height="92"><p>Gaming, Streams und Community stehen hier im Mittelpunkt. Schau auf Twitch vorbei, entdecke Clips und tausche dich mit der Community aus.</p></div>
+    <div class="cfs-about-card"><img src="/assets/img/brand/cfs-zockt-mark-clean-540.webp" alt="" width="92" height="92"><p>Gaming, Streams und Community stehen hier im Mittelpunkt. Schau auf Twitch vorbei, entdecke Clips und tausche dich mit der Community aus.</p></div>
   </section>
 
   <section class="ref-stats" aria-label="cfs_zockt auf einen Blick">
@@ -101,15 +107,33 @@
   <section class="ref-current-streams" aria-labelledby="refStreamsTitle">
     <div class="ref-section-head"><div><span class="ref-kicker">AUSGEWÄHLTE INHALTE · CFS_ZOCKT</span><h2 id="refStreamsTitle">Designs &amp; Highlights</h2></div><a href="#community">Community ansehen →</a></div>
     <div class="ref-stream-grid">
-      <a class="ref-stream-card" href="#streams"><img src="/assets/img/cfs-original-design-previews/abendstudio/blau.webp" alt="Vorschaubild Abendstudio in Blau"><div><span class="ref-status">● KATALOGVORSCHAU</span><strong>Abendstudio · Blau</strong><small>Vorschau · Originalmotiv nicht bestätigt</small></div></a>
-      <a class="ref-stream-card" href="/pages/stream-maker.html?pack=futuristisch&amp;color=lila"><img src="/assets/img/cfs-original-design-previews/futuristisch/lila.webp" alt="Vorschaubild Futuristisch in Lila"><div><span class="ref-status">● KATALOGVORSCHAU</span><strong>Futuristisch · Lila</strong><small>Vorschau · Originalmotiv nicht bestätigt</small></div></a>
-      <a class="ref-stream-card" href="/pages/stream-maker.html?pack=eiskristall&amp;color=tuerkis"><img src="/assets/img/cfs-original-design-previews/eiskristall/tuerkis.webp" alt="Vorschaubild Eiskristall in Türkis"><div><span class="ref-status">● KATALOGVORSCHAU</span><strong>Eiskristall · Türkis</strong><small>Vorschau · Originalmotiv nicht bestätigt</small></div></a>
+      <a class="ref-stream-card" href="/pages/stream-maker.html"><div class="ref-stream-card-art" aria-hidden="true">CFS</div><div><span class="ref-status">● EIGENE DESIGNS</span><strong>Dein Stream-Set</strong><small>Eigenes Bild hochladen und im Stream Maker gestalten</small></div></a>
+      <a class="ref-stream-card" href="/pages/universal-builder.html"><div class="ref-stream-card-art" aria-hidden="true">UB</div><div><span class="ref-status">● CREATOR TOOL</span><strong>Universal Builder</strong><small>Eigene Overlays, Widgets und Szenen bearbeiten</small></div></a>
+      <a class="ref-stream-card" href="/pages/widget-studio.html"><div class="ref-stream-card-art" aria-hidden="true">LIVE</div><div><span class="ref-status">● CREATOR TOOL</span><strong>Widget Studio</strong><small>Eigene Live-Elemente für deine Ausgabe erstellen</small></div></a>
     </div>
   </section>
 
   <section class="ref-tiktok" aria-labelledby="refTikTokTitle">
-    <div class="ref-section-head"><div><span class="ref-kicker">CLIPS &amp; VIDEOS · CFS_ZOCKT</span><h2 id="refTikTokTitle">Clips &amp; Videos</h2></div><a href="https://www.tiktok.com/@cfs_zockt" target="_blank" rel="noopener">Profil öffnen →</a></div>
+    <div class="ref-section-head"><div><span class="ref-kicker">CLIPS &amp; VIDEOS · CFS_ZOCKT</span><h2 id="refTikTokTitle">Clips &amp; Videos</h2><p id="refTikTokMeta" class="ref-tiktok-meta">Bestätigte TikTok-Daten werden geladen.</p></div><a href="https://www.tiktok.com/@cfs_zockt" target="_blank" rel="noopener">Profil öffnen →</a></div>
     <div id="refTikTokVideos" class="ref-video-grid"><p>TikTok-Videos werden geladen …</p></div>
+  </section>
+
+  <section class="ref-twitch" aria-labelledby="refTwitchTitle">
+    <div class="ref-section-head"><div><span class="ref-kicker">TWITCH · CFS_ZOCKT</span><h2 id="refTwitchTitle">VODs &amp; Clips</h2></div><a href="https://www.twitch.tv/cfs_zockt" target="_blank" rel="noopener noreferrer">Kanal öffnen →</a></div>
+    <div class="ref-twitch-columns">
+      <div><h3>VODs</h3><div id="refTwitchVideos" class="ref-video-grid"><p>Öffentliche Twitch-Videos werden geladen …</p></div></div>
+      <div><h3>Clips</h3><div id="refTwitchClips" class="ref-video-grid"><p>Öffentliche Twitch-Clips werden geladen …</p></div></div>
+    </div>
+  </section>
+
+  <section class="ref-tiktok" aria-labelledby="refYoutubeTitle">
+    <div class="ref-section-head"><div><span class="ref-kicker">YOUTUBE · CFS_ZOCKT</span><h2 id="refYoutubeTitle">YouTube-Videos</h2><p id="refYoutubeMeta" class="ref-tiktok-meta">Bestätigte YouTube-Daten werden geladen.</p></div><a href="https://www.youtube.com/@cfs_zockt" target="_blank" rel="noopener noreferrer">Kanal öffnen →</a></div>
+    <div id="refYoutubeVideos" class="ref-video-grid"><p>YouTube-Videos werden geladen …</p></div>
+  </section>
+
+  <section class="ref-tiktok" aria-labelledby="refInstagramTitle">
+    <div class="ref-section-head"><div><span class="ref-kicker">INSTAGRAM · CFS_ZOCKT</span><h2 id="refInstagramTitle">Instagram</h2><p id="refInstagramMeta" class="ref-tiktok-meta">Öffentliche Instagram-Daten werden geprüft.</p></div><a id="refInstagramProfile" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" hidden>Profil öffnen →</a></div>
+    <div id="refInstagramMedia" class="ref-video-grid"><p>Instagram-Daten werden geladen …</p></div>
   </section>
 
   <section class="ref-playstation" aria-labelledby="refPlaystationTitle">
@@ -149,17 +173,17 @@
         <p>Twitch, TikTok und Discord – drei Plattformen, eine Community. Sei live dabei, schau dir Clips an oder tausche dich mit uns aus.</p>
       </div>
       <div class="cfs-community-cards">
-        <a class="cfs-community-card cfs-community-twitch" href="https://www.twitch.tv/cfs_zockt" target="_blank" rel="noopener noreferrer" aria-label="TWITCH: Twitch öffnen">
+        <a class="cfs-community-card cfs-community-twitch" href="https://www.twitch.tv/cfs_zockt" target="_blank" rel="noopener noreferrer">
           <span class="cfs-community-card-glow" aria-hidden="true"></span>
           <span class="cfs-community-card-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3 3h18v11l-5 5h-5l-3.5 3V19H3V3Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 8v5M16 8v5" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/></svg></span>
           <span class="cfs-community-card-info"><strong>TWITCH</strong><span>LIVE-Streams, Games und direkter Stream-Status.</span><span class="cfs-community-card-link">Twitch öffnen <span aria-hidden="true">→</span></span></span>
         </a>
-        <a class="cfs-community-card cfs-community-tiktok" href="https://www.tiktok.com/@cfs_zockt" target="_blank" rel="noopener noreferrer" aria-label="TIKTOK: TikTok öffnen">
+        <a class="cfs-community-card cfs-community-tiktok" href="https://www.tiktok.com/@cfs_zockt" target="_blank" rel="noopener noreferrer">
           <span class="cfs-community-card-glow" aria-hidden="true"></span>
           <span class="cfs-community-card-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M14 3v11.5a4.8 4.8 0 1 1-4.8-4.8" stroke="#25f4ee" stroke-width="3.6" stroke-linecap="round"/><path d="M14 3c.5 3.2 2.4 5 6 5.2" stroke="#fe2c55" stroke-width="3.7" stroke-linecap="round"/><path d="M13 3v11.5a4.8 4.8 0 1 1-4.8-4.8M13 3c.5 3.2 2.4 5 6 5.2" stroke="white" stroke-width="2.1" stroke-linecap="round"/></svg></span>
           <span class="cfs-community-card-info"><strong>TIKTOK</strong><span>Clips, Highlights und Content rund um cfs_zockt.</span><span class="cfs-community-card-link">TikTok öffnen <span aria-hidden="true">→</span></span></span>
         </a>
-        <a class="cfs-community-card cfs-community-discord" href="https://discord.gg/3bfAkcJTp" target="_blank" rel="noopener noreferrer" aria-label="DISCORD: Discord beitreten">
+        <a class="cfs-community-card cfs-community-discord" href="https://discord.gg/3bfAkcJTp" target="_blank" rel="noopener noreferrer">
           <span class="cfs-community-card-glow" aria-hidden="true"></span>
           <span class="cfs-community-card-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6 5.5c4-1.8 8-1.8 12 0 2.1 3.2 3.1 6.9 3.1 10.8-1.4 1.4-3.2 2.5-5.2 3.2l-1-1.8c.7-.3 1.2-.7 1.8-1.1-3.8 1.7-7.9 1.7-11.8 0 .5.4 1.2.8 1.8 1.1l-1 1.8c-2-.7-3.8-1.8-5.2-3.2C2.9 12.4 3.9 8.7 6 5.5Z" fill="currentColor"/><ellipse cx="9" cy="12" rx="1.3" ry="1.55" fill="#26368d"/><ellipse cx="15" cy="12" rx="1.3" ry="1.55" fill="#26368d"/></svg></span>
           <span class="cfs-community-card-info"><strong>DISCORD</strong><span>Community, Server, Games und Updates.</span><span class="cfs-community-card-link">Discord beitreten <span aria-hidden="true">→</span></span></span>
@@ -176,7 +200,7 @@
         <div class="r104-feature-copy"><span class="r104-feature-icon" aria-hidden="true">◇</span><h2>Creator Suite</h2><p>Eigene Overlays gestalten.</p><a href="/pages/creator-suite.html">Zur Creator Suite <span aria-hidden="true">→</span></a></div>
       </article>
       <article class="r104-feature r104-feature-designs"><div class="r104-art r104-art-design" aria-hidden="true">DEIN<br>STREAM.<br>DEIN STYLE.</div>
-        <div class="r104-feature-copy"><span class="r104-feature-icon" aria-hidden="true">✎</span><h2>Designs</h2><p>Overlays, Banner und mehr.</p><a href="#designs">Designs entdecken <span aria-hidden="true">→</span></a></div>
+        <div class="r104-feature-copy"><span class="r104-feature-icon" aria-hidden="true">✎</span><h2>Eigene Designs</h2><p>Overlays, Banner und mehr.</p><a href="/pages/stream-maker.html">Eigenes Design gestalten <span aria-hidden="true">→</span></a></div>
       </article>
     </section>
 
@@ -235,14 +259,6 @@
     </section>
 
     <section class="r104-lower-grid" aria-label="Creator Tools">
-      <article class="r104-panel r104-design-panel" id="designs" hidden aria-hidden="true"><div class="r104-panel-head"><h2>Designs</h2><a href="/pages/shop.html#originalDesigns">Zum Designbereich →</a></div>
-        <div class="r104-design-grid">
-          <a href="/pages/shop.html#originalDesigns"><img src="/assets/img/cfs-original-design-previews/orbitkommando/blau.webp" alt="Designvorschau Orbitkommando" loading="lazy"><span>Orbitkommando</span></a>
-          <a href="/pages/shop.html#originalDesigns"><img src="/assets/img/cfs-original-design-previews/futuristisch/lila.webp" alt="Designvorschau Futuristisch" loading="lazy"><span>Futuristisch</span></a>
-          <a href="/pages/shop.html#originalDesigns"><img src="/assets/img/cfs-original-design-previews/eiskristall/tuerkis.webp" alt="Designvorschau Eiskristall" loading="lazy"><span>Eiskristall</span></a>
-          <a href="/pages/shop.html#originalDesigns"><img src="/assets/img/cfs-original-design-previews/mecha/blau.webp" alt="Designvorschau Mecha" loading="lazy"><span>Mecha</span></a>
-        </div>
-      </article>
       <article class="r104-panel r104-tools-panel"><div class="r104-panel-head"><h2>Creator Tools</h2><a href="/pages/creator-suite.html">Creator Suite →</a></div>
         <div class="r104-mini-links"><a href="/pages/universal-builder.html"><span aria-hidden="true">▣</span>Overlay-Editor</a><a href="/pages/creator-suite.html"><span aria-hidden="true">◇</span>Vorlagen</a><a href="/pages/creator-suite.html"><span aria-hidden="true">⇩</span>OBS-Export</a></div>
       </article>
@@ -256,11 +272,12 @@
 </main>
 <footer class="gaming-footer r104-footer">
   <div class="container r104-footer-main">
-    <a class="r104-footer-brand" href="/" aria-label="cfs_zockt Startseite"><img src="/assets/img/brand/cfs-zockt-mark-clean-lossless.webp" alt="" width="45" height="45"><span><strong>cfs_zockt</strong><small>Gaming. Streams. Designs.</small></span></a>
-    <nav aria-label="Footer-Navigation"><a href="#start">Start</a><a href="#streams">Live</a><a href="#community">Community</a><a href="/pages/shop.html#originalDesigns">Shop</a><a href="/pages/creator-suite.html">Creator Suite</a><a href="#games">Meine Spiele</a><a href="/pages/login.html">Creator Bereich</a><a href="/pages/support.html">Hilfe</a></nav>
+    <a class="r104-footer-brand" href="/"><img src="/assets/img/brand/cfs-zockt-mark-clean-540.webp" alt="" width="45" height="45"><span><strong>cfs_zockt</strong><small>Gaming. Streams. Designs.</small></span></a>
+    <nav aria-label="Footer-Navigation"><a href="#start">Start</a><a href="#streams">Live</a><a href="#community">Community</a><a href="/pages/shop.html">Shop</a><a href="/pages/creator-suite.html">Creator Suite</a><a href="#games">Meine Spiele</a><a href="/pages/login.html">Creator Bereich</a><a href="/pages/support.html">Hilfe</a></nav>
   </div>
   <div class="container r104-footer-bottom"><span>© <span data-cfs-current-year>2026</span> CFS Zockt</span><nav aria-label="Rechtliches und Hilfe"><a href="/pages/impressum.html">Impressum</a><a href="/pages/datenschutz.html">Datenschutz</a><a href="/pages/nutzungsbedingungen.html">Nutzungsbedingungen</a><a href="/pages/security.html">Sicherheit</a><a href="/pages/roadmap.html">Roadmap</a><a href="/pages/support.html#support-report">Problem melden</a><a href="/.well-known/security.txt">security.txt</a><a href="/api/public/status">Status</a></nav></div>
 </footer>
+<script src="/assets/js/cfs-help-v6.js" defer></script><script src="/assets/js/cfs-guide-v5.js" defer></script><script src="/assets/js/cfs-guide-journeys.js" defer></script>
 </body>
 </html>
 

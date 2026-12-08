@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'">
+  <title>CFS Zockt Launcher</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="brand-header">
+      <img class="brand-mark" src="../../codex_handover/brand/cfs-zockt-mark-clean.png" alt="CFS Zockt">
+      <div>
+        <p class="eyebrow">CFS CREATOR SUITE</p>
+        <h1>Website-3 Launcher</h1>
+        <p class="intro">Sichere Geräteverbindung, Heartbeat und read-only OBS-Status.</p>
+      </div>
+      <span id="storageBadge" class="status-badge">SECURE STORE PRÜFEN</span>
+    </header>
+
+    <p id="globalStatus" class="global-status" role="status" aria-live="polite">Initialisiere lokalen Launcher …</p>
+
+    <section class="grid">
+      <article class="panel panel-wide">
+        <div class="panel-heading"><div><p class="eyebrow">WEBSITE-VERBINDUNG</p><h2>Gerät koppeln</h2></div><span id="websiteStatus" class="status-pill">NICHT KONFIGURIERT</span></div>
+        <div class="form-grid">
+          <label>Website-Origin<input id="origin" type="url" inputmode="url" placeholder="https://cfs-zockt.de" autocomplete="off"></label>
+          <label>Gerätename<input id="machineName" type="text" maxlength="120" value="Creator PC" autocomplete="off"></label>
+        </div>
+        <div class="actions">
+          <button id="configure" class="button">ORIGIN SPEICHERN</button>
+          <button id="register" class="button primary">GERÄT REGISTRIEREN</button>
+          <button id="heartbeat" class="button">HEARTBEAT PRÜFEN</button>
+          <button id="clearCredential" class="button danger">TRENNEN &amp; LÖSCHEN</button>
+        </div>
+        <div id="registration" class="registration hidden">
+          <div><span class="eyebrow">BESTÄTIGUNGSCODE</span><strong id="userCode">—</strong></div>
+          <button id="openVerification" class="button">BESTÄTIGUNG IM BROWSER ÖFFNEN</button>
+        </div>
+        <dl class="facts">
+          <div><dt>Geräte-ID</dt><dd id="deviceId">—</dd></div>
+          <div><dt>Letzte Prüfung</dt><dd id="lastChecked">—</dd></div>
+          <div><dt>Origin</dt><dd id="configuredOrigin">—</dd></div>
+        </dl>
+      </article>
+
+      <article class="panel">
+        <div class="panel-heading"><div><p class="eyebrow">OBS READ-ONLY</p><h2>Lokaler Status</h2></div><span id="obsStatus" class="status-pill">NICHT KONFIGURIERT</span></div>
+        <label>OBS WebSocket URL<input id="obsUrl" type="url" value="ws://127.0.0.1:4455" autocomplete="off"></label>
+        <label>OBS-Passwort<input id="obsPassword" type="password" maxlength="512" autocomplete="off"></label>
+        <div class="actions"><button id="connectObs" class="button">OBS LESEN</button><button id="disconnectObs" class="button">TRENNEN</button></div>
+        <dl class="facts"><div><dt>Version</dt><dd id="obsVersion">—</dd></div><div><dt>Szene</dt><dd id="currentScene">—</dd></div><div><dt>Quellen</dt><dd id="sourceCount">0</dd></div></dl>
+      </article>
+
+      <article class="panel">
+        <div class="panel-heading"><div><p class="eyebrow">EXPORT-JOBS</p><h2>Kontrollierte Jobs</h2></div><span id="jobStatus" class="status-pill">KEIN JOB</span></div>
+        <p class="muted">Nur vorhandene <code>cut_export</code>-Claims. Keine automatische Ausführung oder Wiederholung.</p>
+        <div class="actions"><button id="claimJob" class="button primary">JOB CLAIMEN</button><button id="renderJob" class="button primary">NATIV RENDERN</button><button id="failJob" class="button danger">JOB ALS FEHLER MELDEN</button></div>
+        <dl class="facts"><div><dt>ID</dt><dd id="jobId">—</dd></div><div><dt>Typ</dt><dd id="jobKind">—</dd></div></dl>
+      </article>
+    </section>
+  </main>
+  <script src="./renderer.js" defer></script>
+</body>
+</html>

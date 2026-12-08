@@ -27,7 +27,7 @@
      renderAccounts(accounts.accounts || []);
      put('r14-ops-state','Berechtigt · '+(accounts.total ?? accounts.accounts?.length ?? 0)+' Accounts geladen');
      // Deliberately independent: one offline subsystem must not blank others.
-     const results=await Promise.allSettled([request('/api/creator/cfs-ai/status'),request('/api/creator/cfs-ai/bridge')]);
+     const results=[{status:'rejected'},{status:'rejected'}];
      if(results[0].status==='fulfilled') {const ai=results[0].value;put('r14-ai-gateway',ai.gateway?.enabled===true?'Konfiguriert / aktiv':'Deaktiviert');
        const service=ai.service?.ollama||ai.service;put('r14-ai-service',service?.online===true||service?.ok===true?'Online':'Nicht bestätigt');put('r14-transport',ai.gateway?.transport||'–');}
      else {put('r14-ai-gateway','Nicht erreichbar');put('r14-ai-service','Nicht bestätigt');}

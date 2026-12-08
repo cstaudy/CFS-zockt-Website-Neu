@@ -15,7 +15,7 @@ import { requestEmailVerification as requestVerifiedEmail, verifyEmail as verify
 import { mfaStatus, mfaSetup, mfaEnable, mfaDisable, mfaRecovery } from "./src/mfa.js";
 import { finishMfaLogin, pendingMfaCookie, clearPendingMfaCookie } from "./src/mfa-login.js";
 import { createSupportReport, listSupportReports, updateSupportReport } from "./src/support.js";
-import { gameState, gameRuntime, gameRules } from "./src/games.js";
+import { gameState, gameRuntime, gameRules, getPublicGameRuntime } from "./src/games.js";
 import { modulesState, launcherModuleState, audioModuleState } from "./src/modules.js";
 import { readCreatorEvidence, readLauncherEvidence, streamReadiness, technicalStatus } from "./src/creator-status-evidence.js";
 import { publicReviews } from "./src/reviews.js";
@@ -24,12 +24,17 @@ import { createScene, listScenes, updateScene } from "./src/studio-adapter.js";
 import { getPublicScene } from "./src/scene-output.js";
 import { createWidget, getWidget, listWidgets, updateWidget } from "./src/widget-adapter.js";
 import { getPublicWidget } from "./src/widget-output.js";
-import { listAssets, uploadAsset } from "./src/assets.js";
-import { createPackage, listPackages, listShopCatalog, convertBundle } from "./src/packages.js";
-import { startTikTok, finishTikTok, tiktokConfigured, getTikTokStatus, disconnectTikTok, syncTikTok, publicTikTokVideos } from "./src/tiktok.js";
-import { startTwitch, finishTwitch, twitchConfigured, getTwitchStatus, disconnectTwitch, syncTwitch } from "./src/twitch.js";
-import { getPlayStationState, publicPlayStationState, syncPlayStationFromLauncher } from "./src/playstation.js";
+import { listAssets, uploadAsset, updateAsset, deleteAsset } from "./src/assets.js";
+import { createPackage, listPackages, listShopCatalog, listPublicShopCatalog, getTechnicalShopProduct, convertBundle } from "./src/packages.js";
+import { startTikTok, finishTikTok, tiktokConfigured, getTikTokStatus, getTikTokContent, disconnectTikTok, syncTikTok, publicTikTokVideos } from "./src/tiktok.js";
+import { startTwitch, finishTwitch, twitchConfigured, getTwitchStatus, getTwitchContent, disconnectTwitch, syncTwitch } from "./src/twitch.js";
+import { getPlayStationState, getPlayStationVisibility, importPlayStationGames, previewPlayStationImport, publicPlayStationState, setPlayStationVisibility, syncPlayStationFromLauncher } from "./src/playstation.js";
 import { publicGamesFromPlayStation } from "./src/public-games.js";
+import { clearYoutubePublicCache, publicYoutube, youtubePublicConfigured } from "./src/youtube-public.js";
+import { startYouTube, finishYouTube, youtubeConfigured, getYouTubeStatus, getYouTubeContent, disconnectYouTube, syncYouTube, getYouTubeVisibility, setYouTubeVisibility } from "./src/youtube.js";
+import { startInstagram, finishInstagram, instagramConfigured, getInstagramStatus, getInstagramContent, disconnectInstagram, syncInstagram, getInstagramVisibility, setInstagramVisibility, publicInstagram } from "./src/instagram.js";
+import { startFacebook, finishFacebook, facebookConfigured, getFacebookStatus, getFacebookContent, disconnectFacebook, syncFacebook, getFacebookVisibility, setFacebookVisibility, publicFacebook } from "./src/facebook.js";
+import { discordPublicConfigured, publicDiscordCommunity } from "./src/discord-public.js";
 import { builderState, saveBundle, renameBundle, deleteBundle } from "./src/universal-builder.js";
 import { listDevices, getDeviceLink, confirmDevice, revokeDevice, registerDevice, launcherHeartbeat } from "./src/launcher.js";
 import { listToolProjects, getToolProject, saveToolProject, deleteToolProject, listClips, createClip, updateClip, deleteClip, orderClips } from "./src/tool-projects.js";
@@ -40,19 +45,36 @@ import { listMakerBundles, saveMakerBundle, controlMakerBundle, rotateMakerToken
 import { createCutProject, saveCutProject, archiveCutProject } from "./src/cut-project-crud.js";
 import { listJobs, createJob, cancelJob, claimJobs, updateLauncherJob } from "./src/tool-jobs.js";
 import { listUserMedia, uploadUserMedia, deleteUserMedia } from "./src/user-media.js";
+import { convertMedia } from "./src/media-converter.js";
 import { listPresets, savePreset, deletePreset } from "./src/creator-presets.js";
-import { publicTwitchState, publicTwitchCommunity } from "./src/public-twitch.js";
+import { publicTwitchState, publicTwitchCommunity, publicTwitchMedia } from "./src/public-twitch.js";
+import { receiveTwitchEventSub, eventSubIngestionConfigured } from "./src/twitch-eventsub-ingestion.js";
 import { paypalStatus, createPayPalOrder, capturePayPalOrder } from "./src/paypal.js";
 import { publicLiveControl } from "./src/public-live.js";
 import { creatorSettings } from "./src/creator-settings.js";
 import { uploadRoot, persistentUploadsConfigured } from "./src/upload-storage.js";
 import { uploadDeliveryHeaders } from "./src/upload-media-policy.js";
+import { launcherConfigured } from "./src/launcher-auth.js";
+import { launcherReleasePolicy } from "./src/launcher-release-policy.js";
+import { adminCreatorOverview } from "./src/admin-creator-suite.js";
+import { recordRequest, runtimeSnapshot } from "./src/runtime-metrics.js";
+import { previewPublisher } from "./src/publisher-preview.js";
+import { listPublisherDrafts, persistPublisherDraft, cancelPublisherDraft } from "./src/publisher-draft-store.js";
+import { createPublisherQueueJob, listPublisherQueue, cancelPublisherQueueJob, preparePublisherQueueJob } from "./src/publisher-pipeline.js";
+import { runLocalMultistreamTest } from "./src/local-multistream.js";
+import { listPlannerItems, createPlannerItem, updatePlannerItem, cancelPlannerItem } from "./src/creator-planner.js";
+import { getAnalyticsCenter } from "./src/analytics-center.js";
+import { getStreamPreflight } from "./src/stream-preflight.js";
+import { releaseOperations, createReleaseCohort, saveCohortMember, saveReleaseAcceptance, saveReleaseDecision, creatorBetaFeedback, adminBetaFeedback, ownerBetaTesters, ownerBetaCandidates, ownerBetaGate, ownerBetaPreview, ownerBetaInvitations, ownerBetaCancel } from "./src/admin-beta.js";
+import { listAdminCatalog, createAdminCatalogProduct, updateAdminCatalogProduct, duplicateAdminCatalogProduct, setAdminCatalogStatus, bumpAdminCatalogVersion } from "./src/admin-catalog.js";
+import { readAdminElevation, grantAdminElevation, revokeAdminElevation, requireAdminMutation } from "./src/admin-elevation.js";
+import { exportAdminAudit, adminIncidentState, listAdminReviews, moderateAdminReview, adminCspReports, adminConfigDoctor, adminBillingCenter, adminProductionEvidence, adminProductionReadiness, updateCreatorBeta } from "./src/admin-operations.js";
+import { listWebsitePages, getWebsitePage, createWebsitePage, saveWebsiteDraft, publishWebsitePage, listWebsiteVersions, restoreWebsiteVersion, getWebsiteStudioWorkspace, saveWebsiteStudioWorkspace, registerWebsiteMedia, saveWebsiteTemplate, saveWebsiteComponent, publicWebsiteContent } from "./src/website-studio.js";
 
 const root = resolve(fileURLToPath(new URL(".", import.meta.url)));
 const port = Number(process.env.PORT || 10000);
 const host = process.env.HOST || "0.0.0.0";
 const startedAt = new Date().toISOString();
-let originalDesignCatalogCache = null;
 const version = process.env.RENDER_GIT_COMMIT || process.env.APP_VERSION || "local";
 const maxBodyBytes = maxBufferedUploadBytes;
 const maxJsonBytes = 1024 * 1024;
@@ -76,6 +98,9 @@ const mimeTypes = {
 };
 
 function json(res, status, payload) {
+  if (payload?.error === "ADMIN_REAUTH_REQUIRED" && !payload.code) {
+    payload = { ...payload, code: "admin_reauth_required" };
+  }
   const body = JSON.stringify(payload);
   res.writeHead(status, {
     "content-type": "application/json; charset=utf-8",
@@ -83,13 +108,6 @@ function json(res, status, payload) {
     "x-content-type-options": "nosniff"
   });
   res.end(body);
-}
-
-async function originalDesignCatalog() {
-  if (!originalDesignCatalogCache) {
-    originalDesignCatalogCache = JSON.parse(await readFile(join(root, "assets", "data", "original-design-catalog-v32065.json"), "utf8"));
-  }
-  return originalDesignCatalogCache;
 }
 
 function securityHeaders(res) {
@@ -115,8 +133,19 @@ async function readJson(req) {
   return readJsonBody(req, maxJsonBytes);
 }
 
+async function countRows(pool, sql, values = []) {
+  try {
+    const result = await pool.query(sql, values);
+    const value = Number(result.rows?.[0]?.count);
+    return Number.isSafeInteger(value) && value >= 0 ? value : null;
+  } catch (error) {
+    if (error?.code === "42P01") return null;
+    throw error;
+  }
+}
+
 const publicRootFiles = new Set([
-  "index.html", "favicon.ico", "app-icon.png", "cfs-zockt-logo.png",
+  "index.html", "favicon.ico", "app-icon.png",
   "robots.txt", "sitemap.xml", "site.webmanifest", "cfs-studio.webmanifest"
 ]);
 const publicDirectories = new Set(["assets", "pages", "widgets", "games", "auth"]);
@@ -151,21 +180,50 @@ async function serveStatic(req, res) {
     // Public widget assets are a deliberate exception, but only for an image
     // referenced as an exact string in a published project of the SAME owner.
     // Never expose user_media or another creator's unpublished files.
-    const published = pool ? await pool.query(
-      `select exists(
-        select 1 from creator_assets asset
-        join creator_projects project on project.account_id=asset.account_id
-        where asset.storage_path=$1
-          and project.status='published'
-          and project.kind in ('widget','scene')
-          and jsonb_path_exists(
-            project.data,
-            '$.** ? (@ == $url)'::jsonpath,
-            jsonb_build_object('url', $2::text)
-          )
-      ) as allowed`,
-      [storagePath, `/assets/uploads/${storagePath}`]
-    ) : { rows: [{ allowed: false }] };
+    let published = { rows: [{ allowed: false }] };
+    if (pool) {
+      let websiteStudioPublicAssetSchema = false;
+      try {
+        const schema = (await pool.query(
+          "select to_regclass('public.website_studio_pages') as pages, to_regclass('public.website_studio_page_versions') as versions, to_regclass('public.website_studio_media') as media"
+        )).rows[0];
+        websiteStudioPublicAssetSchema = Boolean(schema?.pages && schema?.versions && schema?.media);
+      } catch { /* Missing optional schema must remain a neutral private-asset state. */ }
+      const websiteStudioPublicAssetSql = websiteStudioPublicAssetSchema
+        ? `union all
+            select 1 from creator_assets asset
+            join website_studio_pages page on page.account_id=asset.account_id and page.status='published'
+            join website_studio_page_versions version on version.page_id=page.id and version.account_id=page.account_id and version.revision=page.published_revision and version.state='published'
+            join website_studio_media website_media on website_media.account_id=asset.account_id and website_media.storage_path=asset.storage_path and website_media.visibility='published'
+            where asset.storage_path=$1
+              and jsonb_path_exists(version.document,'$.** ? (@ == $url)'::jsonpath,jsonb_build_object('url',$2::text))`
+        : "";
+      try {
+        published = await pool.query(
+          `select exists(
+            select 1 from creator_assets asset
+            join creator_projects project on project.account_id=asset.account_id
+            where asset.storage_path=$1
+              and project.status='published'
+              and project.kind in ('widget','scene')
+              and jsonb_path_exists(project.data,'$.** ? (@ == $url)'::jsonpath,jsonb_build_object('url',$2::text))
+            ${websiteStudioPublicAssetSql}
+          ) as allowed`,
+          [storagePath, `/assets/uploads/${storagePath}`]
+        );
+      } catch (error) {
+        if (error?.code !== "42P01") throw error;
+        published = await pool.query(
+          `select exists(
+            select 1 from creator_assets asset
+            join creator_projects project on project.account_id=asset.account_id
+            where asset.storage_path=$1 and project.status='published' and project.kind in ('widget','scene')
+              and jsonb_path_exists(project.data,'$.** ? (@ == $url)'::jsonpath,jsonb_build_object('url',$2::text))
+          ) as allowed`,
+          [storagePath, `/assets/uploads/${storagePath}`]
+        );
+      }
+    }
     const publicWidgetAsset = published.rows[0]?.allowed === true;
     if (!publicWidgetAsset) {
       const account = await currentAccount(req);
@@ -199,6 +257,16 @@ async function serveStatic(req, res) {
         isUpload ? "private, no-store" : extname(filePath) === ".html" ? "no-cache" : "public, max-age=3600"
     });
     if (req.method === "HEAD") return res.end();
+    const studioSlug = pathname === "/" ? "home" : pathname.match(/^\/pages\/([a-z0-9-]+)\.html$/i)?.[1];
+    if (!isUpload && extname(filePath).toLowerCase() === ".html" && studioSlug) {
+      const studio = await publicWebsiteContent(studioSlug);
+      if (studio.available) {
+        const html = await readFile(filePath, "utf8");
+        const marked = html.replace(/<body(\s[^>]*)?>/i, match => `${match.replace(/>$/, "")} data-cfs-studio-page="${studioSlug}">`).replace(/<\/head>/i, match => html.includes("cfs-public-content-v181.js") ? match : '<script src="/assets/js/cfs-public-content-v181.js" defer></script></head>');
+        res.end(marked);
+        return;
+      }
+    }
     createReadStream(filePath).pipe(res);
   } catch {
     json(res, 404, { error: "NOT_FOUND", message: "Die angeforderte Ressource wurde nicht gefunden." });
@@ -224,14 +292,81 @@ async function handle(req, res) {
     return json(res, 200, { ok: true, service: "cfs-zockt", status: "healthy", started_at: startedAt, uptime_seconds: Math.floor(process.uptime()), version });
   }
   if (url.pathname === "/api/integrations/status" && ["GET", "HEAD"].includes(method)) {
-    return json(res, 200, { ok: true, integrations: { database: Boolean(process.env.DATABASE_URL), session_secret: Boolean(process.env.SESSION_SECRET), twitch: twitchConfigured(), tiktok: tiktokConfigured(), launcher: Boolean(process.env.LAUNCHER_BRIDGE_SECRET), paypal: Boolean(process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_CLIENT_SECRET), playstation: Boolean(process.env.PSN_PROVIDER && process.env.PSN_CLIENT_ID), storage: Boolean(process.env.ASSET_STORAGE_BUCKET) || (process.env.ASSET_STORAGE_PROVIDER || "local") === "local", persistent_upload_path: persistentUploadsConfigured }, note: "Nur Konfigurationsstatus; keine Secrets werden ausgegeben. Ein Upload-Pfad ist erst mit persistentem Mount dauerhaft." });
+    return json(res, 200, { ok: true, integrations: { database: Boolean(process.env.DATABASE_URL), session_secret: Boolean(process.env.SESSION_SECRET), twitch: twitchConfigured(), twitch_eventsub_ingestion: eventSubIngestionConfigured(), tiktok: tiktokConfigured(), youtube: youtubeConfigured() || youtubePublicConfigured(), instagram: instagramConfigured(), discord: discordPublicConfigured(), facebook: facebookConfigured(), launcher: launcherConfigured(), obs: Boolean(process.env.OBS_WEBSOCKET_URL || process.env.OBS_WS_URL), email: mailStatus().email_verification_available, paypal: Boolean(process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_CLIENT_SECRET), playstation: launcherConfigured() || Boolean(process.env.PSN_PROVIDER && process.env.PSN_CLIENT_ID), storage: true, persistent_upload_path: persistentUploadsConfigured }, note: "Nur Konfigurationsstatus; keine Secrets werden ausgegeben. Die aktive Ablage ist lokal; ein Upload-Pfad ist erst mit bestätigtem persistentem Mount dauerhaft." });
   }
   if (url.pathname === "/api/creator/integration-capabilities" && method === "GET") {
     const account=await currentAccount(req); if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});
+    const providerConfig={
+      tiktok:tiktokConfigured(),
+      twitch:twitchConfigured(),
+      instagram:instagramConfigured(),
+      facebook:facebookConfigured(),
+      discord:discordPublicConfigured(),
+      youtube:youtubeConfigured(),
+      playstation:launcherConfigured() || Boolean(process.env.PSN_PROVIDER&&process.env.PSN_CLIENT_ID),
+      obs:Boolean(process.env.OBS_WEBSOCKET_URL||process.env.OBS_WS_URL)
+    };
     let platforms = null;
-    try { platforms = await readProviderCapabilities(getPool(), account.id, { tiktok:tiktokConfigured(), twitch:twitchConfigured() }); }
+    try { platforms = await readProviderCapabilities(getPool(), account.id, providerConfig); }
     catch { /* Preserve the route contract; metadata failure never implies readiness. */ }
-    return json(res,200,{ok:true,integrations:{platforms,platforms_status:platforms === null ? "unavailable" : "ok",oauth:[{provider:"tiktok",configured:tiktokConfigured(),oauth_implemented:true,configuration:{client_id:Boolean(process.env.TIKTOK_CLIENT_KEY),client_secret:Boolean(process.env.TIKTOK_CLIENT_SECRET),redirect_uri:Boolean(process.env.TIKTOK_REDIRECT_URI||process.env.APP_BASE_URL),session_secret:Boolean(process.env.SESSION_SECRET)}},{provider:"twitch",configured:twitchConfigured(),oauth_implemented:true,configuration:{client_id:Boolean(process.env.TWITCH_CLIENT_ID),client_secret:Boolean(process.env.TWITCH_CLIENT_SECRET),redirect_uri:Boolean(process.env.TWITCH_REDIRECT_URI||process.env.APP_BASE_URL),session_secret:Boolean(process.env.SESSION_SECRET)}}],obs_websocket:Boolean(process.env.OBS_WEBSOCKET_URL||process.env.OBS_WS_URL),launcher:Boolean(process.env.LAUNCHER_BRIDGE_SECRET),paypal:paypalStatus(),playstation:Boolean(process.env.PSN_PROVIDER&&process.env.PSN_CLIENT_ID)}});
+    return json(res,200,{ok:true,integrations:{platforms,platforms_status:platforms === null ? "unavailable" : "ok",oauth:[{provider:"tiktok",configured:tiktokConfigured(),oauth_implemented:true,configuration:{client_id:Boolean(process.env.TIKTOK_CLIENT_KEY),client_secret:Boolean(process.env.TIKTOK_CLIENT_SECRET),redirect_uri:Boolean(process.env.TIKTOK_REDIRECT_URI||process.env.APP_BASE_URL),session_secret:Boolean(process.env.SESSION_SECRET),provider_token_key:Boolean(process.env.PROVIDER_TOKEN_KEY)}},{provider:"twitch",configured:twitchConfigured(),oauth_implemented:true,configuration:{client_id:Boolean(process.env.TWITCH_CLIENT_ID),client_secret:Boolean(process.env.TWITCH_CLIENT_SECRET),redirect_uri:Boolean(process.env.TWITCH_REDIRECT_URI||process.env.APP_BASE_URL),session_secret:Boolean(process.env.SESSION_SECRET),provider_token_key:Boolean(process.env.PROVIDER_TOKEN_KEY)}},{provider:"youtube",configured:youtubeConfigured(),oauth_implemented:true,configuration:{client_id:Boolean(process.env.YOUTUBE_CLIENT_ID),client_secret:Boolean(process.env.YOUTUBE_CLIENT_SECRET),redirect_uri:Boolean(process.env.YOUTUBE_REDIRECT_URI||process.env.APP_BASE_URL),session_secret:Boolean(process.env.SESSION_SECRET),provider_token_key:Boolean(process.env.PROVIDER_TOKEN_KEY)}},{provider:"instagram",configured:instagramConfigured(),oauth_implemented:true,configuration:{client_id:Boolean(process.env.INSTAGRAM_APP_ID),client_secret:Boolean(process.env.INSTAGRAM_APP_SECRET),redirect_uri:Boolean(process.env.INSTAGRAM_REDIRECT_URI||process.env.APP_BASE_URL),session_secret:Boolean(process.env.SESSION_SECRET),provider_token_key:Boolean(process.env.PROVIDER_TOKEN_KEY)}},{provider:"facebook",configured:facebookConfigured(),oauth_implemented:true,configuration:{client_id:Boolean(process.env.FACEBOOK_APP_ID),client_secret:Boolean(process.env.FACEBOOK_APP_SECRET),redirect_uri:Boolean(process.env.FACEBOOK_REDIRECT_URI||process.env.APP_BASE_URL),session_secret:Boolean(process.env.SESSION_SECRET),provider_token_key:Boolean(process.env.PROVIDER_TOKEN_KEY),read_scopes:true,publish_scopes:false,stream_scopes:false}}],provider_config:providerConfig,obs_websocket:providerConfig.obs,launcher:launcherConfigured(),paypal:paypalStatus(),playstation:providerConfig.playstation}});
+  }
+
+  if (url.pathname === "/api/creator/publisher/preview" && method === "POST") {
+    const account = await currentAccount(req);
+    if (!account) return json(res, 401, { error: "AUTHENTICATION_REQUIRED" });
+    const configured = { tiktok: tiktokConfigured(), twitch: twitchConfigured(), youtube: youtubeConfigured(), instagram: instagramConfigured(), facebook: facebookConfigured() };
+    const result = await previewPublisher(getPool(), account.id, await readJson(req), configured);
+    return result.error ? json(res, result.status || 400, { error: result.error }) : json(res, 200, result);
+  }
+  if (url.pathname === "/api/creator/publisher/drafts" && method === "GET") {
+    const result = await listPublisherDrafts(req);
+    return result.error ? json(res, result.status || 401, { error: result.error }) : json(res, 200, result);
+  }
+  if (url.pathname === "/api/creator/publisher/drafts" && method === "POST") {
+    const account = await currentAccount(req);
+    if (!account) return json(res, 401, { error: "AUTHENTICATION_REQUIRED" });
+    const body = await readJson(req);
+    const result = await persistPublisherDraft(getPool(), account.id, body?.request_id, body?.draft);
+    return result.error ? json(res, result.status || 400, { error: result.error }) : json(res, result.created ? 201 : 200, result);
+  }
+  const publisherDraftMatch = url.pathname.match(/^\/api\/creator\/publisher\/drafts\/([^/]+)\/cancel$/);
+  if (publisherDraftMatch && method === "POST") {
+    const body = await readJson(req);
+    const result = await cancelPublisherDraft(req, decodeURIComponent(publisherDraftMatch[1]), body?.expected_version);
+    return result.error ? json(res, result.status || 400, { error: result.error }) : json(res, 200, result);
+  }
+  if (url.pathname === "/api/creator/publisher/jobs" && method === "GET") {
+    const result = await listPublisherQueue(req);
+    return result.error ? json(res, result.status || 401, { error: result.error }) : json(res, 200, result);
+  }
+  if (url.pathname === "/api/creator/publisher/jobs" && method === "POST") {
+    const account = await currentAccount(req);
+    if (!account) return json(res, 401, { error: "AUTHENTICATION_REQUIRED" });
+    const body = await readJson(req);
+    const { request_id: requestId, ...queueBody } = body || {};
+    const result = await createPublisherQueueJob(getPool(), account.id, requestId, queueBody);
+    return result.error ? json(res, result.status || 400, { error: result.error }) : json(res, result.created ? 201 : 200, result);
+  }
+  const publisherJobAction = url.pathname.match(/^\/api\/creator\/publisher\/jobs\/([^/]+)\/(prepare|cancel)$/);
+  if (publisherJobAction && method === "POST") {
+    const jobId = decodeURIComponent(publisherJobAction[1]);
+    if (publisherJobAction[2] === "cancel") {
+      const result = await cancelPublisherQueueJob(req, jobId);
+      return result.error ? json(res, result.status || 400, { error: result.error }) : json(res, 200, result);
+    }
+    const account = await currentAccount(req);
+    if (!account) return json(res, 401, { error: "AUTHENTICATION_REQUIRED" });
+    const body = await readJson(req);
+    const result = await preparePublisherQueueJob(getPool(), account.id, jobId, { mock: body?.mock === true });
+    return result.error ? json(res, result.status || 400, { error: result.error }) : json(res, 200, result);
+  }
+  if (url.pathname === "/api/creator/multistream/local-test" && method === "POST") {
+    const account = await currentAccount(req);
+    if (!account) return json(res, 401, { error: "AUTHENTICATION_REQUIRED" });
+    const body = await readJson(req);
+    const result = await runLocalMultistreamTest({ targets: body?.targets, payloadBytes: body?.payload_bytes, failureTarget: body?.failure_target ?? null });
+    return result.error ? json(res, 400, { error: result.error }) : json(res, 200, result);
   }
 
   if (url.pathname === "/api/integrations/tiktok/start" && method === "GET") {
@@ -240,17 +375,53 @@ async function handle(req, res) {
     return;
   }
   if (["/api/auth/tiktok/callback", "/auth/tiktok/callback"].includes(url.pathname) && method === "GET") { const result=await finishTikTok(req,res,url); if(result?.error)return json(res,result.status,{error:result.error,message:result.detail}); return; }
+  if (url.pathname === "/api/integrations/youtube/start" && method === "GET") { const result = await startYouTube(req, res); if (result?.error) return json(res, result.status || 500, { error: result.error }); return; }
+  if (["/api/auth/youtube/callback", "/auth/youtube/callback"].includes(url.pathname) && method === "GET") { const result = await finishYouTube(req,res,url); if(result?.error)return json(res,result.status,{error:result.error}); return; }
+  if (url.pathname === "/api/integrations/instagram/start" && method === "GET") { const result = await startInstagram(req, res); if (result?.error) return json(res, result.status || 500, { error: result.error }); return; }
+  if (["/api/auth/instagram/callback", "/auth/instagram/callback"].includes(url.pathname) && method === "GET") { const result=await finishInstagram(req,res,url); if(result?.redirect){res.writeHead(302,{location:result.redirect});res.end();return;} if(result?.error)return json(res,result.status,{error:result.error}); return; }
+  if (url.pathname === "/api/integrations/facebook/start" && method === "GET") { const result = await startFacebook(req, res); if (result?.error) return json(res, result.status || 500, { error: result.error }); return; }
+  if (["/api/auth/facebook/callback", "/auth/facebook/callback"].includes(url.pathname) && method === "GET") { const result=await finishFacebook(req,res,url); if(result?.redirect){res.writeHead(302,{location:result.redirect});res.end();return;} if(result?.error)return json(res,result.status,{error:result.error}); return; }
   if (url.pathname === "/api/integrations/twitch/start" && method === "GET") {
     const result = await startTwitch(req, res);
     if (result?.error) return json(res, result.status || 500, { error: result.error });
     return;
   }
+  if (url.pathname === "/api/webhooks/twitch/eventsub" && method === "POST") {
+    const result = await receiveTwitchEventSub(req, res);
+    if (result?.error) return json(res, result.status || 500, { error: result.error });
+    if (result) return json(res, 204, result);
+    return;
+  }
   if (["/api/auth/twitch/callback", "/auth/twitch/callback"].includes(url.pathname) && method === "GET") { const result=await finishTwitch(req,res,url); if(result?.error)return json(res,result.status,{error:result.error}); return; }
   if (url.pathname === "/api/creator/playstation" && method === "GET") { const result=await getPlayStationState(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/playstation/visibility" && method === "GET") { const result=await getPlayStationVisibility(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/playstation/visibility" && method === "POST") { const result=await setPlayStationVisibility(req,await readJson(req)); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/playstation/import/preview" && method === "POST") { const result=await previewPlayStationImport(req,await readJson(req)); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/playstation/import" && method === "POST") { const result=await importPlayStationGames(req,await readJson(req)); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
   if (url.pathname === "/api/creator/tiktok/status" && method === "GET") { const result=await getTikTokStatus(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/tiktok/content" && method === "GET") { const result=await getTikTokContent(req,{cursor:url.searchParams.get("cursor"),maxCount:url.searchParams.get("max_count") || url.searchParams.get("maxCount") || 6}); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
   if (url.pathname === "/api/creator/tiktok/disconnect" && method === "POST") { const result=await disconnectTikTok(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
   if (url.pathname === "/api/creator/tiktok/sync" && method === "POST") { const result=await syncTikTok(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/youtube/status" && method === "GET") { const result=await getYouTubeStatus(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/youtube/content" && method === "GET") { const result=await getYouTubeContent(req,{pageToken:url.searchParams.get("page_token"),maxResults:url.searchParams.get("max_results") || 6}); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/youtube/disconnect" && method === "POST") { const result=await disconnectYouTube(req); if(!result.error)clearYoutubePublicCache(); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/youtube/sync" && method === "POST") { const result=await syncYouTube(req); if(!result.error)clearYoutubePublicCache(); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/youtube/visibility" && method === "GET") { const result=await getYouTubeVisibility(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/youtube/visibility" && method === "POST") { const result=await setYouTubeVisibility(req,await readJson(req)); if(!result.error)clearYoutubePublicCache(); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/instagram/status" && method === "GET") { const result=await getInstagramStatus(req); return result.error ? json(res,result.status || 503,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/instagram/content" && method === "GET") { const result=await getInstagramContent(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/instagram/disconnect" && method === "POST") { const result=await disconnectInstagram(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/instagram/sync" && method === "POST") { const result=await syncInstagram(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/instagram/visibility" && method === "GET") { const result=await getInstagramVisibility(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/instagram/visibility" && method === "POST") { const result=await setInstagramVisibility(req,await readJson(req)); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/facebook/status" && method === "GET") { const result=await getFacebookStatus(req); return result.error ? json(res,result.status || 503,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/facebook/content" && method === "GET") { const result=await getFacebookContent(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/facebook/disconnect" && method === "POST") { const result=await disconnectFacebook(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/facebook/sync" && method === "POST") { const result=await syncFacebook(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/facebook/visibility" && method === "GET") { const result=await getFacebookVisibility(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/facebook/visibility" && method === "POST") { const result=await setFacebookVisibility(req,await readJson(req)); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
   if (url.pathname === "/api/creator/twitch/status" && method === "GET") { const result=await getTwitchStatus(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/twitch/content" && method === "GET") { const result=await getTwitchContent(req,{first:url.searchParams.get("first")}); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
   if (url.pathname === "/api/creator/twitch/disconnect" && method === "POST") { const result=await disconnectTwitch(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
   if (url.pathname === "/api/creator/twitch/sync" && method === "POST") { const result=await syncTwitch(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
 
@@ -260,11 +431,16 @@ async function handle(req, res) {
     return json(res, ready ? 200 : 503, { ok: ready, status: ready ? "ready" : database.configured ? "database_unavailable" : "waiting_for_database", checks: { configuration: true, database }, version });
   }
 
-  // The public homepage ships with complete static copy in index.html.
-  // Until an editable site-content store is implemented, preserve that copy
-  // rather than returning 501 or inventing database-backed content.
   if (url.pathname === "/api/public/site-content" && ["GET", "HEAD"].includes(method)) {
+    const studioContent = await publicWebsiteContent(url.searchParams.get("slug") || "home");
+    if (studioContent.available) return json(res, 200, studioContent);
+    // Keep the explicit static fallback contract until the additive store is approved.
     return json(res, 200, { ok: true, available: false, source: "static_page_defaults", content: {} });
+  }
+  const publicGameRuntime = url.pathname.match(/^\/api\/public\/games\/runtime\/([^/]+)$/);
+  if (publicGameRuntime && ["GET", "HEAD"].includes(method)) {
+    const result = await getPublicGameRuntime(decodeURIComponent(publicGameRuntime[1]));
+    return result.error ? json(res, result.status, { error: result.error }) : json(res, 200, result.payload);
   }
 
   if (url.pathname === "/api/public/status" && ["GET", "HEAD"].includes(method)) {
@@ -289,12 +465,66 @@ async function handle(req, res) {
     return json(res, 200, await publicTwitchState());
   }
 
+  if (url.pathname === "/api/public/twitch/media" && ["GET", "HEAD"].includes(method)) {
+    return json(res, 200, await publicTwitchMedia({ first: url.searchParams.get("first") }));
+  }
+
+  if (url.pathname === "/api/public/youtube" && ["GET", "HEAD"].includes(method)) {
+    return json(res, 200, await publicYoutube());
+  }
+
+  if (url.pathname === "/api/public/instagram" && ["GET", "HEAD"].includes(method)) {
+    return json(res, 200, await publicInstagram());
+  }
+  if (url.pathname === "/api/public/facebook" && ["GET", "HEAD"].includes(method)) {
+    return json(res, 200, await publicFacebook());
+  }
+
+  if (url.pathname === "/api/public/discord" && ["GET", "HEAD"].includes(method)) {
+    return json(res, 200, await publicDiscordCommunity());
+  }
+
   if (url.pathname === "/api/public/community-stats" && ["GET", "HEAD"].includes(method)) {
-    return json(res, 200, {...await publicTwitchCommunity(),tiktok_followers:null,discord_members:null,message:"Nur bestätigte Providerdaten werden angezeigt."});
+    return json(res, 200, {...await publicTwitchCommunity(),...await publicDiscordCommunity(),instagram:await publicInstagram(),facebook:await publicFacebook(),tiktok_followers:null,message:"Nur bestätigte Providerdaten werden angezeigt."});
   }
 
   if (url.pathname === "/api/public/creator-state" && ["GET", "HEAD"].includes(method)) {
-    return json(res, 200, { ok: true, available: false, online: false, status: "unavailable", source: "fallback" });
+    const twitch = await publicTwitchState();
+    const knownStatus = ["live", "offline"].includes(twitch?.status);
+    return json(res, 200, {
+      ok: true,
+      available: knownStatus,
+      online: twitch?.live === true,
+      status: twitch?.status || "unknown",
+      source: twitch?.source || "unavailable",
+      stale: twitch?.stale === true,
+      creator: {
+        name: twitch?.channel_name || twitch?.channel || "cfs_zockt",
+        profile_url: twitch?.channel_url || "https://www.twitch.tv/cfs_zockt",
+        channels: twitch?.channels || {}
+      },
+      live: {
+        active: twitch?.live === true,
+        status: twitch?.status || "unknown",
+        provider: twitch?.source === "twitch" ? "twitch" : "none",
+        title: twitch?.title || "",
+        viewers: twitch?.viewer_count ?? null,
+        started_at: twitch?.started_at || null,
+        updated_at: twitch?.last_success_at || null,
+        last_live_at: null
+      },
+      game: {
+        current: twitch?.game ? { name: twitch.game, platform: "twitch", source: "twitch_api", started_at: twitch?.started_at || null, elapsed_seconds: twitch?.duration_seconds ?? 0 } : null,
+        recent: [],
+        games: [],
+        source: twitch?.source || "unavailable",
+        updated_at: twitch?.last_success_at || null
+      },
+      social: {
+        tiktok: { available: false, followers: null },
+        discord: { available: false, members: null, online: null }
+      }
+    });
   }
 
   if (["/api/public/games", "/api/public/recent-games"].includes(url.pathname) && ["GET", "HEAD"].includes(method)) {
@@ -366,26 +596,34 @@ async function handle(req, res) {
   }
   if(url.pathname==="/api/public/support/report"&&method==="POST"){const result=await createSupportReport(await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,201,result);}
   if(url.pathname==="/api/public/reviews/merch"&&(method==="GET"||method==="POST")){const result=await publicReviews(req,method==="POST"?await readJson(req):null);return result.error?json(res,result.status,{error:result.error}):json(res,method==="POST"?201:200,result);}
-  if(url.pathname==="/api/public/tiktok/videos"&&method==="GET")return json(res,200,await publicTikTokVideos());
-  if(url.pathname==="/api/original-designs/catalog"&&method==="GET"){try{return json(res,200,{ok:true,...await originalDesignCatalog()});}catch(error){return json(res,503,{error:"ORIGINAL_DESIGN_CATALOG_UNAVAILABLE",message:"Der statische Originaldesign-Katalog konnte nicht geladen werden."});}}
-  if(url.pathname==="/api/original-designs/status"&&method==="GET"){const catalog=await originalDesignCatalog();return json(res,200,{ok:true,available:true,version:catalog.version,designs:Array.isArray(catalog.designs)?catalog.designs.length:0,colors:Array.isArray(catalog.designs)?catalog.designs.reduce((n,d)=>n+(Array.isArray(d.colors)?d.colors.length:0),0):0});}
-  const designPreview=url.pathname.match(/^\/api\/original-designs\/preview\/([a-z0-9-]+)\/([a-z0-9-]+)\.(?:jpg|webp)$/i);
-  if(designPreview&&method==="GET"){const catalog=await originalDesignCatalog(),design=catalog.designs?.find(x=>x.id===designPreview[1]),color=design?.colors?.find(x=>x.id===designPreview[2]);if(!design||!color)return json(res,404,{error:"DESIGN_PREVIEW_NOT_FOUND"});res.writeHead(302,{location:`/assets/img/cfs-original-design-previews/${design.id}/${color.id}.webp`,"cache-control":"public, max-age=3600"});return res.end();}
-  if(url.pathname.startsWith("/api/original-designs/package/")&&method==="GET")return json(res,503,{error:"DESIGN_PACKAGE_NOT_CONFIGURED",message:"Die statischen Vorschauen sind verfügbar; Download-Pakete werden nach dem Storage-Produktvertrag aktiviert."});
+  if(url.pathname==="/api/public/tiktok/videos"&&method==="GET")return json(res,200,await publicTikTokVideos({cursor:url.searchParams.get("cursor"),maxCount:url.searchParams.get("max_count") || url.searchParams.get("maxCount") || 6}));
   if(url.pathname==="/api/creator/modules"&&method==="GET"){const result=await modulesState(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/creator/modules/launcher/state"&&(method==="GET"||method==="PUT")){const result=await launcherModuleState(req,method==="PUT"?await readJson(req):null,method==="PUT");return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/creator/modules/audio_studio/state"&&(method==="GET"||method==="PUT")){const result=await audioModuleState(req,method==="PUT"?await readJson(req):null);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
-  if(url.pathname==="/api/creator/stream-ready"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});const configured={tiktok:tiktokConfigured(),twitch:twitchConfigured(),bridge:Boolean(process.env.LAUNCHER_BRIDGE_SECRET)};return json(res,200,streamReadiness(await readCreatorEvidence(getPool(),account.id,configured),configured));}
-  if(url.pathname==="/api/creator/technical-status"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});const configured={...{tiktok:tiktokConfigured(),twitch:twitchConfigured(),bridge:Boolean(process.env.LAUNCHER_BRIDGE_SECRET)},mail:mailStatus().email_verification_available,paypal:paypalStatus().configured};return json(res,200,technicalStatus(await readCreatorEvidence(getPool(),account.id,configured),configured));}
+  if(url.pathname==="/api/creator/stream-ready"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});const configured={tiktok:tiktokConfigured(),twitch:twitchConfigured(),bridge:launcherConfigured()};return json(res,200,streamReadiness(await readCreatorEvidence(getPool(),account.id,configured),configured));}
+  if(url.pathname==="/api/creator/beta-web-feedback"&&(method==="GET"||method==="POST")){const result=await creatorBetaFeedback(req,method==="POST"?await readJson(req):null);return result.error?json(res,result.status,{error:result.error}):json(res,method==="POST"?201:200,result);}
+  if(url.pathname==="/api/creator/technical-status"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});const configured={...{tiktok:tiktokConfigured(),twitch:twitchConfigured(),bridge:launcherConfigured()},mail:mailStatus().email_verification_available,paypal:paypalStatus().configured};return json(res,200,technicalStatus(await readCreatorEvidence(getPool(),account.id,configured),configured));}
   if(url.pathname==="/api/creator/settings"&&(method==="GET"||method==="PUT")){const result=await creatorSettings(req,method==="PUT"?await readJson(req):null);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/creator/security-readiness"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});const sessionSecret=Boolean(process.env.SESSION_SECRET);return json(res,200,{ok:true,ready:sessionSecret,security:{session_secret:sessionSecret,csrf_origin_check:true,headers:true,mfa_available:true},message:sessionSecret?"Sicherheits-Baseline aktiv; Provider- und Browser-Acceptance bleiben separat.":"SESSION_SECRET fehlt; OAuth ist gesperrt."});}
   if(url.pathname==="/api/creator/suite-readiness"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});return json(res,200,{ok:true,ready:false,checks:{database:true,account:true,creator_tools:false,persistent_uploads:persistentUploadsConfigured},message:"Account-Datenbank erreichbar; Creator-Geräteabnahme und dauerhafte Medienspeicherung nicht bestätigt."});}
   if(url.pathname==="/api/creator/release-readiness"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});return json(res,200,{ok:true,release:{local_ready:false,production_release_approved:false,production_deploy_required:true,provider_acceptance_pending:true},message:"Status-API erreichbar; lokale Abnahme, Datenbank-/Restore-Prüfung und externe Freigaben separat erforderlich."});}
   if(url.pathname==="/api/plans/catalog"&&method==="GET")return json(res,200,{ok:true,configured:false,plans:[],message:"Kein kostenpflichtiger Produktkatalog freigegeben. Statische Planübersicht bleibt verfügbar."});
-  if(url.pathname==="/api/creator/billing/status"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});return json(res,200,{ok:true,configured:false,subscription:{plan:account.plan||"free",access_active:true},paypal:paypalStatus(),message:"Billing ist vorbereitet, aber kostenpflichtige Planwechsel sind noch gesperrt."});}
+  if(url.pathname==="/api/creator/billing/status"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});return json(res,200,{ok:true,configured:false,subscription:{plan:account.plan||"free",configured:false,status:"not_configured",access_active:false},paypal:paypalStatus(),message:"Billing ist vorbereitet, aber kostenpflichtige Planwechsel sind noch gesperrt."});}
   if((url.pathname==="/api/creator/billing/checkout"||url.pathname==="/api/creator/billing/portal")&&method==="POST"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});return json(res,503,{error:"BILLING_NOT_CONFIGURED",message:"Kostenpflichtige Billing-Funktionen sind bis zur Produkt- und Providerfreigabe gesperrt."});}
   if(url.pathname==="/api/creator/public-live-control"&&(method==="GET"||method==="POST")){const result=await publicLiveControl(req,method==="POST"?await readJson(req):null);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/creator/stream-studio/runtime"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});const evidence=await readLauncherEvidence(getPool(),account.id);return json(res,200,{ok:true,runtime:{connected:evidence.online,paired:evidence.paired,launcher:evidence.device?{machine_name:evidence.device.machine_name,client_version:evidence.device.client_version}:null,obs_connected:evidence.obs_connected,status:evidence.status,live_ready:false}});}
+  if (url.pathname === "/api/creator/stream-preflight" && method === "GET") { const result = await getStreamPreflight(req); return result.error ? json(res, result.status, { error: result.error }) : json(res, 200, result); }
+  if(url.pathname==="/api/creator/launcher/releases"&&method==="GET"){
+    const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});
+    const evidence=await readLauncherEvidence(getPool(),account.id);
+    return json(res,200,launcherReleasePolicy({
+      channel:url.searchParams.get("channel"),
+      targetVersion:process.env.LAUNCHER_VERSION,
+      currentVersion:evidence.device?.client_version,
+      configured:launcherConfigured(),
+      evidence
+    }));
+  }
   if(url.pathname==="/api/creator/universal-builder/live-readiness"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});return json(res,200,{ok:true,ready:false,providers:{tiktok:tiktokConfigured(),twitch:twitchConfigured()},message:"Live-Daten erscheinen nach Provider-Verbindung und Veröffentlichung des Widgets."});}
   // Creator's private Stream Maker workspace only. Public OBS token serving and
   // template/shop publication remain disabled pending separate acceptance.
@@ -414,20 +652,115 @@ async function handle(req, res) {
   }
   if(url.pathname==="/api/creator/stream-maker-shop"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});return json(res,200,{ok:true,enabled:false,templates:[],message:"Noch keine veröffentlichten Maker-Vorlagen vorhanden."});}
   if(url.pathname.startsWith("/api/creator/cfson/")&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});if(url.pathname.endsWith("/status"))return json(res,200,{ok:true,mode:"private_alpha",integration:"ui_preview_only",version:"Alpha",enabled:false,message:"CFSON ist nur als lokaler, lesender Diagnosetest vorbereitet."});return json(res,503,{ok:false,state:"disabled",error:"CFSON_NOT_CONNECTED",liveIngestDisabled:true,message:"Kein CFSON-Dienst verbunden. Es werden keine Konto-, Medien- oder Live-Daten freigegeben."});}
-  if(url.pathname.startsWith("/api/creator/cfs-ai/")&&(method==="GET"||method==="POST")){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});const enabled=Boolean(process.env.CFS_AI_ENABLED&&process.env.CFS_AI_BRIDGE_TOKEN);if(url.pathname.endsWith("/status"))return json(res,200,{ok:true,enabled,configured:enabled,provider:null,status:enabled?"configured":"disabled",message:enabled?"AI-Bridge konfiguriert.":"CFS-AI ist aktuell nicht konfiguriert."});if(url.pathname.endsWith("/bridge"))return json(res,200,{ok:true,enabled,connected:false,provider:null,message:"Keine AI-Bridge verbunden."});if(url.pathname.endsWith("/knowledge"))return json(res,200,{ok:true,enabled,items:[]});if(url.pathname.endsWith("/roadmap"))return json(res,200,{ok:true,enabled,items:[]});if(url.pathname.endsWith("/proposals"))return json(res,200,{ok:true,enabled,proposals:[]});return json(res,enabled?501:503,{error:enabled?"AI_BRIDGE_NOT_IMPLEMENTED":"AI_NOT_CONFIGURED",message:"Dieser optionale AI-Bereich ist derzeit deaktiviert."});}
+  if((url.pathname.startsWith("/api/creator/cfs-ai/")||url.pathname.startsWith("/api/admin/cfs-ai/"))&&["GET","HEAD","POST","PUT","PATCH","DELETE"].includes(method))return json(res,410,{ok:false,error:"CFS_AI_DISABLED",message:"CFS AI ist derzeit deaktiviert. Eine spätere KI-Erweiterung wird innerhalb des CFS Guide entschieden."});
   if(url.pathname==="/api/public/launcher/releases"&&method==="GET"){return json(res,200,{ok:true,channel:String(url.searchParams.get("channel")||"stable"),build_target_version:process.env.LAUNCHER_VERSION||null,release:null,message:"Noch kein öffentlicher Launcher-Download hinterlegt."});}
   if(url.pathname==="/api/creator/modules/games/state"&&method==="GET"){const result=await gameState(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/creator/modules/games/state"&&method==="PUT"){const result=await gameState(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/creator/games/runtime"&&method==="GET"){const result=await gameRuntime(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
-  const gameAction=url.pathname.match(/^\/api\/creator\/games\/runtime\/(start|stop|reset|score)$/);if(gameAction&&method==="POST"){const result=await gameRuntime(req,gameAction[1],await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  const gameAction=url.pathname.match(/^\/api\/creator\/games\/runtime\/(start|stop|reset|score|pause|resume|next_round|participant|event|publish|revoke)$/);if(gameAction&&method==="POST"){const result=await gameRuntime(req,gameAction[1],await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/creator/games/rules"&&(method==="GET"||method==="POST")){const result=await gameRules(req,method,null,method==="POST"?await readJson(req):{});return result.error?json(res,result.status,{error:result.error}):json(res,method==="POST"?201:200,result);}
   const gameRule=url.pathname.match(/^\/api\/creator\/games\/rules\/([^/]+)$/);if(gameRule&&(method==="PUT"||method==="DELETE")){const result=await gameRules(req,method,decodeURIComponent(gameRule[1]),method==="PUT"?await readJson(req):{});return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/admin/creator-suite/support-reports"&&method==="GET"){const result=await listSupportReports(req,url);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
-  if(url.pathname==="/api/admin/control-center/summary"&&method==="GET"){const admin=await requireAdmin(req);if(admin.error)return json(res,admin.status,{error:admin.error});const pool=getPool(),counts=await Promise.all([pool.query("select count(*)::int as n from accounts"),pool.query("select count(*)::int as n from creator_projects where status<>'archived'"),pool.query("select count(*)::int as n from support_reports where status='new'")]);return json(res,200,{ok:true,summary:{accounts:counts[0].rows[0].n,projects:counts[1].rows[0].n,open_support:counts[2].rows[0].n}});}
+  if(url.pathname==="/api/admin/creator-suite/overview"&&method==="GET"){const result=await adminCreatorOverview(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/creator-suite/release-operations"&&method==="GET"){const result=await releaseOperations(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/creator-suite/release-cohorts"&&method==="POST"){const result=await createReleaseCohort(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,201,result);}
+  const cohortMember=url.pathname.match(/^\/api\/admin\/creator-suite\/release-cohorts\/([^/]+)\/members\/([^/]+)$/);
+  if(cohortMember&&method==="PUT"){const result=await saveCohortMember(req,decodeURIComponent(cohortMember[1]),decodeURIComponent(cohortMember[2]),await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/creator-suite/release-acceptance"&&method==="POST"){const result=await saveReleaseAcceptance(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,201,result);}
+  if(url.pathname==="/api/admin/creator-suite/release-decisions"&&method==="POST"){const result=await saveReleaseDecision(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,201,result);}
+  if(url.pathname==="/api/admin/creator-suite/beta-center"&&method==="GET"){const result=await releaseOperations(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,{...result,beta_center:true});}
+  if(url.pathname==="/api/admin/owner-beta/feedback"&&method==="GET"){const result=await adminBetaFeedback(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  const betaFeedbackItem=url.pathname.match(/^\/api\/admin\/owner-beta\/feedback\/([^/]+)$/);
+  if(betaFeedbackItem&&method==="PUT"){const result=await adminBetaFeedback(req,await readJson(req),decodeURIComponent(betaFeedbackItem[1]));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/owner-beta/testers"&&(method==="GET"||method==="POST")){const result=await ownerBetaTesters(req,method==="POST"?await readJson(req):null);return result.error?json(res,result.status,{error:result.error}):json(res,method==="POST"?201:200,result);}
+  if(url.pathname==="/api/admin/owner-beta/candidates"&&method==="GET"){const result=await ownerBetaCandidates(req,url.searchParams.get("q"));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/owner-beta/invitation-gate"&&method==="PUT"){const result=await ownerBetaGate(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/owner-beta/invitation-preview"&&method==="GET"){const result=await ownerBetaPreview(req,url.searchParams.get("email"));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/owner-beta/invitations"&&method==="POST"){const result=await ownerBetaInvitations(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,202,result);}
+  const betaCancel=url.pathname.match(/^\/api\/admin\/owner-beta\/invitations\/([^/]+)\/cancel$/);
+  if(betaCancel&&method==="POST"){const result=await ownerBetaCancel(req,decodeURIComponent(betaCancel[1]));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/store/bundle-factory"&&method==="GET"){const result=await listAdminCatalog(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/store/catalog"&&method==="GET"){const result=await listAdminCatalog(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/store/catalog"&&method==="POST"){const result=await createAdminCatalogProduct(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,201,result);}
+  if(url.pathname==="/api/admin/store/media/upload"&&method==="POST"){const admin=await requireAdminMutation(req);if(admin.error)return json(res,admin.status,{error:admin.error,code:admin.code});const uploaded=await uploadAsset(req,await readRaw(req));return uploaded.error?json(res,uploaded.status,{error:uploaded.error}):json(res,201,{ok:true,media:uploaded.asset});}
+  const catalogItem=url.pathname.match(/^\/api\/admin\/store\/catalog\/([^/]+)$/);
+  if(catalogItem&&method==="PATCH"){const result=await updateAdminCatalogProduct(req,decodeURIComponent(catalogItem[1]),await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  const catalogDuplicate=url.pathname.match(/^\/api\/admin\/store\/catalog\/([^/]+)\/duplicate$/);
+  if(catalogDuplicate&&method==="POST"){const result=await duplicateAdminCatalogProduct(req,decodeURIComponent(catalogDuplicate[1]));return result.error?json(res,result.status,{error:result.error}):json(res,201,result);}
+  const bundleProduct=url.pathname.match(/^\/api\/admin\/store\/bundle-products\/([^/]+)$/);
+  if(bundleProduct&&method==="PATCH"){const result=await updateAdminCatalogProduct(req,decodeURIComponent(bundleProduct[1]),await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  const bundleProductAction=url.pathname.match(/^\/api\/admin\/store\/bundle-products\/([^/]+)\/(publish|unpublish|duplicate|version)$/);
+  if(bundleProductAction&&method==="POST"){
+    const productKey=decodeURIComponent(bundleProductAction[1]),action=bundleProductAction[2];
+    const result=action==="duplicate"?await duplicateAdminCatalogProduct(req,productKey):action==="version"?await bumpAdminCatalogVersion(req,productKey,await readJson(req)):await setAdminCatalogStatus(req,productKey,action==="publish"?"ready":"paused");
+    return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
+  }
+  if(url.pathname==="/api/admin/control-center/summary"&&method==="GET"){
+    const admin=await requireAdmin(req);if(admin.error)return json(res,admin.status,{error:admin.error});
+    const pool=getPool();if(!pool)return json(res,503,{error:"DATABASE_NOT_CONFIGURED"});
+    try{
+      const [accounts,creators,projects,openSupport,websiteTotal,websitePublished,websiteDirty,shopProducts,shopDraft,shopPublished,assetsTotal]=await Promise.all([
+        countRows(pool,"select count(*)::int as count from accounts"),
+        countRows(pool,"select count(*)::int as count from accounts where role='creator'"),
+        countRows(pool,"select count(*)::int as count from creator_projects where status<>'archived'"),
+        countRows(pool,"select count(*)::int as count from support_reports where status='new'"),
+        countRows(pool,"select count(*)::int as count from website_studio_pages where status<>'archived'"),
+        countRows(pool,"select count(*)::int as count from website_studio_pages where status='published'"),
+        countRows(pool,"select count(*)::int as count from website_studio_pages where status<>'archived' and (published_revision is null or revision>coalesce(published_revision,0))"),
+        countRows(pool,"select count(*)::int as count from shop_products where status<>'archived'"),
+        countRows(pool,"select count(*)::int as count from shop_products where status='draft'"),
+        countRows(pool,"select count(*)::int as count from shop_products where status='ready'"),
+        countRows(pool,"select count(*)::int as count from creator_assets")
+      ]);
+      return json(res,200,{ok:true,summary:{accounts,creators,projects,open_support:openSupport,website:{total:websiteTotal,published:websitePublished,dirty:websiteDirty},shop:{products:shopProducts,draft:shopDraft,published:shopPublished,bundles:null},assets:{total:assetsTotal,approved:null,pending:null}}});
+    }catch(error){console.error("admin_summary_unavailable",error?.code||"UNKNOWN");return json(res,503,{error:"ADMIN_SUMMARY_UNAVAILABLE"});}
+  }
   if(url.pathname==="/api/admin/store/checkout-readiness"&&method==="GET"){const admin=await requireAdmin(req);if(admin.error)return json(res,admin.status,{error:admin.error});const paypal=paypalStatus(),reasons=[];if(!paypal.configured)reasons.push("PayPal-Katalog oder PayPal-Variablen fehlen.");reasons.push("Produktfreigabe und Zahlungsstatus müssen vor kostenpflichtigen Käufen geprüft werden.");return json(res,200,{ok:true,paid_checkout_enabled:false,paid_preview_products:0,stripe_subscription_mode:"not_configured",paypal, reasons});}
   if(url.pathname==="/api/admin/creator-suite/audit-events"&&method==="GET"){const admin=await requireAdmin(req);if(admin.error)return json(res,admin.status,{error:admin.error});const rows=(await getPool().query("select id,event_name,account_id,metadata,created_at from audit_events order by created_at desc limit 200")).rows;return json(res,200,{ok:true,events:rows});}
-  if(url.pathname==="/api/admin/creator-suite/elevation"&&(method==="GET"||method==="POST"||method==="DELETE")){const admin=await requireAdmin(req);if(admin.error)return json(res,admin.status,{error:admin.error});return json(res,200,{ok:true,active:false,available:false,message:"Admin-Elevation ist für diese Installation noch nicht aktiviert."});}
-  if(url.pathname==="/api/admin/store/bundle-factory"&&method==="GET"){const admin=await requireAdmin(req);if(admin.error)return json(res,admin.status,{error:admin.error});return json(res,200,{ok:true,enabled:false,assets:[],products:[],collections:[],message:"Bundle-Factory ist noch nicht aktiviert."});}
+  if(url.pathname==="/api/admin/creator-suite/elevation"&&method==="GET"){const result=await readAdminElevation(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/creator-suite/elevation"&&method==="POST"){const result=await grantAdminElevation(req,await readJson(req));return result.error?json(res,result.status,{error:result.error,code:result.code}):json(res,200,result);}
+  if(url.pathname==="/api/admin/creator-suite/elevation"&&method==="DELETE"){const result=await revokeAdminElevation(req);return result.error?json(res,result.status,{error:result.error,code:result.code}):json(res,200,result);}
+  if(url.pathname==="/api/admin/website-studio/workspace"&&method==="GET"){const result=await getWebsiteStudioWorkspace(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/website-studio/workspace"&&method==="PUT"){const result=await saveWebsiteStudioWorkspace(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/website-studio/templates"&&method==="POST"){const result=await saveWebsiteTemplate(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/website-studio/components"&&method==="POST"){const result=await saveWebsiteComponent(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/website-studio/media/upload"&&method==="POST"){
+    const admin=await requireAdminMutation(req);
+    if(admin.error)return json(res,admin.status,{error:admin.error,code:admin.code});
+    const websitePool=getPool();
+    if(!websitePool)return json(res,503,{error:"WEBSITE_STUDIO_SCHEMA_REQUIRED"});
+    try { await websitePool.query("select 1 from website_studio_media limit 0"); }
+    catch(error) { return json(res,error?.code==="42P01"?503:500,{error:error?.code==="42P01"?"WEBSITE_STUDIO_SCHEMA_REQUIRED":"WEBSITE_MEDIA_SCHEMA_CHECK_FAILED"}); }
+    const uploaded=await uploadAsset(req,await readRaw(req));
+    if(uploaded.error)return json(res,uploaded.status,{error:uploaded.error});
+    const result=await registerWebsiteMedia(req,uploaded.asset,{alt_text:req.headers["x-cfs-alt-text"]});
+    return result.error?json(res,result.status,{error:result.error}):json(res,201,result);
+  }
+  if(url.pathname==="/api/admin/website-studio/pages"&&method==="GET"){const result=await listWebsitePages(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/website-studio/pages"&&method==="POST"){const result=await createWebsitePage(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,201,result);}
+  const websitePage=url.pathname.match(/^\/api\/admin\/website-studio\/pages\/([^/]+)$/);
+  if(websitePage&&method==="GET"){const result=await getWebsitePage(req,decodeURIComponent(websitePage[1]));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(websitePage&&method==="PUT"){const result=await saveWebsiteDraft(req,decodeURIComponent(websitePage[1]),await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  const websitePagePublish=url.pathname.match(/^\/api\/admin\/website-studio\/pages\/([^/]+)\/publish$/);
+  if(websitePagePublish&&method==="POST"){const result=await publishWebsitePage(req,decodeURIComponent(websitePagePublish[1]),await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  const websitePageVersions=url.pathname.match(/^\/api\/admin\/website-studio\/pages\/([^/]+)\/versions$/);
+  if(websitePageVersions&&method==="GET"){const result=await listWebsiteVersions(req,decodeURIComponent(websitePageVersions[1]));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(websitePageVersions&&method==="POST"){const result=await restoreWebsiteVersion(req,decodeURIComponent(websitePageVersions[1]),await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/creator-suite/audit-export"&&method==="POST"){const result=await exportAdminAudit(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/creator-suite/incident-state"&&(method==="GET"||method==="PUT")){const result=await adminIncidentState(req,method==="PUT"?await readJson(req):null);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/creator-suite/public-reviews"&&method==="GET"){const result=await listAdminReviews(req,url);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  const adminReview=url.pathname.match(/^\/api\/admin\/creator-suite\/public-reviews\/([^/]+)$/);
+  if(adminReview&&method==="PUT"){const result=await moderateAdminReview(req,decodeURIComponent(adminReview[1]),await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/creator-suite/csp-reports"&&method==="GET"){const result=await adminCspReports(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/creator-suite/config-doctor"&&method==="GET"){const result=await adminConfigDoctor(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/creator-suite/runtime"&&method==="GET"){const admin=await requireAdmin(req);if(admin.error)return json(res,admin.status,{error:admin.error});return json(res,200,runtimeSnapshot());}
+  if(url.pathname==="/api/admin/creator-suite/billing-center"&&method==="GET"){const result=await adminBillingCenter(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/creator-suite/production-readiness"&&method==="GET"){const result=await adminProductionReadiness(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/creator-suite/production-evidence"&&(method==="GET"||method==="POST")){const result=await adminProductionEvidence(req,method==="POST"?await readJson(req):null);return result.error?json(res,result.status,{error:result.error}):json(res,method==="POST"?201:200,result);}
+  const adminCreatorBeta=url.pathname.match(/^\/api\/admin\/creator-suite\/creators\/([^/]+)\/beta$/);
+  if(adminCreatorBeta&&method==="PUT"){const result=await updateCreatorBeta(req,decodeURIComponent(adminCreatorBeta[1]),await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  const adminCreatorTiktokSync=url.pathname.match(/^\/api\/admin\/creator-suite\/creators\/([^/]+)\/sync-tiktok$/);
+  if(adminCreatorTiktokSync&&method==="POST"){const admin=await requireAdminMutation(req);return admin.error?json(res,admin.status,{error:admin.error,code:admin.code}):json(res,409,{error:"ADMIN_PROVIDER_ACTION_REQUIRES_CREATOR_CONTEXT",message:"Provider-Synchronisierung wird nur aus der accountgebundenen Creator-Session ausgeführt."});}
   if(url.pathname.startsWith("/api/admin/store/")&&method!=="GET"){const admin=await requireAdmin(req);if(admin.error)return json(res,admin.status,{error:admin.error});return json(res,503,{error:"SHOP_FACTORY_NOT_CONFIGURED",message:"Shop-/Bundle-Factory ist für diese Installation noch nicht aktiviert."});}
   const supportReport=url.pathname.match(/^\/api\/admin\/creator-suite\/support-reports\/([^/]+)$/);
   if(supportReport&&method==="PUT"){const result=await updateSupportReport(req,decodeURIComponent(supportReport[1]),await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
@@ -444,7 +777,7 @@ async function handle(req, res) {
 
   if(url.pathname==="/api/creator/stream-studio"&&method==="GET"){const result=await getStreamStudioState(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/creator/stream-studio"&&method==="PUT"){const result=await saveStreamStudioState(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
-  if(url.pathname==="/api/creator/cut-studio/projects"&&method==="GET"){const result=await listToolProjects(req,"cut");return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/creator/cut-studio/projects"&&method==="GET"){const result=await listToolProjects(req,"cut",url);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/creator/cut-studio/projects"&&method==="POST"){const result=await createCutProject(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,201,result);}
   const cutAtomicSave = url.pathname.match(/^\/api\/creator\/cut-studio\/projects\/([^/]+)\/save$/);
   if (cutAtomicSave && method === "PUT") {
@@ -465,17 +798,21 @@ async function handle(req, res) {
       :kind==="cut"&&method==="PUT"?await saveCutProject(req,id,await readJson(req))
       :kind==="cut"&&method==="DELETE"?await archiveCutProject(req,id,await readJson(req))
       :kind==="stream"&&method==="PUT"?await saveToolProject(req,kind,id,await readJson(req))
-      :kind==="stream"&&method==="DELETE"?await deleteToolProject(req,kind,id)
+      :kind==="stream"&&method==="DELETE"?await deleteToolProject(req,kind,id,await readJson(req))
       :{error:"METHOD_NOT_ALLOWED",status:405};
     return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
   }
   if(url.pathname==="/api/creator/cut-studio/jobs"&&method==="GET"){const result=await listJobs(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   const mediaList=url.pathname.match(/^\/api\/creator\/media\/(videos|clips)$/);
-  if(mediaList&&method==="GET"){const result=await listUserMedia(req,mediaList[1]);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(mediaList&&method==="GET"){const result=await listUserMedia(req,mediaList[1],url);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(mediaList&&method==="POST"){
     if (!await requireAccount(req)) return json(res,401,{error:"AUTHENTICATION_REQUIRED"});
     const result=await uploadUserMedia(req,await readRaw(req),mediaList[1]);
     return result.error?json(res,result.status,{error:result.error}):json(res,201,result);
+  }
+  if (url.pathname === "/api/creator/media-converter/convert" && method === "POST") {
+    const result = await convertMedia(req, await readJson(req));
+    return result.error ? json(res, result.status || 400, { error: result.error }) : json(res, 200, result);
   }
   const mediaItem=url.pathname.match(/^\/api\/creator\/media\/(videos|clips)\/([^/]+)$/);
   if(mediaItem&&method==="DELETE"){const result=await deleteUserMedia(req,decodeURIComponent(mediaItem[2]));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
@@ -505,7 +842,9 @@ async function handle(req, res) {
   if (url.pathname === "/api/admin/accounts" && ["GET", "HEAD"].includes(method)) {
     const account = await requireAdmin(req);
     if (account.error) return json(res, account.status, { error: account.error });
-    const result = await getPool().query("select id, email, display_name, role, plan, email_verified_at, created_at, updated_at from accounts order by created_at desc");
+    const pool = getPool();
+    if (!pool) return json(res, 503, { error: "DATABASE_NOT_CONFIGURED" });
+    const result = await pool.query("select id, email, display_name, role, plan, email_verified_at, created_at, updated_at from accounts order by created_at desc");
     return json(res, 200, { accounts: result.rows.map(accountAccessView), total: result.rowCount });
   }
 
@@ -563,6 +902,28 @@ async function handle(req, res) {
     return result.error ? json(res, result.status, { error: result.error }) : json(res, 201, result);
   }
 
+  if (url.pathname === "/api/creator/planner" && method === "GET") {
+    const result = await listPlannerItems(req, url);
+    return result.error ? json(res, result.status, { error: result.error }) : json(res, 200, result);
+  }
+  if (url.pathname === "/api/creator/planner" && method === "POST") {
+    const result = await createPlannerItem(req, await readJson(req));
+    return result.error ? json(res, result.status, { error: result.error }) : json(res, 201, result);
+  }
+  const plannerMatch = url.pathname.match(/^\/api\/creator\/planner\/([^/]+)(?:\/(cancel))?$/);
+  if (plannerMatch && method === "PUT" && !plannerMatch[2]) {
+    const result = await updatePlannerItem(req, decodeURIComponent(plannerMatch[1]), await readJson(req));
+    return result.error ? json(res, result.status, { error: result.error }) : json(res, 200, result);
+  }
+  if (plannerMatch && method === "POST" && plannerMatch[2] === "cancel") {
+    const result = await cancelPlannerItem(req, decodeURIComponent(plannerMatch[1]), await readJson(req));
+    return result.error ? json(res, result.status, { error: result.error }) : json(res, 200, result);
+  }
+  if (url.pathname === "/api/creator/analytics" && method === "GET") {
+    const result = await getAnalyticsCenter(req);
+    return result.error ? json(res, result.status, { error: result.error }) : json(res, 200, result);
+  }
+
   if (url.pathname === "/api/creator/universal-builder" && method === "GET") { const result=await builderState(req); return result.error?json(res,result.status,{error:result.error}):json(res,200,result); }
   if (url.pathname === "/api/creator/universal-builder/bundles" && method === "POST") { const result=await saveBundle(req,await readJson(req)); return result.error?json(res,result.status,{error:result.error}):json(res,201,result); }
   const builderBundle= url.pathname.match(/^\/api\/creator\/universal-builder\/bundles\/([^/]+)$/);
@@ -604,6 +965,15 @@ async function handle(req, res) {
     const result = await uploadAsset(req, await readRaw(req));
     return result.error ? json(res, result.status, { error: result.error }) : json(res, 201, result);
   }
+  const creatorAssetMatch = url.pathname.match(/^\/api\/creator\/widget-studio\/assets\/([^/]+)$/);
+  if (creatorAssetMatch && method === "PATCH") {
+    const result = await updateAsset(req, decodeURIComponent(creatorAssetMatch[1]), await readJson(req));
+    return result.error ? json(res, result.status, { error: result.error }) : json(res, 200, result);
+  }
+  if (creatorAssetMatch && method === "DELETE") {
+    const result = await deleteAsset(req, decodeURIComponent(creatorAssetMatch[1]));
+    return result.error ? json(res, result.status, { error: result.error }) : json(res, 200, result);
+  }
   if (url.pathname === "/api/creator/widget-studio/packages" && method === "GET") {
     const result = await listPackages(req);
     return result.error ? json(res, result.status, { error: result.error }) : json(res, 200, result);
@@ -613,6 +983,9 @@ async function handle(req, res) {
     return result.error ? json(res, result.status, { error: result.error }) : json(res, 201, result);
   }
   if (url.pathname === "/api/creator/shop/catalog" && method === "GET") { const result = await listShopCatalog(req); return result.error ? json(res, result.status, { error: result.error }) : json(res, 200, result); }
+  if (url.pathname === "/api/public/shop/catalog" && method === "GET") { const result = await listPublicShopCatalog(); return result.error ? json(res, result.status, { error: result.error }) : json(res, 200, result); }
+  const technicalShopProduct = url.pathname.match(/^\/api\/creator\/shop\/technical-products\/([^/]+)$/);
+  if (technicalShopProduct && method === "GET") { const result = await getTechnicalShopProduct(req, decodeURIComponent(technicalShopProduct[1])); return result.error ? json(res, result.status, { error: result.error }) : json(res, 200, result); }
   const shopBundleMatch = url.pathname.match(/^\/api\/creator\/shop\/bundles\/([^/]+)\/convert$/);
   if (shopBundleMatch && method === "POST") { const result = await convertBundle(req, decodeURIComponent(shopBundleMatch[1])); return result.error ? json(res, result.status, { error: result.error }) : json(res, 200, result); }
   if (url.pathname === "/api/creator/widget-studio/widgets" && method === "POST") {
@@ -639,7 +1012,7 @@ async function handle(req, res) {
     return result.error ? json(res, result.status, { error: result.error }) : json(res, 200, result);
   }
   if (projectMatch && method === "DELETE") {
-    const result = await deleteProject(req, decodeURIComponent(projectMatch[1]));
+    const result = await deleteProject(req, decodeURIComponent(projectMatch[1]), await readJson(req));
     return result.error ? json(res, result.status, { error: result.error }) : json(res, 200, result);
   }
 
@@ -657,11 +1030,12 @@ async function handle(req, res) {
 const server = createServer((req, res) => {
   const contentLength = Number(req.headers["content-length"] || 0);
   if (contentLength > maxBodyBytes) return json(res, 413, { error: "PAYLOAD_TOO_LARGE" });
+  const started = performance.now();
   handle(req, res).catch(error => {
     console.error("request_failed", error);
     if (!res.headersSent) json(res, error.status || 500, { error: error.message === "INVALID_JSON" ? "INVALID_JSON" : error.status === 413 ? "PAYLOAD_TOO_LARGE" : "INTERNAL_SERVER_ERROR" });
     else res.destroy();
-  });
+  }).finally(() => recordRequest(req.url, req.method, res.statusCode, performance.now() - started));
 });
 
 server.listen(port, host, () => console.log(`CFS Zockt server listening on ${host}:${port}`));

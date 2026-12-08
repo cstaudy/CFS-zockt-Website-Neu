@@ -1,0 +1,695 @@
+# Generalauftrag 66–80 – konsolidierter Abschlussbericht
+
+Stand: 2026-12-07, Europe/Berlin. Gesamtstatus: **BLOCKED**.
+
+Der Auftrag ist technisch weitgehend vorbereitet. Die lokale persönliche
+Laufzeit wurde am 07.12.2026 zunächst erfolgreich hergestellt und geprüft:
+PostgreSQL-PID `18040` akzeptierte Verbindungen auf `127.0.0.1:64549`, die
+Website-PID `18508` lief und `/api/ready` lieferte HTTP 200 mit
+`database.connected=true`. Während der anschließenden Regression endete der
+PostgreSQL-Prozess jedoch mit dem Windows-Control-Event `0xC000013A`; danach
+war die Website zwar noch erreichbar, aber nicht mehr Readiness-bereit. Die
+Ursache ist klassifiziert, eine Startentkopplung ist vorbereitet, aber im
+Restricted-Token-Kontext noch nicht erneut bestätigt. Eine praktische
+Produktionsfreigabe ist außerdem wegen des fehlenden Render-Dumps, Migration
+026 und der absichtlich unregistrierten Migrationen 037–039 nicht zulässig.
+
+## Zentrale Fortschrittsübersicht der acht Abschlussphasen
+
+| Phase | Implementiert / vorhanden | Technisch nachgewiesen | Persönlich / produktiv | Offener Blocker |
+|---|---|---|---|---|
+| 1 Datensicherung und Infrastruktur | Neon-/Render-Zuordnung, Snapshot- und Restore-Referenzen, sichere Exportwege | Schema-Diff leer; Restore-Branch SQL-erreichbar, 25/26 Inhaltsprüfsummen identisch | Render-Dump und Betreiber-Backup offen | Render-Ablauf 09.12.2026; kein externer Schreibzugriff |
+| 2 Lokale Laufzeit und Datenbank | PostgreSQL-/Website-Startweg, Readiness, isolierte 037–039-Prüfung | Studio-/Shop-Persistenz und Recovery PASS; Control-Event klassifiziert | Startkorrektur im normalen Windows-Benutzerkontext offen | Restricted Token; Migration 026; 037–039 nicht freigegeben |
+| 3 Website-Grundstruktur | öffentliche Bereiche, Konten, Admin/Creator, Shop und gemeinsames Designsystem vorhanden | Hauptregression, HTML-/Responsive-/Boundary-Verträge PASS | persönliche Bedienabnahme offen | lokale Runtime aktuell nicht bereit |
+| 4 Creator-Werkzeuge | Medien, Renderer, Launcher, Studios, Widgets, OBS read-only vorhanden | Launcher 21/21, Native-Renderer-Verträge und Creator-Verträge PASS | vollständige persönliche Export-/Geräteabnahme offen | native reale Medienausgabe und Gerätezugriff |
+| 5 Plattformintegrationen | zulässige Twitch-, TikTok-, YouTube-, Instagram-, Facebook- und PlayStation-Pfade; Discord ohne OAuth | Provider-, Scope-, Token- und Read-Model-Verträge PASS | OAuth-/Providerfreigaben und echte Events offen | keine automatischen Zustimmungen oder Veröffentlichungen |
+| 6 Systemübergreifende Integration | gemeinsame Projekt-/Medien-/Job-/Output-Pfade vorhanden | isolierter Studio-/Shop-/Recovery-Fluss PASS | vollständiger persönlicher End-to-End-Fluss offen | Plattform-, OBS- und Gerätefreigaben |
+| 7 Premium-Qualität | responsives Design, Accessibility-/SEO-/Security-Verträge und Monitoring-Konzept | axe/browser quality PASS; Regression PASS | Lighthouse-Normalbenutzerlauf offen | Restricted Token; historische Werte bleiben unverändert |
+| 8 Release und Gesamtabnahme | Freigabepaket, Rollback- und persönliche Ablaufunterlagen vorhanden | Paket-/Sidecar-Abgleich und Regression PASS | keine Produktionsfreigabe erteilt | Render-Backup, Migration 026, 037–039, persönliche Abnahmen |
+
+„Technisch nachgewiesen“ bedeutet hier ausschließlich lokale oder isolierte
+Tests. Es bedeutet nicht persönliche Abnahme, Providerfreigabe oder produktive
+Verfügbarkeit.
+
+## 1. Bestandsschutz und Arbeitsstand
+
+- Master bleibt ausschließlich dieses Repository.
+- HEAD: `1e809952e39e801d00212f9df673476e492c18c0`.
+- Bestehende Arbeitsbaumänderungen bleiben erhalten; kein Commit, Push, Merge,
+  Deployment oder GitHub-Actions-Lauf wurde ausgeführt.
+- Keine Secrets, Tokens, Dumps, privaten Browserdaten oder Datenbankdateien
+  wurden in das Freigabepaket aufgenommen.
+- Die neun Merch-Konzepte mit alter Wortmarke bleiben unveröffentlicht.
+- Commerce, Billing, CFS AI und derzeit deaktivierte Passkeys bleiben aus.
+
+## 2. Infrastruktur – tatsächlicher Read-only-Stand
+
+| Ebene | Nachweis | Bewertung |
+|---|---|---|
+| Neon-Projekt | `cfs-zockt-render-migration` / `divine-rain-75133547`, `aws-eu-central-1`, PostgreSQL 18 | aktiv relevant |
+| Neon Production | `br-patient-wind-baf5d6mx`, `ready`, ca. 33,5 MB, primär/default | strukturierter Legacy-Bestand |
+| Neon Production DB | `cfs_zockt_render_import`, Owner `cfs_zockt_render_import_owner` | 26 Tabellen, kein sichtbarer `schema_migrations`-Ledger |
+| Neon Snapshot | `cfs-render-safety-backup-2026-11-24`, Snapshot-ID `snap-twilight-king-bago34d4` | manuell, Ablauf laut Read-only-Nachweis 24.12.2026 23:59 UTC |
+| Neon Restore-Branch | `snapshot-restore-validation-20261124`, `ready`, ca. 42,9 MB, zweite DB vorhanden | technischer Restore-Hinweis, aktuelle Abnahme fehlt |
+| Neon Safety-Branch | `cfs-production-safety-2026-12-06`, `ready` gemeldet | Tabellenabfrage leer; kein Restore-Nachweis |
+| Neon Production Backup 2026-12-07 | `cfs-production-backup-2026-12-07` / `br-shiny-hall-baqdue5w`, READY, Parent `br-patient-wind-baf5d6mx` | Sicherungsreferenz direkt bestätigt; kein Compute-Endpunkt, daher noch kein SQL-Restore-Nachweis |
+| Neon Clean-Validation | `clean-migration-validation-20261124`, `ready`, 26 Legacy-Tabellen | isolierter Vergleichsstand |
+| Render DB | `cfs-zockt-db` / `dpg-dbp1583m8hqs73dqovs0-a`, Frankfurt, PostgreSQL 18, Free | verfügbar, Ablauf 09.12.2026 19:36:16 MEZ |
+| Render DB-Schutz | kein Pooler, keine HA, keine Read Replicas, externe Allowlist `0.0.0.0/0` | Sicherheits-/Betriebsrisiko offen |
+| Render Staging | Service `cfs-zockt-staging`, Branch `security/staging-neon-tls-20261125`, Auto-Deploy aus | Ziel-Datenbank nicht anhand eines Secretwerts bestätigt |
+| TikTok Backend | Service `CFS-TikTok-Backend`, Branch `security/production-neon-tls-20261125`, Auto-Deploy aus | nur Zuordnung, kein Provider-Schreibzugriff |
+| separates Widget Studio | Service `CFS-Widget-Studio`, Repository `CFS-Widget-Studio`, Branch `main`, Auto-Deploy an | nicht verändert |
+
+Der tatsächliche Wert von `DATABASE_URL` wurde nicht gelesen oder ausgegeben.
+Die Existenz eines Konfigurationsschlüssels beweist daher keine Zielzuordnung.
+Render und Neon wurden in diesem Prüfschritt nur lesend geprüft. Der bereits
+gemeldete Neon-Sicherungsbranch wurde direkt bestätigt; in diesem Prüfschritt
+wurde keine weitere Ressource erstellt, gelöscht, restauriert, geändert oder
+deployed.
+
+Der aktuelle read-only-Datenvergleich bestätigt für Render und Neon jeweils
+26 Tabellen und 199 Spalten. Render weist 4, Neon 5 geschätzte Datensätze in
+den geprüften Anwendungstabellen aus. `creator_game_state` enthält jeweils
+einen Datensatz, aber unterschiedliche nicht rückführbare Inhaltsprüfsummen.
+`sessions` enthält Render 2 und Neon 3 Datensätze und ebenfalls unterschiedliche
+nicht rückführbare Inhaltsprüfsummen. Diese Tabellen bleiben bis zur
+fachlichen Zuordnung getrennt; es wird nichts blind zusammengeführt.
+
+## 3. Lokale Laufzeit
+
+| Prüfung | Ergebnis |
+|---|---|
+| `npm.cmd run check` | PASS |
+| PowerShell-5.1-Syntax | PASS, 11 Skripte |
+| PID-Zuweisungsscan | PASS, keine `$pid`/`$Pid`/`$PID`-Zuweisung |
+| PostgreSQL `127.0.0.1:64549` | nach einem echten Laufzeitabbruch aktuell BLOCKED; PID 18040 erhielt laut PostgreSQL-Log `0xC000013A` und eine Fast-Shutdown-Anforderung |
+| Website `http://127.0.0.1:10001/api/ready` | nach dem Datenbankabbruch HTTP 503; Website-Prozess blieb bestehen, Readiness meldet die Datenbank nicht bereit |
+| Normalbenutzer-Start | BLOCKED im Restricted-Token-Kontext (`pg_ctl` Exit 3 / restricted token); keine ACL-/Sandbox-Umgehung |
+| DB-loser lokaler Smoke | PASS, ehrlicher Datenbank-unavailable-Zustand |
+| Browserqualität/axe-core | PASS, aktueller Lauf gegen die laufende Website: 6 lokale Seiten-/Viewport-Läufe, HTTP 200, 0 axe-Verstöße, 0 Überläufe |
+| Lighthouse-Normalbenutzerlauf | BLOCKED, Browser-WebSocket unter Restricted Token nicht erreichbar; keine Messwerte erfunden |
+| Fehlgeschlagene `pg_ctl`-Controllerbereinigung | BLOCKED durch Windows-Zugriffsschutz; zwei ausschließlich für die fehlgeschlagenen Retests gestartete Controller blieben ohne Listener zurück, kein ACL-Bypass und kein PostgreSQL-/Fremdprozess beendet |
+
+Der geprüfte persönliche Startweg bleibt:
+
+```powershell
+Set-Location 'C:\Users\cstau\OneDrive\Desktop\CFS-zockt-Website-Neu'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\auftrag-14-16-start.ps1 -StartPostgres -StartWebsite -ShowStatus
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\test-local-runtime-normal-user.ps1 -LaunchExistingPostgres
+```
+
+Dieser Ablauf benötigt eine normale persönliche Windows-PowerShell. Im
+erfolgreichen Vorlauf wurden keine Umgehungsflags, ACL-Änderungen oder fremden
+Prozessbeendigungen verwendet. Der anschließende Stabilitätsabbruch wurde
+konkret im PostgreSQL-Log als Windows-Control-Event `0xC000013A` klassifiziert.
+Die Startverwaltung wurde danach auf einen versteckten, entkoppelten
+`pg_ctl`-Controller umgestellt; die erneute Bestätigung ist hier wegen des
+Restricted-Token-Blocks noch offen.
+
+## 4. Werkzeug- und Website-Matrix
+
+| Bereich | Tatsächlicher Stand | Abnahmezustand |
+|---|---|---|
+| Öffentliche Website | vorhandene Seiten, Brand-Assets, Social-Fallbacks, responsive Verträge | lokal/automatisiert PASS; aktuelle Runtime persönlich offen |
+| Creator Control Center | Status-, Projekt-, Medien-, Export- und Provider-Projektionen | technisch/isoliert PASS; echte Konten und Berechtigungen offen |
+| Admin Control Center | account-scoped Read-Modelle und step-up-geschützte Operationen | Verträge PASS; persönliche Bedienabnahme offen |
+| Website Studio | Bearbeiten, Draft-Versionen, Wiederöffnen, Publish-/Restore-Verträge, sichere Komponenten | aktueller isolierter PostgreSQL-/Browserlauf PASS: Auswahl, Text, Medien, Design, Abschnitte, Navigation, Header/Footer, Vorschau, Persistenz, Neustart und Wiederherstellung |
+| Creator Shop/Merch Shop | gemeinsame Produktverwaltung, Kategorien/Varianten/Bilder-Verträge, getrennte Ansichten | isoliert PASS; Commerce/Billing bewusst deaktiviert |
+| Cut Studio | Projekt-/Clip-/Revision-/Exportplanung und atomare Browser-Verträge | Kernvertrag PASS; native Ausgabe und persönliche Bedienabnahme offen |
+| Audio Studio | Projektzustand, Import-/Exportpfad und UI-Verträge | technisch vorhanden/isoliert; echte Medienabnahme offen |
+| Stream Studio | versionierter Einzelzustand, Szenen-/Profil-/OBS-Read-only-Verträge | Vertrag PASS; keine OBS-Schreibabnahme |
+| Widget Studio | integrierte sichere Widgets/Scenes plus separates Render-Widget-Studio | integrierte Verträge PASS; Doppelpflege/Providerfreigabe offen |
+| Stream Maker | validierte Vorlagen, Ausgabe-URL und signierte OBS-Ausgabe | Vertrag PASS; keine Live-/OBS-Schreibaktion |
+| Universal Builder | atomare Bundle-Revisionen und sichere Module | Vertrag PASS; Vollabnahme im Browser offen |
+| Medienverwaltung | Uploadschutz, MIME-/Quota-/Ownership-/Cleanup-Guards | lokal PASS; dauerhafte externe Ablage nicht nachgewiesen |
+| Launcher | Gerätebindung, Jobs, Heartbeat und Sicherheitsverträge | lokal/isoliert PASS; echte Geräteprüfung offen |
+| OBS | read-only Preflight und sichere öffentliche Ausgaben | PASS read-only; kein OBS-Schreibzugriff |
+
+Eine Oberfläche wird nicht als produktiv fertig bewertet, wenn der zugrunde
+liegende Export, Providerzugriff, dauerhafte Speicherpfad oder persönliche
+Handshake fehlt.
+
+## 5. Social-Media-Matrix
+
+| Plattform | Implementierung | Externer/ persönlicher Status |
+|---|---|---|
+| Twitch | OAuth-/Status-/Sync-Grundlagen, Scope-/Token-/EventSub-Verträge, öffentliche Read-Modelle | OAuth, Scopes, EventSub-Registrierung und echte Events nicht freigegeben |
+| PlayStation | vorhandene Launcher-/Projektionspfade und ehrliche Offline-/Stale-Darstellung | keine allgemeine offizielle PSN-API vorausgesetzt; offizielle Partnerfreigabe/Quelle offen |
+| Discord | öffentliche Community-Verlinkung und allowlisted Read-Modelle | kein Discord-OAuth-Login, kein Bot, keine Nachrichten/Rollenaktionen |
+| TikTok | OAuth-/Callback-/Status-/Sync- und eigenes Backend, safe public read contracts | App-Review, Scopes, Publishing und LIVE-Funktionen offen; keine LIVE-API angenommen |
+| Instagram | additive Read-/Projection-Grundlagen und Migration 036 im lokalen Bestand | Meta-App-/Business-/Creator-Freigaben und Publishing offen |
+| YouTube | OAuth state/PKCE, read projection, quota/cache contracts, Upload als autorisierter Pfad vorbereitet | Google-OAuth, Quota, Uploadfreigabe und ausdrückliche Veröffentlichungsbestätigung offen |
+
+Keine erfolgreiche externe Verbindung, kein LIVE-Event und keine veröffentlichte
+Plattformaktion wird behauptet.
+
+## 6. Datenbank, Migrationen und Medien
+
+- Migrationen 001–036 sind als lokaler Baseline-/Vertragsstand geprüft.
+- Migration 026 bleibt Produktionsfreigabeblocker; der externe Legacy-Bestand
+  liefert keinen sicheren Ledger-Provenienzpfad.
+- Migrationen 037–039 bleiben vorbereitete Entwürfe mit Prüfsummen,
+  Abhängigkeiten, Constraints, Indizes, Berechtigungs- und Löschregeln. Sie
+  sind nicht als reguläre Dateien registriert und nicht angewendet.
+- Website-Studio-/Shop-Erweiterungen dürfen daher nicht als auf Neon oder
+  Render produktiv vorhanden ausgegeben werden.
+- Lokale Uploads sind geschützt und Pfad-/Quota-/Löschregeln sind geprüft.
+  Eine dauerhafte Render-Ablage oder ein bestätigter Object-Storage-Bucket ist
+  nicht nachgewiesen. Backup/Restore muss Datenbank und Medien getrennt, aber
+  gemeinsam nachvollziehbar sichern.
+- Neuer Meilenstein-1-Nachweis: Der Neon-Sicherungsbranch hat keinen
+  eingetragenen Ablauf und besitzt gegenüber Produktion keinen Schema-Diff.
+  Der bestehende Restore-Branch ist SQL-erreichbar; beide darin geprüften
+  Datenbanken enthalten 26 Anwendungstabellen und jeweils 4 Datensätze. Im
+  Vergleich mit Render sind 25 von 26 Tabellenprüfsummen identisch.
+  `creator_game_state` stimmt überein; ausschließlich `sessions` weicht ab.
+  Sessions werden nicht zusammengeführt oder überschrieben.
+
+## 7. Performance, Sicherheit und Qualität
+
+- Historische echte Lighthouse-Werte: Desktop 59, Mobile 72, LCP ca. 6 s.
+  Der aktuelle Normalbenutzer-Lighthouse-Lauf ist Restricted-Token-blockiert;
+  keine 90+- oder 2,5-s-Verbesserung wird erfunden.
+- Aktuelle Browserqualität: sechs lokale Desktop-/Mobile-Läufe gegen die
+  laufende Website, HTTP 200, axe 0 und kein horizontaler Überlauf.
+- Aktueller isolierter Website-Studio-/Shop-Lauf: PASS. Migrationen 001–036
+  wurden nur in einer Wegwerf-Datenbank ergänzt um die drei 037–039-Entwürfe
+  geprüft; acht Studio-Tabellen waren vorhanden. Authentifizierte Browserflüsse
+  für Seitenwahl, Textrevision, Desktop/Mobile, Hintergründe, Medienupload und
+  -ersatz, Abschnitte, Design, Navigation, Header/Footer, Vorlagen,
+  Komponenten, Reload, Neustart-Wiederöffnung und Wiederherstellung bestanden.
+  Creator- und Merch-Shop nutzten den gemeinsamen Katalog; Kategorien,
+  Varianten, Bildersatz und Beschreibungen bestanden. Commerce und Billing
+  blieben deaktiviert.
+- Aktueller kontrollierter Neustart-/Recovery-Lauf: PASS. Ein gespeicherter
+  Auftrag und Medienbestand blieben erhalten; der Auftrag wurde nach dem
+  Neustart bis `completed` fortgeführt (lokaler Mock-Prozessor).
+- Der allgemeine authentifizierte Browser-Harness verweigerte den direkten
+  Lauf gegen den unveränderten Baseline-Stand 001–036 korrekt mit
+  `AUTHENTICATED_BROWSER_SCHEMA_REQUIRED`; dabei wurde keine Migration
+  angewendet. Der isolierte Wrapper mit den drei unregistrierten Entwürfen ist
+  der maßgebliche Studio-/Shop-Nachweis und ist PASS.
+- `npm.cmd run check`: PASS. Enthalten sind Sicherheits-, Upload-, Auth-,
+  Provider-, Creator-, Studio-, Shop-, Launcher-, OBS-, Migration- und
+  Release-Readiness-Verträge.
+- `npm.cmd --prefix launcher test`: PASS, 21 Tests für Gerätebindung,
+  verschlüsselten Credential-Speicher, Origin-/Timeout-Grenzen, OBS-read-only
+  und Electron-IPC.
+- `npm.cmd --prefix launcher run check`: PASS, Syntaxprüfung und Native-
+  Renderer-Verträge bestanden.
+- Keine Secrets im aktuellen Paketscan; keine privaten Schlüssel, Tokens,
+  Dumps oder Browserprofile im Paket.
+- Render-Allowlist `0.0.0.0/0` ist ein offener Infrastruktur-Fund und wurde
+  nicht eigenmächtig geändert.
+
+## 8. Tatsächliche Änderungen dieses Auftragsschritts
+
+- Read-only Neon-/Render-Abgleich auf 2026-12-07 aktualisiert.
+- Neue direkte Neon-Nachweise übernommen: Sicherungsbranch ohne Ablaufdatum,
+  leerer Schema-Diff, SQL-erreichbarer Restore-Branch mit zwei Datenbanken,
+  26 Tabellen je Datenbank, 4 Datensätze je geprüfter Datenbank und 25/26
+  identische Inhaltsprüfsummen gegenüber Render; `sessions` bleibt die einzige
+  dokumentierte Inhaltsabweichung.
+- Den Neon-Sicherungsbranch `cfs-production-backup-2026-12-07` /
+  `br-shiny-hall-baqdue5w` direkt als READY bestätigt; kein weiterer
+  Sicherungsbranch wurde erstellt.
+- Render/Neon read-only erneut verglichen: jeweils 26 Tabellen und 199
+  Spalten; Render 4 und Neon 5 geschätzte Anwendungsdatensätze. Die
+  Inhaltsprüfsummen und Datensatzanzahlen von `creator_game_state` und
+  `sessions` weichen ab; keine Zusammenführung oder Überschreibung erfolgte.
+- `scripts/export-render-postgres-safe.ps1` geprüft: Render-Host-Allowlist,
+  Ausgabe außerhalb des Repositories, interaktive Passwortabfrage, `pg_dump`
+  im Custom-Format, `pg_restore --list`, SHA-256 und getrennte Fehlerklassen
+  sind vorhanden. Ein persönlicher Export wurde noch nicht bereitgestellt.
+- Widersprüchliche Render-Versionsangabe in der Zuordnung auf PostgreSQL 18
+  korrigiert.
+- Safety-Branch ohne Tabellen ausdrücklich als nicht ausreichenden
+  Restore-Nachweis klassifiziert.
+- `server.js`: PlayStation wird im Integrationsstatus jetzt auch dann als
+  technisch vorbereitet erkannt, wenn die zulässige Launcher-Signaturquelle
+  konfiguriert ist; eine PSN-Live- oder OAuth-Verbindung wird dadurch nicht
+  behauptet.
+- `scripts/test-provider-capabilities.mjs`: Regressionstest für diese
+  Launcher-basierte PlayStation-Konfiguration ergänzt.
+- `pages/roadmap.html`: veraltete Aussage zu nicht implementiertem YouTube-
+  OAuth und Discord-Read-Model korrigiert.
+- Launcher- und Native-Renderer-Suite zusätzlich außerhalb der Hauptregression
+  ausgeführt; keine neue externe Aktion erforderlich.
+- Lokaler Runtime-Start und anschließende Readiness-/`pg_isready`-Prüfung
+  tatsächlich ausgeführt; Website und Datenbank blieben dabei erreichbar.
+- Browserqualitätslauf, isolierter Website-Studio-/Shop-Lauf und kontrollierter
+  Neustart-/Recovery-Lauf tatsächlich ausgeführt; Lighthouse korrekt als
+  Restricted-Token-blockiert klassifiziert.
+- Nach dem fehlgeschlagenen Start-Retest sind keine Listener auf den verwalteten
+  Ports 10001/64549 vorhanden; zwei zugehörige `pg_ctl`-Hilfsprozesse konnten
+  aus dieser Sitzung wegen Zugriffsschutz nicht beendet werden. Sie wurden
+  nicht als PostgreSQL- oder Fremdprozesse behandelt und nicht per ACL- oder
+  Sandbox-Umgehung bereinigt.
+- `scripts/auftrag-14-16-start.ps1`, Funktion `Start-ExistingLocalPostgres`:
+  den `pg_ctl`-Start von einem direkten Konsolenaufruf auf einen versteckten,
+  überwachten und korrekt quotierten `Start-Process`-Controller umgestellt.
+  Anlass war der im Log nachgewiesene Control-Event `0xC000013A`; der Controller
+  wird nach Readiness/Exitcode geprüft und bleibt auf das verifizierte lokale
+  Datenverzeichnis begrenzt. Die lokale Restricted-Token-Umgebung blockierte
+  die erneute Ausführung mit `pg_ctl` Exit 3; deshalb wird die Änderung nicht
+  als praktisch bestätigt ausgegeben.
+- `scripts/test-auftrag-14-16-start.mjs`: Vertragsprüfung an die entkoppelte
+  Windows-PowerShell-5.1-Startlogik angepasst; Parser- und Entry-Point-Test
+  PASS.
+- Bestehende Gesamtstatus-, Qualitäts-, Integrations- und Funktionsmatrix um
+  den konsolidierten 66–80-Nachtrag ergänzt.
+- Dieser Bericht wird in das vorhandene lokale Freigabepaket aufgenommen.
+- Keine Provider-, Datenbank- oder Git-Remote-Änderung.
+
+### Nachtrag: Arbeitspaket 1/2 – öffentliche Integrität und Integrationsstatus
+
+- `scripts/test-html-integrity.mjs` prüft jetzt zusätzlich seitenübergreifende
+  lokale HTML-Links und Hash-Ziele sowie lokale CSS-, JavaScript-, Bild-,
+  Video- und Audio-Ressourcen. Query- und Hash-Anteile werden normalisiert;
+  externe URLs, API-Pfade und dynamische Laufzeitinhalte bleiben getrennt.
+  Der Test lief mit 60 Seiten, 1.088 lokalen Seitenlinks und 1.603 lokalen
+  Ressourcen erfolgreich durch.
+- `pages/merch.html` enthält keine veralteten `#about-me`-Ziele mehr. Die
+  fehlenden Runtime-Ressourcen von `games/runtime.html` und
+  `widgets/follower-goal.html` wurden auf vorhandene bzw. ehrliche aktuelle
+  Runtime-Verträge korrigiert. Der öffentliche Game Runtime zeigt ohne
+  verifizierten Backend-State ausdrücklich keinen erfundenen Live-Inhalt.
+- `assets/js/cfs-home-tiktok.js`, Funktion `init`: TikTok-Videoabfrage hat
+  jetzt ein 5-Sekunden-Abbruchsignal und löscht den Timer zuverlässig. Die
+  vorhandene leere/Fehler-Fallbackdarstellung bleibt aktiv; Erfolg, leerer
+  Bestand, ungültige URLs, Netzwerkfehler und Timeout sind in
+  `scripts/test-public-home.mjs` abgedeckt.
+- `assets/js/page-integrations.js`: fehlende DOM-Referenzen für TikTok und OBS
+  ergänzt; Twitch, TikTok, YouTube, Instagram, Facebook und
+  Integrationsfähigkeiten starten ihre Statusabfragen unabhängig mit
+  begrenztem 8-Sekunden-Timeout. PlayStation- und Discord-Anzeigenamen bleiben
+  korrekt abgebildet; Discord-OAuth wurde nicht hinzugefügt.
+- `scripts/test-provider-capabilities.mjs` und die vollständige
+  `npm.cmd run check`-Regression liefen erfolgreich. Zusätzlich bestanden
+  `node --check` für die geänderten JavaScript-Dateien und `git diff --check`.
+  Diese Nachweise sind lokale Vertrags-/Regressionsprüfungen und ersetzen
+  nicht die weiterhin blockierte persönliche PostgreSQL-/Website-Laufzeit.
+
+### Nachtrag: Arbeitspakete 3–5 – Admin, Creator-Projekte und Medienbibliothek
+
+- `server.js`, Route `/api/admin/control-center/summary`: die bisherige
+  Dreifachzählung wurde durch account-, Projekt-, Website-, Shop- und
+  Asset-Projektionen ersetzt. Nicht vorhandene optionale Tabellen werden als
+  unbekannt (`null`) ausgegeben; die Admin-Oberfläche stellt daraus keine
+  erfundenen Nullen her. `/api/admin/accounts` meldet bei fehlender lokaler
+  Datenbank kontrolliert `DATABASE_NOT_CONFIGURED`.
+- `assets/js/admin-control-center-v181.js`, `assets/js/admin-creators.js` und
+  `assets/js/page-admin-v197.js`: fehlende Werte bleiben als `–` sichtbar;
+  Assets werden ehrlich als accountgebundener Gesamtbestand bezeichnet, weil
+  `creator_assets` keinen Rechte-/Freigabestatus speichert. Bestehende
+  Elevation-, Session- und Admin-Mutationsschutzpfade wurden nicht gelockert.
+- `src/assets.js` und `server.js`: Video-Uploads verwenden die vorhandene
+  Signaturprüfung und accountgebundene Speicherpfade. PATCH-Kategorisierung
+  und DELETE sind jetzt an den tatsächlichen Asset-Routen verdrahtet. Die
+  Löschung prüft aktive Creator-Projekt- und optionale Website-Medienreferenzen
+  und entfernt physische Dateien nur über den bestehenden fail-closed Cleanup.
+  Keine Migration und kein neues Datenmodell wurde angelegt.
+- `pages/widget-studio.html`, `assets/js/cfs-asset-download.js` und
+  `assets/css/cfs-asset-download.css`: die bestehende Medienbibliothek hat
+  jetzt einen sichtbaren Downloadpfad für das jeweils accountgebundene Asset;
+  die URL wird erst nach einer authentifizierten Bibliotheksabfrage verwendet.
+- `pages/dashboard.html`, `assets/js/cfs-project-overview.js` und
+  `assets/css/cfs-project-overview.css`: zentrale, responsive Creator-
+  Projektübersicht ergänzt. Sie lädt vorhandene Projekte, zeigt Art, Status,
+  letzte Änderung, nur tatsächlich ableitbare Medien-/Exportwerte und öffnet
+  das zugehörige vorhandene Werkzeug. Neue Projekte werden ausschließlich
+  über die bestehende `/api/creator/projects`-API gespeichert; Cut-/spezielle
+  Stream-Projekte bleiben den vorhandenen Spezial-APIs vorbehalten.
+- Neue fokussierte Nachweise `scripts/test-admin-control-center.mjs`,
+  `scripts/test-creator-project-overview.mjs` und
+  `scripts/test-creator-media-library.mjs`: PASS. Zusätzlich bestanden die
+  Admin-, Asset-, HTML- und vollständige `npm.cmd run check`-Regression sowie
+  die PowerShell-5.1-Prüfung. Das sind lokale Quell-/Vertrags- und
+  Regressionsnachweise; die persönliche Runtime-Abnahme bleibt wegen des
+  Restricted-Token-/PostgreSQL-Blocks offen.
+
+### Nachtrag: Arbeitspakete 6–8 – Launcher, Native Renderer, Cut und Audio
+
+- `launcher/src/native-renderer.js`: lokale FFmpeg-/FFprobe-Aufrufe bleiben
+  ohne Shell-Interpolation, mit begrenzten Prozesszeiten, Abbruchpfad und
+  Fortschrittsbeobachtung. Videoausgaben werden standardmäßig per FFprobe
+  validiert, bevor ein Job als erfolgreich gelten darf. Zusätzlich wurde ein
+  lokaler Audioexport für WAV, MP3, M4A und OGG mit begrenzten Zeitgrenzen,
+  Audio-Streamprüfung und sicherem Ausgabepräfix ergänzt.
+- `launcher/main.js`: der Exportjob wird vor dem nativen Aufruf als
+  `processing` gemeldet und erst nach vorhandener, per FFprobe validierter
+  Ausgabe als abgeschlossen gemeldet. Die Pfade können weiterhin über die
+  vorhandenen lokalen `CFS_FFMPEG_PATH`-/`CFS_FFPROBE_PATH`-Variablen gesetzt
+  werden; es wurde keine externe Installation vorgenommen.
+- `pages/audio-studio.html` und `assets/js/audio-sample-studio-v32062.js`:
+  die vorhandene lokale Samplebearbeitung bleibt erhalten. Ein erzeugtes WAV
+  kann nach Anmeldung ausdrücklich in die bestehende accountgebundene
+  Creator-Medienbibliothek gespeichert werden. Es wurde kein Schema und kein
+  Live-Mixer hinzugefügt.
+- Die tatsächlich gefundenen nativen Werkzeuge unter
+  `C:\Users\cstau\Desktop\CFS_Zockt HUD Studio\resources\video-studio\bin\ffmpeg\`
+  wurden für synthetische lokale Abnahmedateien wiederverwendet. Der Video-
+  E2E-Test erzeugte zwei validierte H.264/AAC-Ausgaben mit 1080x1920 und
+  1,520 Sekunden. Der Audio-E2E-Test erzeugte einen validierten MP3-Trim von
+  1,000 Sekunden, 25.388 Bytes, SHA-256
+  `dfc37540afef4801fb08b6969c008e13aa152d513c1d292e756ea83a41d45aca`.
+- `launcher/test/native-renderer.test.mjs`, die Launcher-Vertragstests und
+  `launcher`-Regression: PASS, 22/22 Tests. Die Audio-Bibliotheksprüfung und
+  die JavaScript-Syntaxprüfungen: PASS. Die bestehenden Cut-Studio-
+  Projekt-, Timeline-, Job- und Medienverträge blieben PASS; ein vollständiger
+  authentifizierter Website-/PostgreSQL-/Launcher-End-to-End-Lauf war wegen
+  des bekannten Restricted-Token-/lokalen Datenbankblocks nicht möglich.
+- Damit sind die Pakete 6–8 technisch weiter abgesichert, aber nicht als
+  vollständige persönliche Abnahme abgeschlossen: die Launcher-Geräteprüfung,
+  der echte Cut-Job über Website und Launcher sowie dauerhafte Audio-
+  Projektwiederaufnahme und direkte Cut-Studio-Audioübergabe bleiben offen.
+  Migration 026 sowie die noch nicht freigegebenen Migrationen 037–039
+  bleiben unverändert Produktionsfreigabeblocker.
+
+### Nachtrag: Arbeitspakete 9–12 – Widget, Scene, Stream Maker, Stream Studio und Builder
+
+- Die vorhandenen integrierten Widget-/Scene-Studios, signierten öffentlichen
+  Ausgaben, Renderer, Stream-Maker-Bundles, Stream-Studio-Zustände und
+  Universal-Builder-Bundles wurden weiterverwendet. Es wurde keine zweite
+  Widget-Architektur und kein separates Hosting verändert.
+- Die vorhandenen Schutzgrenzen bleiben wirksam: Entwürfe sind privat,
+  veröffentlichte Ausgaben nutzen signierte URLs, Token werden nicht in
+  öffentlichen Projektdaten ausgegeben, OBS bleibt read-only und echte
+  Plattform-/LIVE-Zustände werden nicht behauptet.
+- `src/modules.js`: Audio-Projekte speichern jetzt zusätzlich eine validierte
+  Editierbeschreibung (`sample`) mit Dauer, Auswahlgrenzen, Fades, Pegel,
+  Peak-Limit und optionaler eigener Asset-ID. Die bestehende Audio-Preset-
+  Revision und Optimistic-Concurrency-Prüfung bleibt erhalten; keine Migration
+  wurde angelegt.
+- `assets/js/audio-sample-studio-v32062.js` und
+  `pages/audio-studio.html`: gespeicherte WAV-Assets und die Editierauswahl
+  können nach einem Neustart wieder geladen werden. Der explizite Übergang
+  nach Cut Studio wird erst nach einer accountgebundenen Bibliotheksspeicherung
+  freigegeben; ein Konflikt der Projektversion wird einmalig neu gelesen und
+  sicher erneut versucht.
+- `assets/js/cfs-cut-audio-library.js` und `pages/cut-studio.html`: Cut Studio
+  bietet für Musik und Voiceover eine Auswahl aus derselben geschützten
+  Creator-Medienbibliothek. Die ausgewählte Asset-URL wird erst durch das
+  normale Speichern in der bestehenden Projektstruktur referenziert; dadurch
+  greifen die vorhandenen Eigentums- und Löschschutzprüfungen. Der URL-Parameter
+  `audio_asset` dient nur der vorbereiteten Auswahl und speichert nicht
+  automatisch.
+- Tatsächliche Vertragsnachweise: Widget-Element- und Scene-Validierung,
+  Widget-Publishing, Widget-/Scene-Renderer, öffentliche Ausgaben, Stream
+  Maker, signierte Maker-Ausgabe, Stream Studio, Universal Builder, Cut Studio
+  und Audio-Cut-Handoff: PASS. Root-Regression und JavaScript-Prüfungen:
+  PASS. HTML-Integrität: 60 Seiten, 2.432 IDs, 1.089 lokale Seitenlinks und
+  1.608 lokale Ressourcen.
+- Die Arbeitspakete 9–12 bleiben für die persönliche Browser-/OBS-Abnahme
+  offen. Nicht nachgewiesen sind ein authentifizierter Studio-End-to-End-Lauf,
+  produktive OBS-Schreibaktionen, echte Plattformverbindungen, ein echter
+  Launcher-Export aus Cut Studio und ein bestätigter LIVE-Status. Diese Grenzen
+  sind keine Erfolgsbehauptung und wurden nicht durch Vertragstests ersetzt.
+
+### Nachtrag: Arbeitspakete 13–14 – OBS-Read-only, Game-Runtime und Providergrenzen
+
+- `launcher/src/obs-readonly-controller.js` und die bestehende Launcher-Suite wurden
+  erneut geprüft. Die lokale OBS-URL wird validiert, Auth-Challenges werden
+  verarbeitet, Version/Szenen/aktuelle Szene/Inputs/Browserquellen werden gelesen,
+  Timeouts und Disconnects werden begrenzt behandelt, ein begrenzter manueller
+  Reconnect ist verfügbar und Passwörter werden aus Diagnosen entfernt.
+  Nicht-Leseanforderungen bleiben technisch abgewiesen.
+- `src/games.js`: Die vorhandene `creator_game_state`-JSONB-Runtime unterstützt
+  jetzt zusätzlich Teilnehmer, Ranglisten, begrenzte Trefferhistorie,
+  Event-Deduplizierung, Pause/Fortsetzen, nächste Runde sowie explizite
+  Test-Event-Aktionen. Die vorhandenen Konfigurationen und Tabellen bleiben
+  erhalten; es wurde keine Migration angelegt.
+- `src/twitch-eventsub-ingestion.js`: Verifizierte offizielle Twitch-Events
+  (`channel.follow`, `channel.chat.message`, `channel.subscribe` und
+  `channel.cheer`) werden nach der bestehenden eindeutigen EventSub-Ledgerprüfung
+  accountgebunden an die Game-Regeln weitergeleitet. Bereits verarbeitete
+  Event-IDs werden nicht erneut gewertet. Nicht unterstützte oder nicht
+  verifizierte Eventtypen werden nicht künstlich ergänzt.
+- `server.js`, `assets/js/games.js`, `games/runtime.html` und
+  `assets/js/cfs-game-runtime.js` stellen einen widerrufbaren, zufälligen
+  Bearer-Output bereit. Der Token wird nur gehasht in der bestehenden JSONB-
+  Runtime gespeichert; die öffentliche Projektion enthält nur Titel, Teams,
+  Punkte, Rangliste und begrenzte Treffer-Metadaten. Account-IDs, Event-IDs,
+  Token-Hashes und Providerdaten werden nicht ausgegeben. Aktivierung und
+  Widerruf bleiben ausdrückliche Creator-Aktionen.
+- `scripts/test-game-runtime-events.mjs`: Reale Regelprojektion im isolierten
+  Funktionspfad, Teilnehmer-/Ranglistenwerte, Runden-/Deduplizierungslogik und
+  Twitch-Event-Mapping sowie öffentliche Projektion ohne Token-/Account-Leak:
+  PASS. EventSub-Ingestion, Launcher-Adapter und OBS-Read-only-Tests: PASS.
+  Die Provider-Module bleiben read-only bzw. opt-in;
+  keine OAuth-Zustimmung, externe Provider-Veröffentlichung, OBS-Schreibaktion
+  oder LIVE-Verbindung wurde ausgelöst.
+- Instagram- und YouTube-Implementierungen waren bereits vorhanden und wurden
+  durch die bestehenden Scope-, Token-, OAuth-, Read-Model-, Cache- und
+  Integrationsverträge erneut in der Root-Regression bestätigt. Es wurde kein
+  erfundener Providerpfad ergänzt.
+- Der vorhandene Lighthouse-Normalbenutzerlauf wurde tatsächlich gestartet;
+  Ergebnis: `BLOCKED`, weil `http://127.0.0.1:10001/api/ready` in der aktuellen
+  Umgebung keine erreichbare Datenbank-Readiness lieferte. Daher wurden keine
+  Lighthouse-, LCP- oder CLS-Messwerte als neue Ergebnisse ausgegeben.
+
+### Nachtrag: praktische Laufzeit- und Abnahmeprüfung – 08.12.2026
+
+- Gegen die bereits laufende normale Windows-Instanz wurden tatsächlich
+  `GET /api/health`, `GET /api/ready`, `GET /` und `/api/public/status` geprüft:
+  HTTP 200, `healthy`, `ready`, `database.connected=true`, verwalteter
+  Website-Prozess PID 18508 weiterhin erreichbar und antwortend. Die Logs
+  bestätigen PostgreSQL 18.6 sowie den unveränderten Ledgerstand 001–036.
+- `npm.cmd run test:browser-quality` wurde gegen diese laufende Instanz
+  ausgeführt: Startseite, Anmeldung und Passwort-Wiederherstellung jeweils
+  Desktop/Mobile HTTP 200, kein horizontaler Überlauf, axe-core 0 Verstöße.
+  Der Test bleibt auf öffentliche Seiten begrenzt und ist kein persönlicher
+  Login-/MFA-Nachweis.
+- `test-website-studio-existing-pg.mjs` lief mit einer temporären lokalen
+  PostgreSQL-Datenbank und den Entwürfen vollständig durch: Website Studio
+  bestehende Seite, Textrevision, Desktop/Mobile-Vorschau, Hintergrund,
+  Abschnitte, globale Gestaltung, Navigation, Header/Footer, Vorlagen,
+  Komponenten, Medienupload/-ersatz, Neustart-Wiederaufnahme und beide Shops
+  mit Kategorien, Varianten, Beschreibungen und Bildern: PASS. Commerce und
+  Billing blieben deaktiviert; die temporäre Datenbank wurde entfernt.
+- Native Video-/Audioabnahme mit den vorhandenen lokalen FFmpeg-/FFprobe-
+  Binärdateien: zwei H.264/AAC-Videoausgaben 1080x1920 mit je 1,52 s sowie
+  MP3-Ausgabe 1,00 s, 25.388 Bytes, SHA-256
+  `dfc37540afef4801fb08b6969c008e13aa152d513c1d292e756ea83a41d45aca`: PASS.
+  Die temporären Ausgabedateien wurden durch die Tests bereinigt.
+- Der synthetische breite Auth-/Admin-Browserlauf wurde zunächst gegen eine
+  isolierte 001–036-Datenbank mit den drei Entwürfen gestartet und scheiterte
+  im alten manuellen Edge-CDP-Adapter bei `Page.enable` nach 15 Sekunden.
+  Dieser historische Edge-CDP-Lauf bleibt BLOCKED; er wird nicht als
+  Funktions-PASS gewertet.
+- Lighthouse wurde nach hergestellter Readiness erneut gestartet, scheiterte
+  konkret am Chromium-WebSocket-Endpunkt (`/json/version`, Fetch failed).
+  Deshalb bleiben Desktop-/Mobile-Scores, LCP und CLS ungemessen.
+- Der konfigurierte lokale Integrationsstatus wurde ohne Secrets gelesen:
+  Twitch ist konfiguriert; EventSub-Ingestion, TikTok, YouTube, Instagram,
+  Discord, Facebook, Launcher, OBS, E-Mail, PayPal und PlayStation sind im
+  persönlichen Lauf nicht konfiguriert bzw. nicht verbunden. Der Uploadpfad
+  ist lokal, ein dauerhafter Mount ist nicht bestätigt. Diese Zustände wurden
+  weder durch erfundene Zugangsdaten noch durch externe Aktionen verändert.
+
+### Nachtrag: native Browserabnahme und verbleibende Mess-/Integrationspunkte – 08.12.2026
+
+- `scripts/test-authenticated-browser.mjs` verwendet standardmäßig einen
+  nativen Playwright-Kontext mit eigenem temporärem Profil. Der manuelle Edge-
+  CDP-Pfad bleibt nur über `CFS_BROWSER_ENGINE=edge-cdp` als Diagnosepfad
+  auswählbar. Es werden weder bestehende Browserprofile verwendet noch
+  Sandbox-/ACL-Umgehungsflags gesetzt.
+- Der persönlich ausführbare Einstieg
+  `scripts/test-authenticated-browser-normal-user.ps1` akzeptiert nur die
+  lokale Zielinstanz `127.0.0.1:64549/postgres`, übernimmt bei fehlender
+  Prozessvariable die vorhandene lokale Passwortdatei ohne Ausgabe des
+  Geheimnisses, setzt die ausdrückliche Testfreigabe und erstellt/verwirft
+  nur eine isolierte Testdatenbank. Zusätzlich stehen die npm-Einstiege
+  `npm.cmd run test:browser-auth-normal-user` und
+  `npm.cmd run measure:lighthouse-normal-user` bereit.
+- Browserdiagnose: Playwright `1.65.2`, gebundeltes Chromium
+  `159.0.8154.6` unter dem Playwright-Cache, Microsoft Edge
+  `158.0.4370.61`. Ein neu gestartetes Edge-Testprofil stellte
+  `http://127.0.0.1:<temporärer-Port>/json/version` mit Protokoll 1.3 und
+  `webSocketDebuggerUrl` bereit. Der konkrete Fehler liegt damit nicht bei
+  der Loopback-Erreichbarkeit, sondern im alten `Page.enable`-Handshake;
+  native Playwright ist der nachgewiesene funktionierende Pfad.
+- Der native Lauf wurde tatsächlich mit einer isolierten Datenbank und
+  Migrationen 001–036 plus den drei Additiv-Entwürfen ausgeführt:
+  54 Seiten × 4 Viewports × 2 synthetische Konten = 432 Ergebnisse,
+  `error_records=0`, `accessibility_errors=0`,
+  `layout_overflow_records=0`. Website Studio und Shops blieben PASS.
+  Zusätzlich PASS: Audio-Preset speichern/erneut laden, Audio-zu-Cut-
+  Projekt/Clip-Handoff und Persistenz, Widget speichern/veröffentlichen,
+  Scene speichern/veröffentlichen, Stream-Maker-Bundle speichern,
+  Universal-Builder-Bundle speichern sowie Game-Ausgabe aktivieren,
+  anonym abrufen und widerrufen. Alle diese Daten entstanden und vergingen
+  nur in der isolierten Testdatenbank; Provider-Veröffentlichung, Commerce
+  und Billing blieben deaktiviert.
+- Die MP3-Prüfsumme wurde erneut direkt aus der erzeugten Datei gelesen:
+  25.388 Bytes, 1,000 s, Codec `mp3`, SHA-256
+  `dfc37540afef4801fb08b6969c008e13aa152d513c1d292e756ea83a41d45aca`.
+- Lighthouse wurde nach Readiness erneut über den vorbereiteten normalen
+  PowerShell-Einstieg gestartet. Das Ergebnis ist weiterhin konkret
+  `BLOCKED`: Chromium/Lighthouse konnte den lokalen DevTools-WebSocket unter
+  `/json/version` im aktuellen Restricted-Token-Kontext nicht erreichen.
+  Es wurden keine Desktop-/Mobile-Scores, LCP- oder CLS-Werte erfunden;
+  Performanceziele bleiben ungemessen und damit offen.
+- Medienablage: der aktive Adapter ist weiterhin lokale Ablage; der
+  Integrationsstatus bestätigt keinen persistenten Mount. Ein Neustart-/
+  Deployment-Erhalt von Dateien ist deshalb nicht als PASS behauptet.
+  Render bleibt als Hosting vorgesehen, Neon als PostgreSQL; eine kosten-
+  pflichtige oder externe Speicheränderung wurde nicht vorgenommen.
+
+### Nachtrag: korrigierter 30-Minuten-Stabilitätslauf und lokales Backup – 08.12.2026
+
+- Der erste 30-Minuten-Lauf war diagnostisch verwertbar für HTTP/DB, aber nicht
+  für den Website-Prozess: die lokalisierte Windows-Ausgabe verwendete
+  `ABHÖREN` statt `LISTENING`, wodurch die PID-Erkennung als `Idle` endete.
+  Dieser Lauf wird nicht als vollständige Prozessabnahme gewertet.
+- Korrektur in `scripts/test-local-30m-stability.mjs` und
+  `scripts/test-local-30m-stability-normal-user.ps1`: ungültige PIDs werden
+  nicht mehr als PID 0 gelesen; die `netstat`-Erkennung ist unabhängig von der
+  lokalisierten Statusbezeichnung und übergibt die tatsächliche Website-PID.
+- Der korrigierte Lauf gegen die bereits laufende Website
+  `http://127.0.0.1:10001` war tatsächlich PASS: 30,00 Minuten, 360
+  Iterationen, 3.600 Requests, Fehlerquote 0, Median 21,87 ms, P95
+  116,38 ms, `process_monitoring=PASS`, Website PID 18508 als `node`,
+  Handle-Delta 0, RSS-Delta +9.302.016 Bytes, maximale DB-Verbindungen 6,
+  Pool-Warteschlange 0, 2 native FFmpeg-Publisherläufe und 29 isolierte
+  Multistream-Läufe. PostgreSQL PID 17084 blieb 18.6/ready; die Website
+  wurde nicht beendet. Nach Abschluss und Bereinigung blieb `/api/ready`
+  weiterhin erfolgreich.
+- Der lokale Backup-Lauf gegen `127.0.0.1:64549/postgres` prüfte die Quelle
+  read-only und erstellte ein PostgreSQL-Custom-Backup mit 152.096 Bytes und
+  SHA-256 `BD5CA98BE73A63CC93E50D10D630F7009E0CE07A957DD52948C72D3DD8A295A2`.
+  Quelle, Daten und Ledger blieben unverändert; der lokale Uploadbestand war
+  leer, daher wurde kein Medienarchiv erzeugt.
+- Der isolierte Restore ist nicht als PASS auszugeben: `RESTORE_INITDB` wurde
+  durch den Windows-Restricted-Token-Fehler `could not create restricted
+  token (error code 87)` blockiert. Das vorhandene PowerShell-Skript bleibt
+  der normale Benutzerpfad; keine Sandbox-, ACL- oder Administratorumgehung
+  wurde vorgenommen. Render-Dump und persönliche Zugangsdaten stehen weiterhin
+  aus.
+
+### Verbleibende persönliche Einstellungen je Integration
+
+| Integration | Fehlende Einstellung / Ort | Persönliche Freigabe | Erfolgsnachweis |
+|---|---|---|---|
+| Launcher | Gerät im Launcher-/Gerätebereich registrieren; lokaler Endpoint | Geräte- und LAN-Freigabe | Gerät online, Heartbeat und Read-only-Status |
+| Native Renderer | Portable FFmpeg/FFprobe-Pfade im lokalen Setup; keine festen Produktionspfade | Lokale Pfadbestätigung | verifizierte H.264/AAC- und MP3-Ausgabe |
+| OBS | `OBS_WEBSOCKET_URL`/lokaler Read-only-Handshake im Setup | OBS Read-only-Freigabe; keine Schreibaktionen | Version/Szenen/Quellen lesbar |
+| Twitch/EventSub | Client-/Webhook-Konfiguration im Plattformassistenten | OAuth und EventSub-Scopes | Verbindung plus signiertes EventSub-Ereignis |
+| PlayStation | Provider-/Client-Konfiguration im Launcher/Plattformassistenten | gesonderte Konto-/LAN-Freigabe | read-only Profil-/Spielstatus |
+| TikTok | Client-ID, Redirect-URL und Scopes im Plattformassistenten | OAuth-Freigabe | verbundener Kanalstatus ohne Veröffentlichung |
+| Instagram | App-/Redirect-Konfiguration im Plattformassistenten | OAuth-Freigabe | read-only Account-/Medienstatus |
+| YouTube | OAuth-Client und Redirect-URL im Plattformassistenten | OAuth-Freigabe | Kanal-/Uploadstatus read-only |
+| E-Mail | Mail-Provider, Absender und verifizierte Domain im lokalen/Provider-Setup | Provider- und Domainfreigabe | Testversand erst nach ausdrücklicher Freigabe |
+| PayPal | Sandbox Client-ID/Secret im Billing-Setup | Sandbox-Konto und ausdrückliche Zahlungsfreigabe | nur Sandbox-Order; produktive Zahlungen bleiben gesperrt |
+| Dauerhafte Medienablage | bestätigter persistenter Mount/Object-Storage-Adapter im Render-Setup | Kosten-/Providerfreigabe | Datei nach Neustart und Deployment wieder lesbar |
+
+Discord-OAuth bleibt ausgeschlossen. Keine dieser noch fehlenden Einstellungen
+wurde automatisiert oder mit Secrets dokumentiert.
+
+### Nachtrag: Integrations- und Staging-Gate - 08.12.2026
+
+- GitHub wurde read-only verifiziert: Repository `cstaudy/CFS-zockt-Website-Neu`,
+  Zielbranch `security/staging-neon-tls-20261125`, aktueller Ziel-Commit
+  `3f9bd3a220890946def60ebb19604d2a36a4beb0`. Der Produktionsbranch wurde
+  nicht verwendet.
+- Render wurde read-only verifiziert: Service `cfs-zockt-staging`, Branch
+  `security/staging-neon-tls-20261125`, `autoDeploy=off`, Region Frankfurt,
+  URL `https://cfs-zockt-staging.onrender.com`. Der letzte Live-Stand ist
+  `ea54afe05243d6771eae95f726d429fcc2483f07`. Es wurde kein Deploy ausgelöst.
+- Der Staging-Service besitzt die Konfigurationsschlüssel
+  `DATABASE_URL`, `DATABASE_SSL`, `NODE_ENV` und `ASSET_UPLOAD_ROOT`; Secretwerte
+  wurden nicht gelesen oder protokolliert.
+- Neon wurde read-only verifiziert: Projekt `divine-rain-75133547`, Branch
+  `staging-isolated-test` (`br-plain-thunder-baw1h5fi`), Datenbank
+  `cfs_zockt_render_import`, PostgreSQL 18, Zustand `ready`. Der Ledger enthält
+  aktuell nur `001-025`; der lokale Startweg importiert bei gesetzter
+  `DATABASE_URL` automatisch `scripts/migrate.js`. Deshalb bleiben Merge,
+  Render-Deploy und jeder Schema-Write bis zur ausdrücklichen Klärung von
+  Migration 026 und der fehlenden Zielstufen 027-036 gesperrt. Migrationen
+  037-039 bleiben unregistriert und unangewendet.
+- Der Arbeitsbaum wurde selektiv auf einem lokalen Branch
+  `codex/integration-staging-20261208` vorbereitet: 111 geprüfte Pfade im
+  Index, darunter Quellcode, Tests, Betriebs-Skripte und dieser zentrale
+  Bericht. Browsercaptures, ZIPs, Backups, Dumps, Logs und private
+  Laufzeitdaten blieben ausgeschlossen. Der Secret-/Privatdatei-Scan fand nur
+  synthetische CI-/Testplatzhalter, keine echten Zugangsdaten.
+- Die Root-Regression `npm.cmd run check` ist erneut PASS; PowerShell 5.1
+  meldet 13 Skripte PASS. Der externe Sicherheitsstand liegt außerhalb des
+  Repositories unter `%TEMP%\cfs-zockt-git-safety-20261208-111907`.
+
+- Der erste GitHub-Workflow-Lauf war wegen zweier fehlender, im Arbeitsbaum
+  bereits vorhandener Testreferenzen unvollständig. Die referenzierte
+  Schemafreigabe sowie der 037-039-Vorbereitungsstand und die erforderlichen
+  gesperrten Operator-Gate-Dokumente wurden selektiv aufgenommen. Danach
+  liefen alle fachlichen Schritte bis zum letzten Host-Schritt PASS.
+- Der letzte CI-Fehler war ausschließlich der Windows-Aufruf
+  `powershell.exe` auf Ubuntu (`exit 127`). `package.json` verwendet nun den
+  lokalen Wrapper `scripts/run-powershell-syntax-check.mjs`: unter Windows
+  wird zuerst PowerShell 5.1 genutzt, unter Linux der vorhandene `pwsh`-Host;
+  es werden keine Sandbox- oder Sicherheitsflags ergänzt.
+
+- Danach wurden zwei echte Linux-Testfixture-Fehler selektiv behoben:
+  `launcher/test/native-renderer.test.mjs` und
+  `launcher/test/adapter.test.mjs` verwenden nun hostplattformneutrale
+  absolute Testpfade. Der lokale Launcher-Test bleibt `23/23 PASS`.
+- Der veraltete Erwartungswert im Legacy-Dump/Restore-Rehearsal wurde auf die
+  aktuelle vollständige Kette `migrationFiles.length` korrigiert; der Test
+  prüft damit die isolierte Anwendung `022-036`, ohne die Legacy-Quelle zu
+  verändern. Lokales Docker war nicht vorhanden; GitHub Actions Run `745`
+  bestand den vollständigen Workflow einschließlich PostgreSQL-18-Dump,
+  isoliertem Restore und Restore-Akzeptanz (`success`).
+- Die selektiv gepushte Integrationsbranch steht aktuell auf Commit
+  `2e00399d678f205c2fea9a82836b24f15c6db79d`; PR `#126` bleibt als Draft
+  offen. Es wurde weder gemergt noch ein Render-Deploy ausgelöst.
+
+## 9. Einmalige persönliche Restaufgaben in Prioritätsreihenfolge
+
+1. **Sofort Render sichern:** Im Render-Dashboard `cfs-zockt-db` bestätigen,
+   Host/Port/DB/User ablesen, außerhalb des Repositories einen geschützten
+   Ordner wählen und `scripts/export-render-postgres-safe.ps1` mit
+   `-ConfirmTarget cfs-zockt-db` ausführen. Passwort nur interaktiv eingeben.
+2. **Lokale Runtime:** Der korrigierte Normalbenutzer-Einstieg
+   `scripts/test-local-30m-stability-normal-user.ps1` ist mit der bereits
+   laufenden Website auszuführen, wenn ein persönlicher Wiederholungsnachweis
+   gewünscht ist; der korrigierte 30-Minuten-Lauf ist technisch PASS.
+3. **Lokale Datenbank:** Das Backup gegen `127.0.0.1:64549/postgres` ist PASS
+   und die Quelle blieb unverändert. Der isolierte Restore muss in einer
+   normalen Benutzerumgebung erneut ausgeführt werden, weil `initdb` hier am
+   Restricted-Token-Fehler 87 blockiert wurde; keine fremden Prozesse beenden.
+4. **Studio/Shop:** Website Studio, Creator Shop und Merch Shop selbst öffnen,
+   bearbeiten, speichern, lokal übernehmen und wiederherstellen. Keine Preise
+   oder Produkte veröffentlichen.
+5. **Provider:** Twitch, YouTube, TikTok, Instagram, Discord und PlayStation
+   nur mit eigener Freigabe und minimalen Scopes verbinden; OAuth-Zustimmungen
+   und Veröffentlichungen nicht automatisieren.
+6. **Launcher/OBS/iPhone:** Launcher-Gerät prüfen, OBS-read-only-Handshake
+   durchführen und iPhone/Safari erst nach gesonderter LAN-Freigabe testen.
+7. **Schemafreigabe:** Migration 026 zuerst klären; 037–039 nur nach expliziter
+   Einzelgenehmigung registrieren/anwenden.
+
+## 10. Freigabepaket und Rollback
+
+Das vorhandene Paket wird nach Aufnahme dieses Berichts durch den bestehenden
+Generator neu erzeugt. Dateiliste, Dateihashes, ZIP-Größe und ZIP-SHA-256
+stehen im benachbarten `.sha256`-Sidecar; dieses Sidecar ist die maßgebliche
+nicht-zirkuläre Quelle für die Paketprüfsumme. Der Bericht selbst enthält
+bewusst keine sich selbst referenzierende ZIP-Prüfsumme.
+
+Rollback: Nur die lokalen Arbeitsbaumänderungen dieses Schritts gezielt
+zurücknehmen, ohne `git reset --hard` oder pauschales Checkout. Externe
+Ressourcen bleiben unverändert; bei fehlerhaftem Export wird ausschließlich
+der konkrete Exportvorgang klassifiziert und abgebrochen.
+
+## 11. Schlussurteil
+
+**BLOCKED** bleibt der einzig zulässige Gesamtstatus. Browserqualität, der
+native isolierte Auth-/Admin-/Creator-Flow, Website Studio, beide Shops, die
+kontrollierte lokale Readiness und der korrigierte 30-Minuten-Stabilitätslauf
+sind tatsächlich bestanden. Der historische Edge-CDP-Handshake ist als
+Diagnosefehler dokumentiert und wird durch den nachgewiesenen nativen
+Playwright-Pfad umgangen, ohne Sandbox- oder ACL-Umgehung. Offen bleiben der
+zeitkritische Render-Export, der isolierte Restore in der normalen
+Benutzerumgebung, die echte Provider-/Geräteabnahme, der
+Lighthouse-Normalbenutzerlauf mit echten Scores, Migration 026 sowie die nicht
+freigegebenen Migrationen 037–039. Eine Veröffentlichung oder
+Produktionsfreigabe wäre mit dem aktuellen Nachweisstand nicht zulässig.

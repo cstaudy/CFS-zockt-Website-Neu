@@ -41,8 +41,14 @@ TWITCH_REDIRECT_URI=https://cfs-zockt.de/auth/twitch/callback
 ## Launcher · später
 
 ```text
+LAUNCHER_DEVICE_SIGNING_SECRET=<langer zufälliger serverseitiger Wert>
+LAUNCHER_LEGACY_BRIDGE_ENABLED=false
 LAUNCHER_BRIDGE_SECRET=<langer zufälliger Wert>
 ```
+
+`LAUNCHER_BRIDGE_SECRET` darf nur während einer ausdrücklich kontrollierten
+Legacy-Rolloutphase mit aktiviertem Flag verwendet werden. Er ist nicht der
+Signierschlüssel für neue Gerätecredentials.
 
 ## PlayStation · später
 

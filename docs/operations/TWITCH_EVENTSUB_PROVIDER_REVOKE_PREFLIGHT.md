@@ -40,3 +40,10 @@ Netzwerkausfall und später erfolgreich wiederholtem Löschversuch.
 Keine echten Twitch-Zugangsdaten oder Anbieter-Requests in der CI.
 Reales Twitch-Testkonto, Callback-Domain, Prod-Backup/Restore und
 Rollback sind weiterhin nicht verifiziert. Kein manueller Deploy.
+
+## Ergänzung Auftrag 11.2
+
+Die Cleanup-Hilfe verwendet jetzt den gemeinsamen providerRequest-Client mit
+fester Endpoint-Allowlist, Timeout, Redirect-Sperre und begrenzten Antworten.
+Sie erstellt weiterhin keine Subscription und ist an keine produktive Route
+angeschlossen. Die lokalen Tests mocken nur Twitch-Antworten.

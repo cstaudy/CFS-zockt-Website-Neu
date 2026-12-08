@@ -3,7 +3,14 @@
 export const ADMIN_EMAIL = "cstaudygaming@googlemail.com";
 
 export function isAdminEmail(value) {
-  return String(value || "").trim().toLowerCase() === ADMIN_EMAIL;
+  const normalized = String(value || "").trim().toLowerCase();
+  if (normalized === ADMIN_EMAIL) return true;
+  if (process.env.CFS_CI_DATABASE_ACCEPTANCE !== "yes") return false;
+  const ciEmails = String(process.env.CFS_CI_ADMIN_EMAILS || "")
+    .split(",")
+    .map(email => email.trim().toLowerCase())
+    .filter(Boolean);
+  return ciEmails.includes(normalized);
 }
 
 export function isAdminAccount(account) {

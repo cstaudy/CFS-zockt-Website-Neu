@@ -43,7 +43,7 @@
       const skip = el('a', 'cfs-r19-skip', 'Direkt zum Inhalt');
       skip.id = 'cfsR19Skip'; skip.href = '#cfsR19Main';
       main.id ||= 'cfsR19Main'; main.tabIndex = -1;
-      document.body.prepend(skip);
+      (document.querySelector('header') || document.body).prepend(skip);
     }
     // Nur wirkliche Anwendungssseiten erhalten einen schnellen Werkzeugwechsel.
     if (isCreator) setupSwitcher();

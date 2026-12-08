@@ -1,7 +1,7 @@
 /* CFS Zockt R104: Startseite. Auf dem R103-Code aufgebaut; keine API-, Auth- oder Beta-Änderungen. */
 :root{color-scheme:dark}
 html{scroll-behavior:smooth}
-body.cfs-r104{--r104-bg:#020d1c;--r104-card:#071d32;--r104-surface:#092238;--r104-line:#15527b;--r104-cyan:#27c9ff;--r104-text:#f6faff;--r104-muted:#aac5db;background:var(--r104-bg)!important;color:var(--r104-text)!important;font-family:Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif!important;line-height:1.45;min-width:0}
+body.cfs-r104{--r104-bg:#020d1c;--r104-card:#071d32;--r104-surface:#092238;--r104-line:#15527b;--r104-cyan:#27c9ff;--r104-text:#f6faff;--r104-muted:#aac5db;background:var(--r104-bg)!important;color:var(--r104-text)!important;font-family:"Segoe UI",Inter,system-ui,-apple-system,Roboto,Arial,sans-serif!important;line-height:1.45;min-width:0}
 body.cfs-r104 *{box-sizing:border-box}
 body.cfs-r104 [hidden]{display:none!important}
 body.cfs-r104 a{text-decoration:none}

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Creator Planner | cfs_zockt</title>
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <link rel="icon" href="/assets/img/favicon.ico" sizes="any">
+  <link rel="stylesheet" href="/assets/css/styles.css">
+  <link rel="stylesheet" href="/assets/css/cfs-theme-v3.css">
+  <link rel="stylesheet" href="/assets/css/cfs-reference-system.css?v=4">
+  <link rel="stylesheet" href="/assets/css/cfs-creator-centers.css">
+</head>
+<body class="cfs-center-page creator-workspace">
+  <header class="site-header brand-header"><div class="container header-inner">
+    <a class="brand brand-logo-link" href="/pages/dashboard.html" aria-label="Creator Dashboard"><img src="/assets/img/brand/cfs-zockt-mark-clean.png" alt="cfs_zockt" width="48" height="48"><span>CREATOR SUITE</span></a>
+    <nav class="nav brand-nav" aria-label="Creator Navigation"><a href="/pages/dashboard.html">DASHBOARD</a><a class="active" href="/pages/creator-planner.html" aria-current="page">PLANNER</a><a href="/pages/analytics.html">ANALYTICS</a><a href="/pages/stream-studio.html">STREAM STUDIO</a><a href="/pages/creator-suite.html">ALLE WERKZEUGE</a></nav>
+  </div></header>
+  <main class="cfs-center-shell">
+    <a class="cfs-center-back" href="/pages/dashboard.html">← Zum Creator Dashboard</a>
+    <section class="cfs-center-hero"><div><span class="cfs-center-eyebrow">CFS CREATOR PLANNER</span><h1>Dein nächster Schritt, klar geplant.</h1><p>Lokale Planung für Projekte, Medien, Streams und spätere Publisher-Ziele. Jeder Eintrag bleibt accountgebunden und erzeugt keine externe Veröffentlichung.</p></div><div class="cfs-center-status"><span>STATUS</span><strong id="plannerCount">–</strong><small>aktive Planungseinträge</small></div></section>
+    <div class="cfs-center-grid">
+      <section class="cfs-center-card"><h2>Planungseintrag anlegen</h2><p>Verknüpfe optional ein bestehendes Projekt oder Medium. Zeitangaben werden lokal gespeichert.</p><form id="plannerForm" class="cfs-center-form">
+        <label>Titel<input name="title" maxlength="160" required placeholder="z. B. Short aus dem letzten Stream"></label>
+        <div class="cfs-center-form-row"><label>Typ<select name="kind"><option value="content">Content</option><option value="stream">Stream</option><option value="recording">Aufnahme</option><option value="review">Review</option><option value="publish">Publisher-Vorbereitung</option></select></label><label>Geplant für<input name="scheduled_at" type="datetime-local"></label></div>
+        <label>Beschreibung<textarea name="description" maxlength="2000" placeholder="Ziel und Kontext"></textarea></label>
+        <label>Notizen<textarea name="notes" maxlength="4000" placeholder="Lokale Notizen, keine Zugangsdaten"></textarea></label>
+        <fieldset><legend>Zielprofile vorbereiten</legend><div class="cfs-center-checks"><label><input type="checkbox" name="target" value="youtube_shorts"> YouTube Shorts</label><label><input type="checkbox" name="target" value="instagram_reels"> Instagram Reels</label><label><input type="checkbox" name="target" value="facebook_reels"> Facebook Reels</label><label><input type="checkbox" name="target" value="tiktok"> TikTok</label></div></fieldset>
+        <div class="cfs-center-actions"><button class="btn primary" type="submit">EINTRAG SPEICHERN</button><span id="plannerMessage" class="cfs-center-message" role="status" aria-live="polite"></span></div>
+      </form></section>
+      <aside class="cfs-center-card"><h2>Arbeitsfluss</h2><div class="cfs-center-list"><div class="cfs-center-item"><div><strong>01 · PLANEN</strong><small>Ein Ziel und einen Zeitpunkt festlegen.</small></div></div><div class="cfs-center-item"><div><strong>02 · ERSTELLEN</strong><small>Projekt, Medienbibliothek und Studios verwenden.</small></div></div><div class="cfs-center-item"><div><strong>03 · PREFLIGHT</strong><small>Stream oder Publisher-Ziel lokal prüfen.</small></div></div><div class="cfs-center-item"><div><strong>04 · FREIGABE</strong><small>Externe Veröffentlichung bleibt eine spätere persönliche Entscheidung.</small></div></div></div></aside>
+    </div>
+    <section class="cfs-center-card" style="margin-top:18px"><h2>Deine Planung</h2><div id="plannerList" class="cfs-center-list"><div class="cfs-center-empty">Planung wird geladen …</div></div></section>
+  </main>
+  <script src="/assets/js/app.js"></script><script src="/assets/js/creator-planner.js" defer></script>
+</body>
+</html>

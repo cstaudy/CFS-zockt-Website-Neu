@@ -35,7 +35,7 @@
 <header class="site-header creator-site-header">
   <div class="container header-inner creator-header-inner">
     <a class="creator-brand cfs-neon-brand" href="/pages/dashboard.html" aria-label="cfs_zockt Creator Suite Dashboard">
-      <img class="cfs-neon-brand-logo creator-brand-logo" src="/assets/img/brand/cfs-zockt-logo.png" alt="cfs_zockt">
+      <img class="cfs-neon-brand-logo creator-brand-logo" src="/assets/img/brand/cfs-zockt-mark-clean.png" alt="cfs_zockt">
       <span>CREATOR SUITE</span>
     </a>
     <button class="mobile-toggle creator-mobile-toggle" data-mobile-toggle id="mobileNavToggle" type="button">MENÜ</button>
@@ -71,6 +71,7 @@
         <div class="kpi" id="ttStatus">PRÜFE…</div>
         <p id="ttText">Status wird geladen.</p>
         <div class="card-actions"><a class="btn primary" href="/pages/tiktok.html">TIKTOK HUB ÖFFNEN</a></div>
+        <div id="tiktokIntegrationDetails" class="provider-content-summary" role="status" aria-live="polite"></div>
         <details class="r117-details r117-tech-note"><summary>Technische Hinweise</summary><p class="muted small">Profil-Verbindung und LIVE-Zugang bleiben getrennt. Encoder-Zugang wird nur genutzt, wenn TikTok ihn dem Creator offiziell bereitstellt.</p></details>
       </article>
 
@@ -84,9 +85,64 @@
           <button class="btn ghost" id="twitchDisconnect" type="button" hidden>VERBINDUNG TRENNEN</button>
           <button class="btn ghost" id="twitchRetry" type="button" hidden>STATUS ERNEUT PRÜFEN</button>
         </div>
-        <details class="r117-details r117-tech-note"><summary>Technische Hinweise</summary><p class="muted small">OAuth, Token-Lifecycle, LIVE-Events und Chat sind implementiert. Der Streaming-Key wird nur bei bewusster Launcher-Anfrage bezogen und nicht dauerhaft in der Cloud gespeichert.</p></details>
+        <div id="twitchContentPanel" class="twitch-content-panel" hidden>
+          <p id="twitchContentState" role="status" aria-live="polite">Bestätigte Twitch-Daten werden geladen.</p>
+          <div id="twitchContentProfile" class="twitch-content-profile"></div>
+          <div class="twitch-content-columns">
+            <div><h3>VODs</h3><div id="twitchContentVideos" class="twitch-content-list"></div></div>
+            <div><h3>Clips</h3><div id="twitchContentClips" class="twitch-content-list"></div></div>
+          </div>
+        </div>
+        <details class="r117-details r117-tech-note"><summary>Technische Hinweise</summary><p class="muted small">OAuth, Token-Validierung, Refresh, Kanal-/LIVE-/VOD-/Clip-Lesewege und Provider-Revoke sind vorbereitet. Der signaturgeprüfte EventSub-Empfang ist als opt-in Ledger-Projektion vorbereitet; reale Subscriptions werden niemals automatisch angelegt. Chat bleibt read-only, befristet und ohne Senden, Löschen oder Moderation. Es werden keine Stream-Keys bezogen.</p></details>
       </article>
 
+      <article class="management-summary-card" id="youtubeIntegrationCard">
+        <span class="badge" id="youtubeIntegrationBadge">PRÜFE…</span>
+        <h2>YouTube</h2>
+        <p id="youtubeIntegrationStatus" role="status" aria-live="polite" aria-atomic="true">YouTube-Verbindung wird geprüft.</p>
+        <div class="card-actions">
+          <a class="btn primary" id="youtubeConnect" href="/api/integrations/youtube/start">YOUTUBE VERBINDEN</a>
+          <button class="btn ghost" id="youtubeSync" type="button" hidden>PROFIL SYNCHRONISIEREN</button>
+          <button class="btn ghost" id="youtubeDisconnect" type="button" hidden>VERBINDUNG TRENNEN</button>
+        </div>
+        <label class="integration-visibility"><input id="youtubePublicVisibility" type="checkbox"> YouTube-Daten auf der öffentlichen Website anzeigen</label>
+        <p id="youtubeVisibilityStatus" class="provider-content-summary" role="status" aria-live="polite"></p>
+        <details class="r117-details r117-tech-note"><summary>Technische Hinweise</summary><p class="muted small">Nur YouTube-Lesezugriff über OAuth. Upload, Veröffentlichung und Streamstart bleiben deaktiviert; die öffentliche Anzeige erfordert eine ausdrückliche Freigabe.</p></details>
+      </article>
+
+      <article class="management-summary-card" id="instagramIntegrationCard">
+        <span class="badge" id="instagramIntegrationBadge">PRÜFE…</span>
+        <h2>Instagram</h2>
+        <p id="instagramIntegrationStatus" role="status" aria-live="polite" aria-atomic="true">Instagram-Verbindung wird geprüft.</p>
+        <div class="card-actions">
+          <a class="btn primary" id="instagramConnect" href="/api/integrations/instagram/start">INSTAGRAM VERBINDEN</a>
+          <button class="btn ghost" id="instagramSync" type="button" hidden>PROFIL SYNCHRONISIEREN</button>
+          <button class="btn ghost" id="instagramDisconnect" type="button" hidden>VERBINDUNG TRENNEN</button>
+        </div>
+        <label class="integration-visibility"><input id="instagramPublicVisibility" type="checkbox"> Instagram-Daten auf der öffentlichen Website anzeigen</label>
+        <p id="instagramVisibilityStatus" class="provider-content-summary" role="status" aria-live="polite"></p>
+        <details class="r117-details r117-tech-note"><summary>Technische Hinweise</summary><p class="muted small">Business Login mit <code>instagram_business_basic</code> liest Profil, Followerzahl und Medien. Nachrichten, Kommentare, Publishing und Insights außerhalb des verfügbaren Basic-Read-Modells bleiben deaktiviert. Öffentliche Anzeige ist standardmäßig privat.</p></details>
+      </article>
+      </div>
+  </section>
+
+  <section class="integration-group" aria-labelledby="facebookIntegrationTitle">
+    <div class="integration-group-head"><div><span>04 Â· VERBINDEN</span><h2 id="facebookIntegrationTitle">Facebook Page und Analytics</h2><p>Lesende Page-Daten werden getrennt von Reels-Publishing und Live-Rechten behandelt.</p></div></div>
+    <div class="management-summary-grid integrations-management-grid integrations-provider-grid">
+      <article class="management-summary-card" id="facebookIntegrationCard">
+        <span class="badge" id="facebookIntegrationBadge">PRÜFE…</span>
+        <h2>Facebook Page</h2>
+        <p id="facebookIntegrationStatus" role="status" aria-live="polite" aria-atomic="true">Facebook-Status wird geprüft.</p>
+        <div class="card-actions">
+          <a class="btn primary" id="facebookConnect" href="/api/integrations/facebook/start">FACEBOOK VERBINDEN</a>
+          <button class="btn ghost" id="facebookSync" type="button" hidden>PAGE SYNCHRONISIEREN</button>
+          <button class="btn ghost" id="facebookDisconnect" type="button" hidden>VERBINDUNG TRENNEN</button>
+        </div>
+        <label class="integration-visibility"><input id="facebookPublicVisibility" type="checkbox"> Facebook-Page-Daten auf der öffentlichen Website anzeigen</label>
+        <p id="facebookVisibilityStatus" class="provider-content-summary" role="status" aria-live="polite"></p>
+        <div id="facebookAnalyticsSummary" class="provider-content-summary" aria-live="polite"></div>
+        <details class="r117-details r117-tech-note"><summary>Technische Hinweise</summary><p class="muted small">Lesender Page-Adapter über Graph API mit getrennten Read-/Publishing-/Streaming-Scopes. Feed und Page Insights werden nur bei echter Berechtigung angezeigt. Reels-Publishing ist vorbereitet, bleibt aber ohne externe Schreibfreigabe blockiert.</p></details>
+      </article>
       </div>
   </section>
 
@@ -96,6 +152,34 @@
     </div>
     <p id="platformCapabilitiesStatus" role="status" aria-live="polite">Plattformstatus wird geprüft.</p>
     <div id="platformCapabilitiesGrid" class="management-summary-grid integrations-management-grid integrations-provider-grid"></div>
+  </section>
+
+  <section class="integration-group" aria-labelledby="publisherPreviewTitle">
+    <div class="integration-group-head"><div><span>07 · CREATOR WORKFLOW</span><h2 id="publisherPreviewTitle">Multi-Publisher vorbereiten</h2><p>Ein eigenes Video oder einen Clip für mehrere Zielprofile prüfen und als lokalen Entwurf speichern. Diese Oberfläche rendert, lädt und veröffentlicht nichts extern.</p></div></div>
+    <form id="publisherPreviewForm" class="management-summary-card">
+      <label for="publisherMedia">Video aus deiner Mediathek</label>
+      <select id="publisherMedia" required disabled><option value="">Medien werden geladen …</option></select>
+      <label for="publisherTitle">Titel</label><input id="publisherTitle" maxlength="100" required>
+      <label for="publisherDescription">Beschreibung</label><textarea id="publisherDescription" maxlength="5000" rows="3"></textarea>
+      <fieldset><legend>Zielprofile</legend>
+        <label><input type="checkbox" name="publisherTarget" value="tiktok"> TikTok</label>
+        <label><input type="checkbox" name="publisherTarget" value="youtube_shorts"> YouTube Shorts</label>
+        <label><input type="checkbox" name="publisherTarget" value="youtube_video"> YouTube Video</label>
+        <label><input type="checkbox" name="publisherTarget" value="instagram_reels"> Instagram Reels</label>
+        <label><input type="checkbox" name="publisherTarget" value="facebook_reels"> Facebook Reels</label>
+      </fieldset>
+      <label><input type="checkbox" id="publisherCaptions" checked> Untertitel für spätere Aufbereitung vorsehen</label>
+      <label for="publisherBrand">Geplanter Branding-Stil</label><select id="publisherBrand"><option value="none">Ohne</option><option value="clean">Clean</option><option value="gaming">Gaming</option></select>
+      <div class="card-actions"><button class="btn primary" id="publisherPreviewSubmit" type="submit" disabled>VORSCHAU PRÜFEN</button><button class="btn ghost" id="publisherDraftSave" type="button" disabled>ENTWURF SPEICHERN</button></div>
+      <label for="publisherCaption">Plattform-Caption (optional)</label><textarea id="publisherCaption" maxlength="5000" rows="2" placeholder="Wird als Caption-Metadatum vorbereitet"></textarea>
+      <label for="publisherPrivacy">Standard-Sichtbarkeit</label><select id="publisherPrivacy"><option value="default">Providerstandard</option><option value="public">Öffentlich</option><option value="unlisted">Nicht gelistet</option><option value="private">Privat</option></select>
+      <label for="publisherSchedule">Lokale Planung (optional)</label><input id="publisherSchedule" type="datetime-local">
+      <div class="card-actions"><button class="btn ghost" id="publisherQueueSubmit" type="button" disabled>VORBEREITUNGSJOB EINREIHEN</button></div>
+      <p id="publisherPreviewStatus" role="status" aria-live="polite">Noch keine Vorschau erstellt.</p>
+      <div id="publisherPreviewResults"></div>
+      <div id="publisherDraftList" class="provider-content-summary" aria-live="polite"></div>
+      <div id="publisherQueueList" class="provider-content-summary" aria-live="polite">Noch kein Vorbereitungsjob eingereiht.</div>
+    </form>
   </section>
 
   <section class="integration-group" aria-labelledby="integrationLocalTitle">

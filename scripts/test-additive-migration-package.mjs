@@ -1,0 +1,38 @@
+import assert from "node:assert/strict";
+import { access, readdir, readFile } from "node:fs/promises";
+const packageDoc = await readFile(new URL("../docs/operations/ADDITIVE_MIGRATIONS_FREIGABEPAKET.md", import.meta.url), "utf8");
+const psDraft = await readFile(new URL("../docs/operations/PLAYSTATION_ADDITIVE_MIGRATION_DRAFT.sql", import.meta.url), "utf8");
+const manifest = await readFile(new URL("../docs/operations/ARBEITSBAUM_SICHERUNG_99d1431.md", import.meta.url), "utf8");
+
+for (const marker of ["Paket A", "Paket B", "Paket C", "Paket D", "Paket E", "Paket F", "PG18-Testplan", "Rollback und Übergabe"]) {
+  assert.match(packageDoc, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), `Missing migration package section: ${marker}`);
+}
+assert.match(psDraft, /ENTWURF/);
+assert.match(psDraft, /nicht angewendet/);
+assert.match(packageDoc, /youtube_connections/);
+assert.match(packageDoc, /twitch_eventsub_events/);
+assert.match(packageDoc, /twitch_chat_messages/);
+assert.match(packageDoc, /creator_public_visibility/);
+assert.match(manifest, /Staged Änderungen: keine/);
+
+const migrationFiles = await readdir(new URL("../migrations/", import.meta.url));
+assert.deepEqual(migrationFiles.filter(name => Number(name.slice(0, 3)) >= 28), [
+  "028_provider_sync_schema.sql",
+  "029_twitch_eventsub_playstation_metrics.sql",
+  "030_creator_public_visibility.sql",
+  "031_beta_cohorts.sql",
+  "032_shop_catalog.sql",
+  "033_youtube_channel_projection.sql",
+  "034_twitch_eventsub_ingestion.sql",
+  "035_admin_elevation.sql",
+  "036_instagram_read_model.sql"
+], "Only reviewed additive migration files may be active");
+assert.equal(migrationFiles.some(name => /household|haushalt|family|budget/i.test(name)), false,
+  "Household migration topics must not appear as active filenames");
+for (const name of migrationFiles.filter(name => Number(name.slice(0, 3)) >= 28)) {
+  const sql = await readFile(new URL(`../migrations/${name}`, import.meta.url), "utf8");
+  assert.doesNotMatch(sql, /access_token\s+text\s+not null|refresh_token\s+text\s+not null/i,
+    `${name} must not introduce raw token columns`);
+}
+await access(new URL("../docs/operations/ADDITIVE_MIGRATIONS_FREIGABEPAKET.md", import.meta.url));
+console.log("Additive migration package: reviewed migrations 028-036, token boundary, rollback documentation and project boundary passed.");

@@ -3,6 +3,12 @@ import { MAX_STREAM_DESTINATIONS } from "./creator-module-catalog.js";
 import { requireAccount } from "./projects.js";
 import { listScenes } from "./studio-adapter.js";
 import { listWidgets } from "./widget-adapter.js";
+import { readProviderCapabilities } from "./provider-capabilities.js";
+import { tiktokConfigured } from "./tiktok.js";
+import { twitchConfigured } from "./twitch.js";
+import { youtubeConfigured } from "./youtube.js";
+import { instagramConfigured } from "./instagram.js";
+import { facebookConfigured } from "./facebook.js";
 
 const MAX_BYTES = 512 * 1024;
 const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -22,14 +28,16 @@ export async function getStreamStudioState(req) {
   const account = await requireAccount(req);
   if (!account) return { error:"AUTHENTICATION_REQUIRED", status:401 };
   const pool = getPool();
-  const [found,scenes,widgets] = await Promise.all([
-    pool.query(rowSql, [account.id]), listScenes(req), listWidgets(req)
+  const [found,scenes,widgets,capabilities] = await Promise.all([
+    pool.query(rowSql, [account.id]), listScenes(req), listWidgets(req),
+    readProviderCapabilities(pool, account.id, { tiktok:tiktokConfigured(), twitch:twitchConfigured(), youtube:youtubeConfigured(), instagram:instagramConfigured(), facebook:facebookConfigured(), kick:false, custom_rtmp:true })
   ]);
   const row = found.rows[0];
   return {
     ok:true, config:storedConfig(row), version:row?.version ?? null,
     scenes:scenes.scenes || [], widgets:widgets.widgets || [], registry:widgets.registry || [],
     access:{ plan:account.plan || "free", entitlements:{ max_scenes:scenes.limits?.max_scenes || 50 } },
+    provider_targets:Object.fromEntries(capabilities.map(item => [item.provider, { configured:item.configured, connected:item.connection === "record_present", token_status:item.token_status, reauth_required:item.sync?.state === "authorization_required" }])),
     multistream:{ max_destinations:MAX_STREAM_DESTINATIONS }, settings:{}
   };
 }

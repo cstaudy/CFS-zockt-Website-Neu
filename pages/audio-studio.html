@@ -47,7 +47,7 @@
 <header class="site-header creator-site-header">
   <div class="container header-inner creator-header-inner">
     <a class="creator-brand cfs-neon-brand" href="/pages/dashboard.html" aria-label="cfs_zockt Creator Suite Dashboard">
-      <img class="cfs-neon-brand-logo creator-brand-logo" src="/assets/img/brand/cfs-zockt-logo.png" alt="cfs_zockt">
+      <img class="cfs-neon-brand-logo creator-brand-logo" src="/assets/img/brand/cfs-zockt-mark-clean.png" alt="cfs_zockt">
       <span>CREATOR SUITE</span>
     </a>
     <button class="mobile-toggle creator-mobile-toggle" data-mobile-toggle id="mobileNavToggle" type="button">MENÜ</button>
@@ -94,9 +94,9 @@
     <div class="tone-control"><label for="toneGain">Lautstärke <output id="toneGainText" for="toneGain">0 dB</output></label><input type="range" id="toneGain" min="-24" max="12" step="1" value="0" disabled></div>
     <div class="tone-control"><label class="tone-check" for="tonePeakLimit"><input type="checkbox" id="tonePeakLimit" checked disabled> Pegelspitzen bei −1 dBFS absenken</label><span class="tone-muted">Verhindert Übersteuerung beim Export, verstärkt leise Dateien nicht.</span></div>
   </div>
-  <div class="tone-row tone-actions"><button class="tone-action primary" id="tonePlay" type="button" disabled>▶ AUSSCHNITT ANHÖREN</button><button class="tone-action" id="toneStop" type="button" disabled>■ STOPP</button><button class="tone-action" id="toneDownload" type="button" disabled>↓ WAV HERUNTERLADEN</button></div>
+<div class="tone-row tone-actions"><button class="tone-action primary" id="tonePlay" type="button" disabled>▶ AUSSCHNITT ANHÖREN</button><button class="tone-action" id="toneStop" type="button" disabled>■ STOPP</button><button class="tone-action" id="toneDownload" type="button" disabled>↓ WAV HERUNTERLADEN</button><button class="tone-action" id="toneLibrarySave" type="button" disabled>＋ IN MEDIEN SPEICHERN</button><button class="tone-action" id="tonePersist" type="button">↥ EDITOR SPEICHERN</button><a class="tone-action" id="toneOpenCut" href="/pages/cut-studio.html" aria-disabled="true">→ IN CUT STUDIO</a></div>
   <p id="toneStatus" class="notice tone-notice" role="status" aria-live="polite">Wähle eine Audiodatei, um loszulegen.</p>
-  <p class="tone-fineprint">Vorschau und WAV-Export basieren auf denselben bearbeiteten PCM-Samples. Dies ist kein System-Mikrofonmixer, keine Live-Audio-Übertragung und noch keine automatische Widget-Alert-Verknüpfung. Stelle später die WAV-Datei in deinem vorgesehenen Alert-/OBS-Workflow bereit.</p>
+<p class="tone-fineprint">Vorschau und WAV-Export basieren auf denselben bearbeiteten PCM-Samples. Der optionale Bibliotheks-Export benötigt eine Anmeldung und legt nur die erzeugte WAV-Datei im bestehenden Creator-Asset-Bestand ab. Dies ist kein System-Mikrofonmixer und keine Live-Audio-Übertragung.</p>
 </section>
 
 <details class="r154-audio-technical"><summary>Technischer Status und Einschränkungen</summary>

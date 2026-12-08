@@ -25,6 +25,15 @@ Resend die Zustellung ablehnt.
 
 `027_launcher_job_claims.sql` bindet einen Launcher-Export an die UUID des
 Geräts, das ihn tatsächlich geclaimt hat. Ein anderes aktives Gerät desselben
-Kontos kann den Job dadurch nicht mehr abschließen. Beide Migrationen müssen
-im Ziel-Ledger vorhanden und per Restore-/E2E-Test geprüft sein; es gibt keine
-automatische Baseline für einen bestehenden Produktionsbestand.
+Kontos kann den Job dadurch nicht mehr abschließen.
+
+Die Migrationen `028` bis `035` sind neue, additive CFS-Zockt-Bausteine:
+Provider-Sync-Metadaten, Twitch-EventSub-Deduplizierung, PlayStation-Identität
+und optionale Metriken, explizite öffentliche Sichtbarkeit, Beta-Kohorten und
+ein technischer Nicht-Billing-Katalog, die accountgebundene YouTube-
+Kanalprojektion sowie ein ausdrücklich opt-in geschalteter Twitch-EventSub-
+Empfang mit befristeter Chat-Leseprojektion. Sie erzeugen keine Zahlungen und
+keine automatische
+Veröffentlichung. Migration 026 bleibt ein separater Release-Blocker; alle
+neuen Dateien benötigen vor einem Zielsystem-Lauf den isolierten PostgreSQL-18-
+Restore-/Checksum-Nachweis und eine Betreiberfreigabe.

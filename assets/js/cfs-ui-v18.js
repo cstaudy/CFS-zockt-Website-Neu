@@ -12,7 +12,7 @@
 (() => {
   "use strict";
 
-  const MARK = "/assets/img/brand/cfs-zockt-mark-original.png";
+  const MARK = "/assets/img/brand/cfs-zockt-mark-clean.png";
   const SEEN_KEY = "cfs_guide_v5_seen";
   const OPEN_KEY = "cfs_guide_v5_open";
   const MAX_MESSAGES = 20;
@@ -144,6 +144,7 @@
           <span class="cfs-guide-badge" id="cfsGuideBadge" hidden>1</span>
         </span>
         <span class="cfs-guide-launcher-copy"><strong>CFS Guide</strong><small>Hilfe & nächste Schritte</small></span>
+        <span class="cfs-guide-launcher-label">CFS Guide öffnen</span>
       </button>
 
       <section class="cfs-guide-panel" id="cfsGuidePanel" role="dialog" aria-label="CFS Guide" hidden>
@@ -463,7 +464,7 @@
 (() => {
   "use strict";
 
-  const MARK = "/assets/img/brand/cfs-zockt-mark-original.png";
+  const MARK = "/assets/img/brand/cfs-zockt-mark-clean.png";
   const path = location.pathname.toLowerCase();
 
   const TOPICS = Object.freeze({
@@ -1895,7 +1896,7 @@
     const settings = byPath("/pages/settings.html");
     const support = byPath("/pages/support.html");
 
-    [setup,settings,byPath("/pages/cfs-ai.html"),byPath("/pages/admin.html"),support].filter(Boolean).forEach(link => {
+    [setup,settings,byPath("/pages/admin.html"),support].filter(Boolean).forEach(link => {
       link.classList.add("cfs-sidebar-secondary");
       aside.appendChild(link);
     });
@@ -3002,7 +3003,7 @@
     const sync = () => {
       const launcher = document.getElementById("cfsGuideLauncher");
       if (!launcher) return;
-      launcher.setAttribute("aria-label","CFS Guide öffnen");
+      launcher.removeAttribute("aria-label");
     };
 
     sync();
@@ -3414,7 +3415,7 @@
 
   if (location.pathname !== "/" && location.pathname !== "/index.html") return;
 
-  const LOGO = "/assets/img/brand/cfs-zockt-mark-original.png";
+  const LOGO = "/assets/img/brand/cfs-zockt-mark-clean.png";
 
   function enhanceBody() {
     document.body.classList.add("cfs-home-v13");

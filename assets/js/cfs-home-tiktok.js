@@ -2,6 +2,7 @@
   "use strict";
 
   const profileUrl = "https://www.tiktok.com/@cfs_zockt";
+  const VIDEO_REQUEST_TIMEOUT_MS = 5000;
   const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[char]);
@@ -20,8 +21,31 @@
     if (!value) return "";
     try {
       const url = new URL(String(value));
-      return url.protocol === "https:" ? url.href : "";
+      const host = url.hostname.toLowerCase();
+      const allowed = host === "tiktokcdn.com" || host.endsWith(".tiktokcdn.com") || host.endsWith(".tiktokcdn-us.com") || host.endsWith(".tiktokcdn-eu.com") || host.endsWith(".tiktokcdn-asia.com");
+      return url.protocol === "https:" && allowed ? url.href : "";
     } catch { return ""; }
+  }
+
+  function count(value) {
+    return Number.isSafeInteger(Number(value)) && Number(value) >= 0 ? Number(value).toLocaleString("de-DE") : "–";
+  }
+
+  function renderMeta(data, node) {
+    if (!node) return;
+    const profile = data?.profile || {};
+    const stats = data?.stats || profile;
+    const name = profile.display_name || profile.username || "TikTok-Profil";
+    if (data?.stale === true) {
+      node.textContent = `${name} · zuletzt bestätigt, derzeit veraltet · ${count(stats.follower_count)} Follower`;
+      return;
+    }
+    if (data?.ok !== true || data?.connected !== true) {
+      node.textContent = "Keine bestätigten TikTok-Daten veröffentlicht.";
+      return;
+    }
+    const freshness = data.last_success_at ? ` · Stand ${new Date(data.last_success_at).toLocaleString("de-DE")}` : "";
+    node.textContent = `${name} · ${count(stats.follower_count)} Follower · ${count(stats.likes_count)} Profil-Likes${freshness}`;
   }
 
   function emptyMarkup() {
@@ -53,12 +77,20 @@
   async function init() {
     const container = document.getElementById("refTikTokVideos");
     if (!container) return;
+    const meta = document.getElementById("refTikTokMeta");
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), VIDEO_REQUEST_TIMEOUT_MS);
     try {
-      const response = await fetch("/api/public/tiktok/videos", { cache: "no-store" });
+      const response = await fetch("/api/public/tiktok/videos", { cache: "no-store", signal: controller.signal });
       if (!response.ok) throw new Error("TIKTOK_VIDEO_STATUS_UNAVAILABLE");
-      container.innerHTML = videoMarkup(await response.json());
+      const data = await response.json();
+      renderMeta(data, meta);
+      container.innerHTML = videoMarkup(data);
     } catch {
+      renderMeta(null, meta);
       container.innerHTML = emptyMarkup();
+    } finally {
+      clearTimeout(timeout);
     }
   }
 

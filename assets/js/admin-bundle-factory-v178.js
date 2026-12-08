@@ -1,6 +1,9 @@
 document.addEventListener("DOMContentLoaded",()=>{
   const q=id=>document.getElementById(id);if(!q("adminBundleFactoryPanel"))return;
   const state={assets:[],products:[],collections:[],selectedAssets:new Set(),compare:new Set(),filters:{query:"",status:"all",platform:"all",offer:"all"}};
+  const ensureProductLabels=()=>{const root=q("bundleFactoryProducts");if(!root)return;root.querySelectorAll("[data-product-title]").forEach(el=>el.setAttribute("aria-label","Produktname bearbeiten"));root.querySelectorAll("[data-product-description]").forEach(el=>el.setAttribute("aria-label","Produktbeschreibung bearbeiten"));root.querySelectorAll("[data-product-pricing]").forEach(el=>el.setAttribute("aria-label","Produktpreis- oder Beta-Modell wählen"));};
+  const productLabelObserver=new MutationObserver(ensureProductLabels);
+  productLabelObserver.observe(q("bundleFactoryProducts"),{childList:true,subtree:true});
   const toast=msg=>{const el=q("adminToast");if(el){el.hidden=false;el.textContent=msg;setTimeout(()=>el.hidden=true,3800)}};
   const activeAsset=()=>state.assets.find(x=>x.id===q("bundleFactoryAsset")?.value)||null;
   const selectedIds=()=>[...state.selectedAssets].filter(id=>state.assets.some(a=>a.id===id)).slice(0,6);

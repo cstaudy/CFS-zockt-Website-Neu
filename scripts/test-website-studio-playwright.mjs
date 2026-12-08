@@ -1,0 +1,349 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { mkdir, rm } from "node:fs/promises";
+import { createServer } from "node:net";
+import { join, resolve } from "node:path";
+import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { setTimeout as delay } from "node:timers/promises";
+import pg from "pg";
+import { chromium } from "@playwright/test";
+
+const { Pool } = pg;
+const root = resolve(fileURLToPath(new URL("../", import.meta.url)));
+const databaseUrl = String(process.env.DATABASE_URL || "");
+const parsed = new URL(databaseUrl);
+assert(["127.0.0.1", "localhost", "::1"].includes(parsed.hostname), "Only a local database is accepted.");
+assert.equal(parsed.port, "64549", "Only the verified local PostgreSQL port is accepted.");
+const sessionSecret = `studio-playwright-${randomUUID()}-session-secret`;
+const password = `StudioBrowser_${randomUUID()}_2026`;
+const adminEmail = `studio-admin-${randomUUID()}@example.test`;
+const slug = `studio-browser-${randomUUID().slice(0, 8)}`;
+const studioTitle = `Studio Browser ${randomUUID().slice(0, 8)}`;
+const textV1 = `Studio text ${randomUUID().slice(0, 8)}`;
+const textV2 = `Studio revision ${randomUUID().slice(0, 8)}`;
+const creatorProductKey = `browser-creator-${randomUUID().slice(0, 8)}`;
+const merchProductKey = `browser-merch-${randomUUID().slice(0, 8)}`;
+const creatorProductTitle = `Browser Creator Draft ${randomUUID().slice(0, 8)}`;
+const merchProductTitle = `Browser Merch Draft ${randomUUID().slice(0, 8)}`;
+const uploadRoot = join(process.env.TEMP || process.env.TMP || ".", `cfs-zockt-studio-playwright-${randomUUID()}`);
+const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64");
+
+async function freePort() {
+  return await new Promise((resolvePort, reject) => {
+    const listener = createServer();
+    listener.once("error", reject);
+    listener.listen(0, "127.0.0.1", () => {
+      const port = listener.address().port;
+      listener.close(error => error ? reject(error) : resolvePort(port));
+    });
+  });
+}
+
+async function api(base, method, pathname, { body, cookie = "" } = {}) {
+  const headers = { origin: base };
+  if (cookie) headers.cookie = cookie;
+  if (body !== undefined) headers["content-type"] = "application/json";
+  const response = await fetch(base + pathname, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(10000) });
+  const text = await response.text();
+  let data = {};
+  try { data = text ? JSON.parse(text) : {}; } catch { data = { text: text.slice(0, 500) }; }
+  const setCookies = response.headers.getSetCookie?.() || (response.headers.get("set-cookie") ? [response.headers.get("set-cookie")] : []);
+  return { status: response.status, data, cookie: setCookies[0]?.split(";")[0] || "" };
+}
+
+async function waitReady(base, server) {
+  for (let attempt = 0; attempt < 120; attempt += 1) {
+    if (server.exitCode !== null) throw new Error("Website Studio Playwright server exited during startup.");
+    try { if ((await api(base, "GET", "/api/ready")).status === 200) return; } catch {}
+    await delay(100);
+  }
+  throw new Error("Website Studio Playwright server did not become ready.");
+}
+
+const port = await freePort();
+const base = `http://127.0.0.1:${port}`;
+const serverEnvironment = {
+  ...process.env,
+  HOST: "127.0.0.1",
+  PORT: String(port),
+  DATABASE_URL: databaseUrl,
+  DATABASE_SSL: "false",
+  NODE_ENV: "test",
+  SESSION_SECRET: sessionSecret,
+  ASSET_UPLOAD_ROOT: uploadRoot,
+  MIGRATION_BASELINE_ON_START: "no",
+  CFS_CI_DATABASE_ACCEPTANCE: "yes",
+  CFS_CI_ADMIN_EMAILS: adminEmail
+};
+const launchServer = () => spawn(process.execPath, ["scripts/start.js"], {
+  cwd: root,
+  env: serverEnvironment,
+  stdio: ["ignore", "ignore", "ignore"]
+});
+let server = launchServer();
+async function restartWebsite() {
+  const previousServer = server;
+  if (previousServer.exitCode === null) {
+    previousServer.kill("SIGTERM");
+    await new Promise(resolveExit => previousServer.once("exit", resolveExit));
+  }
+  server = launchServer();
+  await waitReady(base, server);
+}
+const pool = new Pool({ connectionString: databaseUrl, ssl: false, max: 3 });
+let browser = null;
+
+try {
+  await mkdir(uploadRoot, { recursive: true });
+  await waitReady(base, server);
+  const registration = await api(base, "POST", "/api/account/register", { body: { email: adminEmail, password, display_name: "Synthetic Studio Admin", terms_accepted: true, privacy_acknowledged: true, beta_acknowledged: true, age_18_confirmed: true } });
+  assert.equal(registration.status, 201, JSON.stringify(registration.data));
+  const cookie = registration.cookie;
+  const accountId = registration.data.account.id;
+  await pool.query("update accounts set role='admin',email_verified_at=now() where id=$1", [accountId]);
+  const elevation = await api(base, "POST", "/api/admin/creator-suite/elevation", { cookie, body: { password } });
+  assert.equal(elevation.status, 200, JSON.stringify(elevation.data));
+
+  browser = await chromium.launch({ headless: true, args: ["--disable-gpu"] });
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  await context.addCookies([{ name: "cfs_session", value: cookie.slice(cookie.indexOf("=") + 1), url: base, httpOnly: true, sameSite: "Lax" }]);
+  let page = await context.newPage();
+  page.setDefaultTimeout(15000);
+  page.on("dialog", async dialog => {
+    const message = dialog.message();
+    let answer = "";
+    if (message.includes("Welche Revision")) answer = "2";
+    else if (message.includes("Name der Vorlage")) answer = "Browser Vorlage";
+    else if (message.includes("Technischer Vorlagen-Key")) answer = `browser-template-${randomUUID().slice(0, 8)}`;
+    else if (message.includes("Name der Komponente")) answer = "Browser Komponente";
+    else if (message.includes("Technischer Komponenten-Key")) answer = `browser-component-${randomUUID().slice(0, 8)}`;
+    else if (message.includes("lokal veroeffentlichen") || message.includes("lokal veröffentlichen")) answer = true;
+    else answer = true;
+    await dialog.accept(String(answer));
+  });
+  const waitNotice = async (selector, fragment) => {
+    try {
+      await page.waitForFunction(({ selector: target, fragment: text }) => (document.querySelector(target)?.textContent || "").includes(text), { selector, fragment });
+    } catch (error) {
+      const visibleNotice = await page.locator(selector).textContent().catch(() => "");
+      const navigationRows = await page.locator("#studioNavList .studio-nav-row").evaluateAll(rows => rows.map(row => ({ location: row.dataset.location, label: row.querySelector("[data-nav-label]")?.value, href: row.querySelector("[data-nav-href]")?.value }))).catch(() => []);
+      throw new Error(`${error.message} Visible notice: ${visibleNotice} Navigation: ${JSON.stringify(navigationRows)}`);
+    }
+  };
+
+  await page.goto(`${base}/pages/website-studio.html`);
+  await page.locator("#studioComponents button").first().waitFor();
+  const existingPageButton = page.locator("#studioExistingPages button[data-import-page]").first();
+  const existingPageSelected = await existingPageButton.count() > 0;
+  if (existingPageSelected) {
+    await existingPageButton.click();
+    await page.locator("#studioCanvas [data-node-path]").first().waitFor();
+  }
+  await page.locator("#studioNew").click();
+  await page.locator("#studioDialog").waitFor({ state: "visible" });
+  await page.locator("#studioNewForm input[name=slug]").fill(slug);
+  await page.locator("#studioNewForm input[name=title]").fill(studioTitle);
+  await page.locator("#studioNewForm button[type=submit]").click();
+  await page.locator("#studioCanvas [data-node-path]").first().waitFor();
+  await page.locator("#studioCanvas [data-node-path]").first().click();
+  await page.locator("#studioProperties textarea[data-prop=text]").fill(textV1);
+  await Promise.all([
+    page.waitForResponse(response => response.url().includes("/api/admin/website-studio/pages/") && response.request().method() === "PUT" && response.status() === 200),
+    page.locator("#studioSave").click()
+  ]);
+  await page.waitForFunction(() => (document.querySelector("#studioRevision")?.textContent || "").includes("Revision 2"));
+  await page.locator("#studioProperties textarea[data-prop=text]").fill(textV2);
+  await Promise.all([
+    page.waitForResponse(response => response.url().includes("/api/admin/website-studio/pages/") && response.request().method() === "PUT" && response.status() === 200),
+    page.locator("#studioSave").click()
+  ]);
+  await page.waitForFunction(() => (document.querySelector("#studioRevision")?.textContent || "").includes("Revision 3"));
+  const activePageId = await page.locator("#studioPageList button.active").getAttribute("data-page-id");
+  assert(activePageId, "The newly created Website Studio page must remain selected after saving.");
+  const savedVersions = await api(base, "GET", `/api/admin/website-studio/pages/${encodeURIComponent(activePageId)}/versions`, { cookie });
+  const revisionOneDraft = (savedVersions.data.versions || []).find(item => Number(item.revision) === 2);
+  assert.equal(revisionOneDraft?.document?.children?.[0]?.text, textV1, "Revision 2 must contain the first saved text before restore.");
+  await Promise.all([
+    page.waitForResponse(response => response.url().includes("/versions") && response.request().method() === "POST" && response.status() === 200),
+    page.locator("#studioVersions").click()
+  ]);
+  await waitNotice("#studioNotice", "Revision 2 als neuer Entwurf wiederhergestellt.");
+  const restoredCanvasText = await page.locator("#studioCanvas").innerText();
+  assert(restoredCanvasText.includes(textV1), `Website Studio version restore did not restore the earlier text. Expected=${textV1}; actual=${restoredCanvasText}`);
+  await page.locator("#studioCanvas [data-node-path]").first().click();
+
+  await page.locator("#studioPreviewMode").selectOption("mobile");
+  await page.locator("#studioCanvas .studio-canvas-preview.mobile").waitFor();
+  await page.locator("#studioPreviewMode").selectOption("desktop");
+  await page.locator("#studioCanvas .studio-canvas-preview.desktop").waitFor();
+  await page.locator("#studioPageBackground").fill("/assets/img/brand/cfs-site-background-r110.webp");
+  await page.locator("#studioPageBackground").dispatchEvent("change");
+  await page.locator("#studioComponents button").filter({ hasText: /^section$/i }).click();
+  const sectionNode = page.locator("#studioCanvas [data-node-path]").last();
+  await sectionNode.click();
+  await page.locator("#studioProperties [data-move-up]").click();
+  await page.locator("#studioSave").click();
+  await waitNotice("#studioNotice", "Entwurf gespeichert");
+
+  await page.locator("#studioDesignBackground").fill("/assets/img/brand/cfs-site-background-r110.webp");
+  await page.locator("#studioDesignFont").fill("Arial, sans-serif");
+  await page.locator("#studioDesignAccent").fill("#00ffcc");
+  await page.locator("#studioHeaderTitle").fill("Studio Header Test");
+  await page.locator("#studioFooterText").fill("Studio Footer Test");
+  await page.locator("#studioDesignSave").click();
+  await waitNotice("#studioNotice", "Globaler Designentwurf gespeichert");
+  assert.equal(await page.locator("#studioDesignFont").inputValue(), "Arial, sans-serif");
+  assert.equal(await page.locator("#studioDesignAccent").inputValue(), "#00ffcc");
+  await page.locator("#studioDesignRestore").click();
+  await page.waitForFunction(() => document.querySelector("#studioDesignFont")?.value === "Inter, system-ui, sans-serif" && document.querySelector("#studioDesignAccent")?.value === "#18d7f0");
+
+  const addNavigation = async (location, label, href) => {
+    await page.locator("#studioNavLocation").selectOption(location);
+    await page.locator("#studioNavAdd").click();
+    const row = page.locator(`#studioNavList .studio-nav-row[data-location="${location}"]`).last();
+    await row.locator("[data-nav-label]").fill(label);
+    await row.locator("[data-nav-href]").fill(href);
+  };
+  await addNavigation("primary", "Studio Start", "/");
+  await addNavigation("footer", "Studio Footer", "/pages/about.html");
+  await addNavigation("mobile", "Studio Mobile", "/pages/dashboard.html");
+  await page.locator("#studioNavSave").click();
+  await waitNotice("#studioNotice", "Navigation gespeichert");
+  assert(await page.locator('#studioNavList .studio-nav-row[data-location="footer"]').count() >= 1);
+  assert(await page.locator('#studioNavList .studio-nav-row[data-location="mobile"]').count() >= 1);
+
+  await page.locator("#studioSaveTemplate").click();
+  await waitNotice("#studioNotice", "Vorlage als Entwurf gespeichert");
+  await page.locator("#studioSaveComponent").click();
+  await waitNotice("#studioNotice", "Komponente als Entwurf gespeichert");
+
+  await page.locator("#studioMediaFile").setInputFiles({ name: "studio-browser.png", mimeType: "image/png", buffer: png });
+  await page.locator("#studioMediaAlt").fill("Synthetisches Studio-Testbild");
+  await page.locator("#studioMediaUpload").click();
+  await waitNotice("#studioNotice", "Bild sicher als Website-Medium registriert");
+  const uploadedMediaUrl = await page.locator("#studioMediaList button[data-use-page-background]").first().getAttribute("data-use-page-background");
+  await page.locator("#studioMediaList button[data-use-page-background]").first().click();
+  assert.equal(await page.locator("#studioPageBackground").inputValue(), uploadedMediaUrl);
+  await page.locator("#studioMediaList button[data-use-global-background]").first().click();
+  assert.equal(await page.locator("#studioDesignBackground").inputValue(), uploadedMediaUrl);
+  await page.locator("#studioDesignSave").click();
+  await waitNotice("#studioNotice", "Globaler Designentwurf gespeichert");
+  await page.locator("#studioComponents button").filter({ hasText: /^image$/i }).click();
+  await page.locator("#studioMediaList button[data-use-media]").first().click();
+  await page.locator("#studioMediaFile").setInputFiles({ name: "studio-browser-replacement.png", mimeType: "image/png", buffer: png });
+  await page.locator("#studioMediaAlt").fill("Synthetisches Ersatzbild");
+  await page.locator("#studioMediaUpload").click();
+  await waitNotice("#studioNotice", "Bild sicher als Website-Medium registriert");
+  assert.equal(await page.locator("#studioMediaList button[data-use-media]").count(), 2);
+  await page.locator("#studioMediaList button[data-use-media]").last().click();
+  await page.locator("#studioSave").click();
+  await waitNotice("#studioNotice", "Entwurf gespeichert");
+  await page.locator("#studioPublish").click();
+  await waitNotice("#studioNotice", "Entwurf veröffentlicht");
+  const publicContent = await api(base, "GET", `/api/public/site-content?slug=${encodeURIComponent(slug)}`);
+  assert.equal(publicContent.status, 200, JSON.stringify(publicContent.data));
+  assert.equal(publicContent.data.available, true, "Locally published Website Studio page must be publicly readable in the isolated database.");
+  const persistedPage = (await pool.query("select v.document from website_studio_pages p join website_studio_page_versions v on v.page_id=p.id and v.revision=p.revision where p.id=$1 and p.account_id=$2", [activePageId, accountId])).rows[0]?.document || {};
+  const persistedDesign = (await pool.query("select document from website_studio_designs where account_id=$1", [accountId])).rows[0]?.document || {};
+  assert.equal(persistedPage.background, uploadedMediaUrl, "Website Studio page background must be persisted before a server restart.");
+  assert.equal(persistedDesign.background, uploadedMediaUrl, "Website Studio global background must be persisted before a server restart.");
+  await restartWebsite();
+  const workspaceAfterRestart = await api(base, "GET", "/api/admin/website-studio/workspace", { cookie });
+  assert.equal(workspaceAfterRestart.status, 200, JSON.stringify(workspaceAfterRestart.data));
+  assert.equal(workspaceAfterRestart.data.design?.document?.background, uploadedMediaUrl, "Website Studio global background must be returned after a server restart.");
+  await page.reload();
+  const reloadedPage = page.locator("#studioPageList button[data-page-id]").filter({ hasText: studioTitle }).first();
+  await reloadedPage.waitFor();
+  await reloadedPage.click();
+  await page.locator("#studioCanvas [data-node-path]").first().waitFor();
+  assert.equal(await page.locator("#studioPreviewMode").inputValue(), "desktop");
+  assert.equal(await page.locator("#studioPageBackground").inputValue(), uploadedMediaUrl);
+  assert.equal(await page.locator("#studioDesignBackground").inputValue(), uploadedMediaUrl);
+  assert.equal(await page.locator("#studioMediaList button[data-use-media]").count(), 2);
+  assert(await page.locator('#studioNavList .studio-nav-row[data-location="footer"]').count() >= 1);
+  assert(await page.locator('#studioNavList .studio-nav-row[data-location="mobile"]').count() >= 1);
+
+  await page.close();
+  page = await context.newPage();
+  page.setDefaultTimeout(15000);
+  page.on("dialog", async dialog => {
+    const message = dialog.message();
+    await dialog.accept(message.includes("lokal veroeffentlichen") || message.includes("lokal verÃ¶ffentlichen") ? "true" : "true");
+  });
+  const rawShopResponse = await fetch(`${base}/pages/shop-admin.html`);
+  const rawShop = await rawShopResponse.text();
+  const shopResponse = await page.goto(`${base}/pages/shop-admin.html`);
+  try {
+    await page.locator("#shopProductForm").waitFor();
+  } catch (error) {
+    const shopBody = (await page.locator("body").innerText().catch(() => "")).slice(0, 1200);
+    const cfsType = await page.evaluate(() => typeof window.CFS).catch(() => "evaluate_failed");
+    const shopHtml = await page.content().catch(() => "");
+    throw new Error(`${error.message} Shop status: ${shopResponse?.status() ?? "none"} Raw status: ${rawShopResponse.status} URL: ${page.url()} CFS: ${cfsType} Raw JSON: ${JSON.stringify(rawShop.slice(0, 1000))} HTML: ${shopHtml.slice(0, 1200)} Body: ${shopBody}`);
+  }
+  await page.locator("#shopProductImageFile").waitFor();
+  const saveShopProduct = async (shop, key, title, category) => {
+    await page.locator("[name=shop]").selectOption(shop);
+    await page.locator("[name=product_key_input]").fill(key);
+    await page.locator("[name=title]").fill(title);
+    await page.locator("[name=description]").fill("Isolierter Browser-Testentwurf.");
+    await page.locator("[name=categories]").fill(category);
+    await page.locator("#shopVariantAdd").click();
+    await page.locator("[data-variant-key]").last().fill("standard");
+    await page.locator("[data-variant-label]").last().fill("Standard");
+    await page.locator("#shopProductImageFile").setInputFiles({ name: `${shop}-browser.png`, mimeType: "image/png", buffer: png });
+    await page.locator("#shopProductImageUpload").click();
+    await page.waitForFunction(() => (document.querySelector("[name=images]")?.value || "").startsWith("/assets/uploads/"));
+    await page.locator("#shopProductForm button[type=submit]").click();
+    await page.locator("#shopProductList").getByText(title, { exact: false }).waitFor();
+  };
+  await saveShopProduct("creator", creatorProductKey, creatorProductTitle, "Browser-Test, Creator");
+  await page.locator("#shopProductReset").click();
+  await saveShopProduct("merch", merchProductKey, merchProductTitle, "Browser-Test, Merch");
+  await page.locator(`[data-edit-product="${creatorProductKey}"]`).click();
+  await page.locator("[name=description]").fill("Bearbeiteter isolierter Creator-Entwurf.");
+  await page.locator("[name=categories]").fill("Browser-Test, Creator, Bearbeitet");
+  await page.locator("[data-variant-label]").first().fill("Aktualisierte Standardvariante");
+  await page.locator("#shopProductImageFile").setInputFiles({ name: "creator-browser-replacement.png", mimeType: "image/png", buffer: png });
+  await page.locator("#shopProductImageUpload").click();
+  await page.waitForFunction(() => (document.querySelector("[name=images]")?.value || "").split(",").filter(Boolean).length >= 2);
+  await page.locator("#shopProductForm button[type=submit]").click();
+  await page.locator("#shopProductList").getByText("Bearbeiteter isolierter Creator-Entwurf.", { exact: false }).waitFor();
+  await page.reload();
+  await page.locator("#shopProductList").getByText(creatorProductTitle, { exact: false }).waitFor();
+  await page.locator("#shopProductList").getByText(merchProductTitle, { exact: false }).waitFor();
+  await page.locator(`[data-edit-product="${creatorProductKey}"]`).click();
+  await page.locator("#shopProductForm").waitFor();
+  await page.locator("[name=categories]").waitFor();
+  assert.equal(await page.locator("[name=description]").inputValue(), "Bearbeiteter isolierter Creator-Entwurf.");
+  const editedCategories = await page.locator("[name=categories]").inputValue();
+  assert(editedCategories.includes("Bearbeitet"));
+  assert.equal(await page.locator("[data-variant-label]").first().inputValue(), "Aktualisierte Standardvariante");
+  assert((await page.locator("[name=images]").inputValue()).split(",").filter(Boolean).length >= 2);
+
+  const studioState = (await pool.query("select p.status,p.published_revision,(select count(*) from website_studio_page_versions v where v.page_id=p.id) as versions from website_studio_pages p where p.account_id=$1 and p.slug=$2", [accountId, slug])).rows[0];
+  const mediaCount = Number((await pool.query("select count(*)::int as count from website_studio_media where account_id=$1", [accountId])).rows[0].count);
+  const templateCount = Number((await pool.query("select count(*)::int as count from website_studio_templates where account_id=$1", [accountId])).rows[0].count);
+  const componentCount = Number((await pool.query("select count(*)::int as count from website_studio_components where account_id=$1", [accountId])).rows[0].count);
+  const products = (await pool.query("select product_key,payload->>'shop' as shop,status,description,payload from shop_products where product_key = any($1::text[])", [[creatorProductKey, merchProductKey]])).rows;
+  assert.equal(studioState.status, "published");
+  assert(Number(studioState.versions) >= 3);
+  assert.equal(mediaCount, 2);
+  assert.equal(templateCount, 1);
+  assert.equal(componentCount, 1);
+  assert.deepEqual(products.map(row => row.shop).sort(), ["creator", "merch"]);
+  const editedProduct = products.find(row => row.product_key === creatorProductKey);
+  assert.equal(editedProduct?.description, "Bearbeiteter isolierter Creator-Entwurf.");
+  assert((editedProduct?.payload?.categories || []).includes("Bearbeitet"));
+  assert.equal(editedProduct?.payload?.variants?.[0]?.label, "Aktualisierte Standardvariante");
+  assert((editedProduct?.payload?.images || []).length >= 2);
+  console.log(JSON.stringify({ status: "PASS", studio: { existing_page_selection: existingPageSelected, created: true, text_revision: true, preview_desktop_mobile: true, page_background: true, sections_reordered: true, global_design_saved_restored: true, navigation_header_footer_mobile: true, media_upload_replace: true, template: true, component: true, published_and_publicly_readable: true, reload: true, server_restart_reopen: true, versions: Number(studioState.versions) }, shops: { shared_catalog: true, creator_draft: true, merch_draft: true, images: true, image_replace: true, description_edit: true, categories: true, variants: true, commerce: false, billing: false } }));
+} finally {
+  if (browser) await browser.close().catch(() => {});
+  if (server.exitCode === null) server.kill("SIGTERM");
+  if (server.exitCode === null) await new Promise(resolveExit => server.once("exit", resolveExit)).catch(() => {});
+  await pool.query("delete from accounts where email=$1", [adminEmail]).catch(() => {});
+  await pool.end().catch(() => {});
+  await rm(uploadRoot, { recursive: true, force: true }).catch(() => {});
+}

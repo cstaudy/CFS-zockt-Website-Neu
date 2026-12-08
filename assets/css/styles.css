@@ -1712,7 +1712,7 @@ label{color:#c0d1df}
 
 /* R17 · ruhiger Grundstil. Systemfonts: keine externen Font-/Tracking-Requests. */
 :root{--r17-navy:#091a2b;--r17-surface:#10253a;--r17-cyan:#68c8db}
-html{font-synthesis:none}body,body input,body button,body select,body textarea{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif!important}
+html{font-synthesis:none}body,body input,body button,body select,body textarea{font-family:"Segoe UI",Inter,system-ui,-apple-system,Roboto,"Noto Sans",Arial,sans-serif!important}
 body{line-height:1.58;letter-spacing:0!important}body :is(h1,h2,h3,h4){font-family:inherit!important;letter-spacing:-.025em!important;line-height:1.21;text-wrap:balance}
 body p{line-height:1.6}body :is(.btn,button,a){letter-spacing:normal!important}body :is(input,textarea,select){font-size:max(16px,1rem)}
 body :is(.site-header,.cfs-r14-top){box-shadow:none!important}

@@ -1,0 +1,32 @@
+AUFTRAG 14.8 – lokaler Testnachweis
+Stand: 30.11.2026
+Geprüfter Ausgangscommit: 7b3e0b06aefb5ca8af19264908a3f56acc030a9d
+
+Erfolgreich:
+- npm.cmd run check
+- node scripts/test-website-function-inventory.mjs
+- node scripts/test-html-integrity.mjs
+- node scripts/test-responsive-contract.mjs
+- node scripts/test-project-boundaries.mjs
+- node scripts/test-static-boundary.mjs
+- node scripts/test-creator-module-catalog.mjs
+- node scripts/test-cfs-ai-disabled.mjs
+- node scripts/test-creator-studios.mjs
+- node scripts/test-launcher-claim-contract.mjs
+- node scripts/test-launcher-security-contract.mjs
+- git diff --check
+
+Root regression umfasst unter anderem TLS, statische Assets, Migrations-/Ledgerverträge, Providerverträge, Account-/Recovery-/MFA-/Session-Sicherheit, Upload-/Mediengrenzen, öffentliche Projektionen, Creator-Module, Widget-/Scene-/Cut-/Stream-/Audio-Verträge, OBS-Renderer, Launcher, Admin und technischen Shop.
+
+Laufzeitprüfung:
+- http://127.0.0.1:10000/ erfolgreich geladen.
+- Startseite und geöffneter CFS Guide visuell geprüft.
+- Supportseite visuell und per Accessibility-Tree geprüft.
+- CFS-AI-Statusseite visuell geprüft.
+- Integrationen, Shop und technischer Status ohne Session auf Login-Redirect geprüft.
+
+Nicht abgeschlossen:
+- Authentifizierte Browsermatrix ohne synthetisches Testkonto.
+- Browserhost wurde danach aus Sicherheitsgründen beendet, weil die aktuelle URL nicht sicher erkannt werden konnte.
+- Echte Provider-, Mail-, Geräte-, OBS- und Screenreaderabnahmen.
+- Bash-/Docker-Teil der PG18-Backupverweigerung auf Windows.

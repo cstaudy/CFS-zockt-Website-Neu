@@ -9,9 +9,64 @@ const designs=[
 ];
 const platforms=[{key:"obs",label:"OBS / Stream",short_label:"OBS",kind:"static"},{key:"tiktok",label:"TikTok LIVE",short_label:"TIKTOK",kind:"live"},{key:"twitch",label:"Twitch",short_label:"TWITCH",kind:"live"}];
 const registry=[{key:"follower_goal",label:"Follower Goal",description:"Follower-Ziel",provider:"tiktok",available:true,mode:"goal",metric:"followers"},{key:"follower_goal",label:"Follower Goal",description:"Follower-Ziel",provider:"twitch",available:true,mode:"goal",metric:"followers"},{key:"chat",label:"Live Chat",description:"Chat-Feed",provider:"twitch",available:true,mode:"chat"}];
+const MAX_BUNDLE_BYTES=512*1024,MAX_ELEMENTS=24,UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const object=value=>value!==null&&typeof value==="object"&&!Array.isArray(value);
+const designKeys=new Set(designs.map(row=>row.key)),platformKeys=new Set(platforms.map(row=>row.key));
 function view(row){const data=row.data||{},config=data.config||{};return{id:row.id,name:row.name,design_key:config.design_key||"blitze",platforms:Array.isArray(config.platforms)?config.platforms:["obs"],elements:Array.isArray(config.elements)?config.elements:[],settings:config.settings||{},version:row.version||1,created_at:row.created_at,updated_at:row.updated_at};}
 async function account(req){return requireAccount(req);}
+export function validateUniversalBundleConfig(value){
+  if(!object(value)||typeof value.design_key!=="string"||!designKeys.has(value.design_key)||
+    !Array.isArray(value.platforms)||value.platforms.length<1||value.platforms.length>3||
+    new Set(value.platforms).size!==value.platforms.length||value.platforms.some(key=>typeof key!=="string"||!platformKeys.has(key))||
+    !Array.isArray(value.elements)||value.elements.length<1||value.elements.length>MAX_ELEMENTS||
+    !object(value.settings)||Buffer.byteLength(JSON.stringify(value),"utf8")>MAX_BUNDLE_BYTES)return null;
+  const ids=new Set();
+  for(const element of value.elements){
+    if(!object(element)||typeof element.id!=="string"||!/^[A-Za-z0-9_-]{1,100}$/.test(element.id)||ids.has(element.id)||
+      typeof element.type!=="string"||element.type.length<1||element.type.length>80||
+      typeof element.platform!=="string"||!value.platforms.includes(element.platform))return null;
+    ids.add(element.id);
+    for(const key of ["position","size"]){
+      if(element[key]!==undefined&&(!object(element[key])||Object.values(element[key]).some(number=>typeof number!=="number"||!Number.isFinite(number))))return null;
+    }
+    if(element.source_url!==undefined&&
+      (typeof element.source_url!=="string"||element.source_url.length>1000||!element.source_url.startsWith("/")||element.source_url.startsWith("//")))return null;
+  }
+  return value;
+}
+function validVersion(value){return Number.isSafeInteger(value)&&value>=1;}
 export async function builderState(req){const a=await account(req);if(!a)return{error:"AUTHENTICATION_REQUIRED",status:401};const assets=await listAssets(req);const result=await getPool().query("select id,name,data,status,version,created_at,updated_at from creator_projects where account_id=$1 and kind='design' and status <> 'archived' and coalesce(data->>'type','')='universal_bundle' order by updated_at desc",[a.id]);return{ok:true,designs,platforms,registry,assets:assets.assets||[],bundles:result.rows.map(view),access:{plan:a.plan||"free"},settings:{}};}
-export async function saveBundle(req,body,id=null){const a=await account(req);if(!a)return{error:"AUTHENTICATION_REQUIRED",status:401};const config=body.config||{};const name=String(body.name||"Mein Creator Bundle").trim().slice(0,140)||"Mein Creator Bundle";const pool=getPool();if(id){const found=await pool.query("select * from creator_projects where id=$1 and account_id=$2 and kind='design' and status <> 'archived'",[id,a.id]);if(!found.rows[0])return{error:"BUNDLE_NOT_FOUND",status:404};if(body.version!==undefined&&Number(body.version)!==Number(found.rows[0].version))return{error:"BUNDLE_VERSION_CONFLICT",status:409};const r=await pool.query("update creator_projects set name=$3,data=$4::jsonb,version=version+1,updated_at=now() where id=$1 and account_id=$2 returning id,name,data,status,version,created_at,updated_at",[id,a.id,name,JSON.stringify({type:"universal_bundle",config})]);return{ok:true,bundle:view(r.rows[0])};}const r=await pool.query("insert into creator_projects(account_id,kind,name,data) values($1,'design',$2,$3::jsonb) returning id,name,data,status,version,created_at,updated_at",[a.id,name,JSON.stringify({type:"universal_bundle",config})]);return{ok:true,bundle:view(r.rows[0])};}
-export async function renameBundle(req,id,body){const a=await account(req);if(!a)return{error:"AUTHENTICATION_REQUIRED",status:401};const pool=getPool();const found=await pool.query("select * from creator_projects where id=$1 and account_id=$2 and kind='design' and status <> 'archived'",[id,a.id]);if(!found.rows[0])return{error:"BUNDLE_NOT_FOUND",status:404};if(body.version!==undefined&&Number(body.version)!==Number(found.rows[0].version))return{error:"BUNDLE_VERSION_CONFLICT",status:409};const r=await pool.query("update creator_projects set name=$3,version=version+1,updated_at=now() where id=$1 and account_id=$2 returning id,name,data,status,version,created_at,updated_at",[id,a.id,String(body.name||found.rows[0].name).trim().slice(0,140),]);return{ok:true,bundle:view(r.rows[0])};}
-export async function deleteBundle(req,id,body){const a=await account(req);if(!a)return{error:"AUTHENTICATION_REQUIRED",status:401};const r=await getPool().query("update creator_projects set status='archived',updated_at=now() where id=$1 and account_id=$2 and kind='design' returning id",[id,a.id]);return r.rowCount?{ok:true,deleted:true}:{error:"BUNDLE_NOT_FOUND",status:404};}
+export async function saveBundle(req,body,id=null){
+  const a=await account(req);if(!a)return{error:"AUTHENTICATION_REQUIRED",status:401};
+  if(!object(body)||body.name!==undefined&&(typeof body.name!=="string"||!body.name.trim()||body.name.length>140))return{error:"INVALID_BUNDLE_REQUEST",status:400};
+  const config=validateUniversalBundleConfig(body.config);if(!config)return{error:"INVALID_BUNDLE_CONFIG",status:400};
+  const name=(body.name||"Mein Creator Bundle").trim().slice(0,140),pool=getPool();
+  if(id){
+    if(!UUID.test(String(id)))return{error:"BUNDLE_NOT_FOUND",status:404};
+    if(!validVersion(body.version))return{error:"INVALID_BUNDLE_VERSION",status:400};
+    const found=await pool.query("select * from creator_projects where id=$1 and account_id=$2 and kind='design' and status <> 'archived'",[id,a.id]);
+    if(!found.rows[0])return{error:"BUNDLE_NOT_FOUND",status:404};
+    if(Number(body.version)!==Number(found.rows[0].version))return{error:"BUNDLE_VERSION_CONFLICT",status:409};
+    const r=await pool.query("update creator_projects set name=$3,data=$4::jsonb,version=version+1,updated_at=now() where id=$1 and account_id=$2 and kind='design' and status <> 'archived' and version=$5 returning id,name,data,status,version,created_at,updated_at",[id,a.id,name,JSON.stringify({type:"universal_bundle",config}),body.version]);
+    return r.rows[0]?{ok:true,bundle:view(r.rows[0])}:{error:"BUNDLE_VERSION_CONFLICT",status:409};
+  }
+  const r=await pool.query("insert into creator_projects(account_id,kind,name,data) values($1,'design',$2,$3::jsonb) returning id,name,data,status,version,created_at,updated_at",[a.id,name,JSON.stringify({type:"universal_bundle",config})]);
+  return{ok:true,bundle:view(r.rows[0])};
+}
+export async function renameBundle(req,id,body){
+  const a=await account(req);if(!a)return{error:"AUTHENTICATION_REQUIRED",status:401};
+  if(!UUID.test(String(id))||!object(body)||!validVersion(body.version)||typeof body.name!=="string"||!body.name.trim()||body.name.length>140)return{error:"INVALID_BUNDLE_REQUEST",status:400};
+  const pool=getPool(),name=body.name.trim().slice(0,140),found=await pool.query("select id,version from creator_projects where id=$1 and account_id=$2 and kind='design' and status <> 'archived'",[id,a.id]);
+  if(!found.rows[0])return{error:"BUNDLE_NOT_FOUND",status:404};
+  if(Number(body.version)!==Number(found.rows[0].version))return{error:"BUNDLE_VERSION_CONFLICT",status:409};
+  const r=await pool.query("update creator_projects set name=$3,version=version+1,updated_at=now() where id=$1 and account_id=$2 and kind='design' and status <> 'archived' and version=$4 returning id,name,data,status,version,created_at,updated_at",[id,a.id,name,body.version]);
+  return r.rows[0]?{ok:true,bundle:view(r.rows[0])}:{error:"BUNDLE_VERSION_CONFLICT",status:409};
+}
+export async function deleteBundle(req,id,body){
+  const a=await account(req);if(!a)return{error:"AUTHENTICATION_REQUIRED",status:401};
+  if(!UUID.test(String(id))||!object(body)||!validVersion(body.version))return{error:"INVALID_BUNDLE_VERSION",status:400};
+  const pool=getPool(),r=await pool.query("update creator_projects set status='archived',version=version+1,updated_at=now() where id=$1 and account_id=$2 and kind='design' and status <> 'archived' and version=$3 returning id",[id,a.id,body.version]);
+  if(r.rowCount)return{ok:true,deleted:true};
+  const existing=await pool.query("select 1 from creator_projects where id=$1 and account_id=$2 and kind='design' and status <> 'archived'",[id,a.id]);
+  return existing.rows[0]?{error:"BUNDLE_VERSION_CONFLICT",status:409}:{error:"BUNDLE_NOT_FOUND",status:404};
+}

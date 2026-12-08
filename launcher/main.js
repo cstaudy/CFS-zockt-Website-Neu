@@ -1,0 +1,445 @@
+"use strict";
+
+const { app, BrowserWindow, dialog, ipcMain, safeStorage, shell } = require("electron");
+const fs = require("node:fs/promises");
+const path = require("node:path");
+const { pathToFileURL } = require("node:url");
+const {
+  Website3Client,
+  normalizeBackendUrl,
+  safeVerificationUrl
+} = require("./src/website3-client.js");
+const { Website3LauncherRuntime } = require("./src/runtime.js");
+const { createSafeStorageCredentialStore } = require("./src/credential-store.js");
+const { ObsReadOnlyController, normalizeObsUrl } = require("./src/obs-readonly-controller.js");
+const { trustedRendererEvent } = require("./src/ipc-trust.js");
+
+const SMOKE_TEST = process.argv.includes("--cfs-smoke-test") || process.env.CFS_LAUNCHER_SMOKE_TEST === "1";
+const SMOKE_BACKEND_URL = process.env.CFS_LAUNCHER_TEST_BACKEND_URL || "";
+const SMOKE_USER_DATA = process.env.CFS_LAUNCHER_TEST_USER_DATA || "";
+const RENDERER_PATH = path.join(__dirname, "renderer", "index.html");
+const TRUSTED_RENDERER_URL = pathToFileURL(RENDERER_PATH).toString();
+const WEB_PREFERENCES = {
+  preload: path.join(__dirname, "preload.js"),
+  contextIsolation: true,
+  nodeIntegration: false,
+  sandbox: true,
+  webSecurity: true,
+  spellcheck: false
+};
+
+if (SMOKE_TEST && SMOKE_USER_DATA && path.isAbsolute(SMOKE_USER_DATA)) {
+  app.setPath("userData", path.resolve(SMOKE_USER_DATA));
+}
+
+let mainWindow = null;
+let credentialStore = null;
+let client = null;
+let runtime = null;
+let obsController = null;
+let credentialFilePath = null;
+
+const state = {
+  storage: { available: null },
+  website: {
+    status: "not_configured",
+    origin: null,
+    deviceId: null,
+    lastCheckedAt: null,
+    error: null
+  },
+  registration: null,
+  obs: {
+    status: "not_configured",
+    connected: false,
+    version: null,
+    scenes: [],
+    sources: [],
+    currentScene: null,
+    error: null
+  },
+  job: null
+};
+
+function safeMessage(error) {
+  const message = typeof error?.message === "string" ? error.message : "Launcher request failed";
+  return message.replace(/[\r\n\t]+/g, " ").slice(0, 240);
+}
+
+function safeError(error, fallback = "LAUNCHER_ERROR") {
+  const code = typeof error?.code === "string" && /^[A-Z][A-Z0-9_]{0,79}$/.test(error.code)
+    ? error.code
+    : fallback;
+  return { code, message: safeMessage(error) };
+}
+
+function safeState() {
+  return JSON.parse(JSON.stringify(state));
+}
+
+function inputString(value, name, maxLength, { optional = false } = {}) {
+  if (value === undefined && optional) return undefined;
+  if (typeof value !== "string" || value.length > maxLength || /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(value)) {
+    throw Object.assign(new TypeError(`${name} is invalid`), { code: "INVALID_INPUT" });
+  }
+  const result = value.trim();
+  if (!optional && result.length === 0) throw Object.assign(new TypeError(`${name} is required`), { code: "INVALID_INPUT" });
+  return result;
+}
+
+function assertTrustedRendererEvent(event) {
+  if (!trustedRendererEvent(event, mainWindow?.webContents, TRUSTED_RENDERER_URL)) {
+    throw Object.assign(new Error("Untrusted renderer IPC sender"), { code: "IPC_UNTRUSTED_SENDER" });
+  }
+}
+
+function sanitizeJob(job) {
+  if (!job || typeof job !== "object") return null;
+  return {
+    id: typeof job.id === "string" ? job.id.slice(0, 120) : null,
+    kind: typeof job.kind === "string" ? job.kind.slice(0, 80) : null,
+    status: typeof job.status === "string" ? job.status.slice(0, 40) : null,
+    payload: job.payload && typeof job.payload === "object" ? {
+      manifest: job.payload.manifest && typeof job.payload.manifest === "object" ? {
+        project_id: typeof job.payload.manifest.project_id === "string" ? job.payload.manifest.project_id : null,
+        project_title: typeof job.payload.manifest.project_title === "string" ? job.payload.manifest.project_title : null,
+        format: typeof job.payload.manifest.format === "string" ? job.payload.manifest.format : null,
+        source_name: typeof job.payload.manifest.source_name === "string" ? job.payload.manifest.source_name : null,
+        clips: Array.isArray(job.payload.manifest.clips) ? job.payload.manifest.clips.slice(0, 100) : []
+      } : null
+    } : null
+  };
+}
+
+function setWebsiteError(error) {
+  state.website.error = safeError(error);
+  if (error?.code === "DEVICE_NOT_REGISTERED") state.website.status = "not_found";
+  else if (error?.code === "DEVICE_REVOKED") state.website.status = "revoked";
+  else if (error?.code === "DEVICE_LINK_EXPIRED") state.website.status = "expired";
+  else state.website.status = "unknown";
+}
+
+function setObsError(error) {
+  state.obs.error = safeError(error);
+  state.obs.status = "error";
+  state.obs.connected = false;
+}
+
+function createClient(origin) {
+  if (!credentialStore) throw Object.assign(new Error("Secure credential store is unavailable"), { code: "SECURE_STORE_REQUIRED" });
+  const normalizedOrigin = normalizeBackendUrl(origin);
+  if (client?.backendOrigin === normalizedOrigin && runtime) return normalizedOrigin;
+  const originChanged = Boolean(client && client.backendOrigin !== normalizedOrigin);
+  client = new Website3Client({ backendUrl: normalizedOrigin, credentialStore });
+  runtime = new Website3LauncherRuntime({ client, obsController });
+  state.website.origin = normalizedOrigin;
+  if (originChanged) {
+    state.website.status = "configured";
+    state.website.deviceId = null;
+    state.registration = null;
+    state.job = null;
+  } else if (!state.website.deviceId) state.website.status = "configured";
+  state.website.error = null;
+  return normalizedOrigin;
+}
+
+function requireRuntime() {
+  if (!runtime || !client) {
+    throw Object.assign(new Error("Configure a Website-3 origin first"), { code: "WEBSITE_NOT_CONFIGURED" });
+  }
+  return runtime;
+}
+
+function verificationUrlForOpen() {
+  const value = state.registration?.verificationUrl;
+  const origin = client?.backendOrigin;
+  if (!value || !origin) throw Object.assign(new Error("No verification link is available"), { code: "VERIFICATION_LINK_UNAVAILABLE" });
+  const url = new URL(value);
+  if (url.origin !== origin || url.username || url.password || url.hash ||
+      url.pathname !== "/pages/launcher-connect.html" || url.searchParams.size !== 1 ||
+      typeof url.searchParams.get("code") !== "string") {
+    throw Object.assign(new Error("Verification link was rejected"), { code: "VERIFICATION_LINK_REJECTED" });
+  }
+  return url.toString();
+}
+
+async function configureWebsite(payload = {}) {
+  const origin = inputString(payload.origin, "Website origin", 2048);
+  createClient(origin);
+  return safeState();
+}
+
+async function registerDevice(payload = {}) {
+  const activeRuntime = requireRuntime();
+  const machineName = inputString(payload.machineName || "Creator PC", "Machine name", 120);
+  const clientVersion = inputString(payload.clientVersion || "Website-3 Electron 0.1.0", "Client version", 80);
+  const registration = await activeRuntime.register({ machineName, clientVersion });
+  state.website.status = "pending";
+  state.website.deviceId = registration.deviceId;
+  state.website.lastCheckedAt = null;
+  state.website.error = null;
+  state.registration = registration;
+  return safeState();
+}
+
+async function heartbeat() {
+  const activeRuntime = requireRuntime();
+  try {
+    const result = await activeRuntime.heartbeat();
+    state.website.status = result.status;
+    state.website.lastCheckedAt = new Date().toISOString();
+    state.website.error = null;
+    if (result.device?.id) state.website.deviceId = result.device.id;
+  } catch (error) {
+    setWebsiteError(error);
+    throw error;
+  }
+  return safeState();
+}
+
+async function clearCredential() {
+  if (obsController) await disconnectObs();
+  if (client) await client.clearCredential();
+  state.website.status = state.website.origin ? "configured" : "not_configured";
+  state.website.deviceId = null;
+  state.website.lastCheckedAt = null;
+  state.website.error = null;
+  state.registration = null;
+  state.job = null;
+  return safeState();
+}
+
+async function connectObs(payload = {}) {
+  const url = normalizeObsUrl(inputString(payload.url, "OBS URL", 2048));
+  const password = inputString(payload.password || "", "OBS password", 512, { optional: true }) || "";
+  if (typeof globalThis.WebSocket !== "function") {
+    throw Object.assign(new Error("Electron main-process WebSocket is unavailable"), { code: "OBS_WEBSOCKET_UNAVAILABLE" });
+  }
+  if (obsController) await obsController.disconnect();
+  obsController = new ObsReadOnlyController({ url, password, WebSocketImpl: globalThis.WebSocket });
+  if (runtime) runtime.obsController = obsController;
+  try {
+    const snapshot = await obsController.connect();
+    state.obs = {
+      status: "connected",
+      connected: snapshot.connected === true,
+      version: snapshot.obsVersion || null,
+      scenes: snapshot.scenes || [],
+      sources: snapshot.sources || [],
+      currentScene: snapshot.currentScene || null,
+      error: null
+    };
+  } catch (error) {
+    setObsError(error);
+    throw error;
+  }
+  return safeState();
+}
+
+async function disconnectObs() {
+  if (obsController) await obsController.disconnect();
+  obsController = null;
+  if (runtime) runtime.obsController = null;
+  state.obs = { status: "disconnected", connected: false, version: null, scenes: [], sources: [], currentScene: null, error: null };
+  return safeState();
+}
+
+async function claimExportJob() {
+  const activeRuntime = requireRuntime();
+  if (state.website.status !== "active") {
+    throw Object.assign(new Error("An active Website-3 device is required"), { code: "WEBSITE_NOT_ACTIVE" });
+  }
+  const job = await activeRuntime.claimNextExportJob();
+  state.job = sanitizeJob(job);
+  return safeState();
+}
+
+async function renderClaimedExport() {
+  const activeRuntime = requireRuntime();
+  if (state.website.status !== "active") throw Object.assign(new Error("An active Website-3 device is required"), { code: "WEBSITE_NOT_ACTIVE" });
+  const manifest = state.job?.payload?.manifest;
+  if (!manifest) throw Object.assign(new Error("The claimed job has no render manifest"), { code: "RENDER_MANIFEST_MISSING" });
+  const processing = await activeRuntime.reportJob("processing");
+  state.job = sanitizeJob(processing);
+  const source = await dialog.showOpenDialog(mainWindow, { title: "Lokale Videodatei wählen", properties: ["openFile"], filters: [{ name: "Video", extensions: ["mp4", "mov", "mkv", "webm"] }] });
+  if (source.canceled || !source.filePaths[0]) throw Object.assign(new Error("Render canceled"), { code: "RENDER_CANCELED" });
+  const destination = await dialog.showOpenDialog(mainWindow, { title: "Exportordner wählen", properties: ["openDirectory", "createDirectory"] });
+  if (destination.canceled || !destination.filePaths[0]) throw Object.assign(new Error("Render canceled"), { code: "RENDER_CANCELED" });
+  const result = await activeRuntime.renderClaimedJob({ ...manifest, source_path: source.filePaths[0], output_directory: destination.filePaths[0] }, {
+    ffmpegPath: process.env.CFS_FFMPEG_PATH,
+    ffprobePath: process.env.CFS_FFPROBE_PATH,
+    validateWithFfprobe: true
+  });
+  const job = await activeRuntime.reportJob("completed", { result });
+  state.job = sanitizeJob(job);
+  return safeState();
+}
+
+const renderClaimedExportBase = renderClaimedExport;
+renderClaimedExport = async function renderClaimedExportWithTerminalStatus() {
+  try {
+    return await renderClaimedExportBase();
+  } catch (error) {
+    // A claimed job must never remain stuck when the local file choice or
+    // native renderer fails. Preserve the original error for the UI even if
+    // the best-effort terminal status update also fails.
+    const status = error?.code === "RENDER_CANCELED" ? "canceled" : "failed";
+    try {
+      const job = await requireRuntime().reportJob(status, { error: String(error?.message || "Native render failed").slice(0, 500) });
+      state.job = sanitizeJob(job);
+    } catch (reportError) {
+      error.reportError = String(reportError?.message || "Job status update failed").slice(0, 500);
+    }
+    throw error;
+  }
+};
+
+async function reportExportJob(payload = {}) {
+  const activeRuntime = requireRuntime();
+  const status = inputString(payload.status, "Job status", 20);
+  if (!["processing", "completed", "failed", "canceled"].includes(status)) {
+    throw Object.assign(new TypeError("Job status is invalid"), { code: "INVALID_JOB_STATUS" });
+  }
+  const errorText = inputString(payload.error || "", "Job error", 500, { optional: true }) || null;
+  const job = await activeRuntime.reportJob(status, { error: errorText });
+  state.job = sanitizeJob(job);
+  return safeState();
+}
+
+function registerIpc(channel, handler) {
+  ipcMain.handle(channel, async (event, payload) => {
+    assertTrustedRendererEvent(event);
+    try {
+      return { ok: true, state: await handler(payload) };
+    } catch (error) {
+      return { ok: false, error: safeError(error) };
+    }
+  });
+}
+
+function registerIpcHandlers() {
+  registerIpc("launcher:get-state", async () => safeState());
+  registerIpc("launcher:configure", configureWebsite);
+  registerIpc("launcher:register", registerDevice);
+  registerIpc("launcher:heartbeat", heartbeat);
+  registerIpc("launcher:clear-credential", clearCredential);
+  registerIpc("launcher:obs-connect", connectObs);
+  registerIpc("launcher:obs-disconnect", disconnectObs);
+  registerIpc("launcher:claim-export", claimExportJob);
+  registerIpc("launcher:render-export", renderClaimedExport);
+  registerIpc("launcher:report-job", reportExportJob);
+  registerIpc("launcher:open-verification", async () => {
+    const url = verificationUrlForOpen();
+    await shell.openExternal(url);
+    return safeState();
+  });
+}
+
+async function initializeCredentialStore() {
+  const userDataPath = app.getPath("userData");
+  credentialFilePath = path.join(userDataPath, "device-credential.json");
+  credentialStore = createSafeStorageCredentialStore({ safeStorage, fs, filePath: credentialFilePath, userDataPath });
+  try {
+    const record = await credentialStore.load();
+    state.storage.available = true;
+    if (record) {
+      createClient(record.origin);
+      state.website.status = "stored";
+      state.website.deviceId = record.deviceId;
+    }
+  } catch (error) {
+    state.storage.available = false;
+    state.website.status = "storage_unavailable";
+    state.website.error = safeError(error, "SECURE_STORE_UNAVAILABLE");
+  }
+}
+
+async function createWindow() {
+  mainWindow = new BrowserWindow({
+    width: 1080,
+    height: 760,
+    minWidth: 760,
+    minHeight: 620,
+    show: false,
+    backgroundColor: "#071421",
+    autoHideMenuBar: true,
+    webPreferences: WEB_PREFERENCES
+  });
+  mainWindow.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  mainWindow.webContents.on("will-navigate", (event, url) => {
+    if (url !== TRUSTED_RENDERER_URL) event.preventDefault();
+  });
+  mainWindow.on("closed", () => { mainWindow = null; });
+  await mainWindow.loadFile(RENDERER_PATH);
+  mainWindow.once("ready-to-show", () => mainWindow?.show());
+}
+
+async function runSmokeTest() {
+  if (!SMOKE_BACKEND_URL) throw new Error("CFS_LAUNCHER_TEST_BACKEND_URL is required");
+  createClient(SMOKE_BACKEND_URL);
+  const registration = await registerDevice({ machineName: "Synthetic Test Device", clientVersion: "electron-smoke" });
+  const active = await heartbeat();
+  const loaded = await credentialStore.load();
+  const persisted = await fs.readFile(credentialFilePath, "utf8");
+  const rendererChecks = await mainWindow.webContents.executeJavaScript(`({
+    bridge: typeof window.cfsLauncher?.getState === "function",
+    noRequire: typeof require === "undefined",
+    localFile: location.protocol === "file:"
+  })`);
+  const ipcState = await mainWindow.webContents.executeJavaScript("window.cfsLauncher.getState()");
+  const persistedPlaintextFree = !persisted.includes(loaded.token) && !persisted.includes("Synthetic Test Device");
+  if (!rendererChecks.bridge || !rendererChecks.noRequire || !rendererChecks.localFile || !ipcState?.ok ||
+      active.website.status !== "active" || !registration.registration || !persistedPlaintextFree) {
+    throw new Error("Electron smoke assertions failed");
+  }
+  await clearCredential();
+  console.log(`ELECTRON_SMOKE_PASS ${JSON.stringify({
+    electron: process.versions.electron,
+    chromium: process.versions.chrome,
+    node: process.versions.node,
+    contextIsolation: WEB_PREFERENCES.contextIsolation,
+    nodeIntegration: WEB_PREFERENCES.nodeIntegration,
+    sandbox: WEB_PREFERENCES.sandbox,
+    webSecurity: WEB_PREFERENCES.webSecurity,
+    safeStorageAvailable: state.storage.available === true,
+    persistedPlaintextFree,
+    rendererBridge: rendererChecks.bridge,
+    rendererNoRequire: rendererChecks.noRequire,
+    localFile: rendererChecks.localFile,
+    ipcState: ipcState.ok === true,
+    credentialCleared: !(await fs.stat(credentialFilePath).then(() => true).catch(error => error?.code !== "ENOENT"))
+  })}`);
+  app.quit();
+}
+
+async function bootstrap() {
+  registerIpcHandlers();
+  await initializeCredentialStore();
+  await createWindow();
+  if (SMOKE_TEST) await runSmokeTest();
+}
+
+process.on("unhandledRejection", error => {
+  if (SMOKE_TEST) {
+    console.error(`ELECTRON_SMOKE_FAIL ${safeMessage(error)}`);
+    app.exit(1);
+  }
+});
+
+process.on("uncaughtException", error => {
+  console.error(SMOKE_TEST ? `ELECTRON_SMOKE_FAIL ${safeMessage(error)}` : safeMessage(error));
+  app.exit(1);
+});
+
+app.whenReady().then(bootstrap).catch(error => {
+  console.error(SMOKE_TEST ? `ELECTRON_SMOKE_FAIL ${safeMessage(error)}` : safeMessage(error));
+  app.exit(1);
+});
+
+app.on("activate", () => {
+  if (BrowserWindow.getAllWindows().length === 0) void createWindow();
+});
+
+app.on("window-all-closed", () => {
+  if (process.platform !== "darwin") app.quit();
+});
