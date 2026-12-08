@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, rm } from "node:fs/promises";
 import { createServer } from "node:net";
 import { join, resolve } from "node:path";
+import { tmpdir } from "node:os";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
@@ -20,6 +21,7 @@ let parsed;
 try { parsed = new URL(databaseUrl); } catch { throw new Error("REFUSED: DATABASE_URL is not a valid PostgreSQL URL."); }
 assert(["127.0.0.1", "localhost", "::1"].includes(parsed.hostname), "Only a local database is accepted.");
 assert.equal(parsed.port, "64549", "Only the verified local PostgreSQL port is accepted.");
+assert(/^\/cfs_ws_browser_[0-9a-f]{20}$/.test(parsed.pathname), "Only a disposable Website Studio browser database is accepted.");
 const sessionSecret = `studio-playwright-${randomUUID()}-session-secret`;
 const password = `StudioBrowser_${randomUUID()}_2026`;
 const adminEmail = `studio-admin-${randomUUID()}@example.test`;
@@ -33,7 +35,7 @@ const creatorProductKey = `browser-creator-${randomUUID().slice(0, 8)}`;
 const merchProductKey = `browser-merch-${randomUUID().slice(0, 8)}`;
 const creatorProductTitle = `Browser Creator Draft ${randomUUID().slice(0, 8)}`;
 const merchProductTitle = `Browser Merch Draft ${randomUUID().slice(0, 8)}`;
-const uploadRoot = join(process.env.TEMP || process.env.TMP || ".", `cfs-zockt-studio-playwright-${randomUUID()}`);
+const uploadRoot = resolve(tmpdir(), `cfs-zockt-studio-playwright-${randomUUID()}`);
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64");
 
 async function freePort() {
@@ -61,7 +63,7 @@ async function api(base, method, pathname, { body, cookie = "" } = {}) {
 
 async function waitReady(base, server) {
   for (let attempt = 0; attempt < 120; attempt += 1) {
-    if (server.exitCode !== null) throw new Error("Website Studio Playwright server exited during startup.");
+    if (server.exitCode !== null) throw new Error(`Website Studio Playwright server exited during startup (exit=${server.exitCode}). See child process output.`);
     try { if ((await api(base, "GET", "/api/ready")).status === 200) return; } catch {}
     await delay(100);
   }
@@ -86,7 +88,7 @@ const serverEnvironment = {
 const launchServer = () => spawn(process.execPath, ["scripts/start.js"], {
   cwd: root,
   env: serverEnvironment,
-  stdio: ["ignore", "ignore", "ignore"]
+  stdio: ["ignore", "inherit", "inherit"]
 });
 let server = launchServer();
 async function restartWebsite() {
