@@ -193,12 +193,16 @@ try {
   await page.locator("#studioCanvas .studio-canvas-preview.desktop").waitFor();
   await page.locator("#studioPageBackground").fill("/assets/img/brand/cfs-site-background-r110.webp");
   await page.locator("#studioPageBackground").dispatchEvent("change");
-  await page.locator("#studioComponents button").filter({ hasText: /^section$/i }).click();
+  await page.locator('#studioComponents button[data-component-type="section"]').click();
   const sectionNode = page.locator("#studioCanvas [data-node-path]").last();
   await sectionNode.click();
   await page.locator("#studioProperties [data-move-up]").click();
-  await page.locator("#studioSave").click();
+  await Promise.all([
+    page.waitForResponse(response => response.url().includes("/api/admin/website-studio/pages/") && response.request().method() === "PUT" && response.status() === 200),
+    page.locator("#studioSave").click()
+  ]);
   await waitNotice("#studioNotice", "Entwurf gespeichert");
+  console.log("Website Studio: page edit, version restore, preview and component reorder passed.");
 
   await page.locator("#studioDesignBackground").fill("/assets/img/brand/cfs-site-background-r110.webp");
   await page.locator("#studioDesignFont").fill("Arial, sans-serif");
@@ -210,6 +214,7 @@ try {
   assert.equal(await page.locator("#studioDesignFont").inputValue(), "Arial, sans-serif");
   assert.equal(await page.locator("#studioDesignAccent").inputValue(), "#00ffcc");
   await page.locator("#studioDesignRestore").click();
+  await waitNotice("#studioNotice", "Ursprüngliches CFS-Design als neuer lokaler Entwurf gespeichert.");
   await page.waitForFunction(() => document.querySelector("#studioDesignFont")?.value === "Inter, system-ui, sans-serif" && document.querySelector("#studioDesignAccent")?.value === "#18d7f0");
 
   const addNavigation = async (location, label, href) => {
@@ -243,16 +248,23 @@ try {
   assert.equal(await page.locator("#studioDesignBackground").inputValue(), uploadedMediaUrl);
   await page.locator("#studioDesignSave").click();
   await waitNotice("#studioNotice", "Globaler Designentwurf gespeichert");
-  await page.locator("#studioComponents button").filter({ hasText: /^image$/i }).click();
+  await page.locator('#studioComponents button[data-component-type="image"]').click();
   await page.locator("#studioMediaList button[data-use-media]").first().click();
   await page.locator("#studioMediaFile").setInputFiles({ name: "studio-browser-replacement.png", mimeType: "image/png", buffer: png });
   await page.locator("#studioMediaAlt").fill("Synthetisches Ersatzbild");
   await page.locator("#studioMediaUpload").click();
   await waitNotice("#studioNotice", "Bild sicher als Website-Medium registriert");
   assert.equal(await page.locator("#studioMediaList button[data-use-media]").count(), 2);
-  await page.locator("#studioMediaList button[data-use-media]").last().click();
-  await page.locator("#studioSave").click();
+  const replacementMedia = page.locator("#studioMediaList .studio-media-row").filter({ hasText: "Synthetisches Ersatzbild" }).locator("button[data-use-media]");
+  const replacementMediaUrl = await replacementMedia.getAttribute("data-use-media");
+  assert(replacementMediaUrl && replacementMediaUrl !== uploadedMediaUrl, "The replacement must be a distinct uploaded asset.");
+  await replacementMedia.click();
+  await Promise.all([
+    page.waitForResponse(response => response.url().includes("/api/admin/website-studio/pages/") && response.request().method() === "PUT" && response.status() === 200),
+    page.locator("#studioSave").click()
+  ]);
   await waitNotice("#studioNotice", "Entwurf gespeichert");
+  console.log("Website Studio: design, navigation, templates and media editing passed.");
   await page.locator("#studioPublish").click();
   await waitNotice("#studioNotice", "Entwurf veröffentlicht");
   const publicContent = await api(base, "GET", `/api/public/site-content?slug=${encodeURIComponent(slug)}`);
@@ -337,6 +349,7 @@ try {
   assert.equal(duplicatePublish.status, 200, JSON.stringify(duplicatePublish.data));
   const ambiguousPublic = await api(base, "GET", `/api/public/site-content?slug=${encodeURIComponent(slug)}`);
   assert.equal(ambiguousPublic.data.available, false, "An ambiguous public slug must fail closed instead of selecting an arbitrary administrator website.");
+  console.log("Website Studio: publication, draft privacy, rollback, account and media isolation passed.");
   const persistedPage = (await pool.query("select v.document from website_studio_pages p join website_studio_page_versions v on v.page_id=p.id and v.revision=p.revision where p.id=$1 and p.account_id=$2", [activePageId, accountId])).rows[0]?.document || {};
   const persistedDesign = (await pool.query("select document from website_studio_designs where account_id=$1", [accountId])).rows[0]?.document || {};
   assert.equal(persistedPage.background, uploadedMediaUrl, "Website Studio page background must be persisted before a server restart.");
@@ -353,7 +366,10 @@ try {
   assert.equal(await page.locator("#studioPreviewMode").inputValue(), "desktop");
   assert.equal(await page.locator("#studioPageBackground").inputValue(), uploadedMediaUrl);
   assert.equal(await page.locator("#studioDesignBackground").inputValue(), uploadedMediaUrl);
-  assert.equal(await page.locator("#studioMediaList button[data-use-media]").count(), 2);
+  assert.equal(await page.locator("#studioMediaList button[data-use-media]").count(), 3, "Two uploaded assets and the private-media security fixture must survive restart.");
+  for (const mediaUrl of [uploadedMediaUrl, replacementMediaUrl, `/assets/uploads/${privateStoragePath}`]) {
+    assert.equal(await page.locator(`#studioMediaList button[data-use-media="${mediaUrl}"]`).count(), 1, `Missing media after restart: ${mediaUrl}`);
+  }
   assert(await page.locator('#studioNavList .studio-nav-row[data-location="footer"]').count() >= 1);
   assert(await page.locator('#studioNavList .studio-nav-row[data-location="mobile"]').count() >= 1);
 
@@ -422,7 +438,7 @@ try {
   const products = (await pool.query("select product_key,payload->>'shop' as shop,status,description,payload from shop_products where product_key = any($1::text[])", [[creatorProductKey, merchProductKey]])).rows;
   assert.equal(studioState.status, "published");
   assert(Number(studioState.versions) >= 3);
-  assert.equal(mediaCount, 2);
+  assert.equal(mediaCount, 3, "Two uploaded assets plus one deliberately private guard fixture belong to the first administrator.");
   assert.equal(templateCount, 1);
   assert.equal(componentCount, 1);
   assert.deepEqual(products.map(row => row.shop).sort(), ["creator", "merch"]);
@@ -431,7 +447,7 @@ try {
   assert((editedProduct?.payload?.categories || []).includes("Bearbeitet"));
   assert.equal(editedProduct?.payload?.variants?.[0]?.label, "Aktualisierte Standardvariante");
   assert((editedProduct?.payload?.images || []).length >= 2);
-  console.log(JSON.stringify({ status: "PASS", studio: { existing_page_selection: existingPageSelected, created: true, text_revision: true, preview_desktop_mobile: true, page_background: true, sections_reordered: true, global_design_saved_restored: true, navigation_header_footer_mobile: true, media_upload_replace: true, template: true, component: true, published_and_publicly_readable: true, reload: true, server_restart_reopen: true, versions: Number(studioState.versions) }, shops: { shared_catalog: true, creator_draft: true, merch_draft: true, images: true, image_replace: true, description_edit: true, categories: true, variants: true, commerce: false, billing: false } }));
+  console.log(JSON.stringify({ status: "PASS", studio: { existing_page_selection: existingPageSelected, created: true, text_revision: true, preview_desktop_mobile: true, page_background: true, sections_reordered: true, global_design_saved_restored: true, navigation_header_footer_mobile: true, media_upload_replace: true, template: true, component: true, published_and_publicly_readable: true, draft_keeps_publication: true, restore_and_republish: true, workspace_drafts_private: true, atomic_revision_conflict: true, ambiguous_slug_rejected: true, foreign_media_rejected: true, private_media_rejected: true, reload: true, server_restart_reopen: true, versions: Number(studioState.versions) }, shops: { shared_catalog: true, creator_draft: true, merch_draft: true, images: true, image_replace: true, description_edit: true, categories: true, variants: true, commerce: false, billing: false } }));
 } finally {
   if (browser) await browser.close().catch(() => {});
   if (server.exitCode === null) server.kill("SIGTERM");
