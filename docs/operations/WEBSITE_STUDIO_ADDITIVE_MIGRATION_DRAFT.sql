@@ -1,4 +1,4 @@
--- CFS Website Studio â€“ additive schema draft (not registered, not applied).
+-- CFS Website Studio – additive schema draft (not registered, not applied).
 -- Auftrag 14.16. Apply only after explicit schema approval.
 -- Rollback order: website_studio_audit, website_studio_media,
 -- website_studio_navigation, website_studio_designs,
