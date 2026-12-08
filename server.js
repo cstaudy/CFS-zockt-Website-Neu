@@ -69,7 +69,7 @@ import { releaseOperations, createReleaseCohort, saveCohortMember, saveReleaseAc
 import { listAdminCatalog, createAdminCatalogProduct, updateAdminCatalogProduct, duplicateAdminCatalogProduct, setAdminCatalogStatus, bumpAdminCatalogVersion } from "./src/admin-catalog.js";
 import { readAdminElevation, grantAdminElevation, revokeAdminElevation, requireAdminMutation } from "./src/admin-elevation.js";
 import { exportAdminAudit, adminIncidentState, listAdminReviews, moderateAdminReview, adminCspReports, adminConfigDoctor, adminBillingCenter, adminProductionEvidence, adminProductionReadiness, updateCreatorBeta } from "./src/admin-operations.js";
-import { listWebsitePages, getWebsitePage, createWebsitePage, saveWebsiteDraft, publishWebsitePage, listWebsiteVersions, restoreWebsiteVersion, getWebsiteStudioWorkspace, saveWebsiteStudioWorkspace, registerWebsiteMedia, saveWebsiteTemplate, saveWebsiteComponent, publicWebsiteContent } from "./src/website-studio.js";
+import { listWebsitePages, getWebsitePage, createWebsitePage, saveWebsiteDraft, publishWebsitePage, listWebsiteVersions, restoreWebsiteVersion, getWebsiteStudioWorkspace, saveWebsiteStudioWorkspace, publishWebsiteStudioWorkspace, registerWebsiteMedia, saveWebsiteTemplate, saveWebsiteComponent, publicWebsiteContent } from "./src/website-studio.js";
 
 const root = resolve(fileURLToPath(new URL(".", import.meta.url)));
 const port = Number(process.env.PORT || 10000);
@@ -172,7 +172,7 @@ function safePath(urlPath) {
 async function serveStatic(req, res) {
   const pathname = new URL(req.url, "http://localhost").pathname;
   const filePath = safePath(pathname);
-  if (!filePath) return json(res, 403, { error: "FORBIDDEN", message: "Ungültiger Pfad." });
+  if (!filePath) return json(res, 403, { error: "FORBIDDEN", message: "UngÃ¼ltiger Pfad." });
   const isUpload = filePath.startsWith(uploadRoot + sep);
   if (isUpload) {
     const storagePath = filePath.slice(uploadRoot.length + 1).split(sep).join("/");
@@ -292,7 +292,7 @@ async function handle(req, res) {
     return json(res, 200, { ok: true, service: "cfs-zockt", status: "healthy", started_at: startedAt, uptime_seconds: Math.floor(process.uptime()), version });
   }
   if (url.pathname === "/api/integrations/status" && ["GET", "HEAD"].includes(method)) {
-    return json(res, 200, { ok: true, integrations: { database: Boolean(process.env.DATABASE_URL), session_secret: Boolean(process.env.SESSION_SECRET), twitch: twitchConfigured(), twitch_eventsub_ingestion: eventSubIngestionConfigured(), tiktok: tiktokConfigured(), youtube: youtubeConfigured() || youtubePublicConfigured(), instagram: instagramConfigured(), discord: discordPublicConfigured(), facebook: facebookConfigured(), launcher: launcherConfigured(), obs: Boolean(process.env.OBS_WEBSOCKET_URL || process.env.OBS_WS_URL), email: mailStatus().email_verification_available, paypal: Boolean(process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_CLIENT_SECRET), playstation: launcherConfigured() || Boolean(process.env.PSN_PROVIDER && process.env.PSN_CLIENT_ID), storage: true, persistent_upload_path: persistentUploadsConfigured }, note: "Nur Konfigurationsstatus; keine Secrets werden ausgegeben. Die aktive Ablage ist lokal; ein Upload-Pfad ist erst mit bestätigtem persistentem Mount dauerhaft." });
+    return json(res, 200, { ok: true, integrations: { database: Boolean(process.env.DATABASE_URL), session_secret: Boolean(process.env.SESSION_SECRET), twitch: twitchConfigured(), twitch_eventsub_ingestion: eventSubIngestionConfigured(), tiktok: tiktokConfigured(), youtube: youtubeConfigured() || youtubePublicConfigured(), instagram: instagramConfigured(), discord: discordPublicConfigured(), facebook: facebookConfigured(), launcher: launcherConfigured(), obs: Boolean(process.env.OBS_WEBSOCKET_URL || process.env.OBS_WS_URL), email: mailStatus().email_verification_available, paypal: Boolean(process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_CLIENT_SECRET), playstation: launcherConfigured() || Boolean(process.env.PSN_PROVIDER && process.env.PSN_CLIENT_ID), storage: true, persistent_upload_path: persistentUploadsConfigured }, note: "Nur Konfigurationsstatus; keine Secrets werden ausgegeben. Die aktive Ablage ist lokal; ein Upload-Pfad ist erst mit bestÃ¤tigtem persistentem Mount dauerhaft." });
   }
   if (url.pathname === "/api/creator/integration-capabilities" && method === "GET") {
     const account=await currentAccount(req); if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});
@@ -457,7 +457,7 @@ async function handle(req, res) {
       status: accountsReady ? "online" : "degraded",
       message: accountsReady
         ? "Website und Datenbank sind erreichbar."
-        : "Die Website ist erreichbar. Anmeldung und Creator-Speicherung sind derzeit möglicherweise eingeschränkt."
+        : "Die Website ist erreichbar. Anmeldung und Creator-Speicherung sind derzeit mÃ¶glicherweise eingeschrÃ¤nkt."
     });
   }
 
@@ -485,7 +485,7 @@ async function handle(req, res) {
   }
 
   if (url.pathname === "/api/public/community-stats" && ["GET", "HEAD"].includes(method)) {
-    return json(res, 200, {...await publicTwitchCommunity(),...await publicDiscordCommunity(),instagram:await publicInstagram(),facebook:await publicFacebook(),tiktok_followers:null,message:"Nur bestätigte Providerdaten werden angezeigt."});
+    return json(res, 200, {...await publicTwitchCommunity(),...await publicDiscordCommunity(),instagram:await publicInstagram(),facebook:await publicFacebook(),tiktok_followers:null,message:"Nur bestÃ¤tigte Providerdaten werden angezeigt."});
   }
 
   if (url.pathname === "/api/public/creator-state" && ["GET", "HEAD"].includes(method)) {
@@ -569,7 +569,7 @@ async function handle(req, res) {
     return json(res, 200, { authenticated: Boolean(view), account: view, admin: Boolean(view?.admin), email_verified: Boolean(view?.email_verified) });
   }
   if(url.pathname==="/api/account/mail/status"&&method==="GET")return json(res,200,mailStatus());
-  if(url.pathname==="/api/account/password/forgot"&&method==="POST"){const body=await readJson(req),result=await requestPasswordReset(body.email,req.socket.remoteAddress||"unknown");if(!result.error)return json(res,200,result);if(String(result.error).startsWith("MAIL_"))return json(res,200,{message:"Wenn ein passendes Konto existiert, kann eine E-Mail folgen. Die Antwort bleibt für alle Adressen gleich."});return json(res,result.status||502,{error:result.error});}
+  if(url.pathname==="/api/account/password/forgot"&&method==="POST"){const body=await readJson(req),result=await requestPasswordReset(body.email,req.socket.remoteAddress||"unknown");if(!result.error)return json(res,200,result);if(String(result.error).startsWith("MAIL_"))return json(res,200,{message:"Wenn ein passendes Konto existiert, kann eine E-Mail folgen. Die Antwort bleibt fÃ¼r alle Adressen gleich."});return json(res,result.status||502,{error:result.error});}
   if(url.pathname==="/api/account/password/reset"&&method==="POST"){const body=await readJson(req),result=await resetPassword(String(body.token||""),body.new_password);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/account/email/verification/request"&&method==="POST"){const body=await readJson(req),account=await currentAccount(req),result=await requestVerifiedEmail(account?.email||body.email);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/account/email/verify"&&method==="POST"){const result=await verifyVerifiedEmail(String((await readJson(req)).token||""));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
@@ -585,9 +585,9 @@ async function handle(req, res) {
   if(url.pathname==="/api/account/mfa/enable"&&method==="POST"){const result=await mfaEnable(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/account/mfa/disable"&&method==="POST"){const result=await mfaDisable(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/account/mfa/recovery-codes"&&method==="POST"){const result=await mfaRecovery(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
-  if(url.pathname==="/api/account/passkeys"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});return json(res,200,{ok:true,available:false,passkeys:[],message:"Passkeys sind für diese Installation noch nicht aktiviert."});}
-  if(url.pathname.startsWith("/api/account/passkeys/")&&(method==="POST"||method==="DELETE")){return json(res,503,{error:"PASSKEYS_NOT_CONFIGURED",message:"WebAuthn/Passkeys sind für diese Installation noch nicht aktiviert."});}
-  if(url.pathname.startsWith("/api/account/mfa/passkey/")&&method==="POST"){return json(res,503,{error:"PASSKEYS_NOT_CONFIGURED",message:"WebAuthn/Passkeys sind für diese Installation noch nicht aktiviert."});}
+  if(url.pathname==="/api/account/passkeys"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});return json(res,200,{ok:true,available:false,passkeys:[],message:"Passkeys sind fÃ¼r diese Installation noch nicht aktiviert."});}
+  if(url.pathname.startsWith("/api/account/passkeys/")&&(method==="POST"||method==="DELETE")){return json(res,503,{error:"PASSKEYS_NOT_CONFIGURED",message:"WebAuthn/Passkeys sind fÃ¼r diese Installation noch nicht aktiviert."});}
+  if(url.pathname.startsWith("/api/account/mfa/passkey/")&&method==="POST"){return json(res,503,{error:"PASSKEYS_NOT_CONFIGURED",message:"WebAuthn/Passkeys sind fÃ¼r diese Installation noch nicht aktiviert."});}
   if(url.pathname==="/api/account/mfa/login"&&method==="POST"){
     const result=await finishMfaLogin(req,await readJson(req));
     if(result.error)return json(res,result.status,{error:result.error});
@@ -605,9 +605,9 @@ async function handle(req, res) {
   if(url.pathname==="/api/creator/technical-status"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});const configured={...{tiktok:tiktokConfigured(),twitch:twitchConfigured(),bridge:launcherConfigured()},mail:mailStatus().email_verification_available,paypal:paypalStatus().configured};return json(res,200,technicalStatus(await readCreatorEvidence(getPool(),account.id,configured),configured));}
   if(url.pathname==="/api/creator/settings"&&(method==="GET"||method==="PUT")){const result=await creatorSettings(req,method==="PUT"?await readJson(req):null);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/creator/security-readiness"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});const sessionSecret=Boolean(process.env.SESSION_SECRET);return json(res,200,{ok:true,ready:sessionSecret,security:{session_secret:sessionSecret,csrf_origin_check:true,headers:true,mfa_available:true},message:sessionSecret?"Sicherheits-Baseline aktiv; Provider- und Browser-Acceptance bleiben separat.":"SESSION_SECRET fehlt; OAuth ist gesperrt."});}
-  if(url.pathname==="/api/creator/suite-readiness"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});return json(res,200,{ok:true,ready:false,checks:{database:true,account:true,creator_tools:false,persistent_uploads:persistentUploadsConfigured},message:"Account-Datenbank erreichbar; Creator-Geräteabnahme und dauerhafte Medienspeicherung nicht bestätigt."});}
-  if(url.pathname==="/api/creator/release-readiness"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});return json(res,200,{ok:true,release:{local_ready:false,production_release_approved:false,production_deploy_required:true,provider_acceptance_pending:true},message:"Status-API erreichbar; lokale Abnahme, Datenbank-/Restore-Prüfung und externe Freigaben separat erforderlich."});}
-  if(url.pathname==="/api/plans/catalog"&&method==="GET")return json(res,200,{ok:true,configured:false,plans:[],message:"Kein kostenpflichtiger Produktkatalog freigegeben. Statische Planübersicht bleibt verfügbar."});
+  if(url.pathname==="/api/creator/suite-readiness"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});return json(res,200,{ok:true,ready:false,checks:{database:true,account:true,creator_tools:false,persistent_uploads:persistentUploadsConfigured},message:"Account-Datenbank erreichbar; Creator-GerÃ¤teabnahme und dauerhafte Medienspeicherung nicht bestÃ¤tigt."});}
+  if(url.pathname==="/api/creator/release-readiness"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});return json(res,200,{ok:true,release:{local_ready:false,production_release_approved:false,production_deploy_required:true,provider_acceptance_pending:true},message:"Status-API erreichbar; lokale Abnahme, Datenbank-/Restore-PrÃ¼fung und externe Freigaben separat erforderlich."});}
+  if(url.pathname==="/api/plans/catalog"&&method==="GET")return json(res,200,{ok:true,configured:false,plans:[],message:"Kein kostenpflichtiger Produktkatalog freigegeben. Statische PlanÃ¼bersicht bleibt verfÃ¼gbar."});
   if(url.pathname==="/api/creator/billing/status"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});return json(res,200,{ok:true,configured:false,subscription:{plan:account.plan||"free",configured:false,status:"not_configured",access_active:false},paypal:paypalStatus(),message:"Billing ist vorbereitet, aber kostenpflichtige Planwechsel sind noch gesperrt."});}
   if((url.pathname==="/api/creator/billing/checkout"||url.pathname==="/api/creator/billing/portal")&&method==="POST"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});return json(res,503,{error:"BILLING_NOT_CONFIGURED",message:"Kostenpflichtige Billing-Funktionen sind bis zur Produkt- und Providerfreigabe gesperrt."});}
   if(url.pathname==="/api/creator/public-live-control"&&(method==="GET"||method==="POST")){const result=await publicLiveControl(req,method==="POST"?await readJson(req):null);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
@@ -624,7 +624,7 @@ async function handle(req, res) {
       evidence
     }));
   }
-  if(url.pathname==="/api/creator/universal-builder/live-readiness"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});return json(res,200,{ok:true,ready:false,providers:{tiktok:tiktokConfigured(),twitch:twitchConfigured()},message:"Live-Daten erscheinen nach Provider-Verbindung und Veröffentlichung des Widgets."});}
+  if(url.pathname==="/api/creator/universal-builder/live-readiness"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});return json(res,200,{ok:true,ready:false,providers:{tiktok:tiktokConfigured(),twitch:twitchConfigured()},message:"Live-Daten erscheinen nach Provider-Verbindung und VerÃ¶ffentlichung des Widgets."});}
   // Creator's private Stream Maker workspace only. Public OBS token serving and
   // template/shop publication remain disabled pending separate acceptance.
   if (url.pathname === "/api/creator/stream-maker" && method === "GET") {
@@ -650,10 +650,10 @@ async function handle(req, res) {
             :{error:"METHOD_NOT_ALLOWED",status:405};
     return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result);
   }
-  if(url.pathname==="/api/creator/stream-maker-shop"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});return json(res,200,{ok:true,enabled:false,templates:[],message:"Noch keine veröffentlichten Maker-Vorlagen vorhanden."});}
+  if(url.pathname==="/api/creator/stream-maker-shop"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});return json(res,200,{ok:true,enabled:false,templates:[],message:"Noch keine verÃ¶ffentlichten Maker-Vorlagen vorhanden."});}
   if(url.pathname.startsWith("/api/creator/cfson/")&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});if(url.pathname.endsWith("/status"))return json(res,200,{ok:true,mode:"private_alpha",integration:"ui_preview_only",version:"Alpha",enabled:false,message:"CFSON ist nur als lokaler, lesender Diagnosetest vorbereitet."});return json(res,503,{ok:false,state:"disabled",error:"CFSON_NOT_CONNECTED",liveIngestDisabled:true,message:"Kein CFSON-Dienst verbunden. Es werden keine Konto-, Medien- oder Live-Daten freigegeben."});}
-  if((url.pathname.startsWith("/api/creator/cfs-ai/")||url.pathname.startsWith("/api/admin/cfs-ai/"))&&["GET","HEAD","POST","PUT","PATCH","DELETE"].includes(method))return json(res,410,{ok:false,error:"CFS_AI_DISABLED",message:"CFS AI ist derzeit deaktiviert. Eine spätere KI-Erweiterung wird innerhalb des CFS Guide entschieden."});
-  if(url.pathname==="/api/public/launcher/releases"&&method==="GET"){return json(res,200,{ok:true,channel:String(url.searchParams.get("channel")||"stable"),build_target_version:process.env.LAUNCHER_VERSION||null,release:null,message:"Noch kein öffentlicher Launcher-Download hinterlegt."});}
+  if((url.pathname.startsWith("/api/creator/cfs-ai/")||url.pathname.startsWith("/api/admin/cfs-ai/"))&&["GET","HEAD","POST","PUT","PATCH","DELETE"].includes(method))return json(res,410,{ok:false,error:"CFS_AI_DISABLED",message:"CFS AI ist derzeit deaktiviert. Eine spÃ¤tere KI-Erweiterung wird innerhalb des CFS Guide entschieden."});
+  if(url.pathname==="/api/public/launcher/releases"&&method==="GET"){return json(res,200,{ok:true,channel:String(url.searchParams.get("channel")||"stable"),build_target_version:process.env.LAUNCHER_VERSION||null,release:null,message:"Noch kein Ã¶ffentlicher Launcher-Download hinterlegt."});}
   if(url.pathname==="/api/creator/modules/games/state"&&method==="GET"){const result=await gameState(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/creator/modules/games/state"&&method==="PUT"){const result=await gameState(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/creator/games/runtime"&&method==="GET"){const result=await gameRuntime(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
@@ -715,13 +715,14 @@ async function handle(req, res) {
       return json(res,200,{ok:true,summary:{accounts,creators,projects,open_support:openSupport,website:{total:websiteTotal,published:websitePublished,dirty:websiteDirty},shop:{products:shopProducts,draft:shopDraft,published:shopPublished,bundles:null},assets:{total:assetsTotal,approved:null,pending:null}}});
     }catch(error){console.error("admin_summary_unavailable",error?.code||"UNKNOWN");return json(res,503,{error:"ADMIN_SUMMARY_UNAVAILABLE"});}
   }
-  if(url.pathname==="/api/admin/store/checkout-readiness"&&method==="GET"){const admin=await requireAdmin(req);if(admin.error)return json(res,admin.status,{error:admin.error});const paypal=paypalStatus(),reasons=[];if(!paypal.configured)reasons.push("PayPal-Katalog oder PayPal-Variablen fehlen.");reasons.push("Produktfreigabe und Zahlungsstatus müssen vor kostenpflichtigen Käufen geprüft werden.");return json(res,200,{ok:true,paid_checkout_enabled:false,paid_preview_products:0,stripe_subscription_mode:"not_configured",paypal, reasons});}
+  if(url.pathname==="/api/admin/store/checkout-readiness"&&method==="GET"){const admin=await requireAdmin(req);if(admin.error)return json(res,admin.status,{error:admin.error});const paypal=paypalStatus(),reasons=[];if(!paypal.configured)reasons.push("PayPal-Katalog oder PayPal-Variablen fehlen.");reasons.push("Produktfreigabe und Zahlungsstatus mÃ¼ssen vor kostenpflichtigen KÃ¤ufen geprÃ¼ft werden.");return json(res,200,{ok:true,paid_checkout_enabled:false,paid_preview_products:0,stripe_subscription_mode:"not_configured",paypal, reasons});}
   if(url.pathname==="/api/admin/creator-suite/audit-events"&&method==="GET"){const admin=await requireAdmin(req);if(admin.error)return json(res,admin.status,{error:admin.error});const rows=(await getPool().query("select id,event_name,account_id,metadata,created_at from audit_events order by created_at desc limit 200")).rows;return json(res,200,{ok:true,events:rows});}
   if(url.pathname==="/api/admin/creator-suite/elevation"&&method==="GET"){const result=await readAdminElevation(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/admin/creator-suite/elevation"&&method==="POST"){const result=await grantAdminElevation(req,await readJson(req));return result.error?json(res,result.status,{error:result.error,code:result.code}):json(res,200,result);}
   if(url.pathname==="/api/admin/creator-suite/elevation"&&method==="DELETE"){const result=await revokeAdminElevation(req);return result.error?json(res,result.status,{error:result.error,code:result.code}):json(res,200,result);}
   if(url.pathname==="/api/admin/website-studio/workspace"&&method==="GET"){const result=await getWebsiteStudioWorkspace(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/admin/website-studio/workspace"&&method==="PUT"){const result=await saveWebsiteStudioWorkspace(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/website-studio/workspace/publish"&&method==="POST"){const result=await publishWebsiteStudioWorkspace(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/admin/website-studio/templates"&&method==="POST"){const result=await saveWebsiteTemplate(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/admin/website-studio/components"&&method==="POST"){const result=await saveWebsiteComponent(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/admin/website-studio/media/upload"&&method==="POST"){
@@ -760,8 +761,8 @@ async function handle(req, res) {
   const adminCreatorBeta=url.pathname.match(/^\/api\/admin\/creator-suite\/creators\/([^/]+)\/beta$/);
   if(adminCreatorBeta&&method==="PUT"){const result=await updateCreatorBeta(req,decodeURIComponent(adminCreatorBeta[1]),await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   const adminCreatorTiktokSync=url.pathname.match(/^\/api\/admin\/creator-suite\/creators\/([^/]+)\/sync-tiktok$/);
-  if(adminCreatorTiktokSync&&method==="POST"){const admin=await requireAdminMutation(req);return admin.error?json(res,admin.status,{error:admin.error,code:admin.code}):json(res,409,{error:"ADMIN_PROVIDER_ACTION_REQUIRES_CREATOR_CONTEXT",message:"Provider-Synchronisierung wird nur aus der accountgebundenen Creator-Session ausgeführt."});}
-  if(url.pathname.startsWith("/api/admin/store/")&&method!=="GET"){const admin=await requireAdmin(req);if(admin.error)return json(res,admin.status,{error:admin.error});return json(res,503,{error:"SHOP_FACTORY_NOT_CONFIGURED",message:"Shop-/Bundle-Factory ist für diese Installation noch nicht aktiviert."});}
+  if(adminCreatorTiktokSync&&method==="POST"){const admin=await requireAdminMutation(req);return admin.error?json(res,admin.status,{error:admin.error,code:admin.code}):json(res,409,{error:"ADMIN_PROVIDER_ACTION_REQUIRES_CREATOR_CONTEXT",message:"Provider-Synchronisierung wird nur aus der accountgebundenen Creator-Session ausgefÃ¼hrt."});}
+  if(url.pathname.startsWith("/api/admin/store/")&&method!=="GET"){const admin=await requireAdmin(req);if(admin.error)return json(res,admin.status,{error:admin.error});return json(res,503,{error:"SHOP_FACTORY_NOT_CONFIGURED",message:"Shop-/Bundle-Factory ist fÃ¼r diese Installation noch nicht aktiviert."});}
   const supportReport=url.pathname.match(/^\/api\/admin\/creator-suite\/support-reports\/([^/]+)$/);
   if(supportReport&&method==="PUT"){const result=await updateSupportReport(req,decodeURIComponent(supportReport[1]),await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
 
@@ -1017,7 +1018,7 @@ async function handle(req, res) {
   }
 
   if (url.pathname.startsWith("/api/")) {
-    return json(res, 501, { error: "API_NOT_IMPLEMENTED", message: "Dieser API-Bereich wird im nächsten Backend-Modul aktiviert.", path: url.pathname });
+    return json(res, 501, { error: "API_NOT_IMPLEMENTED", message: "Dieser API-Bereich wird im nÃ¤chsten Backend-Modul aktiviert.", path: url.pathname });
   }
 
   if (!["GET", "HEAD"].includes(method)) {
@@ -1047,3 +1048,4 @@ function shutdown(signal) {
 }
 process.on("SIGTERM", () => shutdown("SIGTERM"));
 process.on("SIGINT", () => shutdown("SIGINT"));
+
