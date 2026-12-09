@@ -93,10 +93,16 @@ if (!isLocal(baseUrl)) {
           .filter(([, audit]) => audit.details?.type === "opportunity" && Number(audit.details.overallSavingsMs) > 0)
           .map(([id, audit]) => ({ id, savings_ms: Math.round(audit.details.overallSavingsMs) }))
           .sort((a, b) => b.savings_ms - a.savings_ms).slice(0, 12);
-        const lcpNode = audits["largest-contentful-paint-element"]?.details?.items?.[0]?.node || {};
+        const lcpElementItem = audits["largest-contentful-paint-element"]?.details?.items?.[0] || {};
+        const lcpNode = lcpElementItem.node || {};
+        const lcpAuditItem = audits["largest-contentful-paint"]?.details?.items?.[0] || {};
         const lcpElement = {
           selector: typeof lcpNode.selector === "string" ? lcpNode.selector.slice(0, 240) : null,
-          snippet: typeof lcpNode.snippet === "string" ? lcpNode.snippet.replace(/\s+/g, " ").slice(0, 240) : null
+          snippet: typeof lcpNode.snippet === "string" ? lcpNode.snippet.replace(/\s+/g, " ").slice(0, 240) : null,
+          element: typeof lcpElementItem.element === "string" ? lcpElementItem.element.slice(0, 240) : null,
+          candidate_type: typeof lcpAuditItem.type === "string" ? lcpAuditItem.type.slice(0, 80) : null,
+          candidate_url: typeof lcpAuditItem.url === "string" && isLocal(lcpAuditItem.url) ? new URL(lcpAuditItem.url).pathname : null,
+          candidate_size: Number.isFinite(lcpAuditItem.size) ? lcpAuditItem.size : null
         };
         const lcpBreakdown = (audits["lcp-breakdown-insight"]?.details?.items || [])
           .flatMap(item => Array.isArray(item.items) ? item.items : [])
