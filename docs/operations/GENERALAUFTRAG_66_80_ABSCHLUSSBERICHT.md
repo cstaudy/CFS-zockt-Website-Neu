@@ -723,3 +723,39 @@ Zwei konkrete Fehler aus dem persoenlichen Lauf auf Commit `b3021c0adf4f58a68c10
 Nachweis: `node --check` fuer beide Testskripte, Website-Studio-Vertrag, vorbereitete Migrationen 037-039, vollstaendige `npm.cmd run check`-Regression und `git diff --check` PASS. Der echte PostgreSQL-/Playwright-Lauf wurde in dieser Codex-Umgebung mangels ausdruecklicher lokaler `DATABASE_URL` und nicht erreichbarem `127.0.0.1:64549` nicht gestartet; es wurde keine Datenbank kontaktiert. Der persoenliche Wiederholungslauf bleibt erforderlich.
 
 Migrationen 037-039 wurden weiterhin nicht registriert oder angewendet; Migration 026 bleibt Produktionsfreigabeblocker.
+
+### Nachtrag: Einheitliche Plattformgestaltung - 08.12.2026
+
+Die gemeinsame sichtbare UI-Schicht wurde auf dem aktuellen Staging-Merge `716eb38bbcbb18bd486d274042c0526e2e840964` konsolidiert. Cache-Versionen der Einbindungen werden auf `v=5` vereinheitlicht; Website Studio verwendet keinen doppelten `cfs_zockt`-Headertext mehr. Bestehende Funktionslogik, Website-Studio-Sicherheitskorrekturen, Migrationen und Providergrenzen blieben erhalten.
+
+Nachweis: lokale HTML-Integrität, Responsive-Vertrag, Assetprüfung, Browser-Capture-Vertrag und vollständige Regression PASS. Authentifizierte Studio-Screenshots und Lighthouse-Werte bleiben für den normalen Windows-Benutzerlauf offen; Migrationen 037-039 wurden nicht angewendet.
+
+### Nachtrag: Verifizierter Notfallrestore und Medienbackup – 09.12.2026
+
+- Nach vom Betreiber übermitteltem tatsächlichem Windows-Prüflauf: verschlüsseltes logisches Render-Archiv SHA-256 `307D7A3EC44ADEC5EC1D998B9BD012FC4025FA71316152AD33F1F3F91C452DB8`; Entschlüsselung, SQL-Restore und nativer PostgreSQL-18-Dump-/Restore-Roundtrip PASS im frischen isolierten Cluster auf 127.0.0.1:64550. 26 Tabellen, 199 Spalten, 4 Datensätze, 59 Indizes, 70 Constraints (ohne NOT NULL), 2 Sequenzen. Temporäre Datenbanken, Klartext und Testcluster nachweislich entfernt; bestehender Cluster auf Port 64549 nicht verändert. Kein externer Datenbankkontakt. Der native Dump stammt aus dem restaurierten Archiv, nicht unmittelbar von Render.
+- Nach Betreiberbericht: lokales Medienbackup 36 Dateien / 9.051.848 Bytes; SHA-256-Dateimanifest, Dateigrößenvergleich und Verzeichnisstruktur PASS; Quelle unverändert. Keine Sicherungsdateien, Schlüssel oder privaten Pfade im öffentlichen Repository.
+- Neon-Sicherungszweige vom 09.12.2026 vorhanden. Verbindungsziel der Render-Dienste und Vollständigkeit außerhalb der Datenbank gespeicherter Remote-Dateien bleiben offen. Keine Garantie über neuere Änderungen nach dem Export.
+- CI 776: authentifizierte Browser-Matrix 432/432 und isolierter Migrationsnachweis 39/39 PASS; Lighthouse-Start blockiert. CI 777: transienter Wechsel des Dokumentkontexts während eines lesenden DOM-Snapshots. Testkorrektur wartet begrenzt auf ein stabiles Dokument; Schreibaktionen werden nicht wiederholt. Neuer CI-Nachweis erforderlich. Kein Merge/Deploy, bevor alle Freigabekriterien erfüllt sind.
+- Migrationen 037–039 weiterhin unregistriert und nicht auf Staging angewendet; Produktionsfreigabeblocker 026 unverändert. Keine produktive Änderung.
+
+### Nachtrag: PR #132 Performance-Finalisierung und echte CI-Abnahme – 09.12.2026
+
+Der bestehende Feature-Branch `feat/unified-platform-ui-20261208` enthält den aktuellen Staging-Vorfahren `716eb38bbcbb18bd486d274042c0526e2e840964`. Der nachfolgende Stand wurde ausschließlich im bestehenden PR #132 bearbeitet; es wurden keine Produktions-, Provider- oder Datenbankänderungen durchgeführt.
+
+Umgesetzte, gemessene Änderungen:
+
+- `index.html`: Das alte 69-KB-`favicon.ico` wird nicht mehr angefordert; Favicon und Manifest verwenden das bereits vorhandene freigegebene `cfs-zockt-mark-clean-540.webp`. `styles.css` und neun nicht für den Above-the-fold-Bereich erforderliche Stylesheets werden parallel per Preload mit `noscript`-Fallback geladen. Ein kleiner, identischer kritischer Grundstil hält Body, Box-Sizing, Typografie und Bildgrenzen beim ersten Render stabil.
+- `assets/css/cfs-r111-atmosphere.css` und `assets/css/cfs-reference-system.css`: doppelte sichtbare Hero-/About-Hintergrundbildinstanzen entfernt; der vorhandene Body-Hintergrund und die Navy/Cyan-Verläufe bleiben erhalten. Die Hero-Markierung wurde nach einem gemessenen Regressionstest unverändert als freigegebenes Bild beibehalten.
+- `scripts/measure-local-lighthouse.mjs`: nur beobachtende LCP-Diagnostik über `PerformanceObserver` ergänzt. Keine Schwelle, Drosselung, Browser-Sandbox oder Prüfbedingung wurde abgeschwächt. Der inkompatible `browser.disconnect()`-Aufruf wurde entfernt; der vorhandene Launcher beendet den Browser kontrolliert.
+- Die nicht bestandene Hero-CSS-Variante wurde nach echter Messung zurückgenommen und ist nicht Bestandteil des freigegebenen Ergebnisses.
+
+Tatsächlicher Nachweis im erfolgreichen Lauf:
+
+- GitHub Actions `Website checks`, Run `48301301866`, Job `148294000630`: SUCCESS.
+- `npm run check`, PowerShell-5.1-Prüfung, Launcher-/OBS-Read-only-Simulationen, PostgreSQL-18-Recovery/Backup-/Restore-Rehearsal und isolierte Rehearsal der Migrationen 037–039: PASS. Der erwartete Ledgerstand der Laufzeit blieb 36; Migrationen 037–039 wurden nicht registriert oder angewendet.
+- Authentifizierte Browser-Matrix: PASS. Website Studio: Seite auswählen, Texte/Design/Navigations-/Header-/Footer-/Medienbearbeitung, Desktop-/Mobile-Vorschau, Entwurf/Reload/Neustart, Veröffentlichung, private Entwürfe, Restore/Republish, atomarer Revisionskonflikt, mehrdeutiger Slug sowie fremde/private Medienreferenzen: PASS. Creator- und Merch-Shop nutzen die gemeinsame Verwaltung; Bilder, Ersetzen, Beschreibungen, Kategorien und Varianten: PASS. Commerce und Billing blieben deaktiviert.
+- Lighthouse im tatsächlichen CI-Lauf gegen `http://127.0.0.1:10001`, mit bestehender Drosselung (RTT 150 ms, 1.638,4 Kbit/s, CPU 4x): Desktop Performance 96, Accessibility 100, Best Practices 100, SEO 100, LCP 1.056,6 ms, CLS 0, TBT 0; Mobile Performance 100, Accessibility 100, Best Practices 100, SEO 100, LCP 1.059,6 ms, CLS 0, TBT 0. Die beobachtete LCP-Fläche war der statische Hero-Textabsatz; keine Lighthouse-Opportunity blieb offen.
+- Ein vorheriger einzelner Website-Studio-Timeout wurde nicht als PASS gewertet. Der ausschließlich fehlgeschlagene Job wurde erneut ausgeführt und bestand; der anschließende vollständige Fallback-CSS-Lauf bestand ebenfalls.
+
+Aktueller PR-Stand zum Zeitpunkt dieses Nachtrags: PR #132 offen, Draft, mergeable; Head vor diesem Berichtsnachtrag `807b44fd18dabe66f7ca8bda38387fd4ebc72eb0`. Kein Merge, kein Render-Deployment und keine Produktionsfreigabe. Die bestehenden Schutzgrenzen bleiben unverändert: Migration 026 bleibt Produktionsfreigabeblocker; 037–039 benötigen eine gesonderte ausdrückliche Freigabe; keine echten Zahlungen, Provideraktionen, LIVE-Streams, Discord-OAuth- oder OBS-Schreibaktionen.
+

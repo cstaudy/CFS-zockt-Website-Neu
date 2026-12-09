@@ -104,3 +104,12 @@ details.admin-workspace{scroll-margin-top:90px;}
 .moderation-save-message.is-error{color:#ffc0bc}
 .review-admin-actions button[disabled],.support-admin-actions button[disabled]{cursor:wait;opacity:.65}
 @media(max-width:1350px){.admin-root-access{grid-template-columns:minmax(230px,1fr) minmax(260px,1.3fr)}.admin-root-links{grid-column:1/-1;justify-content:flex-start}}
+
+/* PR132: keep the privileged step-up controls inside the tablet viewport. */
+.admin-security-stepup > .admin-security-stepup-copy,
+.admin-security-stepup > .admin-security-stepup-form { min-width: 0; }
+.admin-security-stepup-form > input { box-sizing: border-box; width: 100%; min-width: 0; }
+@media (min-width: 901px) and (max-width: 1200px) {
+  .admin-security-stepup { grid-template-columns: minmax(0, 1fr); }
+  .admin-security-stepup-form { grid-template-columns: minmax(0, 1fr) auto auto; }
+}

@@ -149,11 +149,12 @@ try {
   };
 
   await page.goto(`${base}/pages/website-studio.html`);
-  await page.locator("#studioComponents button").first().waitFor();
+  await page.waitForFunction(() => document.querySelector("main")?.dataset.studioAvailable === "true" && !document.querySelector("#studioNew")?.disabled);
   const existingPageButton = page.locator("#studioExistingPages button[data-import-page]").first();
   const existingPageSelected = await existingPageButton.count() > 0;
   if (existingPageSelected) {
     await existingPageButton.click();
+    await waitNotice("#studioNotice", "Bestehende Seite übernommen:");
     await page.locator("#studioCanvas [data-node-path]").first().waitFor();
   }
   await page.locator("#studioNew").click();
@@ -161,20 +162,21 @@ try {
   await page.locator("#studioNewForm input[name=slug]").fill(slug);
   await page.locator("#studioNewForm input[name=title]").fill(studioTitle);
   await page.locator("#studioNewForm button[type=submit]").click();
-  await page.locator("#studioCanvas [data-node-path]").first().waitFor();
+  await page.waitForFunction(({ title, slug }) => document.querySelector("#studioCanvasTitle")?.textContent === title && document.querySelector("#studioRevision")?.textContent.startsWith("Revision 1 ·") && document.querySelector("#studioPageList button.active")?.innerText.includes("/" + slug) && document.querySelector("#studioDialog")?.hidden === true, { title: studioTitle, slug });
   await page.locator("#studioCanvas [data-node-path]").first().click();
   await page.locator("#studioProperties textarea[data-prop=text]").fill(textV1);
   await Promise.all([
     page.waitForResponse(response => response.url().includes("/api/admin/website-studio/pages/") && response.request().method() === "PUT" && response.status() === 200),
     page.locator("#studioSave").click()
   ]);
-  await page.waitForFunction(() => (document.querySelector("#studioRevision")?.textContent || "").includes("Revision 2"));
+  await page.waitForFunction(({ title, text }) => document.querySelector("#studioCanvasTitle")?.textContent === title && document.querySelector("#studioRevision")?.textContent.startsWith("Revision 2 ·") && document.querySelector("#studioNotice")?.textContent.includes("Entwurf gespeichert") && document.querySelector("#studioCanvas")?.innerText.includes(text), { title: studioTitle, text: textV1 });
+  await page.locator("#studioCanvas [data-node-path]").first().click();
   await page.locator("#studioProperties textarea[data-prop=text]").fill(textV2);
   await Promise.all([
     page.waitForResponse(response => response.url().includes("/api/admin/website-studio/pages/") && response.request().method() === "PUT" && response.status() === 200),
     page.locator("#studioSave").click()
   ]);
-  await page.waitForFunction(() => (document.querySelector("#studioRevision")?.textContent || "").includes("Revision 3"));
+  await page.waitForFunction(({ title, text }) => document.querySelector("#studioCanvasTitle")?.textContent === title && document.querySelector("#studioRevision")?.textContent.startsWith("Revision 3 ·") && document.querySelector("#studioNotice")?.textContent.includes("Entwurf gespeichert") && document.querySelector("#studioCanvas")?.innerText.includes(text), { title: studioTitle, text: textV2 });
   const activePageId = await page.locator("#studioPageList button.active").getAttribute("data-page-id");
   assert(activePageId, "The newly created Website Studio page must remain selected after saving.");
   const savedVersions = await api(base, "GET", `/api/admin/website-studio/pages/${encodeURIComponent(activePageId)}/versions`, { cookie });

@@ -129,6 +129,31 @@ async function evaluate(cdp, expression) {
   return result.result?.value;
 }
 
+// Only retry read-only DOM observations interrupted by a navigation.
+// Never replay a click, input event, or other mutating browser operation.
+async function observeStablePage(cdp, expression, description) {
+  let lastError;
+  for (let attempt = 0; attempt < 8; attempt++) {
+    try {
+      const before = await evaluate(cdp, "({url:location.href, timeOrigin:performance.timeOrigin, ready:document.readyState})");
+      if (before.ready !== "interactive" && before.ready !== "complete") {
+        await delay(150);
+        continue;
+      }
+      const result = await evaluate(cdp, expression);
+      await delay(150);
+      const after = await evaluate(cdp, "({url:location.href, timeOrigin:performance.timeOrigin, ready:document.readyState})");
+      if (before.url === after.url && before.timeOrigin === after.timeOrigin &&
+          (after.ready === "interactive" || after.ready === "complete")) return result;
+    } catch (error) {
+      if (!/Execution context was destroyed|Cannot find context with specified id|Cannot find execution context|Inspected target navigated/i.test(String(error?.message || error))) throw error;
+      lastError = error;
+    }
+    await delay(150);
+  }
+  throw new Error(`Unstable browser document during ${description}: ${lastError?.message || "navigation did not settle"}`);
+}
+
 async function browserWait(expression, description, attempts = 40) {
   for (let attempt = 0; attempt < attempts; attempt++) {
     const result = await evaluate(cdp, expression).catch(() => false);
@@ -267,7 +292,7 @@ try {
       await delay(100);
     }
     await delay(150);
-    const loginState = await evaluate(cdp, "({ path: location.pathname, loginPanel: Boolean(document.querySelector('#loginPanel')) })");
+    const loginState = await observeStablePage(cdp, "({ path: location.pathname, loginPanel: Boolean(document.querySelector('#loginPanel')) })", `anonymous login ${viewport.name}`);
     assert.equal(loginState.path, "/pages/login.html", `Anonymous login capture redirected unexpectedly at ${viewport.name}.`);
     assert.equal(loginState.loginPanel, true, `Anonymous login panel missing at ${viewport.name}.`);
     const image = await cdp.call("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
@@ -287,8 +312,8 @@ try {
           await delay(100);
         }
         await delay(150);
-        const snapshot = await evaluate(cdp, `(() => { const visible = el => { const style = getComputedStyle(el); return !el.disabled && style.display !== 'none' && style.visibility !== 'hidden' && Boolean(el.offsetWidth || el.offsetHeight || el.getClientRects().length); }; const wideElements = (document.documentElement?.scrollWidth || 0) > innerWidth + 1 ? [...document.querySelectorAll('body *')].map(el => { const rect = el.getBoundingClientRect(); return { tag: el.tagName.toLowerCase(), id: el.id || '', className: typeof el.className === 'string' ? el.className.slice(0, 120) : '', left: Math.round(rect.left), right: Math.round(rect.right), width: Math.round(rect.width), scrollWidth: el.scrollWidth || 0 }; }).filter(item => item.right > innerWidth + 1 || item.left < -1 || item.scrollWidth > innerWidth + 1).sort((a,b) => (b.right - b.left) - (a.right - a.left)).slice(0, 12) : []; const layoutDetails = ['.admin-control-links','.admin-start-grid'].map(selector => { const el = document.querySelector(selector); if (!el) return null; const style = getComputedStyle(el); return { selector, clientWidth: el.clientWidth, scrollWidth: el.scrollWidth, gridTemplateColumns: style.gridTemplateColumns, width: style.width, boxSizing: style.boxSizing, overflow: style.overflow, children: [...el.children].map(child => { const rect = child.getBoundingClientRect(); const childStyle = getComputedStyle(child); return { tag: child.tagName.toLowerCase(), className: typeof child.className === 'string' ? child.className : '', left: Math.round(rect.left), right: Math.round(rect.right), width: Math.round(rect.width), scrollWidth: child.scrollWidth, minWidth: childStyle.minWidth, widthStyle: childStyle.width }; }) }; }).filter(Boolean); return { path: location.pathname, title: document.title, ready: document.readyState, viewport: innerWidth, contentWidth: document.documentElement?.scrollWidth || 0, overflow: (document.documentElement?.scrollWidth || 0) > innerWidth + 1, wideElements, layoutDetails, headings: document.querySelectorAll('h1,h2,h3').length, missingAlt: [...(document.images || [])].filter(image => visible(image) && !image.hasAttribute('alt')).length, unlabeledInputs: [...document.querySelectorAll('input,select,textarea')].filter(el => visible(el) && el.type !== 'hidden' && !el.getAttribute('aria-label') && !el.getAttribute('aria-labelledby') && !(el.labels && el.labels.length) && !el.closest('label')).length, focusable: [...document.querySelectorAll('a[href],button,input,select,textarea,[tabindex]')].filter(el => visible(el) && el.tabIndex >= 0).length, visibleErrors: [...document.querySelectorAll('[role=alert],.error,.notice-error')].filter(el => visible(el) && el.textContent.trim()).length, bodyTextLength: document.body?.innerText?.length || 0 }; })()`);
-        const record = { account: account.display_name, path: targetPath, viewport: viewport.name, ...snapshot };
+        const snapshot = await observeStablePage(cdp, `(() => { const visible = el => { const style = getComputedStyle(el); return !el.disabled && style.display !== 'none' && style.visibility !== 'hidden' && Boolean(el.offsetWidth || el.offsetHeight || el.getClientRects().length); }; const wideElements = (document.documentElement?.scrollWidth || 0) > innerWidth + 1 ? [...document.querySelectorAll('body *')].map(el => { const rect = el.getBoundingClientRect(); return { tag: el.tagName.toLowerCase(), id: el.id || '', className: typeof el.className === 'string' ? el.className.slice(0, 120) : '', left: Math.round(rect.left), right: Math.round(rect.right), width: Math.round(rect.width), scrollWidth: el.scrollWidth || 0 }; }).filter(item => item.right > innerWidth + 1 || item.left < -1 || item.scrollWidth > innerWidth + 1).sort((a,b) => (b.right - b.left) - (a.right - a.left)).slice(0, 12) : []; const layoutDetails = ['.admin-control-links','.admin-start-grid'].map(selector => { const el = document.querySelector(selector); if (!el) return null; const style = getComputedStyle(el); return { selector, clientWidth: el.clientWidth, scrollWidth: el.scrollWidth, gridTemplateColumns: style.gridTemplateColumns, width: style.width, boxSizing: style.boxSizing, overflow: style.overflow, children: [...el.children].map(child => { const rect = child.getBoundingClientRect(); const childStyle = getComputedStyle(child); return { tag: child.tagName.toLowerCase(), className: typeof child.className === 'string' ? child.className : '', left: Math.round(rect.left), right: Math.round(rect.right), width: Math.round(rect.width), scrollWidth: child.scrollWidth, minWidth: childStyle.minWidth, widthStyle: childStyle.width }; }) }; }).filter(Boolean); return { path: location.pathname, title: document.title, ready: document.readyState, viewport: innerWidth, contentWidth: document.documentElement?.scrollWidth || 0, overflow: (document.documentElement?.scrollWidth || 0) > innerWidth + 1, wideElements, layoutDetails, headings: document.querySelectorAll('h1,h2,h3').length, missingAlt: [...(document.images || [])].filter(image => visible(image) && !image.hasAttribute('alt')).length, unlabeledInputs: [...document.querySelectorAll('input,select,textarea')].filter(el => visible(el) && el.type !== 'hidden' && !el.getAttribute('aria-label') && !el.getAttribute('aria-labelledby') && !(el.labels && el.labels.length) && !el.closest('label')).length, focusable: [...document.querySelectorAll('a[href],button,input,select,textarea,[tabindex]')].filter(el => visible(el) && el.tabIndex >= 0).length, visibleErrors: [...document.querySelectorAll('[role=alert],.error,.notice-error')].filter(el => visible(el) && el.textContent.trim()).length, bodyTextLength: document.body?.innerText?.length || 0 }; })()`, `${account.display_name} ${targetPath} ${viewport.name}`);
+        const record = { ...snapshot, account: account.display_name, requested_path: targetPath, viewport_name: viewport.name };
         results.push(record);
         if (record.overflow || record.missingAlt || record.unlabeledInputs) errors.push(record);
         if (screenshots.has(targetPath) && (viewport.name === "desktop" || viewport.name === "mobile")) {
@@ -317,7 +342,7 @@ try {
   const studioTextV1 = `Browser-Text ${randomUUID().slice(0, 8)}`;
   const studioTextV2 = `Browser-Text-Revision ${randomUUID().slice(0, 8)}`;
   await browserNavigate("/pages/website-studio.html");
-  await browserWait("Boolean(document.querySelector('#studioNew') && document.querySelector('#studioDesignSave') && document.querySelector('#studioPageList'))", "Website Studio controls");
+  await browserWait("Boolean(document.querySelector('#studioNew') && !document.querySelector('#studioNew').disabled && document.querySelector('#studioDesignSave') && document.querySelector('#studioPageList'))", "Website Studio controls enabled");
   await browserClick("#studioNew");
   await browserWait("document.querySelector('#studioDialog')?.hidden === false", "Website Studio new-page dialog");
   await browserSetValue("#studioNewForm input[name=slug]", studioSlug);
@@ -328,20 +353,20 @@ try {
   await browserWait("Boolean(document.querySelector('#studioProperties textarea[data-prop=text]'))", "Website Studio text property");
   await browserSetValue("#studioProperties textarea[data-prop=text]", studioTextV1);
   await browserClick("#studioSave");
-  await browserWait("document.querySelector('#studioNotice')?.textContent.includes('Entwurf gespeichert')", "Website Studio draft save");
+  await browserWait(`document.querySelector('#studioRevision')?.textContent.startsWith('Revision 2 ·') && document.querySelector('#studioNotice')?.textContent.includes('Entwurf gespeichert') && document.querySelector('#studioCanvas')?.innerText.includes(${JSON.stringify(studioTextV1)})`, "Website Studio draft revision 2 committed");
   await browserClick("#studioCanvas [data-node-path]");
   await browserSetValue("#studioProperties textarea[data-prop=text]", studioTextV2);
   await browserClick("#studioSave");
-  await browserWait("document.querySelector('#studioNotice')?.textContent.includes('Entwurf gespeichert')", "Website Studio second draft save");
+  await browserWait(`document.querySelector('#studioRevision')?.textContent.startsWith('Revision 3 ·') && document.querySelector('#studioNotice')?.textContent.includes('Entwurf gespeichert') && document.querySelector('#studioCanvas')?.innerText.includes(${JSON.stringify(studioTextV2)})`, "Website Studio draft revision 3 committed");
   await evaluate(cdp, "window.prompt = () => '2'; true");
   await browserClick("#studioVersions");
-  await browserWait("document.querySelector('#studioNotice')?.textContent.includes('Revision 2')", "Website Studio version restore");
+  await browserWait(`document.querySelector('#studioRevision')?.textContent.startsWith('Revision 4 ·') && document.querySelector('#studioNotice')?.textContent.includes('Revision 2') && document.querySelector('#studioCanvas')?.innerText.includes(${JSON.stringify(studioTextV1)})`, "Website Studio version 2 restored as revision 4");
   const restoredText = await evaluate(cdp, "document.querySelector('#studioCanvas')?.innerText || ''");
   assert(restoredText.includes(studioTextV1), "Website Studio version restore did not restore the earlier text");
   await browserNavigate("/pages/website-studio.html");
   await browserWait(`document.querySelector('#studioPageList')?.innerText.includes(${JSON.stringify(studioTitle)})`, "Website Studio persisted page after reload");
   await evaluate(cdp, `(() => { const button = [...document.querySelectorAll('#studioPageList button[data-page-id]')].find(item => item.innerText.includes(${JSON.stringify(studioTitle)})); if (!button) throw new Error('Persisted Website Studio page was not selectable'); button.click(); return true; })()`);
-  await browserWait("Boolean(document.querySelector('#studioCanvas [data-node-path]'))", "Website Studio page selection after reload");
+  await browserWait(`document.querySelector('#studioRevision')?.textContent.startsWith('Revision 4 ·') && document.querySelector('#studioCanvas')?.innerText.includes(${JSON.stringify(studioTextV1)})`, "Website Studio persisted revision 4 after reload");
   const persistedStudioText = await evaluate(cdp, "document.querySelector('#studioCanvas')?.innerText || ''");
   assert(persistedStudioText.includes(studioTextV1), "Website Studio text was not persisted after reload");
   const designTitle = `Browser Design ${randomUUID().slice(0, 8)}`;
@@ -351,7 +376,7 @@ try {
   await browserNavigate("/pages/website-studio.html");
   await browserWait(`document.querySelector('#studioHeaderTitle')?.value === ${JSON.stringify(designTitle)}`, "Website Studio global design persistence");
   await browserClick("#studioDesignRestore");
-  await browserWait("document.querySelector('#studioHeaderTitle')?.value === 'cfs_zockt'", "Website Studio original design restore");
+  await browserWait("document.querySelector('#studioHeaderTitle')?.value === 'cfs_zockt' && document.querySelector('#studioNotice')?.textContent.includes('Ursprüngliches CFS-Design als neuer lokaler Entwurf gespeichert')", "Website Studio original design restore committed");
   functionalFlows.website_studio = { created_page: true, edited_text: true, saved_after_reload: true, restored_version: true, saved_global_design: true, restored_original_design: true, published: false };
 
   const productKey = `browser-shop-${randomUUID().slice(0, 8)}`;
@@ -444,6 +469,8 @@ try {
   const layoutErrors = results.filter(record => record.overflow);
   await writeFile(join(reportRoot, "authenticated-browser-results.json"), JSON.stringify({ generated_at: new Date().toISOString(), base, accounts: Object.fromEntries(Object.entries(accounts).map(([key, account]) => [key, { email: "[redacted]", display_name: account.display_name, synthetic: true }])), page_count: paths.length, viewports: widths, results, functional_flows: functionalFlows, accessibility_scope: "DOM-level automated checks plus layout/focus/form labels; screen-reader/manual WCAG audit not claimed", error_records: errors, accessibility_errors: accessibilityErrors, layout_overflow_records: layoutErrors, screenshot_errors: screenshotErrors }, null, 2));
   assert.equal(accessibilityErrors.length, 0, `Browser accessibility checks found ${accessibilityErrors.length} records; see report.`);
+  assert.equal(layoutErrors.length, 0, `Browser layout checks found ${layoutErrors.length} overflow records; see report.`);
+  assert.equal(screenshotErrors.length, 0, `Browser screenshot capture found ${screenshotErrors.length} errors; see report.`);
   cdp.socket.close();
   actualBrowser.kill();
   await pool.end();
