@@ -201,9 +201,9 @@ async function serveStatic(req, res) {
       let websiteStudioPublicAssetSchema = false;
       try {
         const schema = (await pool.query(
-          "select to_regclass('public.website_studio_pages') as pages, to_regclass('public.website_studio_page_versions') as versions, to_regclass('public.website_studio_media') as media"
+          "select to_regclass('public.website_studio_pages') as pages, to_regclass('public.website_studio_page_versions') as versions, to_regclass('public.website_studio_media') as media, to_regclass('public.website_studio_designs') as designs, to_regclass('public.website_studio_navigation') as navigation"
         )).rows[0];
-        websiteStudioPublicAssetSchema = Boolean(schema?.pages && schema?.versions && schema?.media);
+        websiteStudioPublicAssetSchema = Boolean(schema?.pages && schema?.versions && schema?.media && schema?.designs && schema?.navigation);
       } catch { /* Missing optional schema must remain a neutral private-asset state. */ }
       const websiteStudioPublicAssetSql = websiteStudioPublicAssetSchema
         ? `union all
@@ -212,7 +212,20 @@ async function serveStatic(req, res) {
             join website_studio_page_versions version on version.page_id=page.id and version.account_id=page.account_id and version.revision=page.published_revision and version.state='published'
             join website_studio_media website_media on website_media.account_id=asset.account_id and website_media.storage_path=asset.storage_path and website_media.visibility='published'
             where asset.storage_path=$1
-              and jsonb_path_exists(version.document,'$.** ? (@ == $url)'::jsonpath,jsonb_build_object('url',$2::text))`
+              and (page.source_path is null or page.source_path in ('index.html','pages/shop.html','pages/merch.html','pages/support.html'))
+              and not exists (
+                select 1 from website_studio_pages other
+                join website_studio_page_versions ov on ov.page_id=other.id and ov.account_id=other.account_id and ov.revision=other.published_revision and ov.state='published'
+                where other.slug=page.slug and other.id<>page.id and other.status='published'
+                  and (other.source_path is null or other.source_path in ('index.html','pages/shop.html','pages/merch.html','pages/support.html'))
+              )
+              and (
+                jsonb_path_exists(version.document,'$.** ? (@ == $url)'::jsonpath,jsonb_build_object('url',$2::text))
+                or exists (select 1 from website_studio_designs design where design.account_id=asset.account_id and design.published_revision is not null
+                  and jsonb_path_exists(design.published_document,'$.** ? (@ == $url)'::jsonpath,jsonb_build_object('url',$2::text)))
+                or exists (select 1 from website_studio_navigation nav where nav.account_id=asset.account_id and nav.published_revision is not null
+                  and jsonb_path_exists(nav.published_document,'$.** ? (@ == $url)'::jsonpath,jsonb_build_object('url',$2::text)))
+              )`
         : "";
       try {
         published = await pool.query(
