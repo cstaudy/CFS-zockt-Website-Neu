@@ -57,6 +57,48 @@ async function launchCiChromium() {
   }
 }
 
+async function captureObservedLcp(port, formFactor) {
+  const browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`);
+  let page = null;
+  try {
+    const context = browser.contexts()[0];
+    page = await context.newPage();
+    await page.setViewportSize(formFactor === "mobile" ? { width: 390, height: 844 } : { width: 1280, height: 900 });
+    await page.addInitScript(() => {
+      globalThis.__cfsObservedLcp = null;
+      new PerformanceObserver(list => {
+        for (const entry of list.getEntries()) {
+          const element = entry.element;
+          globalThis.__cfsObservedLcp = {
+            start_time_ms: Number(entry.startTime.toFixed(1)),
+            tag: element?.tagName || null,
+            id: element?.id || null,
+            class_name: typeof element?.className === "string" ? element.className.slice(0, 160) : null,
+            text: typeof element?.textContent === "string" ? element.textContent.replace(/\s+/g, " ").trim().slice(0, 160) : null,
+            src: element?.currentSrc || element?.src || null
+          };
+        }
+      }).observe({ type: "largest-contentful-paint", buffered: true });
+    });
+    await page.goto(baseUrl, { waitUntil: "load", timeout: 10000 });
+    await page.waitForTimeout(4000);
+    return await page.evaluate(() => {
+      const value = globalThis.__cfsObservedLcp;
+      if (!value) return null;
+      try {
+        const url = value.src ? new URL(value.src) : null;
+        value.src = url && url.origin === location.origin && /^\/assets\/(css|js|img)\//.test(url.pathname) ? url.pathname : null;
+      } catch {
+        value.src = null;
+      }
+      return value;
+    });
+  } finally {
+    await page?.close().catch(() => {});
+    browser.disconnect();
+  }
+}
+
 if (!isLocal(baseUrl)) {
   const report = { status: "BLOCKED", reason: "Lighthouse akzeptiert ausschließlich eine lokale Loopback-URL.", generated_at: new Date().toISOString() };
   await save(report); console.log(JSON.stringify(report)); process.exitCode = 2;
@@ -96,6 +138,7 @@ if (!isLocal(baseUrl)) {
         const lcpElementItem = audits["largest-contentful-paint-element"]?.details?.items?.[0] || {};
         const lcpNode = lcpElementItem.node || {};
         const lcpAuditItem = audits["largest-contentful-paint"]?.details?.items?.[0] || {};
+        const observedLcp = await captureObservedLcp(chrome.port, formFactor);
         const lcpElement = {
           selector: typeof lcpNode.selector === "string" ? lcpNode.selector.slice(0, 240) : null,
           snippet: typeof lcpNode.snippet === "string" ? lcpNode.snippet.replace(/\s+/g, " ").slice(0, 240) : null,
@@ -108,7 +151,7 @@ if (!isLocal(baseUrl)) {
           .flatMap(item => Array.isArray(item.items) ? item.items : [])
           .filter(item => typeof item.subpart === "string" && Number.isFinite(item.duration))
           .map(item => ({ phase: item.subpart, duration_ms: Math.round(item.duration) }));
-        results.push({ form_factor: formFactor, categories, lcp_ms: audits["largest-contentful-paint"]?.numericValue ?? null, cls: audits["cumulative-layout-shift"]?.numericValue ?? null, tbt_ms: audits["total-blocking-time"]?.numericValue ?? null, fcp_ms: audits["first-contentful-paint"]?.numericValue ?? null, speed_index_ms: audits["speed-index"]?.numericValue ?? null, throttling: result.lhr.configSettings.throttling, lcp_breakdown: lcpBreakdown, lcp_element: lcpElement, opportunities, largest_local_assets: assetRequests });
+        results.push({ form_factor: formFactor, categories, lcp_ms: audits["largest-contentful-paint"]?.numericValue ?? null, cls: audits["cumulative-layout-shift"]?.numericValue ?? null, tbt_ms: audits["total-blocking-time"]?.numericValue ?? null, fcp_ms: audits["first-contentful-paint"]?.numericValue ?? null, speed_index_ms: audits["speed-index"]?.numericValue ?? null, throttling: result.lhr.configSettings.throttling, lcp_breakdown: lcpBreakdown, lcp_element: lcpElement, observed_lcp: observedLcp, opportunities, largest_local_assets: assetRequests });
       }
       const report = { status: "PASS", generated_at: new Date().toISOString(), base_url: baseUrl, tool: "Lighthouse", results, thresholds: { performance: 90, accessibility: 95, best_practices: 95, seo: 95 }, note: "Messwerte sind der lokale Lauf; Zielwerte werden nicht als erreicht behauptet, wenn sie unterschritten werden." };
       const thresholds = { performance: 90, accessibility: 95, "best-practices": 95, seo: 95 };
