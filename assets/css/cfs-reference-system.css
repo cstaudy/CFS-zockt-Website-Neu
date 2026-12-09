@@ -4,7 +4,7 @@ html{scroll-behavior:smooth}
 body{background-color:var(--cfs-navy);color:var(--cfs-ink)}
 :where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:3px solid var(--cfs-cyan)!important;outline-offset:3px!important}
 ::selection{background:var(--cfs-cyan);color:#02121d}
-body.public-home .gaming-hero{background-image:linear-gradient(90deg,rgba(2,12,22,.91),rgba(2,12,22,.36)),url('/assets/img/brand/cfs-site-background-r110.webp')!important;background-size:cover!important;background-position:center!important}
+body.public-home .gaming-hero{background-image:linear-gradient(90deg,rgba(2,12,22,.91),rgba(2,12,22,.36))!important;background-size:cover!important;background-position:center!important}
 body.public-home .r104-hero-mark{opacity:.9!important;filter:drop-shadow(0 0 24px rgba(0,200,255,.25))!important;right:6%!important;top:-62px!important;width:min(38vw,460px)!important}
 body.public-home .r104-hero-copy h1 span{font-size:clamp(24px,3vw,39px);letter-spacing:-.025em;line-height:1.2;display:inline-block}
 .cfs-about{max-width:1120px;margin:48px auto;padding:0 20px}
