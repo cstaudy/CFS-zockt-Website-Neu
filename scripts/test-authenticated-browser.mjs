@@ -317,7 +317,7 @@ try {
   const studioTextV1 = `Browser-Text ${randomUUID().slice(0, 8)}`;
   const studioTextV2 = `Browser-Text-Revision ${randomUUID().slice(0, 8)}`;
   await browserNavigate("/pages/website-studio.html");
-  await browserWait("Boolean(document.querySelector('#studioNew') && document.querySelector('#studioDesignSave') && document.querySelector('#studioPageList'))", "Website Studio controls");
+  await browserWait("Boolean(document.querySelector('#studioNew') && !document.querySelector('#studioNew').disabled && document.querySelector('#studioDesignSave') && document.querySelector('#studioPageList'))", "Website Studio controls enabled");
   await browserClick("#studioNew");
   await browserWait("document.querySelector('#studioDialog')?.hidden === false", "Website Studio new-page dialog");
   await browserSetValue("#studioNewForm input[name=slug]", studioSlug);
@@ -328,20 +328,20 @@ try {
   await browserWait("Boolean(document.querySelector('#studioProperties textarea[data-prop=text]'))", "Website Studio text property");
   await browserSetValue("#studioProperties textarea[data-prop=text]", studioTextV1);
   await browserClick("#studioSave");
-  await browserWait("document.querySelector('#studioNotice')?.textContent.includes('Entwurf gespeichert')", "Website Studio draft save");
+  await browserWait(`document.querySelector('#studioRevision')?.textContent.startsWith('Revision 2 ·') && document.querySelector('#studioNotice')?.textContent.includes('Entwurf gespeichert') && document.querySelector('#studioCanvas')?.innerText.includes(${JSON.stringify(studioTextV1)})`, "Website Studio draft revision 2 committed");
   await browserClick("#studioCanvas [data-node-path]");
   await browserSetValue("#studioProperties textarea[data-prop=text]", studioTextV2);
   await browserClick("#studioSave");
-  await browserWait("document.querySelector('#studioNotice')?.textContent.includes('Entwurf gespeichert')", "Website Studio second draft save");
+  await browserWait(`document.querySelector('#studioRevision')?.textContent.startsWith('Revision 3 ·') && document.querySelector('#studioNotice')?.textContent.includes('Entwurf gespeichert') && document.querySelector('#studioCanvas')?.innerText.includes(${JSON.stringify(studioTextV2)})`, "Website Studio draft revision 3 committed");
   await evaluate(cdp, "window.prompt = () => '2'; true");
   await browserClick("#studioVersions");
-  await browserWait("document.querySelector('#studioNotice')?.textContent.includes('Revision 2')", "Website Studio version restore");
+  await browserWait(`document.querySelector('#studioRevision')?.textContent.startsWith('Revision 4 ·') && document.querySelector('#studioNotice')?.textContent.includes('Revision 2') && document.querySelector('#studioCanvas')?.innerText.includes(${JSON.stringify(studioTextV1)})`, "Website Studio version 2 restored as revision 4");
   const restoredText = await evaluate(cdp, "document.querySelector('#studioCanvas')?.innerText || ''");
   assert(restoredText.includes(studioTextV1), "Website Studio version restore did not restore the earlier text");
   await browserNavigate("/pages/website-studio.html");
   await browserWait(`document.querySelector('#studioPageList')?.innerText.includes(${JSON.stringify(studioTitle)})`, "Website Studio persisted page after reload");
   await evaluate(cdp, `(() => { const button = [...document.querySelectorAll('#studioPageList button[data-page-id]')].find(item => item.innerText.includes(${JSON.stringify(studioTitle)})); if (!button) throw new Error('Persisted Website Studio page was not selectable'); button.click(); return true; })()`);
-  await browserWait("Boolean(document.querySelector('#studioCanvas [data-node-path]'))", "Website Studio page selection after reload");
+  await browserWait(`document.querySelector('#studioRevision')?.textContent.startsWith('Revision 4 ·') && document.querySelector('#studioCanvas')?.innerText.includes(${JSON.stringify(studioTextV1)})`, "Website Studio persisted revision 4 after reload");
   const persistedStudioText = await evaluate(cdp, "document.querySelector('#studioCanvas')?.innerText || ''");
   assert(persistedStudioText.includes(studioTextV1), "Website Studio text was not persisted after reload");
   const designTitle = `Browser Design ${randomUUID().slice(0, 8)}`;
@@ -351,7 +351,7 @@ try {
   await browserNavigate("/pages/website-studio.html");
   await browserWait(`document.querySelector('#studioHeaderTitle')?.value === ${JSON.stringify(designTitle)}`, "Website Studio global design persistence");
   await browserClick("#studioDesignRestore");
-  await browserWait("document.querySelector('#studioHeaderTitle')?.value === 'cfs_zockt'", "Website Studio original design restore");
+  await browserWait("document.querySelector('#studioHeaderTitle')?.value === 'cfs_zockt' && document.querySelector('#studioNotice')?.textContent.includes('Ursprüngliches CFS-Design als neuer lokaler Entwurf gespeichert')", "Website Studio original design restore committed");
   functionalFlows.website_studio = { created_page: true, edited_text: true, saved_after_reload: true, restored_version: true, saved_global_design: true, restored_original_design: true, published: false };
 
   const productKey = `browser-shop-${randomUUID().slice(0, 8)}`;
@@ -444,6 +444,8 @@ try {
   const layoutErrors = results.filter(record => record.overflow);
   await writeFile(join(reportRoot, "authenticated-browser-results.json"), JSON.stringify({ generated_at: new Date().toISOString(), base, accounts: Object.fromEntries(Object.entries(accounts).map(([key, account]) => [key, { email: "[redacted]", display_name: account.display_name, synthetic: true }])), page_count: paths.length, viewports: widths, results, functional_flows: functionalFlows, accessibility_scope: "DOM-level automated checks plus layout/focus/form labels; screen-reader/manual WCAG audit not claimed", error_records: errors, accessibility_errors: accessibilityErrors, layout_overflow_records: layoutErrors, screenshot_errors: screenshotErrors }, null, 2));
   assert.equal(accessibilityErrors.length, 0, `Browser accessibility checks found ${accessibilityErrors.length} records; see report.`);
+  assert.equal(layoutErrors.length, 0, `Browser layout checks found ${layoutErrors.length} overflow records; see report.`);
+  assert.equal(screenshotErrors.length, 0, `Browser screenshot capture found ${screenshotErrors.length} errors; see report.`);
   cdp.socket.close();
   actualBrowser.kill();
   await pool.end();
