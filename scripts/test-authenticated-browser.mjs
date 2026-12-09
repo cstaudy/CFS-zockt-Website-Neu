@@ -129,6 +129,31 @@ async function evaluate(cdp, expression) {
   return result.result?.value;
 }
 
+// Only retry read-only DOM observations interrupted by a navigation.
+// Never replay a click, input event, or other mutating browser operation.
+async function observeStablePage(cdp, expression, description) {
+  let lastError;
+  for (let attempt = 0; attempt < 8; attempt++) {
+    try {
+      const before = await evaluate(cdp, "({url:location.href, timeOrigin:performance.timeOrigin, ready:document.readyState})");
+      if (before.ready !== "interactive" && before.ready !== "complete") {
+        await delay(150);
+        continue;
+      }
+      const result = await evaluate(cdp, expression);
+      await delay(150);
+      const after = await evaluate(cdp, "({url:location.href, timeOrigin:performance.timeOrigin, ready:document.readyState})");
+      if (before.url === after.url && before.timeOrigin === after.timeOrigin &&
+          (after.ready === "interactive" || after.ready === "complete")) return result;
+    } catch (error) {
+      if (!/Execution context was destroyed|Cannot find context with specified id|Cannot find execution context|Inspected target navigated/i.test(String(error?.message || error))) throw error;
+      lastError = error;
+    }
+    await delay(150);
+  }
+  throw new Error(`Unstable browser document during ${description}: ${lastError?.message || "navigation did not settle"}`);
+}
+
 async function browserWait(expression, description, attempts = 40) {
   for (let attempt = 0; attempt < attempts; attempt++) {
     const result = await evaluate(cdp, expression).catch(() => false);
@@ -267,7 +292,7 @@ try {
       await delay(100);
     }
     await delay(150);
-    const loginState = await evaluate(cdp, "({ path: location.pathname, loginPanel: Boolean(document.querySelector('#loginPanel')) })");
+    const loginState = await observeStablePage(cdp, "({ path: location.pathname, loginPanel: Boolean(document.querySelector('#loginPanel')) })", `anonymous login ${viewport.name}`);
     assert.equal(loginState.path, "/pages/login.html", `Anonymous login capture redirected unexpectedly at ${viewport.name}.`);
     assert.equal(loginState.loginPanel, true, `Anonymous login panel missing at ${viewport.name}.`);
     const image = await cdp.call("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
@@ -287,8 +312,8 @@ try {
           await delay(100);
         }
         await delay(150);
-        const snapshot = await evaluate(cdp, `(() => { const visible = el => { const style = getComputedStyle(el); return !el.disabled && style.display !== 'none' && style.visibility !== 'hidden' && Boolean(el.offsetWidth || el.offsetHeight || el.getClientRects().length); }; const wideElements = (document.documentElement?.scrollWidth || 0) > innerWidth + 1 ? [...document.querySelectorAll('body *')].map(el => { const rect = el.getBoundingClientRect(); return { tag: el.tagName.toLowerCase(), id: el.id || '', className: typeof el.className === 'string' ? el.className.slice(0, 120) : '', left: Math.round(rect.left), right: Math.round(rect.right), width: Math.round(rect.width), scrollWidth: el.scrollWidth || 0 }; }).filter(item => item.right > innerWidth + 1 || item.left < -1 || item.scrollWidth > innerWidth + 1).sort((a,b) => (b.right - b.left) - (a.right - a.left)).slice(0, 12) : []; const layoutDetails = ['.admin-control-links','.admin-start-grid'].map(selector => { const el = document.querySelector(selector); if (!el) return null; const style = getComputedStyle(el); return { selector, clientWidth: el.clientWidth, scrollWidth: el.scrollWidth, gridTemplateColumns: style.gridTemplateColumns, width: style.width, boxSizing: style.boxSizing, overflow: style.overflow, children: [...el.children].map(child => { const rect = child.getBoundingClientRect(); const childStyle = getComputedStyle(child); return { tag: child.tagName.toLowerCase(), className: typeof child.className === 'string' ? child.className : '', left: Math.round(rect.left), right: Math.round(rect.right), width: Math.round(rect.width), scrollWidth: child.scrollWidth, minWidth: childStyle.minWidth, widthStyle: childStyle.width }; }) }; }).filter(Boolean); return { path: location.pathname, title: document.title, ready: document.readyState, viewport: innerWidth, contentWidth: document.documentElement?.scrollWidth || 0, overflow: (document.documentElement?.scrollWidth || 0) > innerWidth + 1, wideElements, layoutDetails, headings: document.querySelectorAll('h1,h2,h3').length, missingAlt: [...(document.images || [])].filter(image => visible(image) && !image.hasAttribute('alt')).length, unlabeledInputs: [...document.querySelectorAll('input,select,textarea')].filter(el => visible(el) && el.type !== 'hidden' && !el.getAttribute('aria-label') && !el.getAttribute('aria-labelledby') && !(el.labels && el.labels.length) && !el.closest('label')).length, focusable: [...document.querySelectorAll('a[href],button,input,select,textarea,[tabindex]')].filter(el => visible(el) && el.tabIndex >= 0).length, visibleErrors: [...document.querySelectorAll('[role=alert],.error,.notice-error')].filter(el => visible(el) && el.textContent.trim()).length, bodyTextLength: document.body?.innerText?.length || 0 }; })()`);
-        const record = { account: account.display_name, path: targetPath, viewport: viewport.name, ...snapshot };
+        const snapshot = await observeStablePage(cdp, `(() => { const visible = el => { const style = getComputedStyle(el); return !el.disabled && style.display !== 'none' && style.visibility !== 'hidden' && Boolean(el.offsetWidth || el.offsetHeight || el.getClientRects().length); }; const wideElements = (document.documentElement?.scrollWidth || 0) > innerWidth + 1 ? [...document.querySelectorAll('body *')].map(el => { const rect = el.getBoundingClientRect(); return { tag: el.tagName.toLowerCase(), id: el.id || '', className: typeof el.className === 'string' ? el.className.slice(0, 120) : '', left: Math.round(rect.left), right: Math.round(rect.right), width: Math.round(rect.width), scrollWidth: el.scrollWidth || 0 }; }).filter(item => item.right > innerWidth + 1 || item.left < -1 || item.scrollWidth > innerWidth + 1).sort((a,b) => (b.right - b.left) - (a.right - a.left)).slice(0, 12) : []; const layoutDetails = ['.admin-control-links','.admin-start-grid'].map(selector => { const el = document.querySelector(selector); if (!el) return null; const style = getComputedStyle(el); return { selector, clientWidth: el.clientWidth, scrollWidth: el.scrollWidth, gridTemplateColumns: style.gridTemplateColumns, width: style.width, boxSizing: style.boxSizing, overflow: style.overflow, children: [...el.children].map(child => { const rect = child.getBoundingClientRect(); const childStyle = getComputedStyle(child); return { tag: child.tagName.toLowerCase(), className: typeof child.className === 'string' ? child.className : '', left: Math.round(rect.left), right: Math.round(rect.right), width: Math.round(rect.width), scrollWidth: child.scrollWidth, minWidth: childStyle.minWidth, widthStyle: childStyle.width }; }) }; }).filter(Boolean); return { path: location.pathname, title: document.title, ready: document.readyState, viewport: innerWidth, contentWidth: document.documentElement?.scrollWidth || 0, overflow: (document.documentElement?.scrollWidth || 0) > innerWidth + 1, wideElements, layoutDetails, headings: document.querySelectorAll('h1,h2,h3').length, missingAlt: [...(document.images || [])].filter(image => visible(image) && !image.hasAttribute('alt')).length, unlabeledInputs: [...document.querySelectorAll('input,select,textarea')].filter(el => visible(el) && el.type !== 'hidden' && !el.getAttribute('aria-label') && !el.getAttribute('aria-labelledby') && !(el.labels && el.labels.length) && !el.closest('label')).length, focusable: [...document.querySelectorAll('a[href],button,input,select,textarea,[tabindex]')].filter(el => visible(el) && el.tabIndex >= 0).length, visibleErrors: [...document.querySelectorAll('[role=alert],.error,.notice-error')].filter(el => visible(el) && el.textContent.trim()).length, bodyTextLength: document.body?.innerText?.length || 0 }; })()`, `${account.display_name} ${targetPath} ${viewport.name}`);
+        const record = { ...snapshot, account: account.display_name, requested_path: targetPath, viewport_name: viewport.name };
         results.push(record);
         if (record.overflow || record.missingAlt || record.unlabeledInputs) errors.push(record);
         if (screenshots.has(targetPath) && (viewport.name === "desktop" || viewport.name === "mobile")) {
