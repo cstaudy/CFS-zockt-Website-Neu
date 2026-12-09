@@ -16,7 +16,11 @@ const draftFiles = [
 ];
 for (const name of draftFiles) {
   const contents = await readFile(new URL(`../docs/operations/${name}`, import.meta.url));
-  const hash = createHash("sha256").update(contents).digest("hex").toUpperCase();
+  // Git may check these text files out with CRLF on Windows. The reviewed
+  // schema hashes identify the repository's canonical LF content, so normalize
+  // line endings before hashing without changing any SQL draft on disk.
+  const canonicalContents = contents.toString("utf8").replace(/\r\n/g, "\n");
+  const hash = createHash("sha256").update(canonicalContents, "utf8").digest("hex").toUpperCase();
   assert.match(schemaRelease, new RegExp(hash), `Schemafreigabe muss den aktuellen Hash fuer ${name} enthalten`);
 }
 for (const path of ["migrations/037.sql", "migrations/038.sql", "migrations/039.sql"]) {

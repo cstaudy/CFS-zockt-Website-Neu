@@ -18,6 +18,12 @@ function stripComments(sql) {
   return sql.replace(/--[^\r\n]*/g, "");
 }
 
+function canonicalText(text) {
+  // The documented checksums identify LF-normalized repository content,
+  // independent of core.autocrlf on the Windows machine running this test.
+  return text.replace(/\r\n/g, "\n");
+}
+
 function summary(sql) {
   const source = stripComments(sql);
   const matches = (pattern) => [...source.matchAll(pattern)].length;
@@ -43,8 +49,8 @@ function summary(sql) {
 }
 
 for (const item of manifest.migrations) {
-  const source = await readFile(new URL(`../${item.source_draft}`, import.meta.url), "utf8");
-  const digest = createHash("sha256").update(source).digest("hex").toUpperCase();
+  const source = canonicalText(await readFile(new URL(`../${item.source_draft}`, import.meta.url), "utf8"));
+  const digest = createHash("sha256").update(source, "utf8").digest("hex").toUpperCase();
   assert.equal(digest, item.sha256, `Pruefsumme stimmt nicht fuer ${item.source_draft}`);
   const actual = summary(source);
   for (const key of ["tables", "indexes", "constraint_counts", "foreign_key_targets", "delete_rules", "permissions", "data_writes"]) {
@@ -54,5 +60,5 @@ for (const item of manifest.migrations) {
 }
 
 const draftBundle = await readFile(new URL("../docs/operations/WEBSITE3_SCHEMA_FREIGABE_GESAMTENTWURF.sql", import.meta.url), "utf8");
-assert.equal(createHash("sha256").update(draftBundle).digest("hex").toUpperCase(), manifest.combined_draft.sha256);
+assert.equal(createHash("sha256").update(canonicalText(draftBundle), "utf8").digest("hex").toUpperCase(), manifest.combined_draft.sha256);
 console.log("Prepared migrations 037-039: checksums, order, schema objects, constraints, indexes, delete rules, permissions and unregistered guard passed.");
