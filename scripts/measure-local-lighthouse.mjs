@@ -76,7 +76,28 @@ if (!isLocal(baseUrl)) {
       for (const formFactor of ["desktop", "mobile"]) {
         const result = await lighthouse(baseUrl, { port: chrome.port, output: "json", logLevel: "error", onlyCategories: ["performance", "accessibility", "best-practices", "seo"], formFactor, screenEmulation: formFactor === "mobile" ? { mobile: true, width: 390, height: 844, deviceScaleFactor: 1, disabled: false } : { mobile: false, width: 1280, height: 900, deviceScaleFactor: 1, disabled: false } });
         const categories = Object.fromEntries(Object.entries(result.lhr.categories).map(([key, value]) => [key, value.score === null ? null : Math.round(value.score * 100)]));
-        results.push({ form_factor: formFactor, categories, lcp_ms: result.lhr.audits["largest-contentful-paint"]?.numericValue ?? null, cls: result.lhr.audits["cumulative-layout-shift"]?.numericValue ?? null, tbt_ms: result.lhr.audits["total-blocking-time"]?.numericValue ?? null });
+        // Keep only numeric audit evidence and local static asset paths. No
+        // response bodies, headers, cookies, external URLs or query strings.
+        const audits = result.lhr.audits;
+        const localAsset = value => {
+          try {
+            const url = new URL(value);
+            return url.origin === new URL(baseUrl).origin && /^\/assets\/(css|js|img)\//.test(url.pathname) ? url.pathname : null;
+          } catch { return null; }
+        };
+        const assetRequests = (audits["network-requests"]?.details?.items || [])
+          .map(item => ({ path: localAsset(item.url), transfer_bytes: item.transferSize ?? null, resource_bytes: item.resourceSize ?? null }))
+          .filter(item => item.path)
+          .sort((a, b) => (b.transfer_bytes || 0) - (a.transfer_bytes || 0)).slice(0, 15);
+        const opportunities = Object.entries(audits)
+          .filter(([, audit]) => audit.details?.type === "opportunity" && Number(audit.details.overallSavingsMs) > 0)
+          .map(([id, audit]) => ({ id, savings_ms: Math.round(audit.details.overallSavingsMs) }))
+          .sort((a, b) => b.savings_ms - a.savings_ms).slice(0, 12);
+        const lcpBreakdown = (audits["lcp-breakdown-insight"]?.details?.items || [])
+          .flatMap(item => Array.isArray(item.items) ? item.items : [])
+          .filter(item => typeof item.subpart === "string" && Number.isFinite(item.duration))
+          .map(item => ({ phase: item.subpart, duration_ms: Math.round(item.duration) }));
+        results.push({ form_factor: formFactor, categories, lcp_ms: audits["largest-contentful-paint"]?.numericValue ?? null, cls: audits["cumulative-layout-shift"]?.numericValue ?? null, tbt_ms: audits["total-blocking-time"]?.numericValue ?? null, fcp_ms: audits["first-contentful-paint"]?.numericValue ?? null, speed_index_ms: audits["speed-index"]?.numericValue ?? null, throttling: result.lhr.configSettings.throttling, lcp_breakdown: lcpBreakdown, opportunities, largest_local_assets: assetRequests });
       }
       const report = { status: "PASS", generated_at: new Date().toISOString(), base_url: baseUrl, tool: "Lighthouse", results, thresholds: { performance: 90, accessibility: 95, best_practices: 95, seo: 95 }, note: "Messwerte sind der lokale Lauf; Zielwerte werden nicht als erreicht behauptet, wenn sie unterschritten werden." };
       const thresholds = { performance: 90, accessibility: 95, "best-practices": 95, seo: 95 };
