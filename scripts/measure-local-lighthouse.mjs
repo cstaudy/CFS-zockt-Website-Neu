@@ -95,7 +95,7 @@ async function captureObservedLcp(port, formFactor) {
     });
   } finally {
     await page?.close().catch(() => {});
-    browser.disconnect();
+    // The launcher owns the browser process; chrome.kill() closes the CDP session.
   }
 }
 
