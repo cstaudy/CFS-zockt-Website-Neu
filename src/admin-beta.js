@@ -70,7 +70,7 @@ function cohortView(row, members = []) {
     members,
     evaluation: {
       active_members: active,
-      completed_sessions: 0,
+      completed_sessions: null,
       target_testers: target,
       score: target ? Math.min(100, Math.round(active / target * 100)) : 0,
       ready: false,
@@ -253,11 +253,13 @@ export async function adminBetaFeedback(req, body = null, id = null) {
   if (auth.account?.error) return auth.account;
   try {
     if (id && body) {
-      const status = feedbackStatuses.has(String(body.status)) ? String(body.status) : "new";
+      if (!UUID.test(String(id))) return { error: "INVALID_BETA_FEEDBACK_ID", status: 400 };
+      const status = String(body.status || "");
+      if (!feedbackStatuses.has(status)) return { error: "INVALID_BETA_FEEDBACK_STATUS", status: 400 };
       const row = (await auth.pool.query("update support_reports set status=$2,admin_note=$3,updated_at=now() where id=$1 and category='beta' returning id,status,admin_note,updated_at", [id, status, String(body.admin_notes || body.admin_note || "").slice(0, 2000)])).rows[0];
       return row ? { ok: true, report: row } : { error: "BETA_FEEDBACK_NOT_FOUND", status: 404 };
     }
-    const rows = (await auth.pool.query("select id,subject,message,status,admin_note,contact_email,created_at,updated_at from support_reports where category='beta' order by created_at desc limit 200")).rows;
+    const rows = (await auth.pool.query("select id,subject,message,status,priority,admin_note,contact_email,created_at,updated_at from support_reports where category='beta' order by created_at desc limit 200")).rows;
     return { ok: true, reports: rows };
   } catch (error) {
     return schemaError(error) || { error: "BETA_FEEDBACK_FAILED", status: 503 };

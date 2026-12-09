@@ -26,6 +26,10 @@ assert.match(ui, /\/api\/admin\/owner-beta\/feedback/);
 assert.doesNotMatch(ui, /\/api\/admin\/creator-suite\/beta-feedback/);
 assert.match(ui, /Beta-Testsessions sind in diesem Backend noch nicht erfasst/);
 assert.match(ui, /Beta-Testhandbuch ist hier noch nicht angebunden/);
+assert.ok(ui.includes('s.completed_sessions??"–"'));
+assert.ok(ui.includes('s.tested_creators??"–"'));
+assert.ok(ui.includes('c.evaluation?.completed_sessions??"–"'));
+assert.ok(ui.includes('textContent="Nicht angebunden"'));
 const inbox = normalizeAdminBetaFeedback([
   { id: "critical-1", subject: "Absturz", message: "App stürzt beim Öffnen ab", priority: "critical", status: "new", contact_email: "creator@example.test" },
   { id: "high-1", subject: "Fehler", message: "Export bleibt stehen", priority: "high", status: "reviewing" },
