@@ -4,6 +4,8 @@ import { readJson as readJsonBody } from "./src/request-json.js";
 import { readRaw, maxBufferedUploadBytes } from "./src/request-raw.js";
 import { loginThrottle } from "./src/login-throttle.js";
 import { createReadStream } from "node:fs";
+import { createGzip } from "node:zlib";
+import { pipeline } from "node:stream";
 import { access, readFile, stat } from "node:fs/promises";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -169,6 +171,20 @@ function safePath(urlPath) {
   return candidate.startsWith(root + sep) ? candidate : null;
 }
 
+// Compress only repository-owned public styles/scripts, never authenticated
+// uploads, API responses, HTML carrying capabilities, or user-generated data.
+function acceptsStaticGzip(header) {
+  const values = new Map();
+  for (const entry of String(header || "").split(",")) {
+    const [encoding, ...parameters] = entry.trim().toLowerCase().split(";");
+    if (!encoding) continue;
+    const quality = parameters.find(parameter => parameter.trim().startsWith("q="));
+    const q = quality === undefined ? 1 : Number(quality.trim().slice(2));
+    values.set(encoding, Number.isFinite(q) && q >= 0 && q <= 1 ? q : 0);
+  }
+  return (values.get("gzip") ?? values.get("*") ?? 0) > 0;
+}
+
 async function serveStatic(req, res) {
   const pathname = new URL(req.url, "http://localhost").pathname;
   const filePath = safePath(pathname);
@@ -250,7 +266,11 @@ async function serveStatic(req, res) {
       res.setHeader("referrer-policy", "no-referrer");
       res.setHeader("x-robots-tag", "noindex, nofollow, noarchive");
     }
+    const compressible = !isUpload && /\.(css|js)$/i.test(filePath) && info.size >= 1024;
+    const gzip = compressible && acceptsStaticGzip(req.headers["accept-encoding"]);
     res.writeHead(200, {
+      ...(compressible ? { "vary": "Accept-Encoding" } : {}),
+      ...(gzip ? { "content-encoding": "gzip" } : {}),
       ...(isUpload ? uploadDeliveryHeaders(filePath) :
         { "content-type": mimeTypes[extname(filePath).toLowerCase()] || "application/octet-stream" }),
       "cache-control": signedObsPage ? "no-store" :
@@ -267,7 +287,15 @@ async function serveStatic(req, res) {
         return;
       }
     }
-    createReadStream(filePath).pipe(res);
+    if (gzip) {
+      pipeline(createReadStream(filePath), createGzip({ level: 6 }), res, error => {
+        if (error && !res.destroyed) res.destroy(error);
+      });
+    } else {
+      pipeline(createReadStream(filePath), res, error => {
+        if (error && !res.destroyed) res.destroy(error);
+      });
+    }
   } catch {
     json(res, 404, { error: "NOT_FOUND", message: "Die angeforderte Ressource wurde nicht gefunden." });
   }
