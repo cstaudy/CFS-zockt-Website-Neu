@@ -35,10 +35,28 @@ const defaultDesign = Object.freeze({
   header: { title: "cfs_zockt", show_logo: "true" },
   footer: { text: "Gaming. Streams. Designs." }
 });
+const mediaPrefix = "/assets/uploads/";
+function localMediaPath(value) {
+  if (typeof value !== "string" || !value.startsWith("/")) return null;
+  let pathname;
+  try { pathname = decodeURIComponent(new URL(value, "http://website-studio.invalid").pathname); }
+  catch {
+    if (!value.startsWith(mediaPrefix)) return null;
+  }
+  if (!value.startsWith(mediaPrefix) && !pathname?.startsWith(mediaPrefix)) return null;
+  const path = pathname?.slice(mediaPrefix.length);
+  if (!pathname?.startsWith(mediaPrefix) || value !== pathname || !path ||
+      !/^[a-zA-Z0-9._/-]+$/.test(path) || path.split("/").some(part => !part || part === "." || part === ".." || part.startsWith("."))) {
+    throw Object.assign(new Error("INVALID_WEBSITE_MEDIA_REFERENCE"), { code: "INVALID_WEBSITE_MEDIA_REFERENCE" });
+  }
+  return path;
+}
 const safeUrl = value => {
   const url = String(value || "").trim();
   if (!url) return "";
-  if (url.startsWith("/") && !url.startsWith("//") && !/[<>"'`]/.test(url)) return url;
+  if (url.startsWith("/") && !url.startsWith("//") && !/[<>"'`\\\u0000-\u0020\u007f]/.test(url)) {
+    try { localMediaPath(url); return url; } catch { return ""; }
+  }
   try {
     const parsed = new URL(url);
     if (parsed.protocol === "https:" && approvedExternalHosts.has(parsed.hostname.toLowerCase()) && !/[<>"'`]/.test(url)) return parsed.toString();
@@ -63,6 +81,7 @@ async function importedDocument(sourcePath) {
 }
 
 function schemaError(error) {
+  if (error?.code === "INVALID_WEBSITE_MEDIA_REFERENCE") return { error: error.code, status: 400 };
   return error?.code === "42P01" ? { error: "WEBSITE_STUDIO_SCHEMA_REQUIRED", status: 503 } : null;
 }
 
@@ -182,14 +201,38 @@ function collectLocalMediaPaths(value, paths = new Set()) {
     for (const item of value) collectLocalMediaPaths(item, paths);
     return paths;
   }
-  if (!value || typeof value !== "object") return paths;
-  for (const [key, item] of Object.entries(value)) {
-    if (["src", "poster", "background"].includes(key) && typeof item === "string" && item.startsWith("/assets/uploads/")) {
-      paths.add(item.slice("/assets/uploads/".length));
-    }
-    collectLocalMediaPaths(item, paths);
+  if (typeof value === "string") {
+    const path = localMediaPath(value);
+    if (path !== null) paths.add(path);
+    return paths;
   }
+  if (!value || typeof value !== "object") return paths;
+  for (const item of Object.values(value)) collectLocalMediaPaths(item, paths);
   return paths;
+}
+
+// Both the media registry and the original creator asset must belong to the
+// publishing account. Explicit publication and visibility updates are atomic.
+async function publishLocalMedia(client, accountId, document) {
+  const paths = [...collectLocalMediaPaths(document)].sort();
+  if (!paths.length) return true;
+  const rows = (await client.query(
+    "select media.storage_path from website_studio_media media where media.account_id=$1 and media.storage_path=any($2::text[]) and exists(select 1 from creator_assets asset where asset.account_id=media.account_id and asset.storage_path=media.storage_path) order by media.storage_path for update",
+    [accountId, paths]
+  )).rows;
+  if (new Set(rows.map(row => row.storage_path)).size !== paths.length) return false;
+  await client.query("update website_studio_media set visibility='published' where account_id=$1 and storage_path=any($2::text[])", [accountId, paths]);
+  return true;
+}
+
+async function publishedMediaAvailable(pool, accountId, document) {
+  const paths = [...collectLocalMediaPaths(document)];
+  if (!paths.length) return true;
+  const rows = (await pool.query(
+    "select media.storage_path from website_studio_media media where media.account_id=$1 and media.storage_path=any($2::text[]) and media.visibility='published' and exists(select 1 from creator_assets asset where asset.account_id=media.account_id and asset.storage_path=media.storage_path)",
+    [accountId, paths]
+  )).rows;
+  return new Set(rows.map(row => row.storage_path)).size === paths.length;
 }
 
 async function adminRead(req) {
@@ -275,19 +318,14 @@ export async function publishWebsitePage(req, id, body = {}) {
     await client.query("begin");
     const source = (await client.query("select document from website_studio_page_versions where page_id=$1 and account_id=$2 and revision=$3 and state <> 'archived'", [id, admin.id, expected])).rows[0];
     if (!source) { await client.query("rollback"); return { error: "WEBSITE_PAGE_REVISION_CONFLICT", status: 409 }; }
-    const mediaPaths = [...collectLocalMediaPaths(source.document)];
-    if (mediaPaths.length) {
-      const mediaRows = (await client.query("select storage_path from website_studio_media where account_id=$1 and storage_path=any($2::text[]) for update", [admin.id, mediaPaths])).rows;
-      if (mediaRows.length !== mediaPaths.length) {
-        await client.query("rollback");
-        return { error: "WEBSITE_MEDIA_REFERENCE_NOT_OWNED", status: 409 };
-      }
+    if (!await publishLocalMedia(client, admin.id, source.document)) {
+      await client.query("rollback");
+      return { error: "WEBSITE_MEDIA_REFERENCE_NOT_OWNED", status: 409 };
     }
     const page = (await client.query("update website_studio_pages set status='published',published_revision=revision,updated_at=now() where id=$1 and account_id=$2 and revision=$3 and status <> 'archived' returning *", [id, admin.id, expected])).rows[0];
     if (!page) { await client.query("rollback"); return { error: "WEBSITE_PAGE_REVISION_CONFLICT", status: 409 }; }
     await client.query("update website_studio_page_versions set state='archived' where page_id=$1 and account_id=$2 and state='published'", [id, admin.id]);
     await client.query("update website_studio_page_versions set state='published' where page_id=$1 and account_id=$2 and revision=$3", [id, admin.id, page.revision]);
-    await client.query("update website_studio_media media set visibility='published' where media.account_id=$1 and jsonb_path_exists((select document from website_studio_page_versions where page_id=$2 and account_id=$1 and revision=$3),'$.** ? (@ == $url)'::jsonpath,jsonb_build_object('url','/assets/uploads/' || media.storage_path))", [admin.id, id, page.revision]);
     await audit(client, admin, "page_published", "page", id, page.revision);
     await client.query("commit");
     return { ok: true, page: pageView(page) };
@@ -396,6 +434,10 @@ export async function publishWebsiteStudioWorkspace(req, body = {}) {
     const design = (await client.query("select revision,document,published_revision from website_studio_designs where account_id=$1 for update", [admin.id])).rows[0];
     if (design ? Number(design.revision) !== expectedDesign : expectedDesign !== 0) { await client.query("rollback"); return { error: "WEBSITE_DESIGN_REVISION_CONFLICT", status: 409 }; }
     if (design) {
+      if (!await publishLocalMedia(client, admin.id, design.document)) {
+        await client.query("rollback");
+        return { error: "WEBSITE_MEDIA_REFERENCE_NOT_OWNED", status: 409 };
+      }
       await client.query("update website_studio_designs set published_revision=revision,published_document=document,published_at=now() where account_id=$1", [admin.id]);
       await audit(client, admin, "design_published", "design", null, design.revision);
     }
@@ -404,6 +446,10 @@ export async function publishWebsiteStudioWorkspace(req, body = {}) {
       const current = (await client.query("select revision,document from website_studio_navigation where account_id=$1 and location=$2 for update", [admin.id, item.location])).rows[0];
       if (current ? Number(current.revision) !== expected : expected !== 0) { await client.query("rollback"); return { error: "WEBSITE_NAVIGATION_REVISION_CONFLICT", status: 409 }; }
       if (current) {
+        if (!await publishLocalMedia(client, admin.id, current.document)) {
+          await client.query("rollback");
+          return { error: "WEBSITE_MEDIA_REFERENCE_NOT_OWNED", status: 409 };
+        }
         await client.query("update website_studio_navigation set published_revision=revision,published_document=document,published_at=now() where account_id=$1 and location=$2", [admin.id, item.location]);
         await audit(client, admin, "navigation_published", "navigation", null, current.revision, { location: item.location });
       }
@@ -472,13 +518,11 @@ export async function publicWebsiteContent(slug = "home") {
     if (publicRows.length !== 1) return { ok: true, available: false, source: "static_page_defaults", content: {}, design: defaultDesign, navigation: [] };
     const row = publicRows[0];
     const accountId = row.account_id;
-    const mediaPaths = [...collectLocalMediaPaths(row.document)];
-    if (mediaPaths.length) {
-      const mediaRows = (await pool.query("select storage_path from website_studio_media where account_id=$1 and storage_path=any($2::text[]) and visibility='published'", [accountId, mediaPaths])).rows;
-      if (mediaRows.length !== mediaPaths.length) return { ok: true, available: false, source: "static_page_defaults", content: {}, design: defaultDesign, navigation: [] };
-    }
     const design = accountId ? ((await pool.query("select published_document from website_studio_designs where account_id=$1 and published_revision is not null", [accountId])).rows[0]?.published_document || defaultDesign) : defaultDesign;
     const navigation = accountId ? (await pool.query("select location,published_document as document,published_revision as revision,published_at as updated_at from website_studio_navigation where account_id=$1 and published_revision is not null order by location", [accountId])).rows : [];
+    if (!await publishedMediaAvailable(pool, accountId, [row.document, design, navigation.map(item => item.document)])) {
+      return { ok: true, available: false, source: "static_page_defaults", content: {}, design: defaultDesign, navigation: [] };
+    }
     return { ok: true, available: true, source: "website_studio", content: row.document, design, navigation };
   } catch (error) {
     if (error?.code === "42P01" || error?.code === "ECONNREFUSED") return { ok: true, available: false, source: "static_page_defaults", content: {} };
