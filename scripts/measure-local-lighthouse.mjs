@@ -1,4 +1,6 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, writeFile, mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { setTimeout as delay } from "node:timers/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
@@ -18,6 +20,43 @@ async function save(report) {
   await writeFile(reportPath, `${JSON.stringify(report, null, 2)}\n`, "utf8");
 }
 
+// CI uses the same Playwright-managed Chromium lifecycle as the authenticated
+// browser matrix. Keep the existing desktop launcher for ordinary local runs.
+async function launchCiChromium() {
+  const profile = await mkdtemp(resolve(tmpdir(), "cfs-lighthouse-ci-"));
+  let context;
+  try {
+    context = await chromium.launchPersistentContext(profile, {
+      channel: "chromium",
+      headless: true,
+      args: ["--disable-gpu", "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=0"]
+    });
+    if (context.pages().length === 0) await context.newPage();
+    let port;
+    for (let attempt = 0; attempt < 100; attempt++) {
+      const file = await readFile(resolve(profile, "DevToolsActivePort"), "utf8").catch(() => "");
+      const candidate = Number(file.split(/\r?\n/)[0]);
+      if (Number.isInteger(candidate) && candidate > 0 && candidate <= 65535) {
+        const response = await fetch(`http://127.0.0.1:${candidate}/json/version`, { signal: AbortSignal.timeout(1000) }).catch(() => null);
+        if (response?.ok) {
+          const info = await response.json();
+          if (info.webSocketDebuggerUrl) { port = candidate; break; }
+        }
+      }
+      await delay(100);
+    }
+    if (!port) throw new Error("Playwright Chromium did not expose a verified loopback debugging port");
+    return { port, kill: async () => {
+      try { await context.close(); }
+      finally { await rm(profile, { recursive: true, force: true }); }
+    } };
+  } catch (error) {
+    try { await context?.close(); }
+    finally { await rm(profile, { recursive: true, force: true }); }
+    throw error;
+  }
+}
+
 if (!isLocal(baseUrl)) {
   const report = { status: "BLOCKED", reason: "Lighthouse akzeptiert ausschließlich eine lokale Loopback-URL.", generated_at: new Date().toISOString() };
   await save(report); console.log(JSON.stringify(report)); process.exitCode = 2;
@@ -31,7 +70,9 @@ if (!isLocal(baseUrl)) {
     let chrome = null;
     const results = [];
     try {
-      chrome = await launchChrome({ chromePath: chromium.executablePath(), chromeFlags: ["--headless=new", "--disable-gpu"] });
+      chrome = process.env.GITHUB_ACTIONS === "true"
+        ? await launchCiChromium()
+        : await launchChrome({ chromePath: chromium.executablePath(), chromeFlags: ["--headless=new", "--disable-gpu"] });
       for (const formFactor of ["desktop", "mobile"]) {
         const result = await lighthouse(baseUrl, { port: chrome.port, output: "json", logLevel: "error", onlyCategories: ["performance", "accessibility", "best-practices", "seo"], formFactor, screenEmulation: formFactor === "mobile" ? { mobile: true, width: 390, height: 844, deviceScaleFactor: 1, disabled: false } : { mobile: false, width: 1280, height: 900, deviceScaleFactor: 1, disabled: false } });
         const categories = Object.fromEntries(Object.entries(result.lhr.categories).map(([key, value]) => [key, value.score === null ? null : Math.round(value.score * 100)]));
@@ -42,7 +83,7 @@ if (!isLocal(baseUrl)) {
       report.status = results.some(item => Object.entries(item.categories).some(([key, score]) => score !== null && score < thresholds[key])) ? "WARN" : "PASS";
       await save(report); console.log(JSON.stringify(report));
     } catch (error) {
-      const report = { status: "BLOCKED", generated_at: new Date().toISOString(), base_url: baseUrl, tool: "Lighthouse", reason: "Chromium/Lighthouse konnte unter der aktuellen Restricted-Token-Umgebung nicht gestartet oder erreicht werden; es wurden keine Sandbox- oder ACL-Umgehungsflags verwendet.", technical_error: String(error?.message || error).slice(0, 240) };
+      const report = { status: "BLOCKED", generated_at: new Date().toISOString(), base_url: baseUrl, tool: "Lighthouse", reason: "Chromium/Lighthouse konnte nicht gestartet oder erreicht werden; keine zusätzlichen Sandbox- oder ACL-Umgehungsflags wurden gesetzt.", technical_error: String(error?.message || error).slice(0, 240) };
       await save(report); console.log(JSON.stringify(report)); process.exitCode = 2;
     } finally {
       if (chrome) {
