@@ -291,22 +291,32 @@ try {
   const publicAfterRestore = await api(base, "GET", `/api/public/site-content?slug=${encodeURIComponent(slug)}`);
   assert.deepEqual(publicAfterRestore.data.content, publicContent.data.content, "Explicitly republishing the restored version must restore the earlier public output.");
 
+  // A distinct asset used only in the global workspace must not be public
+  // until explicit publication; no page revision references this file.
+  await page.locator("#studioMediaFile").setInputFiles({ name: "workspace-only.png", mimeType: "image/png", buffer: png });
+  await page.locator("#studioMediaAlt").fill("Workspace only image");
+  await page.locator("#studioMediaUpload").click();
+  await waitNotice("#studioNotice", "Bild sicher als Website-Medium registriert");
+  const workspaceMediaUrl = await page.locator("#studioMediaList .studio-media-row").filter({ hasText: "Workspace only image" }).locator("button[data-use-media]").getAttribute("data-use-media");
+  assert(workspaceMediaUrl && ![uploadedMediaUrl, replacementMediaUrl].includes(workspaceMediaUrl));
+  assert.equal((await fetch(base + workspaceMediaUrl)).status, 401, "Unpublished workspace-only asset must remain private.");
   const workspaceBeforeDraft = (await api(base, "GET", "/api/admin/website-studio/workspace", { cookie })).data;
   const privateDesignTitle = `Private design draft ${randomUUID().slice(0, 8)}`;
   const privateNavigationLabel = `Private navigation draft ${randomUUID().slice(0, 8)}`;
   const privateNavigation = ["primary", "footer", "mobile"].map(location => ({
     location,
     expected_revision: Number(workspaceBeforeDraft.navigation.find(item => item.location === location)?.revision || 0),
-    document: [{ label: privateNavigationLabel, href: "/", visible: true }]
+    document: [{ label: privateNavigationLabel, href: workspaceMediaUrl, visible: true }]
   }));
   const workspaceDraft = await api(base, "PUT", "/api/admin/website-studio/workspace", { cookie, body: {
-    design: { expected_revision: Number(workspaceBeforeDraft.design.revision || 0), document: { ...workspaceBeforeDraft.design.document, header: { ...(workspaceBeforeDraft.design.document.header || {}), title: privateDesignTitle } } },
+    design: { expected_revision: Number(workspaceBeforeDraft.design.revision || 0), document: { ...workspaceBeforeDraft.design.document, logo: workspaceMediaUrl, header: { ...(workspaceBeforeDraft.design.document.header || {}), title: privateDesignTitle } } },
     navigation: privateNavigation
   } });
   assert.equal(workspaceDraft.status, 200, JSON.stringify(workspaceDraft.data));
   const publicBeforeWorkspacePublish = await api(base, "GET", `/api/public/site-content?slug=${encodeURIComponent(slug)}`);
   assert.notEqual(publicBeforeWorkspacePublish.data.design?.header?.title, privateDesignTitle, "A design draft must remain private before explicit workspace publication.");
   assert(!JSON.stringify(publicBeforeWorkspacePublish.data.navigation || []).includes(privateNavigationLabel), "A navigation draft must remain private before explicit workspace publication.");
+  assert.equal((await fetch(base + workspaceMediaUrl)).status, 401, "Saving the workspace draft must not publish the image.");
   const workspacePublish = await api(base, "POST", "/api/admin/website-studio/workspace/publish", { cookie, body: {
     design: { expected_revision: Number(workspaceDraft.data.design.revision) },
     navigation: workspaceDraft.data.navigation.map(item => ({ location: item.location, expected_revision: Number(item.revision) }))
@@ -315,6 +325,8 @@ try {
   const publicAfterWorkspacePublish = await api(base, "GET", `/api/public/site-content?slug=${encodeURIComponent(slug)}`);
   assert.equal(publicAfterWorkspacePublish.data.design?.header?.title, privateDesignTitle);
   assert(JSON.stringify(publicAfterWorkspacePublish.data.navigation || []).includes(privateNavigationLabel));
+  assert.equal(publicAfterWorkspacePublish.data.design.logo, workspaceMediaUrl);
+  assert.equal((await fetch(base + workspaceMediaUrl)).status, 200, "Explicitly published workspace-only media must be served anonymously.");
   const workspaceDraftForConflict = await api(base, "PUT", "/api/admin/website-studio/workspace", { cookie, body: {
     design: { expected_revision: Number(workspacePublish.data.workspace.design.revision), document: { ...workspacePublish.data.workspace.design.document, header: { ...(workspacePublish.data.workspace.design.document.header || {}), title: `Conflict design ${randomUUID().slice(0, 8)}` } } },
     navigation: workspacePublish.data.workspace.navigation.map(item => ({ location: item.location, expected_revision: Number(item.revision), document: [{ label: `Conflict ${item.location}`, href: "/", visible: true }] }))
@@ -338,6 +350,36 @@ try {
   assert.equal(foreignPublish.status, 409, JSON.stringify(foreignPublish.data));
   assert.equal(foreignPublish.data.error, "WEBSITE_MEDIA_REFERENCE_NOT_OWNED");
 
+  const getWorkspace = async () => (await api(base, "GET", "/api/admin/website-studio/workspace", { cookie })).data;
+  const publishWorkspace = async workspace => api(base, "POST", "/api/admin/website-studio/workspace/publish", { cookie, body: {
+    design: { expected_revision: Number(workspace.design.revision) },
+    navigation: workspace.navigation.map(item => ({ location: item.location, expected_revision: Number(item.revision) }))
+  } });
+  const cleanWorkspace = await getWorkspace();
+  const foreignDesignDraft = await api(base, "PUT", "/api/admin/website-studio/workspace", { cookie, body: {
+    design: { expected_revision: Number(cleanWorkspace.design.revision), document: { ...cleanWorkspace.design.document, logo: `/assets/uploads/${foreignStoragePath}` } }, navigation: []
+  } });
+  assert.equal(foreignDesignDraft.status, 200);
+  const foreignDesignPublish = await publishWorkspace(foreignDesignDraft.data);
+  assert.equal(foreignDesignPublish.status, 409);
+  assert.equal(foreignDesignPublish.data.error, "WEBSITE_MEDIA_REFERENCE_NOT_OWNED");
+  const beforeForeignNav = await getWorkspace();
+  const foreignNavDraft = await api(base, "PUT", "/api/admin/website-studio/workspace", { cookie, body: {
+    design: { expected_revision: Number(beforeForeignNav.design.revision), document: cleanWorkspace.design.document },
+    navigation: beforeForeignNav.navigation.map(item => ({ location: item.location, expected_revision: Number(item.revision), document: [{ label: "Foreign asset", href: `/assets/uploads/${foreignStoragePath}`, visible: true }] }))
+  } });
+  assert.equal(foreignNavDraft.status, 200);
+  const foreignNavPublish = await publishWorkspace(foreignNavDraft.data);
+  assert.equal(foreignNavPublish.status, 409);
+  assert.equal(foreignNavPublish.data.error, "WEBSITE_MEDIA_REFERENCE_NOT_OWNED");
+  const afterForeignNav = await getWorkspace();
+  assert.deepEqual(afterForeignNav.design.published_document, cleanWorkspace.design.published_document, "Foreign navigation must roll back design publication.");
+  assert.deepEqual(afterForeignNav.navigation.map(item => item.published_document), cleanWorkspace.navigation.map(item => item.published_document));
+  const recoveredWorkspace = await api(base, "PUT", "/api/admin/website-studio/workspace", { cookie, body: {
+    navigation: afterForeignNav.navigation.map(item => ({ location: item.location, expected_revision: Number(item.revision), document: cleanWorkspace.navigation.find(previous => previous.location === item.location).document }))
+  } });
+  assert.equal(recoveredWorkspace.status, 200);
+
   const privateStoragePath = `private-${randomUUID().slice(0, 8)}.png`;
   await pool.query("insert into website_studio_media(account_id,asset_key,storage_path,mime_type,alt_text,metadata,visibility) values($1,$2,$3,'image/png','private', '{}'::jsonb, 'private')", [accountId, `private-${randomUUID()}`, privateStoragePath]);
   const privatePage = await api(base, "POST", "/api/admin/website-studio/pages", { cookie, body: { slug: `private-media-${randomUUID().slice(0, 8)}`, title: "Private media guard", document: { version: 1, children: [{ type: "image", src: `/assets/uploads/${privateStoragePath}`, alt: "private" }] } } });
@@ -346,6 +388,15 @@ try {
   await pool.query("update website_studio_page_versions set state='published' where page_id=$1 and account_id=$2 and revision=1", [privatePage.data.page.id, accountId]);
   const privatePublic = await api(base, "GET", `/api/public/site-content?slug=${encodeURIComponent(privatePage.data.page.slug)}`);
   assert.equal(privatePublic.data.available, false, "Public output must reject an unpublished media reference.");
+  // Simulate an inconsistent legacy published design snapshot in this isolated DB.
+  const priorPublishedDesign = (await getWorkspace()).design.published_document;
+  await pool.query("update website_studio_designs set published_document=$2::jsonb where account_id=$1", [accountId, JSON.stringify({ ...priorPublishedDesign, logo: `/assets/uploads/${privateStoragePath}` })]);
+  try {
+    const invalidWorkspacePublic = await api(base, "GET", `/api/public/site-content?slug=${encodeURIComponent(slug)}`);
+    assert.equal(invalidWorkspacePublic.data.available, false, "Public output must fail closed for an unpublished workspace media reference.");
+  } finally {
+    await pool.query("update website_studio_designs set published_document=$2::jsonb where account_id=$1", [accountId, JSON.stringify(priorPublishedDesign)]);
+  }
 
   const duplicatePage = await api(base, "POST", "/api/admin/website-studio/pages", { cookie: secondCookie, body: { slug, title: "Second administrator same slug", document: { version: 1, children: [{ type: "text", text: "second admin" }] } } });
   assert.equal(duplicatePage.status, 201, JSON.stringify(duplicatePage.data));
@@ -370,8 +421,8 @@ try {
   assert.equal(await page.locator("#studioPreviewMode").inputValue(), "desktop");
   assert.equal(await page.locator("#studioPageBackground").inputValue(), uploadedMediaUrl);
   assert.equal(await page.locator("#studioDesignBackground").inputValue(), uploadedMediaUrl);
-  assert.equal(await page.locator("#studioMediaList button[data-use-media]").count(), 3, "Two uploaded assets and the private-media security fixture must survive restart.");
-  for (const mediaUrl of [uploadedMediaUrl, replacementMediaUrl, `/assets/uploads/${privateStoragePath}`]) {
+  assert.equal(await page.locator("#studioMediaList button[data-use-media]").count(), 4, "Three uploaded assets and the private-media security fixture must survive restart.");
+  for (const mediaUrl of [uploadedMediaUrl, replacementMediaUrl, workspaceMediaUrl, `/assets/uploads/${privateStoragePath}`]) {
     assert.equal(await page.locator(`#studioMediaList button[data-use-media="${mediaUrl}"]`).count(), 1, `Missing media after restart: ${mediaUrl}`);
   }
   assert(await page.locator('#studioNavList .studio-nav-row[data-location="footer"]').count() >= 1);
@@ -442,7 +493,7 @@ try {
   const products = (await pool.query("select product_key,payload->>'shop' as shop,status,description,payload from shop_products where product_key = any($1::text[])", [[creatorProductKey, merchProductKey]])).rows;
   assert.equal(studioState.status, "published");
   assert(Number(studioState.versions) >= 3);
-  assert.equal(mediaCount, 3, "Two uploaded assets plus one deliberately private guard fixture belong to the first administrator.");
+  assert.equal(mediaCount, 4, "Three uploaded assets plus one deliberately private guard fixture belong to the first administrator.");
   assert.equal(templateCount, 1);
   assert.equal(componentCount, 1);
   assert.deepEqual(products.map(row => row.shop).sort(), ["creator", "merch"]);
@@ -451,7 +502,7 @@ try {
   assert((editedProduct?.payload?.categories || []).includes("Bearbeitet"));
   assert.equal(editedProduct?.payload?.variants?.[0]?.label, "Aktualisierte Standardvariante");
   assert((editedProduct?.payload?.images || []).length >= 2);
-  console.log(JSON.stringify({ status: "PASS", studio: { existing_page_selection: existingPageSelected, created: true, text_revision: true, preview_desktop_mobile: true, page_background: true, sections_reordered: true, global_design_saved_restored: true, navigation_header_footer_mobile: true, media_upload_replace: true, template: true, component: true, published_and_publicly_readable: true, draft_keeps_publication: true, restore_and_republish: true, workspace_drafts_private: true, atomic_revision_conflict: true, ambiguous_slug_rejected: true, foreign_media_rejected: true, private_media_rejected: true, reload: true, server_restart_reopen: true, versions: Number(studioState.versions) }, shops: { shared_catalog: true, creator_draft: true, merch_draft: true, images: true, image_replace: true, description_edit: true, categories: true, variants: true, commerce: false, billing: false } }));
+  console.log(JSON.stringify({ status: "PASS", studio: { existing_page_selection: existingPageSelected, created: true, text_revision: true, preview_desktop_mobile: true, page_background: true, sections_reordered: true, global_design_saved_restored: true, navigation_header_footer_mobile: true, media_upload_replace: true, template: true, component: true, published_and_publicly_readable: true, draft_keeps_publication: true, restore_and_republish: true, workspace_drafts_private: true, atomic_revision_conflict: true, ambiguous_slug_rejected: true, foreign_media_rejected: true, private_media_rejected: true, workspace_only_media_delivery: true, foreign_workspace_design_rejected: true, foreign_workspace_navigation_rollback: true, invalid_published_workspace_rejected: true, reload: true, server_restart_reopen: true, versions: Number(studioState.versions) }, shops: { shared_catalog: true, creator_draft: true, merch_draft: true, images: true, image_replace: true, description_edit: true, categories: true, variants: true, commerce: false, billing: false } }));
 } finally {
   if (browser) await browser.close().catch(() => {});
   if (server.exitCode === null) server.kill("SIGTERM");
