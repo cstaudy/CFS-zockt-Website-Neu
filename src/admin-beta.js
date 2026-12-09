@@ -9,6 +9,42 @@ const cohortStatuses = new Set(["draft", "active", "paused", "closed"]);
 const memberStatuses = new Set(["invited", "active", "revoked"]);
 const feedbackStatuses = new Set(["new", "reviewing", "resolved", "rejected"]);
 
+const inboxStatusFromReport = Object.freeze({ new: "new", reviewing: "reviewing", resolved: "fixed", rejected: "closed" });
+const reportStatusFromInbox = Object.freeze({ new: "new", reviewing: "reviewing", fixed: "resolved", closed: "rejected" });
+
+export function normalizeAdminBetaFeedback(reports) {
+  const feedback = (Array.isArray(reports) ? reports : []).map(report => ({
+    id: String(report.id || ""),
+    title: String(report.subject || "Beta-Feedback"),
+    creator: { display_name: String(report.contact_email || "Creator") },
+    contact_email: report.contact_email || null,
+    severity: ["critical", "high"].includes(String(report.priority)) ? String(report.priority) : "normal",
+    kind: "feedback",
+    category: "beta",
+    launcher_version: null,
+    status: inboxStatusFromReport[String(report.status)] || "new",
+    description: String(report.message || ""),
+    repro_steps: null,
+    admin_notes: String(report.admin_note || ""),
+    created_at: report.created_at || null
+  }));
+  const open = feedback.filter(item => ["new", "reviewing"].includes(item.status));
+  return {
+    feedback,
+    summary: {
+      open_feedback: open.length,
+      open_critical: open.filter(item => item.severity === "critical").length,
+      open_high: open.filter(item => item.severity === "high").length,
+      completed_sessions: null,
+      tested_creators: null
+    }
+  };
+}
+
+export function adminBetaFeedbackStatusForStorage(status) {
+  return reportStatusFromInbox[String(status)] || "new";
+}
+
 function schemaError(error, fallback = "BETA_SCHEMA_REQUIRED") {
   return error?.code === "42P01" ? { error: fallback, status: 503 } : null;
 }
@@ -108,6 +144,24 @@ export async function releaseOperations(req) {
   } catch (error) {
     return schemaError(error) || { error: "BETA_READ_FAILED", status: 503 };
   }
+}
+
+export async function adminBetaCenter(req) {
+  const release = await releaseOperations(req);
+  if (release.error) return release;
+  const inbox = await adminBetaFeedback(req);
+  if (inbox.error) return inbox;
+  const inboxView = normalizeAdminBetaFeedback(inbox.reports);
+  return {
+    ...release,
+    ...inboxView,
+    release_candidate: {
+      score: release.go_no_go?.score ?? null,
+      ready: release.go_no_go?.recommendation === "go",
+      checks: release.go_no_go?.checks || []
+    },
+    beta_center: true
+  };
 }
 
 export async function createReleaseCohort(req, body) {

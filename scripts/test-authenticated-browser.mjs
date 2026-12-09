@@ -226,6 +226,13 @@ try {
   assert.equal(elevation.data.active, true);
   const elevationAfter = await request("GET", "/api/admin/creator-suite/elevation", { cookie: accounts.admin.cookie });
   assert.equal(elevationAfter.data.active, true);
+  const submittedBetaFeedback = await request("POST", "/api/creator/beta-web-feedback", {
+    cookie: accounts.beta.cookie,
+    body: { subject: "Isolierter Moderationstest", message: "Dieser synthetische Beta-Hinweis prüft die Admin-Inbox und Speicherung." }
+  });
+  assert.equal(submittedBetaFeedback.status, 201, JSON.stringify(submittedBetaFeedback.data));
+  const submittedFeedbackId = submittedBetaFeedback.data.feedback?.id;
+  assert(submittedFeedbackId, "Creator beta feedback must return its persisted id");
   const planCatalog = await request("GET", "/api/plans/catalog");
   assert.equal(planCatalog.status, 200);
   assert.equal(planCatalog.data.configured, false, "Paid plan catalog must remain disabled");
@@ -243,6 +250,22 @@ try {
   const adminBetaCenter = await request("GET", "/api/admin/creator-suite/beta-center", { cookie: accounts.admin.cookie });
   assert.equal(adminBetaCenter.status, 200, JSON.stringify(adminBetaCenter.data));
   assert.equal(adminBetaCenter.data.beta_center, true);
+  const feedbackInCenter = adminBetaCenter.data.feedback?.find(item => item.id === submittedFeedbackId);
+  assert.equal(feedbackInCenter?.title, "Isolierter Moderationstest", "Admin beta center must read persisted support_reports");
+  assert.equal(feedbackInCenter?.creator?.display_name, accounts.beta.email);
+  assert.equal(feedbackInCenter?.status, "new");
+  assert.equal(adminBetaCenter.data.summary?.open_feedback, 1);
+  const moderation = await request("PUT", `/api/admin/owner-beta/feedback/${encodeURIComponent(submittedFeedbackId)}`, {
+    cookie: accounts.admin.cookie,
+    body: { status: "resolved", admin_notes: "Isolierter Persistenznachweis" }
+  });
+  assert.equal(moderation.status, 200, JSON.stringify(moderation.data));
+  const moderatedCenter = await request("GET", "/api/admin/creator-suite/beta-center", { cookie: accounts.admin.cookie });
+  assert.equal(moderatedCenter.status, 200);
+  const persistedModeration = moderatedCenter.data.feedback?.find(item => item.id === submittedFeedbackId);
+  assert.equal(persistedModeration?.status, "fixed", "Stored resolved status must map back to the admin inbox");
+  assert.equal(persistedModeration?.admin_notes, "Isolierter Persistenznachweis");
+  assert.equal(moderatedCenter.data.summary?.open_feedback, 0);
   assert(adminBetaCenter.data.cohorts?.items?.some(item => item.members?.some(member => member.account_id === accounts.beta.id && member.status === "active")), "Admin beta center must show the synthetic active member");
   const adminBillingCenter = await request("GET", "/api/admin/creator-suite/billing-center", { cookie: accounts.admin.cookie });
   assert.equal(adminBillingCenter.status, 200, JSON.stringify(adminBillingCenter.data));
