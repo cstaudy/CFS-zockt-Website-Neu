@@ -130,6 +130,7 @@ jobs:
             sleep 1
           done
           node scripts/measure-local-lighthouse.mjs
+          cp docs/operations/AUFTRAG_15_LIGHTHOUSE.json "$RUNNER_TEMP/cfs-platform-lighthouse.json"
           node --input-type=module -e 'import assert from "node:assert/strict"; import {readFileSync} from "node:fs"; const r=JSON.parse(readFileSync("docs/operations/AUFTRAG_15_LIGHTHOUSE.json","utf8")); assert.equal(r.status,"PASS"); assert.equal(r.results.length,2); for(const x of r.results){assert(x.categories.performance>=90, x.form_factor+" performance below 90"); assert(x.lcp_ms!==null && x.lcp_ms<=2500,x.form_factor+" LCP above 2500 ms"); assert(x.cls!==null && x.cls<=0.1,x.form_factor+" CLS above 0.1");}'
       - name: Preserve synthetic browser and Lighthouse evidence
         if: always()
@@ -138,6 +139,6 @@ jobs:
           name: cfs-platform-ui-acceptance
           path: |
             ${{ runner.temp }}/cfs-platform-browser-captures/
-            docs/operations/AUFTRAG_15_LIGHTHOUSE.json
+            ${{ runner.temp }}/cfs-platform-lighthouse.json
           if-no-files-found: warn
           retention-days: 7
