@@ -67,7 +67,7 @@ import { runLocalMultistreamTest } from "./src/local-multistream.js";
 import { listPlannerItems, createPlannerItem, updatePlannerItem, cancelPlannerItem } from "./src/creator-planner.js";
 import { getAnalyticsCenter } from "./src/analytics-center.js";
 import { getStreamPreflight } from "./src/stream-preflight.js";
-import { releaseOperations, createReleaseCohort, saveCohortMember, saveReleaseAcceptance, saveReleaseDecision, creatorBetaFeedback, adminBetaFeedback, ownerBetaTesters, ownerBetaCandidates, ownerBetaGate, ownerBetaPreview, ownerBetaInvitations, ownerBetaCancel } from "./src/admin-beta.js";
+import { releaseOperations, adminBetaCenter, createReleaseCohort, saveCohortMember, saveReleaseAcceptance, saveReleaseDecision, creatorBetaFeedback, adminBetaFeedback, ownerBetaTesters, ownerBetaCandidates, ownerBetaGate, ownerBetaPreview, ownerBetaInvitations, ownerBetaCancel } from "./src/admin-beta.js";
 import { listAdminCatalog, createAdminCatalogProduct, updateAdminCatalogProduct, duplicateAdminCatalogProduct, setAdminCatalogStatus, bumpAdminCatalogVersion } from "./src/admin-catalog.js";
 import { readAdminElevation, grantAdminElevation, revokeAdminElevation, requireAdminMutation } from "./src/admin-elevation.js";
 import { exportAdminAudit, adminIncidentState, listAdminReviews, moderateAdminReview, adminCspReports, adminConfigDoctor, adminBillingCenter, adminProductionEvidence, adminProductionReadiness, updateCreatorBeta } from "./src/admin-operations.js";
@@ -709,7 +709,7 @@ async function handle(req, res) {
   if(cohortMember&&method==="PUT"){const result=await saveCohortMember(req,decodeURIComponent(cohortMember[1]),decodeURIComponent(cohortMember[2]),await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/admin/creator-suite/release-acceptance"&&method==="POST"){const result=await saveReleaseAcceptance(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,201,result);}
   if(url.pathname==="/api/admin/creator-suite/release-decisions"&&method==="POST"){const result=await saveReleaseDecision(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,201,result);}
-  if(url.pathname==="/api/admin/creator-suite/beta-center"&&method==="GET"){const result=await releaseOperations(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,{...result,beta_center:true});}
+  if(url.pathname==="/api/admin/creator-suite/beta-center"&&method==="GET"){const result=await adminBetaCenter(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/admin/owner-beta/feedback"&&method==="GET"){const result=await adminBetaFeedback(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   const betaFeedbackItem=url.pathname.match(/^\/api\/admin\/owner-beta\/feedback\/([^/]+)$/);
   if(betaFeedbackItem&&method==="PUT"){const result=await adminBetaFeedback(req,await readJson(req),decodeURIComponent(betaFeedbackItem[1]));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}

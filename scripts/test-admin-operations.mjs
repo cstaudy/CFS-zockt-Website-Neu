@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { adminBetaFeedbackStatusForStorage, normalizeAdminBetaFeedback } from "../src/admin-beta.js";
 
 const operations = await readFile(new URL("../src/admin-operations.js", import.meta.url), "utf8");
 const server = await readFile(new URL("../server.js", import.meta.url), "utf8");
@@ -17,7 +18,23 @@ assert.match(server, /\/api\/admin\/creator-suite\/incident-state/);
 assert.match(server, /\/api\/admin\/creator-suite\/public-reviews/);
 assert.match(server, /\/api\/admin\/creator-suite\/production-readiness/);
 assert.match(server, /ADMIN_PROVIDER_ACTION_REQUIRES_CREATOR_CONTEXT/);
+assert.match(server, /\/api\/admin\/creator-suite\/beta-center.*adminBetaCenter/);
 assert.match(support, /critical_open/);
 for (const route of ["audit-export", "incident-state", "public-reviews", "csp-reports", "config-doctor", "billing-center", "production-readiness", "production-evidence"]) assert.match(ui, new RegExp(route));
 assert.match(ui, /evidenceStatus=\{verified:"pass",failed:"fail",revoked:"blocked"\}/);
+assert.match(ui, /\/api\/admin\/owner-beta\/feedback/);
+assert.doesNotMatch(ui, /\/api\/admin\/creator-suite\/beta-feedback/);
+assert.match(ui, /Beta-Testsessions sind in diesem Backend noch nicht erfasst/);
+assert.match(ui, /Beta-Testhandbuch ist hier noch nicht angebunden/);
+const inbox = normalizeAdminBetaFeedback([
+  { id: "critical-1", subject: "Absturz", message: "App stürzt beim Öffnen ab", priority: "critical", status: "new", contact_email: "creator@example.test" },
+  { id: "high-1", subject: "Fehler", message: "Export bleibt stehen", priority: "high", status: "reviewing" },
+  { id: "done-1", subject: "Gelöst", message: "Anzeige korrigiert", priority: "normal", status: "resolved" }
+]);
+assert.deepEqual(inbox.summary, { open_feedback: 2, open_critical: 1, open_high: 1, completed_sessions: null, tested_creators: null });
+assert.equal(inbox.feedback[0].creator.display_name, "creator@example.test");
+assert.equal(inbox.feedback[0].status, "new");
+assert.equal(inbox.feedback[2].status, "fixed");
+assert.equal(adminBetaFeedbackStatusForStorage("fixed"), "resolved");
+assert.equal(adminBetaFeedbackStatusForStorage("closed"), "rejected");
 console.log("Admin operations: real read projections, step-up protected writes, neutral CSP/config/billing states and disabled provider action contracts passed.");
