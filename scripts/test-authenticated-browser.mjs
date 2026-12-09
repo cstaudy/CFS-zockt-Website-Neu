@@ -219,6 +219,11 @@ try {
   assert.equal((await request("GET", "/api/admin/status", { cookie: accounts.creator.cookie })).status, 403);
   assert.equal((await request("GET", "/api/admin/status", { cookie: accounts.admin.cookie })).status, 200);
   assert.equal((await request("GET", "/api/creator/beta-web-feedback", { cookie: accounts.beta.cookie })).status, 200);
+  assert.equal((await request("GET", "/api/creator/beta-web-feedback")).status, 401);
+  assert.equal((await request("GET", "/api/creator/beta-web-feedback", { cookie: accounts.standard.cookie })).status, 403);
+  const unauthorizedBetaReport = await request("POST", "/api/creator/beta-web-feedback", { cookie: accounts.standard.cookie, body: { subject: "Not a beta member", message: "Must not create a beta report." } });
+  assert.equal(unauthorizedBetaReport.status, 403);
+  assert.equal(unauthorizedBetaReport.data.error, "BETA_ACCESS_REQUIRED");
   const elevationBefore = await request("GET", "/api/admin/creator-suite/elevation", { cookie: accounts.admin.cookie });
   assert.equal(elevationBefore.status, 200);
   const elevation = await request("POST", "/api/admin/creator-suite/elevation", { cookie: accounts.admin.cookie, body: { password } });
@@ -269,6 +274,12 @@ try {
   const persistedModeration = moderatedCenter.data.feedback?.find(item => item.id === submittedFeedbackId);
   assert.equal(persistedModeration?.status, "fixed", "Stored resolved status must map back to the admin inbox");
   assert.equal(persistedModeration?.admin_notes, "Isolierter Persistenznachweis");
+  const creatorHistory = await request("GET", "/api/creator/beta-web-feedback", { cookie: accounts.beta.cookie });
+  assert.equal(creatorHistory.status, 200);
+  const ownReport = creatorHistory.data.feedback.find(item => item.id === submittedFeedbackId);
+  assert.equal(ownReport.status, "resolved");
+  assert.equal(ownReport.priority, "critical");
+  assert.equal(Object.hasOwn(ownReport, "admin_note"), false, "Internal moderation notes must not be sent to a tester.");
   assert.equal(moderatedCenter.data.summary?.open_feedback, 0);
   assert.equal(moderatedCenter.data.summary?.open_critical, 0);
   const invalidModeration = await request("PUT", `/api/admin/owner-beta/feedback/${encodeURIComponent(submittedFeedbackId)}`, {
@@ -368,6 +379,35 @@ try {
       }
     }
   }
+
+  // Exercise the real closed-beta feedback form with an active cohort member.
+  await cdp.call("Network.setCookie", { url: base, name: "cfs_session", value: accounts.beta.cookie.slice("cfs_session=".length), domain: "127.0.0.1", path: "/", secure: false, httpOnly: true, sameSite: "Lax" });
+  await browserNavigate("/pages/beta-feedback.html");
+  await browserWait("document.querySelector('#r77-feedback-form')?.hidden === false", "Active beta member feedback form");
+  const legacyBetaTitle = `Browser Beta ${randomUUID().slice(0, 8)}`;
+  const legacyBetaMessage = "Synthetischer Browsernachweis für das Beta-Feedbackformular.";
+  await browserSetValue("#r77-feedback-form [name=title]", legacyBetaTitle);
+  await browserSetValue("#r77-feedback-form [name=description]", legacyBetaMessage);
+  await browserSetValue("#r77-feedback-form [name=severity]", "high", "change");
+  await browserSetValue("#r77-feedback-form [name=test_build]", "Synthetic CI build");
+  await browserClick("#r77-send-feedback");
+  await browserWait(`document.querySelector('#r77-my-feedback')?.innerText.includes(${JSON.stringify(legacyBetaTitle)}) && document.querySelector('#r77-web-access')?.textContent.includes('Bericht gespeichert')`, "Real beta form submission and history");
+  const betaRows = (await pool.query("select subject,message,priority from support_reports where category='beta' and contact_email=$1 and subject=$2", [accounts.beta.email, legacyBetaTitle])).rows;
+  assert.equal(betaRows.length, 1);
+  assert.equal(betaRows[0].priority, "high");
+  assert(betaRows[0].message.includes(legacyBetaMessage));
+  assert(betaRows[0].message.includes("Teststand: Synthetic CI build"));
+  await browserNavigate("/pages/beta-feedback.html");
+  await browserWait(`document.querySelector('#r77-my-feedback')?.innerText.includes(${JSON.stringify(legacyBetaTitle)})`, "Beta feedback history after reload");
+  await pool.query("update beta_cohort_members set status='revoked' where cohort_id=$1 and account_id=$2", [cohort.id, accounts.beta.id]);
+  try {
+    assert.equal((await request("GET", "/api/creator/beta-web-feedback", { cookie: accounts.beta.cookie })).status, 403);
+    assert.equal((await request("POST", "/api/creator/beta-web-feedback", { cookie: accounts.beta.cookie, body: { subject: "Revoked beta member", message: "Must not create a beta report." } })).status, 403);
+  } finally {
+    await pool.query("update beta_cohort_members set status='active' where cohort_id=$1 and account_id=$2", [cohort.id, accounts.beta.id]);
+  }
+  functionalFlows.plans_billing_beta.feedback_browser_persistence = true;
+  functionalFlows.plans_billing_beta.feedback_membership_revocation = true;
 
   // The following mutations intentionally run only against the opted-in
   // disposable database. They exercise the real admin pages, not only APIs.
