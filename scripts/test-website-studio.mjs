@@ -22,6 +22,10 @@ assert.equal(sanitizeDocument({ children: [{ type: "raw_html", text: "<script>al
 assert.equal(sanitizeDocument({ children: [{ type: "text", text: "<img src=x onerror=alert(1)>" }] }).error, "INVALID_WEBSITE_COMPONENT");
 assert.equal(sanitizeDocument({ children: [{ type: "button", href: "javascript:alert(1)" }] }).error, "INVALID_WEBSITE_COMPONENT");
 assert.equal(sanitizeDocument({ children: [{ type: "button", href: "https://untrusted.invalid/example" }] }).error, "INVALID_WEBSITE_COMPONENT");
+for (const src of ["/assets/uploads/../uploads/private.png", "/assets/%75ploads/private.png", "/assets/uploads/private.png?x=1", "/assets/uploads/private.png#fragment", "/assets/uploads/%70rivate.png", "/assets/uploads//private.png"]) {
+  assert.equal(sanitizeDocument({ children: [{ type: "image", src, alt: "test" }] }).error, "INVALID_WEBSITE_COMPONENT", `Reject noncanonical upload reference: ${src}`);
+}
+assert.equal(sanitizeDocument({ children: [{ type: "image", src: "/assets/uploads/private.png", alt: "test" }] }).error, undefined);
 assert.ok(websiteStudioContract.safeComponents.includes("product_grid"));
 assert.ok(websiteStudioContract.maxDocumentBytes >= 256 * 1024);
 for (const table of ["website_studio_pages", "website_studio_page_versions", "website_studio_designs", "website_studio_navigation", "website_studio_media", "website_studio_audit"]) assert.match(sql, new RegExp(`create table if not exists ${table}`));
@@ -64,5 +68,10 @@ assert.match(studioServer, /export async function publishWebsiteStudioWorkspace/
 assert.doesNotMatch(studioServer, /set revision=revision\+1,updated_at=now\(\),status='draft'/);
 assert.match(studioServer, /v\.account_id=p\.account_id/);
 assert.match(studioServer, /where account_id=\$1 and published_revision is not null/);
+assert.match(studioServer, /publishLocalMedia\(client, admin.id, design.document\)/);
+assert.match(studioServer, /publishLocalMedia\(client, admin.id, current.document\)/);
+assert.match(studioServer, /publishedMediaAvailable\(pool, accountId, \[row.document, design, navigation.map/);
+assert.match(server, /design.published_document/);
+assert.match(server, /nav.published_document/);
 console.log("Website Studio contract: safe component allow-list, XSS/URL rejection, additive schema tables, admin routes and draft/publish UI passed.");
 
