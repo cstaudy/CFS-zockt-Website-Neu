@@ -130,7 +130,21 @@
   <div class="scene-side-head cfs-r55-heading"><div><span>EBENEN</span><strong id="sceneLayerCount">0</strong></div><span class="cfs-r55-subtitle">Oben = im Vordergrund</span></div>
   <label class="cfs-r55-search"><span class="cfs-r55-visually-hidden">Ebenen durchsuchen</span><input id="sceneLayerSearch" type="search" placeholder="Ebene finden …" aria-label="Ebenen nach Namen suchen" autocomplete="off"></label>
   <div class="cfs-r55-list" id="sceneLayerList" aria-label="Ebenen in Stapelreihenfolge"></div>
-  <p class="cfs-r55-help" id="sceneLayerHelp">Ebene auswählen, sperren oder ein-/ausblenden. Änderungen mit Strg+Z rückgängig machen.</p>
+  <p class="cfs-r55-help" id="sceneLayerHelp">Mehrere Ebenen mit Strg- oder Shift-Klick auswählen. Gruppen gemeinsam verschieben; Änderungen mit Strg+Z rückgängig machen.</p>
+  <div class="scene-group-actions" role="group" aria-label="Mehrfachauswahl und Gruppierung">
+    <button class="btn" type="button" id="sceneGroupSelected" disabled>GRUPPIEREN</button>
+    <button class="btn" type="button" id="sceneUngroupSelected" disabled>GRUPPE AUFLÖSEN</button>
+    <button class="btn" type="button" id="sceneLockSelected" disabled>SPERREN</button>
+    <button class="btn" type="button" id="sceneUnlockSelected" disabled>ENTSPERREN</button>
+  </div>
+  <div class="scene-align-actions" role="group" aria-label="Ausgewählte Ebenen ausrichten">
+    <button class="btn" type="button" data-scene-align="x:start" disabled>LINKS</button>
+    <button class="btn" type="button" data-scene-align="x:center" disabled>MITTE X</button>
+    <button class="btn" type="button" data-scene-align="x:end" disabled>RECHTS</button>
+    <button class="btn" type="button" data-scene-align="y:start" disabled>OBEN</button>
+    <button class="btn" type="button" data-scene-align="y:center" disabled>MITTE Y</button>
+    <button class="btn" type="button" data-scene-align="y:end" disabled>UNTEN</button>
+  </div>
 </section>
 <div class="scene-side-head"><div><span>WIDGET LIBRARY</span><strong id="widgetCount">0</strong></div></div><p class="scene-hint">Nur veröffentlichte Widgets können in einer Live-Scene verwendet werden.</p><div id="widgetLibrary" class="widget-library"></div><div class="scene-properties" id="sceneProperties" hidden><div class="scene-side-head"><div><span>AUSWAHL</span><strong id="selectedItemName">Widget</strong></div></div><div class="property-grid"><label><span>X</span><input id="itemX" type="number"></label><label><span>Y</span><input id="itemY" type="number"></label><label><span>SCALE</span><input id="itemScale" type="number" min=".1" max="5" step=".05"></label><label><span>ROTATION</span><input id="itemRotation" type="number"></label><label><span>OPACITY</span><input id="itemOpacity" type="number" min="0" max="1" step=".05"></label><label><span>EBENE</span><input id="itemZ" type="number"></label></div><div class="cfs-r53-opacity" role="group" aria-label="Deckkraft der Scene-Ebene einstellen">
   <label for="sceneOpacityRange">Deckkraft <output id="sceneOpacityPercent" for="sceneOpacityRange">100 %</output></label>
@@ -143,7 +157,7 @@
   <div class="cfs-r50-scale" role="group" aria-label="Größe schrittweise ändern"><button class="btn" id="sceneScaleDown" type="button" title="Größe um fünf Prozentpunkte reduzieren">−5 %</button><output id="sceneScaleValue">100 %</output><button class="btn" id="sceneScaleUp" type="button" title="Größe um fünf Prozentpunkte erhöhen">+5 %</button></div>
   <button class="btn cfs-r38-lock" type="button" id="sceneItemLock" aria-pressed="false">Position sperren</button>
 </div><div class="property-actions"><button class="btn" id="toggleItemVisible">AUSBLENDEN</button><button class="btn danger" id="removeItem">ENTFERNEN</button></div></div></aside>
-</section></main><div class="scene-toast" id="sceneToast" hidden></div><script src="/assets/js/app.js"></script><script src="/assets/js/cfs-widget-renderer.js"></script><script src="/assets/js/cfs-r41-output-audit.js?v=R41"></script><script src="/assets/js/cfs-r45-quality-report.js?v=R45"></script><script src="/assets/js/cfs-r50-editor-history.js?v=R50"></script><script src="/assets/js/cfs-r53-design-properties.js?v=R53"></script><script src="/assets/js/cfs-r54-safe-layout.js?v=R54" defer></script><script src="/assets/js/cfs-r55-scene-layers.js?v=R55"></script><script src="/assets/js/scene-copy.js?v=SCENE-COPY-1"></script><script src="/assets/js/scene-studio.js?v=SCENE-COPY-1"></script><script src="/assets/js/cfs-creator-ux-v189.js"></script>
+</section></main><div class="scene-toast" id="sceneToast" hidden></div><script src="/assets/js/app.js"></script><script src="/assets/js/cfs-widget-renderer.js"></script><script src="/assets/js/cfs-r41-output-audit.js?v=R41"></script><script src="/assets/js/cfs-r45-quality-report.js?v=R45"></script><script src="/assets/js/cfs-r50-editor-history.js?v=R50"></script><script src="/assets/js/cfs-r53-design-properties.js?v=R53"></script><script src="/assets/js/cfs-r54-safe-layout.js?v=R54" defer></script><script src="/assets/js/cfs-r55-scene-layers.js?v=R55"></script><script src="/assets/js/scene-copy.js?v=SCENE-COPY-1"></script><script src="/assets/js/scene-groups.js?v=SCENE-GROUPS-1"></script><script src="/assets/js/scene-studio.js?v=SCENE-GROUPS-1"></script><script src="/assets/js/cfs-creator-ux-v189.js"></script>
 <script src="/assets/js/cfs-product-v199.js" defer></script>
 <script src="/assets/js/cfs-help-v6.js" defer></script><script src="/assets/js/cfs-guide-v5.js" defer></script><script src="/assets/js/cfs-guide-journeys.js" defer></script><script src="/assets/js/cfs-workspace-v205.js" defer></script>
   <script src="/assets/js/cfs-r33-studio-focus.js?v=R33" defer></script>
