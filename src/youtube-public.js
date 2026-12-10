@@ -1,9 +1,9 @@
 import {ProviderHttpError,providerRequest} from "./provider-http.js";
 import { getPool } from "./db.js";
 import { publicYouTubeForAccount } from "./youtube.js";
-import {dedupeYoutubeVideos,normalizeYoutubeChannel,normalizeYoutubePage,YOUTUBE_MAX_RESULTS} from "./youtube-contracts.js";
+import {dedupeYoutubeVideos,normalizeYoutubeChannel,normalizeYoutubePage,normalizeYoutubePlaylists,YOUTUBE_MAX_RESULTS} from "./youtube-contracts.js";
 
-const TTL_MS=60_000;
+const TTL_MS=300_000;
 const MAX_BYTES=512*1024;
 let cache={value:null,expiresAt:0};
 let inFlight=null;
@@ -22,7 +22,7 @@ function accountSelector(){
 }
 export function youtubePublicConfigured(){return Boolean(process.env.YOUTUBE_API_KEY&&selector())}
 function empty(providerStatus="NOT CONFIGURED",last=null){
-  return {ok:true,available:false,provider_status:providerStatus,stale:Boolean(last),channel:last?.channel||null,videos:last?.videos||[],pagination:last?.pagination||{next_page_token:null,prev_page_token:null,total_results:null},live:{status:"unknown",video:null},last_success_at:last?.last_success_at||null,message:"Bestätigte YouTube-Daten sind derzeit nicht verfügbar."};
+  return {ok:true,available:false,provider_status:providerStatus,stale:Boolean(last),channel:last?.channel||null,videos:last?.videos||[],playlists:last?.playlists||[],pagination:last?.pagination||{next_page_token:null,prev_page_token:null,total_results:null},live:{status:"unknown",video:null},last_success_at:last?.last_success_at||null,message:"Bestätigte YouTube-Daten sind derzeit nicht verfügbar."};
 }
 function statusFor(error){
   if(error?.code==="PROVIDER_RATE_LIMITED")return"RATE LIMITED";
@@ -52,10 +52,17 @@ async function fetchPublic(){
     if(!channel.uploads_playlist_id)return empty("UPLOADS PLAYLIST UNAVAILABLE",cache.value);
     const pagePayload=await query("playlistItems",{part:"snippet,contentDetails",playlistId:channel.uploads_playlist_id,maxResults:YOUTUBE_MAX_RESULTS});
     const ids=(Array.isArray(pagePayload?.items)?pagePayload.items:[]).map(item=>item?.contentDetails?.videoId).filter(Boolean);
-    const videosPayload=ids.length?await query("videos",{part:"snippet,contentDetails,statistics",id:[...new Set(ids)].slice(0,50).join(",")}):{items:[]};
-    const videos=dedupeYoutubeVideos(videosPayload?.items,YOUTUBE_MAX_RESULTS);
+    const playlistQuery=Promise.allSettled([
+      ids.length?query("videos",{part:"snippet,contentDetails,statistics,liveStreamingDetails",id:[...new Set(ids)].slice(0,50).join(",")}):Promise.resolve({items:[]}),
+      query("playlists",{part:"snippet,contentDetails",channelId:channel.id,maxResults:12})
+    ]);
+    const [videoResult,playlistResult]=await playlistQuery;
+    if(videoResult.status==="rejected")throw videoResult.reason;
+    const videos=dedupeYoutubeVideos(videoResult.value?.items,YOUTUBE_MAX_RESULTS);
+    const playlists=playlistResult.status==="fulfilled"?normalizeYoutubePlaylists(playlistResult.value,12):[];
     const live=videos.find(video=>video.live_status==="live")||null;
-    const value={ok:true,available:true,provider_status:"VERIFIED",stale:false,channel,videos,pagination:normalizeYoutubePage(pagePayload),live:{status:live?"live":"unknown",video:live},last_success_at:new Date().toISOString(),message:"Nur öffentliche YouTube-Daten des konfigurierten Kanals werden angezeigt."};
+    const upcoming=videos.find(video=>video.live_status==="upcoming")||null;
+    const value={ok:true,available:true,provider_status:"VERIFIED",stale:false,channel,videos,playlists,pagination:normalizeYoutubePage(pagePayload),live:{status:live?"live":upcoming?"upcoming":"unknown",video:live||upcoming},last_success_at:new Date().toISOString(),message:"Nur öffentliche YouTube-Daten des konfigurierten Kanals werden angezeigt."};
     cache={value,expiresAt:Date.now()+TTL_MS};
     return value;
   }catch(error){return empty(statusFor(error),cache.value)}

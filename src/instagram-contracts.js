@@ -66,7 +66,13 @@ export function normalizeInstagramMedia(item) {
     comments_count: count(item?.comments_count),
     view_count: count(item?.view_count),
     reach: count(item?.reach),
-    total_interactions: count(item?.total_interactions)
+    total_interactions: count(item?.total_interactions),
+    children: (Array.isArray(item?.children?.data) ? item.children.data : []).slice(0, 10).map(child => ({
+      id: ID.test(String(child?.id || "")) ? String(child.id) : null,
+      media_type: ["IMAGE", "VIDEO"].includes(child?.media_type) ? child.media_type : "UNKNOWN",
+      media_url: safeUrl(child?.media_url),
+      thumbnail_url: safeUrl(child?.thumbnail_url)
+    })).filter(child => child.media_url || child.thumbnail_url)
   };
 }
 
