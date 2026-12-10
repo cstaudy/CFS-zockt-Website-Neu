@@ -14,6 +14,8 @@ await mkdir(captureRoot, {recursive: true});
 const pageHtml = await readFile(new URL('../pages/audio-studio.html', import.meta.url), 'utf8');
 const section = pageHtml.match(/<section id="audioMixdown"[\s\S]*?<\/section>/)?.[0];
 assert(section, 'actual Audio Studio mixdown section must exist');
+assert.match(section, /Quelldateien bleiben in diesem Browser-Tab/);
+assert.match(section, /nur die fertige WAV-Datei in dein Creator-Konto hochgeladen/);
 const browser = await chromium.launch({headless: true});
 try {
   const context = await browser.newContext({acceptDownloads: true, locale: 'de-DE'});

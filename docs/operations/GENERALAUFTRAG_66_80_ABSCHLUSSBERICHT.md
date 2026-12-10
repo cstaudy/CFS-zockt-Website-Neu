@@ -950,8 +950,15 @@ Freigaben.
   eigener HTTP-Nachweis.
 - Folgeentwicklung PR #145: Der gespeicherte Mix erhält eine ausdrückliche
   Aktion zum Ablegen in der Creator-Mediathek und einen kontogebundenen
-  Cut-Studio-Link. Der authentifizierte Gesamttest erhält hierfür einen
-  synthetischen Datei-Upload in einem eigens erzeugten Temp-Verzeichnis, prüft
-  den gespeicherten Bibliothekseintrag/Download und die Cut-Studio-Auswahl und
-  entfernt die temporären Uploads. CI/PR-Ergebnis für diesen Folgeumfang steht
-  noch aus.
+  Cut-Studio-Link. Der authentifizierte Gesamttest erzeugt eine synthetische
+  WAV-Datei im isolierten Temp-Verzeichnis, lädt sie über die tatsächliche
+  Audio-Studio-Oberfläche hoch, prüft den kontogebundenen Bibliothekseintrag,
+  den authentifizierten Download und die Cut-Studio-Auswahl und entfernt
+  anschließend die temporären Uploads. CI-Lauf 820 fand `DOM.getDocument` im
+  nativen Playwright-Pfad nicht unterstützt. Der gezielte Fix verwendet im
+  nativen Browser `locator().setInputFiles()` und behält den DOM-CDP-Pfad für
+  Edge bei. CI-Lauf 821: `SUCCESS`, einschließlich authentifiziertem Upload,
+  Download und Cut-Studio-Übergabe. PR #145 wurde mit Merge-Commit
+  `a405415bc88157476d5030cdd63ca07d3c188003` gemergt; Render-Staging-Deployment
+  `dep-dcdbftd6e07s73f133o0` ist `LIVE`. Ein direkter HTTPS-Health-Abruf war
+  aus der verwalteten Umgebung wegen verweigerter Verbindung nicht möglich.
