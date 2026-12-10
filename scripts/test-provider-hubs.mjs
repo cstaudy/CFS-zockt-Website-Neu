@@ -8,6 +8,8 @@ const instagram = await readFile(new URL("../pages/instagram.html", import.meta.
 const client = await readFile(new URL("../assets/js/cfs-provider-hubs.js", import.meta.url), "utf8");
 const home = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const social = await readFile(new URL("../pages/social.html", import.meta.url), "utf8");
+const creatorPages = await Promise.all(["dashboard.html","analytics.html","integrations.html","creator-suite.html","admin.html","admin-creators.html"].map(name => readFile(new URL("../pages/"+name, import.meta.url), "utf8")));
+const studioPages = await Promise.all(["widget-studio.html","scene-studio.html","stream-studio.html"].map(name => readFile(new URL("../pages/"+name, import.meta.url), "utf8")));
 assert.match(youtube, /data-provider-hub="youtube"/);
 assert.doesNotMatch(youtube, /youtube-nocookie\.com\/embed/); // no remote player before an explicit click
 assert.match(instagram, /data-provider-hub="instagram"/);
@@ -19,6 +21,8 @@ assert.match(home, /pages\/youtube\.html/);
 assert.match(home, /pages\/instagram\.html/);
 assert.match(social, /pages\/youtube\.html/);
 assert.match(social, /pages\/instagram\.html/);
+for (const page of creatorPages) { assert.match(page, /pages\/youtube\.html/); assert.match(page, /pages\/instagram\.html/); }
+for (const page of studioPages) assert.match(page, /pages\/analytics\.html/);
 const playlists = normalizeYoutubePlaylists({items:[{id:"PL123456",snippet:{title:"Playlist"},contentDetails:{itemCount:"2"}},{id:"bad id"}]});
 assert.equal(playlists.length, 1);
 assert.equal(playlists[0].item_count, 2);
