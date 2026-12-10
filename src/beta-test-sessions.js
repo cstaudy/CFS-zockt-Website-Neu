@@ -178,6 +178,13 @@ export async function updateBetaTestSession(req, id, body) {
 export async function adminBetaTestSessions(req) {
   const auth = await requireAdmin(req);
   if (auth?.error) return auth;
+  const requestUrl = new URL(req.url || "/", "http://cfs.local");
+  const rawLimit = requestUrl.searchParams.get("limit");
+  const limit = rawLimit === null ? 50 : (/^\d{1,2}$/.test(rawLimit) ? Number(rawLimit) : 0);
+  const cursorValue = requestUrl.searchParams.get("cursor");
+  const cursor = cursorValue === null ? null : decodeBetaSessionCursor(cursorValue);
+  if (!Number.isInteger(limit) || limit < 1 || limit > 50 || (cursorValue !== null && !cursor))
+    return { error: "INVALID_BETA_SESSION_PAGE", status: 400 };
   const pool = getPool();
   try {
     const summary = (await pool.query(`select count(distinct s.id)::int as total,
@@ -187,21 +194,28 @@ export async function adminBetaTestSessions(req) {
       count(st.item_id) filter(where st.status='pass')::int as passed_steps,
       count(st.item_id) filter(where st.status in ('fail','blocked'))::int as failed_or_blocked_steps
       from beta_test_sessions s left join beta_test_session_steps st on st.session_id=s.id`)).rows[0];
-    const sessions = (await pool.query(`select s.id,s.cohort_id,c.name as cohort_name,s.account_id,a.display_name,a.email,
+    const values = [];
+    let seek = "";
+    if (cursor) { values.push(cursor.updated_at, cursor.id); seek = `where (s.updated_at,s.id)<($1::timestamptz,$2::uuid)`; }
+    values.push(limit + 1);
+    const sessionRows = (await pool.query(`select s.id,s.cohort_id,c.name as cohort_name,s.account_id,a.display_name,a.email,
       s.status,s.app_version,s.matrix_version,s.environment,s.target,s.revision,s.reopen_count,s.started_at,s.completed_at,s.updated_at,
       count(st.item_id)::int as step_count,count(st.item_id) filter(where st.status='pass')::int as passed,
       count(st.item_id) filter(where st.status in ('fail','blocked'))::int as issues,
       count(st.item_id) filter(where st.status='pending')::int as pending
       from beta_test_sessions s join beta_cohorts c on c.id=s.cohort_id join accounts a on a.id=s.account_id
-      left join beta_test_session_steps st on st.session_id=s.id group by s.id,c.name,a.display_name,a.email
-      order by s.updated_at desc limit 200`)).rows;
+      left join beta_test_session_steps st on st.session_id=s.id ${seek} group by s.id,c.name,a.display_name,a.email
+      order by s.updated_at desc,s.id desc limit $${values.length}`, values)).rows;
+    const hasMore = sessionRows.length > limit;
+    const sessions = sessionRows.slice(0, limit);
     const cohorts = (await pool.query(`select s.cohort_id,count(distinct s.id)::int as total,
       count(distinct s.id) filter(where s.status='completed')::int as completed,
       count(distinct s.account_id)::int as testers,
       count(st.item_id) filter(where st.status='pass')::int as passed_steps,
       count(st.item_id) filter(where st.status in ('fail','blocked'))::int as failed_or_blocked_steps
       from beta_test_sessions s left join beta_test_session_steps st on st.session_id=s.id group by s.cohort_id`)).rows;
-    return { ok: true, summary, cohorts, sessions };
+    return { ok: true, summary, cohorts, sessions,
+      pagination: { limit, has_more: hasMore, next_cursor: hasMore ? encodeBetaSessionCursor(sessions.at(-1)) : null } };
   } catch (error) { return schemaError(error) || { error: "ADMIN_BETA_SESSIONS_FAILED", status: 503 }; }
 }
 
