@@ -182,13 +182,25 @@ async function renderNative(manifest, { ffmpegPath, ffprobePath, timeoutMs, sign
   await fs.access(checked.source);
   await fs.mkdir(checked.outputDirectory, { recursive: true });
   const outputs = [];
+  const emit = progress => { try { onProgress?.(progress); } catch { /* progress observers cannot fail a render */ } };
+  emit({ phase: "starting", clip_index: 0, clip_count: plan.length, percent: 0 });
   for (const item of plan) {
-    await runProcess(executable, item.args, { timeoutMs, signal, onProgress });
+    const durationUs = (item.args.includes("-t") ? Number(item.args[item.args.indexOf("-t") + 1]) : 0) * 1_000_000;
+    await runProcess(executable, item.args, { timeoutMs, signal, onProgress: progress => {
+      const outputUs = Number(progress.out_time_us ?? progress.out_time_ms ?? 0);
+      const fraction = durationUs > 0 && Number.isFinite(outputUs) ? Math.max(0, Math.min(1, outputUs / durationUs)) : 0;
+      emit({ phase: "rendering", clip_index: item.clip + 1, clip_count: plan.length,
+        percent: Math.min(99, Math.floor(((item.clip + fraction) / plan.length) * 100)),
+        output_time_ms: Number.isFinite(outputUs) ? Math.max(0, Math.floor(outputUs / 1000)) : 0 });
+    } });
     const checkedOutput = validateWithFfprobe
       ? await validateRenderedOutput(item.output, { ffprobePath, timeoutMs, signal })
       : { bytes: (await fs.stat(item.output)).size };
     outputs.push({ clip: item.clip, path: item.output, bytes: checkedOutput.bytes, ...(checkedOutput.probe ? { probe: checkedOutput.probe } : {}) });
+    emit({ phase: "clip_complete", clip_index: item.clip + 1, clip_count: plan.length,
+      percent: Math.floor(((item.clip + 1) / plan.length) * 100) });
   }
+  emit({ phase: "complete", clip_index: plan.length, clip_count: plan.length, percent: 100 });
   return { ok: true, renderer: "ffmpeg-local", outputs };
 }
 

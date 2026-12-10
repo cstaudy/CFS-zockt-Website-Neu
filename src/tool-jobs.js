@@ -115,6 +115,15 @@ export async function claimJobs(req) {
       await client.query("ROLLBACK");
       return { error: "DEVICE_NOT_ACTIVE", status: 403 };
     }
+    const resumeRequested = new URL(String(req.url || "/"), "http://localhost").searchParams.get("resume") === "1";
+    if (resumeRequested) {
+      const resumed = await client.query(
+        "select id,project_id,kind,status,payload,result,error,claimed_by_device,created_at,updated_at from tool_jobs where account_id=$1 and kind='cut_export' and status='claimed' and claimed_by_device=$2 order by updated_at desc,created_at desc limit 1 for update skip locked",
+        [device.account_id, deviceId]
+      );
+      await client.query("COMMIT");
+      return { ok: true, jobs: resumed.rows.map(view), resumed: Boolean(resumed.rows[0]) };
+    }
     const result = await client.query(
       "with next_job as (select id from tool_jobs where account_id=$1 and kind='cut_export' and status='queued' order by created_at for update skip locked limit 1) update tool_jobs set status='claimed',claimed_by_device=$2,updated_at=now() where id in (select id from next_job) and account_id=$1 and kind='cut_export' and status='queued' returning id,project_id,kind,status,payload,result,error,claimed_by_device,created_at,updated_at",
       [device.account_id, deviceId]

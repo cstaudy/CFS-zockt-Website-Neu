@@ -36,6 +36,10 @@ class Website3LauncherRuntime {
     return this.client.claimNextExportJob();
   }
 
+  async resumeClaimedExportJob() {
+    return this.client.resumeClaimedExportJob();
+  }
+
   async reportJob(status, details = {}) {
     return this.client.updateClaimedJob(status, details);
   }

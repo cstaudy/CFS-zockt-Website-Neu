@@ -117,6 +117,7 @@ function normalizeBackendUrl(value) {
 
 function pathAllowed(path) {
   return path === DEVICE_REGISTER_PATH || path === HEARTBEAT_PATH || path === JOBS_PATH ||
+    path === `${JOBS_PATH}?resume=1` ||
     /^\/api\/launcher\/jobs\/[0-9a-f-]{36}$/i.test(path);
 }
 
@@ -301,18 +302,26 @@ class Website3Client {
   }
 
   async claimNextExportJob() {
+    return this._claimExportJob(false);
+  }
+
+  async resumeClaimedExportJob() {
+    return this._claimExportJob(true);
+  }
+
+  async _claimExportJob(resume) {
     if (this.claimedJobId || this.claimInFlight) {
       throw new Website3HttpError("An export job is already claimed or being claimed", { code: "JOB_ALREADY_CLAIMED" });
     }
     this.claimInFlight = true;
     try {
-      const data = await this._request(JOBS_PATH, { authenticated: true });
+      const data = await this._request(resume ? `${JOBS_PATH}?resume=1` : JOBS_PATH, { authenticated: true });
       const jobs = Array.isArray(data?.jobs) ? data.jobs : [];
       // Unknown job kinds are deliberately ignored. This adapter never turns a
       // server response into an automatic local process.
-      const job = jobs.find(candidate => candidate && candidate.kind === "cut_export" && candidate.status === "claimed") || null;
+      const job = jobs.find(candidate => candidate && candidate.kind === "cut_export" && candidate.status === "claimed" && candidate.claimed_by_device === this.credential?.deviceId) || null;
       this.claimedJobId = job?.id || null;
-      return job;
+      return job ? { ...job, resumed: resume && data?.resumed === true } : null;
     } finally {
       this.claimInFlight = false;
     }
