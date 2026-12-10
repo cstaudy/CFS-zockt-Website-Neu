@@ -18,6 +18,6 @@ assert.equal(result.items[0].widget_id,source.items[0].widget_id);
 assert.equal(result.items[0].metadata.label,"A");
 assert.equal(result.items[1].visible,false);
 assert.equal(copy.copyName("Main Scene",["main scene","Kopie von Main Scene"]),"Kopie von Main Scene (2)");
-assert.throws(()=>copy.duplicateConfig({items:[{}]},()=> "front"),/Eindeutige/);
+assert.throws(()=>copy.duplicateConfig({items:[{id:"front"}]},()=> "front"),/Eindeutige/);
 assert.throws(()=>copy.duplicateConfig({items:"bad"}),/ungültig/);
 console.log("Scene copy helper: deep draft copy, unique safe layer IDs, name collision handling and source immutability PASS");
