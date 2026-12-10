@@ -74,7 +74,8 @@ try {
     for (const draft of [
       "FACEBOOK_ADDITIVE_MIGRATION_DRAFT.sql",
       "CREATOR_PLANNER_ANALYTICS_PREFLIGHT_SHOP_DRAFT.sql",
-      "WEBSITE_STUDIO_ADDITIVE_MIGRATION_DRAFT.sql"
+      "WEBSITE_STUDIO_ADDITIVE_MIGRATION_DRAFT.sql",
+      "BETA_TEST_SESSIONS_MIGRATION_040_DRAFT.sql"
     ]) await isolated.query(await readFile(join(root, "docs", "operations", draft), "utf8"));
     const ledger = Number((await isolated.query("select count(*)::int as count from public.schema_migrations")).rows[0].count);
     assert.equal(ledger, migrationFiles.length, "Isolated browser database must contain exactly migrations 001-036.");

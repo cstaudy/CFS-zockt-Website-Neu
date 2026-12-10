@@ -36,6 +36,7 @@
     "test:additive-migrations": "node scripts/test-additive-migration-package.mjs",
     "test:launcher-release-policy": "node scripts/test-launcher-release-policy.mjs",
     "test:admin-creator-overview": "node scripts/test-admin-creator-overview.mjs",
+    "test:beta-sessions": "node scripts/test-beta-session-contract.mjs && node scripts/test-beta-sessions-040-isolated.mjs",
     "test:admin-control-center": "node scripts/test-admin-control-center.mjs",
     "test:creator-project-overview": "node scripts/test-creator-project-overview.mjs",
     "test:creator-media-library": "node scripts/test-creator-media-library.mjs",

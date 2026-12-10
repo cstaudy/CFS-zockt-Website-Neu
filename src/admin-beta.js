@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { getPool } from "./db.js";
 import { requireAccount, requireAdmin } from "./projects.js";
 import { requireAdminMutation } from "./admin-elevation.js";
+import { adminBetaTestSessions } from "./beta-test-sessions.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const stages = new Set(["pilot", "expanded"]);
@@ -129,6 +130,15 @@ export async function releaseOperations(req) {
     const cohorts = await cohortRows(auth.pool);
     const acceptances = await auditRows(auth.pool, "release_acceptance_saved");
     const decisions = await auditRows(auth.pool, "release_decision_saved");
+    const sessions = await adminBetaTestSessions(req);
+    const sessionCohorts = sessions.error ? new Map() : new Map((sessions.cohorts || []).map(item => [String(item.cohort_id), item]));
+    const cohortItems = cohorts.map(cohort => {
+      const results = sessionCohorts.get(String(cohort.id));
+      return results ? { ...cohort, evaluation: { ...cohort.evaluation,
+        completed_sessions: results.completed, tested_creators: results.testers,
+        passed_steps: results.passed_steps, failed_or_blocked_steps: results.failed_or_blocked_steps,
+        reason: "PERSISTED_BETA_SESSION_RESULTS" } } : cohort;
+    });
     const latest = {};
     for (const item of acceptances) if (item.protocol && !latest[item.protocol]) latest[item.protocol] = item;
     return {
@@ -136,10 +146,11 @@ export async function releaseOperations(req) {
       release_version: process.env.APP_VERSION || process.env.RENDER_GIT_COMMIT || "local",
       protocols: protocols(),
       acceptances: { latest },
-      cohorts: { items: cohorts },
+      cohorts: { items: cohortItems },
+      session_summary: sessions.error ? null : sessions.summary,
       decisions,
       go_no_go: { recommendation: "hold", score: 0, passed: 0, total: 1, checks: [{ label: "Externe und PG18-Abnahmen", ok: false, value: "offen", target: "bestätigt" }] },
-      limitations: { sessions: "not_recorded", invitation_delivery: "disabled", production_release: "disabled" }
+      limitations: { sessions: sessions.error ? "schema_not_applied" : "persisted", invitation_delivery: "disabled", production_release: "disabled" }
     };
   } catch (error) {
     return schemaError(error) || { error: "BETA_READ_FAILED", status: 503 };
@@ -152,9 +163,25 @@ export async function adminBetaCenter(req) {
   const inbox = await adminBetaFeedback(req);
   if (inbox.error) return inbox;
   const inboxView = normalizeAdminBetaFeedback(inbox.reports);
+  const sessionData = await adminBetaTestSessions(req);
+  const persistedSessions = sessionData.error ? null : sessionData;
+  if (persistedSessions) {
+    inboxView.summary.completed_sessions = persistedSessions.summary.completed;
+    inboxView.summary.tested_creators = persistedSessions.summary.testers;
+    const cohortResults = new Map((persistedSessions.cohorts || []).map(item => [String(item.cohort_id), item]));
+    if (release.cohorts?.items) release.cohorts.items = release.cohorts.items.map(cohort => {
+      const results = cohortResults.get(String(cohort.id));
+      return { ...cohort, evaluation: { ...cohort.evaluation,
+        completed_sessions: results?.completed ?? 0, tested_creators: results?.testers ?? 0,
+        passed_steps: results?.passed_steps ?? 0, failed_or_blocked_steps: results?.failed_or_blocked_steps ?? 0,
+        reason: results ? "PERSISTED_BETA_SESSION_RESULTS" : cohort.evaluation?.reason } };
+    });
+  }
   return {
     ...release,
     ...inboxView,
+    sessions: persistedSessions?.sessions || [],
+    session_summary: persistedSessions?.summary || null,
     release_candidate: {
       score: release.go_no_go?.score ?? null,
       ready: release.go_no_go?.recommendation === "go",
