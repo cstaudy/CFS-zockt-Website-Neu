@@ -114,6 +114,7 @@ try {
     if (href.includes("/helix/users?login=cfs_zockt")) return new Response(JSON.stringify({ data: [{ id: "12345", login: "cfs_zockt", display_name: "cfs_zockt", description: "Gaming" }] }), { status: 200 });
     if (href.includes("/helix/streams?user_id=12345")) return new Response(JSON.stringify(rawStream), { status: 200 });
     if (href.includes("/helix/channels?broadcaster_id=12345")) return new Response(JSON.stringify({ data: [{ broadcaster_id: "12345", broadcaster_login: "cfs_zockt", broadcaster_name: "cfs_zockt", title: "Live", game_name: "Game" }] }), { status: 200 });
+    if (href.includes("/helix/videos?user_id=12345") && href.includes("type=highlight")) return new Response(JSON.stringify({ data: [{ id: "790", title: "Highlight", published_at: "2026-11-29T18:00:00Z", duration: "42s" }] }), { status: 200 });
     if (href.includes("/helix/videos?user_id=12345")) return new Response(JSON.stringify({ data: [{ id: "789", title: "VOD", published_at: "2026-11-29T19:00:00Z", duration: "1m2s" }] }), { status: 200 });
     if (href.includes("/helix/clips?broadcaster_id=12345")) return new Response(JSON.stringify({ data: [{ id: "clip_789", title: "Clip", created_at: "2026-11-29T19:30:00Z" }] }), { status: 200 });
     if (href === "https://id.twitch.tv/oauth2/validate") return new Response(JSON.stringify({ client_id: clientId, user_id: "12345", login: "cfs_zockt", scopes: ["moderator:read:followers"], expires_in: 3600 }), { status: 200 });
@@ -126,6 +127,7 @@ try {
   const media = await publicTwitchMedia({ first: 6 });
   assert.equal(media.available, true);
   assert.equal(media.videos[0].url, "https://www.twitch.tv/videos/789");
+  assert.equal(media.highlights[0].url, "https://www.twitch.tv/videos/790");
   assert.equal(media.clips[0].url, "https://clips.twitch.tv/clip_789");
   const validation = await validateTwitchAccessToken("user-token", "12345");
   assert.equal(validation.user_id, "12345");
@@ -142,6 +144,10 @@ try {
 
 const twitchSource = await readFile(new URL("../src/twitch.js", import.meta.url), "utf8");
 const serverSource = await readFile(new URL("../server.js", import.meta.url), "utf8");
+const publicTwitchSource = await readFile(new URL("../src/public-twitch.js", import.meta.url), "utf8");
+const twitchHomeSource = await readFile(new URL("../assets/js/cfs-home-twitch.js", import.meta.url), "utf8");
+assert.match(publicTwitchSource, /type: "highlight"/);
+assert.match(twitchHomeSource, /refTwitchHighlights/);
 assert.match(twitchSource, /endpoint: "validate"/);
 assert.match(twitchSource, /endpoint: "revoke"/);
 assert.doesNotMatch(twitchSource, /channel:read:stream_key/);

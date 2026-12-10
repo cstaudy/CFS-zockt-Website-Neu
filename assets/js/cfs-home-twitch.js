@@ -1,7 +1,8 @@
 (() => {
   const videoRoot = document.getElementById("refTwitchVideos");
+  const highlightRoot = document.getElementById("refTwitchHighlights");
   const clipRoot = document.getElementById("refTwitchClips");
-  if (!videoRoot || !clipRoot) return;
+  if (!videoRoot || !highlightRoot || !clipRoot) return;
 
   const channelUrl = "https://www.twitch.tv/cfs_zockt";
   const safeUrl = (value, pattern) => {
@@ -30,10 +31,10 @@
 
   function render(root, items, kind) {
     const list = Array.isArray(items) ? items : [];
-    const pattern = kind === "video" ? /^https:\/\/www\.twitch\.tv\/videos\/[0-9]+$/i : /^https:\/\/clips\.twitch\.tv\/[A-Za-z0-9_-]+$/;
+    const pattern = kind === "clip" ? /^https:\/\/clips\.twitch\.tv\/[A-Za-z0-9_-]+$/i : /^https:\/\/www\.twitch\.tv\/videos\/[0-9]+$/i;
     const valid = list.filter(item => safeUrl(item?.url, pattern));
     if (!valid.length) {
-      empty(root, `Keine bestätigten Twitch-${kind === "video" ? "VODs" : "Clips"} verfügbar. Öffentliche Inhalte werden erst nach einer erfolgreichen Providerabfrage angezeigt.`);
+      empty(root, `Keine bestätigten Twitch-${kind === "video" ? "VODs" : kind === "highlight" ? "Highlights" : "Clips"} verfügbar. Öffentliche Inhalte werden erst nach einer erfolgreichen Providerabfrage angezeigt.`);
       return;
     }
     root.replaceChildren();
@@ -52,10 +53,10 @@
         link.append(img);
       }
       const title = document.createElement("strong");
-      title.textContent = text(item.title, kind === "video" ? "Twitch-VOD" : "Twitch-Clip");
+      title.textContent = text(item.title, kind === "video" ? "Twitch-VOD" : kind === "highlight" ? "Twitch-Highlight" : "Twitch-Clip");
       link.append(title);
       const meta = document.createElement("small");
-      const parts = [kind === "video" ? "VOD auf Twitch öffnen →" : "Clip auf Twitch öffnen →"];
+      const parts = [kind === "video" ? "VOD auf Twitch öffnen →" : kind === "highlight" ? "Highlight auf Twitch öffnen →" : "Clip auf Twitch öffnen →"];
       const length = duration(item.duration_seconds);
       if (length) parts.unshift(length);
       if (Number.isSafeInteger(Number(item.view_count)) && Number(item.view_count) >= 0) parts.push(`${item.view_count} Aufrufe`);
@@ -69,12 +70,14 @@
     .then(response => response.ok ? response.json() : Promise.reject(new Error("twitch-media-unavailable")))
     .then(data => {
       render(videoRoot, data?.videos, "video");
+      render(highlightRoot, data?.highlights, "highlight");
       render(clipRoot, data?.clips, "clip");
     })
     .catch(() => {
       empty(videoRoot, `Keine bestätigten Twitch-VODs verfügbar. Öffentliche Inhalte findest du direkt auf Twitch.`);
+      empty(highlightRoot, `Keine bestätigten Twitch-Highlights verfügbar. Öffentliche Inhalte findest du direkt auf Twitch.`);
       empty(clipRoot, `Keine bestätigten Twitch-Clips verfügbar. Öffentliche Inhalte findest du direkt auf Twitch.`);
-      const links = [videoRoot, clipRoot];
+      const links = [videoRoot, highlightRoot, clipRoot];
       for (const root of links) {
         const anchor = document.createElement("a");
         anchor.href = channelUrl;
