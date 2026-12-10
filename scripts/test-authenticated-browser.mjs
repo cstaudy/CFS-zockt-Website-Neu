@@ -739,6 +739,7 @@ try {
   assert(groupedItems.every(item => item.locked === true), "Locking applies to the whole selection");
   await browserClick("#sceneUnlockSelected");
   await browserClick("#saveScene");
+  await browserWait("document.querySelector('#sceneUnsavedStatus')?.hidden === true", "unlock state saves");
   await browserNavigate("/pages/scene-studio.html");
   await browserClick("[data-scene=\"" + groupScene.id + "\"]");
   await browserWait("document.querySelector('#sceneName')?.value === " + JSON.stringify(groupScene.name), "saved grouped scene reopens");
@@ -748,6 +749,7 @@ try {
   await browserClick("[data-r55-select=\"group-left\"]");
   await browserClick("#sceneUngroupSelected");
   await browserClick("#saveScene");
+  await browserWait("document.querySelector('#sceneUnsavedStatus')?.hidden === true", "ungroup state saves");
   groupedScenes = await request("GET", "/api/creator/widget-studio/scenes", { cookie: accounts.creator.cookie });
   persistedGroupScene = groupedScenes.data.scenes.find(item => String(item.id) === String(groupScene.id));
   assert(persistedGroupScene.draft_config.items.every(item => !item.group_id), "Ungrouping persists for all group members");
