@@ -38,4 +38,9 @@ assert.equal(dashboard.normalizeSocialPayloads({ instagram: { available: true, m
 assert.equal(dashboard.normalizeSocialPayloads({ youtube: { available: true, videos: [{ url: "javascript:alert(1)" }] } }).length, 0, "unsafe media URLs are excluded");
 assert.equal(dashboard.normalizeSocialStatuses({ twitchLive: { live: true, status: "live", title: "On Air" } }).twitch.label, "LIVE");
 assert.equal(dashboard.normalizeSocialStatuses({ twitchLive: { live: true, status: "unknown" } }).twitch.label, "Unbekannt");
+assert.equal(dashboard.normalizeSocialStatuses({discord:{available:false,discord:{invite_source:"configured_public_invite",invite_url:"https://discord.gg/test-invite",online:null}}}).discord.label,"Einladungslink");
+assert.notEqual(dashboard.normalizeSocialStatuses({discord:{available:false,discord:{invite_source:"configured_public_invite",invite_url:"https://evil.example/ab"}}}).discord.label,"Einladungslink");
+assert.doesNotMatch(dashboard.normalizeSocialStatuses({discord:{available:true,discord:{available:true,online:null,name:"Community"}}}).discord.detail,/0 online/);
+assert.ok(home.includes('href="/pages/social.html#discord-community"'));
+assert.ok(page.includes('id="discord-community"'));
 console.log("Public social dashboard contracts PASS");
