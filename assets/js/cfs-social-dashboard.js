@@ -30,6 +30,63 @@
     return "";
   }
 
+  function safeEmbedParent(value) {
+    const host = String(value || "").trim().toLowerCase().replace(/\.$/, "");
+    if (host === "localhost" || host === "127.0.0.1" || host === "::1") return host;
+    if (/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*cfs-zockt\.de$/.test(host)) return host;
+    if (/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+onrender\.com$/.test(host)) return host;
+    return "";
+  }
+
+  function buildSocialPlayerUrl(provider, value, parentHost = "") {
+    const url = safeExternalUrl(provider, value);
+    if (!url) return "";
+    if (provider === "tiktok") {
+      const match = new URL(url).pathname.match(/\/video\/([0-9]{1,64})\/?$/);
+      return match ? `https://www.tiktok.com/player/v1/${match[1]}` : "";
+    }
+    if (provider !== "twitch") return "";
+    const parent = safeEmbedParent(parentHost);
+    if (!parent) return "";
+    const parsed = new URL(url);
+    const video = parsed.pathname.match(/^\/videos\/([0-9]{1,32})\/?$/);
+    if (video) {
+      const player = new URL("https://player.twitch.tv/");
+      player.searchParams.set("video", `v${video[1]}`);
+      player.searchParams.set("parent", parent);
+      player.searchParams.set("autoplay", "false");
+      return player.href;
+    }
+    const clip = parsed.hostname === "clips.twitch.tv"
+      ? parsed.pathname.match(/^\/([A-Za-z0-9_-]{3,120})\/?$/)
+      : parsed.pathname.match(/^\/[A-Za-z0-9_]{3,25}\/clip\/([A-Za-z0-9_-]{3,120})\/?$/);
+    if (!clip) return "";
+    const player = new URL("https://clips.twitch.tv/embed");
+    player.searchParams.set("clip", clip[1]);
+    player.searchParams.set("parent", parent);
+    player.searchParams.set("autoplay", "false");
+    return player.href;
+  }
+
+  function buildTwitchLivePlayerUrl(parentHost = "") {
+    const parent = safeEmbedParent(parentHost);
+    if (!parent) return "";
+    const player = new URL("https://player.twitch.tv/");
+    player.searchParams.set("channel", "cfs_zockt");
+    player.searchParams.set("parent", parent);
+    player.searchParams.set("autoplay", "false");
+    return player.href;
+  }
+
+  function buildTwitchChatUrl(parentHost = "") {
+    const parent = safeEmbedParent(parentHost);
+    if (!parent) return "";
+    const chat = new URL("https://www.twitch.tv/embed/cfs_zockt/chat");
+    chat.searchParams.set("parent", parent);
+    chat.searchParams.set("darkpopout", "");
+    return chat.href;
+  }
+
   function safeInstagramProfile(value) {
     try {
       const url = new URL(String(value || ""));
@@ -61,8 +118,10 @@
       const url = safeExternalUrl(provider, urlValue);
       if (!url) return;
       const published = dateValue && Number.isFinite(Date.parse(dateValue)) ? new Date(dateValue).toISOString() : null;
+      const id = typeof source?.id === "string" && /^[0-9]{1,64}$/.test(source.id) ? source.id : "";
       items.push({
         provider,
+        id,
         kind,
         url,
         title: text(titleValue, 180) || PROVIDER_NAMES[provider],
@@ -79,6 +138,7 @@
     const twitch = payloads.twitchMedia;
     if (twitch?.available === true) {
       for (const item of asList(twitch.videos)) push("twitch", item, "VOD", item?.url, item?.title, item?.published_at || item?.created_at, item?.thumbnail_url);
+      for (const item of asList(twitch.highlights)) push("twitch", item, "Highlight", item?.url, item?.title, item?.published_at || item?.created_at, item?.thumbnail_url);
       for (const item of asList(twitch.clips)) push("twitch", item, "Clip", item?.url, item?.title, item?.created_at, item?.thumbnail_url);
     }
     const youtube = payloads.youtube;
@@ -137,7 +197,7 @@
     };
   }
 
-  const api = Object.freeze({ safeExternalUrl, safeInstagramProfile, safeImageUrl, normalizeSocialPayloads, normalizeSocialStatuses });
+  const api = Object.freeze({ safeExternalUrl, safeInstagramProfile, safeImageUrl, buildSocialPlayerUrl, buildTwitchLivePlayerUrl, buildTwitchChatUrl, normalizeSocialPayloads, normalizeSocialStatuses });
   if (typeof globalThis !== "undefined") globalThis.CFSSocialDashboard = api;
   if (typeof document !== "undefined") {
     const by = selector => document.querySelector(selector);
@@ -152,6 +212,67 @@
     const make = (name, className, value) => { const element = document.createElement(name); if (className) element.className = className; if (value) element.textContent = value; return element; };
     let currentItems = [];
     let loadThumbnails = false;
+    const frame = (src, title, className = "social-player-frame") => {
+      const iframe = document.createElement("iframe");
+      iframe.className = className;
+      iframe.src = src;
+      iframe.title = title;
+      iframe.loading = "lazy";
+      iframe.referrerPolicy = "strict-origin-when-cross-origin";
+      iframe.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+      iframe.allowFullscreen = true;
+      return iframe;
+    };
+    const toggleFrame = (container, button, url, title, className) => {
+      if (!container || !button || !url) return;
+      const existing = container.querySelector("iframe");
+      if (existing) {
+        existing.remove();
+        button.textContent = button.dataset.openLabel || "Player laden";
+        button.setAttribute("aria-expanded", "false");
+        return;
+      }
+      container.replaceChildren(frame(url, title, className));
+      button.dataset.openLabel ||= button.textContent;
+      button.textContent = "Player schließen";
+      button.setAttribute("aria-expanded", "true");
+    };
+    const liveStatus = by("[data-twitch-live-status]");
+    const liveDetail = by("[data-twitch-live-detail]");
+    const livePlayer = by("[data-twitch-live-player]");
+    const liveChat = by("[data-twitch-live-chat]");
+    const livePlayerButton = by("[data-twitch-live-load]");
+    const liveChatButton = by("[data-twitch-chat-load]");
+    const renderLive = data => {
+      const confirmedLive = data?.status === "live" && data?.live === true;
+      const confirmedOffline = data?.status === "offline" && data?.live === false;
+      if (liveStatus) liveStatus.textContent = confirmedLive ? "LIVE · bestätigt" : confirmedOffline ? "Offline · bestätigt" : "Status unbekannt";
+      if (liveDetail) {
+        const parts = [text(data?.title, confirmedLive ? "Kanal ist live." : confirmedOffline ? "Der Kanal ist derzeit offline." : "Der Live-Status konnte nicht bestätigt werden.")];
+        if (confirmedLive && data?.game) parts.push(text(data.game, 80));
+        if (confirmedLive && Number.isSafeInteger(data?.viewer_count) && data.viewer_count >= 0) parts.push(data.viewer_count.toLocaleString("de-DE") + " Zuschauer");
+        liveDetail.textContent = parts.join(" · ");
+      }
+      if (livePlayerButton) livePlayerButton.hidden = !confirmedLive;
+      if (!confirmedLive) {
+        livePlayer?.replaceChildren();
+        liveChat?.replaceChildren();
+        if (liveChatButton) liveChatButton.hidden = true;
+        if (livePlayerButton) livePlayerButton.setAttribute("aria-expanded", "false");
+      }
+    };
+    if (livePlayerButton) livePlayerButton.addEventListener("click", () => {
+      const src = buildTwitchLivePlayerUrl(globalThis.location?.hostname);
+      toggleFrame(livePlayer, livePlayerButton, src, "Twitch-Livestream von cfs_zockt");
+      const loaded = Boolean(livePlayer?.querySelector("iframe"));
+      if (liveChatButton) liveChatButton.hidden = !loaded;
+      if (!loaded) liveChat?.replaceChildren();
+    });
+    if (liveChatButton) liveChatButton.addEventListener("click", () => {
+      const src = buildTwitchChatUrl(globalThis.location?.hostname);
+      toggleFrame(liveChat, liveChatButton, src, "Twitch-Chat von cfs_zockt", "social-player-frame social-chat-frame");
+    });
+
     const renderItems = items => {
       currentItems = items;
       const root = by("[data-social-feed]");
@@ -178,7 +299,17 @@
         if (item.description) body.append(make("span", "social-item-date", item.description));
         const date = item.published_at ? new Date(item.published_at).toLocaleDateString("de-DE") : "Datum nicht verfügbar";
         body.append(make("time", "social-item-date", date));
-        link.append(media, body); article.append(link); root.append(article);
+        link.append(media, body); article.append(link);
+        const playerUrl = buildSocialPlayerUrl(item.provider, item.url, globalThis.location?.hostname);
+        if (playerUrl) {
+          const controls = make("div", "social-item-actions");
+          const button = make("button", "social-button social-player-toggle", "Hier abspielen");
+          button.type = "button"; button.setAttribute("aria-expanded", "false"); button.setAttribute("aria-label", `${PROVIDER_NAMES[item.provider]}: ${item.kind} „${safeText(item.title)}“ hier abspielen`);
+          const slot = make("div", "social-embed-slot");
+          button.addEventListener("click", () => toggleFrame(slot, button, playerUrl, `${PROVIDER_NAMES[item.provider]}: ${item.kind} – ${safeText(item.title)}`));
+          controls.append(button, slot); article.append(controls);
+        }
+        root.append(article);
       }
       applyFilter(activeFilter);
     };
@@ -199,14 +330,7 @@
     };
     const run = async () => {
       const notice = by("[data-social-updated]");
-      const thumbnailToggle = by("[data-social-thumbnails]");
-    if (thumbnailToggle) thumbnailToggle.addEventListener("click", () => {
-      loadThumbnails = !loadThumbnails;
-      thumbnailToggle.setAttribute("aria-pressed", String(loadThumbnails));
-      thumbnailToggle.textContent = loadThumbnails ? "Externe Vorschaubilder deaktivieren" : "Externe Vorschaubilder laden";
-      renderItems(currentItems);
-    });
-    const refresh = by("[data-social-refresh]");
+      const refresh = by("[data-social-refresh]");
       if (refresh) refresh.disabled = true;
       if (notice) notice.textContent = "Öffentliche Statusinformationen werden aktualisiert …";
       const names = ["tiktok", "twitchLive", "twitchMedia", "youtube", "instagram", "discord"];
@@ -214,6 +338,7 @@
       const results = await Promise.allSettled(paths.map(getJson));
       const data = {};
       names.forEach((name, index) => { data[name] = results[index].status === "fulfilled" ? results[index].value : null; });
+      renderLive(data.twitchLive);
       const statuses = normalizeSocialStatuses(data);
       for (const [provider, state] of Object.entries(statuses)) setState(provider, state);
       const invite = safeExternalUrl("discord", data.discord?.discord?.invite_url);
@@ -229,6 +354,13 @@
       }
       if (refresh) refresh.disabled = false;
     };
+    const thumbnailToggle = by("[data-social-thumbnails]");
+    if (thumbnailToggle) thumbnailToggle.addEventListener("click", () => {
+      loadThumbnails = !loadThumbnails;
+      thumbnailToggle.setAttribute("aria-pressed", String(loadThumbnails));
+      thumbnailToggle.textContent = loadThumbnails ? "Externe Vorschaubilder deaktivieren" : "Externe Vorschaubilder laden";
+      renderItems(currentItems);
+    });
     for (const button of all("[data-social-filter]")) button.addEventListener("click", () => applyFilter(button.dataset.socialFilter || "all"));
     const refresh = by("[data-social-refresh]");
     if (refresh) refresh.addEventListener("click", run);

@@ -212,20 +212,23 @@ function sortNewest(items, dateKey) {
 }
 
 async function fetchPublicMedia(first) {
-  if (!publicConfigured()) return { ok: true, available: false, provider_status: "NICHT KONFIGURIERT", videos: [], clips: [], last_success_at: null };
+  if (!publicConfigured()) return { ok: true, available: false, provider_status: "NICHT KONFIGURIERT", videos: [], highlights: [], clips: [], last_success_at: null };
   try {
     const identity = await loadIdentity();
-    if (!identity?.profile) return { ok: true, available: false, provider_status: "PROVIDER NICHT ERREICHBAR", videos: [], clips: [], last_success_at: null };
-    const [videosResult, clipsResult] = await Promise.allSettled([
+    if (!identity?.profile) return { ok: true, available: false, provider_status: "PROVIDER NICHT ERREICHBAR", videos: [], highlights: [], clips: [], last_success_at: null };
+    const [videosResult, highlightsResult, clipsResult] = await Promise.allSettled([
       queryTwitch("videos", { user_id: identity.profile.id, first, type: "archive" }),
+      queryTwitch("videos", { user_id: identity.profile.id, first, type: "highlight" }),
       queryTwitch("clips", { broadcaster_id: identity.profile.id, first })
     ]);
     const videosPayload = videosResult.status === "fulfilled" ? videosResult.value : null;
+    const highlightsPayload = highlightsResult.status === "fulfilled" ? highlightsResult.value : null;
     const clipsPayload = clipsResult.status === "fulfilled" ? clipsResult.value : null;
     const videos = Array.isArray(videosPayload?.data) ? sortNewest(videosPayload.data.map(normalizeTwitchVideo).filter(Boolean), "published_at").slice(0, first) : [];
+    const highlights = Array.isArray(highlightsPayload?.data) ? sortNewest(highlightsPayload.data.map(normalizeTwitchVideo).filter(Boolean), "published_at").slice(0, first) : [];
     const clips = Array.isArray(clipsPayload?.data) ? sortNewest(clipsPayload.data.map(normalizeTwitchClip).filter(Boolean), "created_at").slice(0, first) : [];
-    const available = videosResult.status === "fulfilled" || clipsResult.status === "fulfilled";
-    const failures = [videosResult, clipsResult].filter(result => result.status === "rejected");
+    const available = videosResult.status === "fulfilled" || highlightsResult.status === "fulfilled" || clipsResult.status === "fulfilled";
+    const failures = [videosResult, highlightsResult, clipsResult].filter(result => result.status === "rejected");
     const providerStatus = available ? "VERIFIED" : errorState(failures[0]?.reason);
     const result = {
       ok: true,
@@ -234,9 +237,11 @@ async function fetchPublicMedia(first) {
       channel: identity.profile.login,
       channel_url: twitchChannelUrl(identity.profile.login),
       videos,
+      highlights,
       clips,
       pagination: {
         videos: normalizeTwitchPagination(videosPayload),
+        highlights: normalizeTwitchPagination(highlightsPayload),
         clips: normalizeTwitchPagination(clipsPayload)
       },
       last_success_at: available ? new Date().toISOString() : null,
@@ -245,7 +250,7 @@ async function fetchPublicMedia(first) {
     mediaCache.set(first, { value: result, expiresAt: Date.now() + PUBLIC_MEDIA_TTL_MS });
     return result;
   } catch (error) {
-    return { ok: true, available: false, provider_status: errorState(error), videos: [], clips: [], last_success_at: null };
+    return { ok: true, available: false, provider_status: errorState(error), videos: [], highlights: [], clips: [], last_success_at: null };
   }
 }
 
