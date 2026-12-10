@@ -25,11 +25,11 @@ const expectedTechnical = new Set([
   "widgets/follower-goal.html", "widgets/output.html", "widgets/scene.html",
   "widgets/stream-maker.html", "widgets/studio.html"
 ]);
-// Current Website 3 master inventory: 54 regular pages plus 10 explicitly
+// Current Website 3 master inventory: 55 regular pages plus 10 explicitly
 // classified technical endpoints. Keep this explicit so an unreviewed page
 // addition still fails the reconciliation instead of silently changing scope.
-assert.equal(all.length, 64, "the complete repository HTML inventory must remain 64 files");
-assert.equal(regular.length, 54, "the regular website inventory must remain 54 files");
+assert.equal(all.length, 65, "the complete repository HTML inventory must remain 65 files");
+assert.equal(regular.length, 55, "the regular website inventory must remain 55 files");
 assert.deepEqual(new Set(technical), expectedTechnical, "technical endpoints must be explicitly classified");
 const inventory = (await readFile(new URL("../docs/WEBSITE_FUNKTIONSINVENTAR.csv", import.meta.url), "utf8"))
   .trim().split(/\r?\n/).slice(1).map(line => line.split(";"));
