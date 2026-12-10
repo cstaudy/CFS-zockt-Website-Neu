@@ -18,6 +18,7 @@ function restoreHistory(direction){
   if(!restored)return false;
   state.config=restored;
   if(!state.config.items.some(item=>item.id===state.selected))state.selected=null;
+  state.selectedIds=state.selectedIds.filter(id=>state.config.items.some(item=>String(item.id)===String(id)));
   state.dirty=true;syncSceneSaveStatus();editor();syncHistoryButtons();scheduleSceneQualityRefresh();return true;
 }
 function adjustSelectedScale(delta){
@@ -228,7 +229,7 @@ function sceneLayerAction(event){
   else{
     const dir=entry[0]==='r55Up'?1:-1,helper=window.CFSR55SceneLayers;
     if(!helper?.canMove(state.config.items,item.id,dir))return;
-    state.selected=item.id;
+    state.selected=item.id;state.selectedIds=[item.id];
     changeLayer(dir);return;
   }
   dirty();renderItems();props();
@@ -351,7 +352,7 @@ async function duplicateScene(){
   const config=window.CFSSceneCopy.duplicateConfig(state.config);
   const name=window.CFSSceneCopy.copyName(sourceName,state.scenes.map(scene=>scene.name));
   const result=await CFS.json("/api/creator/widget-studio/scenes",{method:"POST",body:JSON.stringify({name,profile:source.profile,config})});
-  state.scene=result.scene;state.sceneOriginalName=result.scene.name;state.config=clone(result.scene.draft_config);state.config.transition=normalizeTransition(state.config.transition);state.selected=null;state.dirty=false;
+  state.scene=result.scene;state.sceneOriginalName=result.scene.name;state.config=clone(result.scene.draft_config);state.config.transition=normalizeTransition(state.config.transition);state.selected=null;state.selectedIds=[];state.dirty=false;
   await load();toast("Scene als unveröffentlichter Entwurf dupliziert.");
   return true;
 }
@@ -378,7 +379,7 @@ async function publish(){
 function addWidget(id){
   const w=widgetById(id);if(!w||!state.config)return;
   if(state.config.items.length>=24){toast("Maximal 24 Widgets pro Scene.",true);return}
-  const i=defaultItem(w,state.config.items.length);state.config.items.push(i);state.selected=i.id;dirty();editor();
+  const i=defaultItem(w,state.config.items.length);state.config.items.push(i);state.selected=i.id;state.selectedIds=[i.id];dirty();editor();
 }
 function update(field,value){const i=selectedItem();if(!i)return;
   if(i.locked&&["x","y","scale","rotation","z_index"].includes(field)){toast("Position ist gesperrt.",true);props();return;}
