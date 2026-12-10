@@ -256,6 +256,22 @@ try {
   const adminBetaSessionDetail = await request("GET", `/api/admin/creator-suite/beta-sessions/${betaSessionId}`, { cookie: accounts.admin.cookie });
   assert.equal(adminBetaSessionDetail.data.session.steps.length, 5, "Admin detail includes the overall comment plus four test steps");
   assert.equal(adminBetaSessionDetail.data.session.steps[0].id, "overall-comment");
+  await pool.query(`insert into beta_test_sessions(cohort_id,account_id,app_version,matrix_version,environment,updated_at)
+    select $1,$2,'pagination-fixture','matrix-fixture','isolated pagination test',now()-n*interval '1 second'
+    from generate_series(1,51) as n`, [cohort.id, accounts.beta.id]);
+  const firstBetaSessionPage = await request("GET", "/api/creator/beta-test-sessions?limit=50", { cookie: accounts.beta.cookie });
+  assert.equal(firstBetaSessionPage.status, 200, JSON.stringify(firstBetaSessionPage.data));
+  assert.equal(firstBetaSessionPage.data.sessions.length, 50);
+  assert.equal(firstBetaSessionPage.data.pagination.has_more, true);
+  assert(firstBetaSessionPage.data.pagination.next_cursor);
+  const betaSessionPageTwo = await request("GET", `/api/creator/beta-test-sessions?limit=50&cursor=${encodeURIComponent(firstBetaSessionPage.data.pagination.next_cursor)}`, { cookie: accounts.beta.cookie });
+  assert.equal(betaSessionPageTwo.status, 200, JSON.stringify(betaSessionPageTwo.data));
+  assert.equal(betaSessionPageTwo.data.sessions.length, 2);
+  assert.equal(betaSessionPageTwo.data.pagination.has_more, false);
+  assert.equal(new Set([...firstBetaSessionPage.data.sessions, ...betaSessionPageTwo.data.sessions].map(item => item.id)).size, 52, "Keyset pages must have no duplicates and cover every account session");
+  const olderBetaSessionId = betaSessionPageTwo.data.sessions.at(-1).id;
+  assert.equal((await request("GET", "/api/creator/beta-test-sessions?limit=50&cursor=invalid", { cookie: accounts.beta.cookie })).status, 400);
+  assert.equal((await request("GET", `/api/creator/beta-test-sessions?limit=50&cursor=${encodeURIComponent(firstBetaSessionPage.data.pagination.next_cursor)}`, { cookie: accounts.secondCreator.cookie })).data.sessions.length, 0, "Keyset listing remains account isolated");
   assert.equal((await request("GET", "/api/admin/creator-suite/beta-sessions", { cookie: accounts.creator.cookie })).status, 403, "Admin overview must remain admin-only");
   assert.equal((await request("GET", "/api/account/me", { cookie: accounts.creator.cookie })).data.authenticated, true);
   assert.equal((await request("GET", "/api/admin/status", { cookie: accounts.creator.cookie })).status, 403);
@@ -440,6 +456,9 @@ try {
   const localBeforeReopen = await evaluate(cdp, "localStorage.getItem('cfs_beta_acceptance_v32057')");
   await browserNavigate("/pages/beta-acceptance.html");
   await browserWait(`document.querySelector('#acceptanceSessions option[value=${JSON.stringify(browserBetaSessionId)}]')`, "Persisted beta session after page reload");
+  await browserWait("document.querySelector('#loadMoreAcceptanceSessions')?.hidden === false", "Older beta session pagination control");
+  await browserClick("#loadMoreAcceptanceSessions");
+  await browserWait(`document.querySelector('#acceptanceSessions option[value=${JSON.stringify(olderBetaSessionId)}]')`, "Older account beta session appears after loading another page");
   await browserSetValue("#acceptanceSessions", browserBetaSessionId, "change");
   await evaluate(cdp, "window.confirm=()=>true");
   await browserClick("#openAcceptanceSession");
