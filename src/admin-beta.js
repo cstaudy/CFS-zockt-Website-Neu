@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { getPool } from "./db.js";
 import { requireAccount, requireAdmin } from "./projects.js";
 import { requireAdminMutation } from "./admin-elevation.js";
+import { adminBetaTestSessions } from "./beta-test-sessions.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const stages = new Set(["pilot", "expanded"]);
@@ -152,7 +153,6 @@ export async function releaseOperations(req) {
       limitations: { sessions: sessions.error ? "schema_not_applied" : "persisted", invitation_delivery: "disabled", production_release: "disabled" }
     };
   } catch (error) {
-    console.error("beta_release_read_failed", { code: error?.code || null, name: error?.name || "Error" });
     return schemaError(error) || { error: "BETA_READ_FAILED", status: 503 };
   }
 }

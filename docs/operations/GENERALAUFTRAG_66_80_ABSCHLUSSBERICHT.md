@@ -831,3 +831,9 @@ Aktueller PR-Stand zum Zeitpunkt dieses Nachtrags: PR #132 offen, Draft, mergeab
 - Korrektur im Browsertest: Admin-Detail wird einmal geladen und prüft jetzt fünf Einträge sowie den ersten Eintrag `overall-comment`. Keine Änderung an der Session-Implementierung oder Berechtigungslogik.
 - Nachweis der Korrektur: `node --check scripts/test-authenticated-browser.mjs` und Beta-Session-Vertragsprüfung PASS; vollständiges `npm.cmd run check` PASS. Die korrigierte PostgreSQL-/Browsermatrix benötigt den nächsten GitHub-CI-Lauf; Merge und Staging-Auslieferung bleiben bis zu dessen vollständigem PASS offen.
 - Migration 040 bleibt unregistrierter Entwurf. Keine Änderung an Neon, Render-Datenbank oder Produktionssystemen.
+### Nachtrag: Beta-Center-Laufzeitfehler in PR #140 - 10.12.2026
+
+- GitHub CI 807/808 deckte neben der inzwischen korrigierten Schrittanzahl einen echten Fehler auf: Admin-Beta-Center antwortete mit HTTP 503. Der kontrollierte Diagnoseauszug enthielt nur Fehlerklasse und zeigte `ReferenceError`.
+- Ursache: `src/admin-beta.js` rief `adminBetaTestSessions` in Release-/Adminprojektionen auf, importierte den Export aus `src/beta-test-sessions.js` jedoch nicht. Import ergänzt; diagnostische Serverprotokollierung entfernt. Keine Berechtigungs-, Schema- oder Datenänderung.
+- Lokale gezielte Prüfung nach Korrektur: `node --check` für beide geänderten JavaScript-Dateien, `test-admin-operations.mjs`, `test-beta-session-contract.mjs` und `git diff --check`: PASS. Der neue vollständige GitHub-Lauf steht noch aus; Merge erst nach vollständigem CI-PASS.
+- Migration 040 bleibt unregistriert und nicht angewandt; Staging-/Produktionsdatenbanken unverändert.
