@@ -36,11 +36,17 @@ try {
   assert(sourceProbe.streams.some(stream => stream.codec_type === "video"));
   assert(sourceProbe.streams.some(stream => stream.codec_type === "audio"));
 
+  const renderProgress = [];
   const rendered = await renderNative({
     source_path: source, output_directory: outputDirectory, output_prefix: "acceptance-14-3", format: "vertical",
     clips: [{ in_ms: 0, out_ms: 1500 }, { in_ms: 2000, out_ms: 3500 }]
-  }, { ffmpegPath, ffprobePath, timeoutMs: 120000 });
+  }, { ffmpegPath, ffprobePath, timeoutMs: 120000, onProgress: progress => renderProgress.push(progress) });
   assert.equal(rendered.outputs.length, 2);
+  assert.equal(renderProgress[0]?.phase, "starting");
+  assert.equal(renderProgress.at(-1)?.phase, "complete");
+  assert.equal(renderProgress.at(-1)?.percent, 100);
+  assert.equal(renderProgress.filter(item => item.phase === "clip_complete").length, 2);
+  assert(renderProgress.every(item => Number.isInteger(item.percent) && item.percent >= 0 && item.percent <= 100));
   for (const output of rendered.outputs) {
     const digest = createHash("sha256").update(await (await import("node:fs/promises")).readFile(output.path)).digest("hex");
     const video = output.probe.streams.find(stream => stream.codec_type === "video");

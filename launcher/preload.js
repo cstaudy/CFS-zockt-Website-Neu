@@ -16,6 +16,13 @@ contextBridge.exposeInMainWorld("cfsLauncher", Object.freeze({
   disconnectObs: () => invoke("launcher:obs-disconnect"),
   claimExport: () => invoke("launcher:claim-export"),
   renderExport: payload => invoke("launcher:render-export", payload),
+  cancelRender: () => invoke("launcher:cancel-render"),
+  onRenderProgress: callback => {
+    if (typeof callback !== "function") throw new TypeError("Progress callback is required");
+    const listener = (_event, progress) => callback(progress);
+    ipcRenderer.on("launcher:render-progress", listener);
+    return () => ipcRenderer.removeListener("launcher:render-progress", listener);
+  },
   reportJob: payload => invoke("launcher:report-job", payload),
   openVerification: () => invoke("launcher:open-verification")
 }));

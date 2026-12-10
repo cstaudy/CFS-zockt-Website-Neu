@@ -310,9 +310,9 @@ class Website3Client {
       const jobs = Array.isArray(data?.jobs) ? data.jobs : [];
       // Unknown job kinds are deliberately ignored. This adapter never turns a
       // server response into an automatic local process.
-      const job = jobs.find(candidate => candidate && candidate.kind === "cut_export" && candidate.status === "claimed") || null;
+      const job = jobs.find(candidate => candidate && candidate.kind === "cut_export" && candidate.status === "claimed" && candidate.claimed_by_device === this.credential?.deviceId) || null;
       this.claimedJobId = job?.id || null;
-      return job;
+      return job ? { ...job, resumed: data?.resumed === true } : null;
     } finally {
       this.claimInFlight = false;
     }

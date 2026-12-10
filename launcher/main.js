@@ -38,6 +38,7 @@ let client = null;
 let runtime = null;
 let obsController = null;
 let credentialFilePath = null;
+let activeRenderAbortController = null;
 
 const state = {
   storage: { available: null },
@@ -58,7 +59,10 @@ const state = {
     currentScene: null,
     error: null
   },
-  job: null
+  job: null,
+  renderProgress: null,
+  renderError: null,
+  renderOutputs: []
 };
 
 function safeMessage(error) {
@@ -71,6 +75,16 @@ function safeError(error, fallback = "LAUNCHER_ERROR") {
     ? error.code
     : fallback;
   return { code, message: safeMessage(error) };
+}
+
+function publishRenderProgress(progress) {
+  const percent = Math.max(0, Math.min(100, Math.floor(Number(progress?.percent) || 0)));
+  state.renderProgress = {
+    phase: String(progress?.phase || "unknown").slice(0, 40), percent,
+    clip_index: Math.max(0, Math.floor(Number(progress?.clip_index) || 0)),
+    clip_count: Math.max(0, Math.floor(Number(progress?.clip_count) || 0))
+  };
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("launcher:render-progress", state.renderProgress);
 }
 
 function safeState() {
@@ -99,6 +113,7 @@ function sanitizeJob(job) {
     id: typeof job.id === "string" ? job.id.slice(0, 120) : null,
     kind: typeof job.kind === "string" ? job.kind.slice(0, 80) : null,
     status: typeof job.status === "string" ? job.status.slice(0, 40) : null,
+    resumed: job.resumed === true,
     payload: job.payload && typeof job.payload === "object" ? {
       manifest: job.payload.manifest && typeof job.payload.manifest === "object" ? {
         project_id: typeof job.payload.manifest.project_id === "string" ? job.payload.manifest.project_id : null,
@@ -256,22 +271,59 @@ async function claimExportJob() {
 
 async function renderClaimedExport() {
   const activeRuntime = requireRuntime();
+  if (activeRenderAbortController) throw Object.assign(new Error("A native render is already running"), { code: "RENDER_ALREADY_ACTIVE" });
   if (state.website.status !== "active") throw Object.assign(new Error("An active Website-3 device is required"), { code: "WEBSITE_NOT_ACTIVE" });
   const manifest = state.job?.payload?.manifest;
   if (!manifest) throw Object.assign(new Error("The claimed job has no render manifest"), { code: "RENDER_MANIFEST_MISSING" });
-  const processing = await activeRuntime.reportJob("processing");
-  state.job = sanitizeJob(processing);
-  const source = await dialog.showOpenDialog(mainWindow, { title: "Lokale Videodatei wählen", properties: ["openFile"], filters: [{ name: "Video", extensions: ["mp4", "mov", "mkv", "webm"] }] });
-  if (source.canceled || !source.filePaths[0]) throw Object.assign(new Error("Render canceled"), { code: "RENDER_CANCELED" });
-  const destination = await dialog.showOpenDialog(mainWindow, { title: "Exportordner wählen", properties: ["openDirectory", "createDirectory"] });
-  if (destination.canceled || !destination.filePaths[0]) throw Object.assign(new Error("Render canceled"), { code: "RENDER_CANCELED" });
-  const result = await activeRuntime.renderClaimedJob({ ...manifest, source_path: source.filePaths[0], output_directory: destination.filePaths[0] }, {
-    ffmpegPath: process.env.CFS_FFMPEG_PATH,
-    ffprobePath: process.env.CFS_FFPROBE_PATH,
-    validateWithFfprobe: true
-  });
-  const job = await activeRuntime.reportJob("completed", { result });
-  state.job = sanitizeJob(job);
+  const controller = new AbortController();
+  activeRenderAbortController = controller;
+  state.renderOutputs = [];
+  state.renderError = null;
+  publishRenderProgress({ phase: "starting", percent: 0, clip_index: 0, clip_count: manifest.clips?.length || 0 });
+  try {
+    const processing = await activeRuntime.reportJob("processing");
+    state.job = sanitizeJob(processing);
+    const source = await dialog.showOpenDialog(mainWindow, { title: "Lokale Videodatei wÃ¤hlen", properties: ["openFile"], filters: [{ name: "Video", extensions: ["mp4", "mov", "mkv", "webm"] }] });
+    if (source.canceled || !source.filePaths[0]) throw Object.assign(new Error("Render canceled"), { code: "RENDER_CANCELED" });
+    const destination = await dialog.showOpenDialog(mainWindow, { title: "Exportordner wÃ¤hlen", properties: ["openDirectory", "createDirectory"] });
+    if (destination.canceled || !destination.filePaths[0]) throw Object.assign(new Error("Render canceled"), { code: "RENDER_CANCELED" });
+    if (controller.signal.aborted) throw Object.assign(new Error("Render was canceled"), { code: "RENDER_CANCELED" });
+    const result = await activeRuntime.renderClaimedJob({ ...manifest, source_path: source.filePaths[0], output_directory: destination.filePaths[0] }, {
+      ffmpegPath: process.env.CFS_FFMPEG_PATH,
+      ffprobePath: process.env.CFS_FFPROBE_PATH,
+      validateWithFfprobe: true,
+      signal: controller.signal,
+      onProgress: publishRenderProgress
+    });
+    const outputs = result.outputs.map(output => {
+      const streams = Array.isArray(output.probe?.streams) ? output.probe.streams : [];
+      const video = streams.find(stream => stream.codec_type === "video");
+      const audio = streams.find(stream => stream.codec_type === "audio");
+      return { clip: output.clip, file_name: path.basename(output.path), bytes: output.bytes,
+        duration_seconds: Number(output.probe?.format?.duration) || null,
+        video_codec: video?.codec_name || null, audio_codec: audio?.codec_name || null,
+        width: Number(video?.width) || null, height: Number(video?.height) || null };
+    });
+    state.renderOutputs = result.outputs.map((output, index) => ({
+      path: output.path, file_name: outputs[index].file_name, bytes: output.bytes,
+      duration_seconds: outputs[index].duration_seconds, video_codec: outputs[index].video_codec,
+      audio_codec: outputs[index].audio_codec, width: outputs[index].width, height: outputs[index].height
+    }));
+    // Never send machine-local absolute paths or FFprobe's complete output to the server.
+    const job = await activeRuntime.reportJob("completed", { result: { renderer: "ffmpeg-local", outputs } });
+    state.job = sanitizeJob(job);
+    state.renderError = null;
+    publishRenderProgress({ phase: "complete", percent: 100, clip_index: outputs.length, clip_count: outputs.length });
+    return safeState();
+  } finally {
+    activeRenderAbortController = null;
+  }
+}
+
+async function cancelActiveRender() {
+  if (!activeRenderAbortController) throw Object.assign(new Error("No native render is running"), { code: "RENDER_NOT_ACTIVE" });
+  publishRenderProgress({ ...state.renderProgress, phase: "cancel_requested" });
+  activeRenderAbortController.abort();
   return safeState();
 }
 
@@ -284,12 +336,19 @@ renderClaimedExport = async function renderClaimedExportWithTerminalStatus() {
     // native renderer fails. Preserve the original error for the UI even if
     // the best-effort terminal status update also fails.
     const status = error?.code === "RENDER_CANCELED" ? "canceled" : "failed";
+    state.renderError = safeError(error);
     try {
-      const job = await requireRuntime().reportJob(status, { error: String(error?.message || "Native render failed").slice(0, 500) });
+      const code = typeof error?.code === "string" && /^[A-Z][A-Z0-9_]{0,79}$/.test(error.code)
+        ? error.code
+        : "NATIVE_RENDER_FAILED";
+      // Local process and filesystem errors can contain private machine paths.
+      // Keep diagnostic details in this local UI state; send only a safe code.
+      const job = await requireRuntime().reportJob(status, { error: `Native render ${status}: ${code}` });
       state.job = sanitizeJob(job);
     } catch (reportError) {
       error.reportError = String(reportError?.message || "Job status update failed").slice(0, 500);
     }
+    publishRenderProgress({ phase: status, percent: state.renderProgress?.percent || 0, clip_index: state.renderProgress?.clip_index || 0, clip_count: state.renderProgress?.clip_count || 0 });
     throw error;
   }
 };
@@ -327,6 +386,7 @@ function registerIpcHandlers() {
   registerIpc("launcher:obs-disconnect", disconnectObs);
   registerIpc("launcher:claim-export", claimExportJob);
   registerIpc("launcher:render-export", renderClaimedExport);
+  registerIpc("launcher:cancel-render", cancelActiveRender);
   registerIpc("launcher:report-job", reportExportJob);
   registerIpc("launcher:open-verification", async () => {
     const url = verificationUrlForOpen();

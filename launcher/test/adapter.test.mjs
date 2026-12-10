@@ -51,9 +51,10 @@ test("Website-3 client pairs, polls activation, claims only export jobs and neve
       return response(200, { ok: true, device: { id: DEVICE_ID, status: "active" } });
     }
     if (parsed.pathname === "/api/launcher/jobs" && init.method === "GET") {
-      return response(200, { ok: true, jobs: [
-        { id: "unknown", kind: "unknown_command", status: "claimed" },
-        { id: "123e4567-e89b-42d3-a456-426614174001", kind: "cut_export", status: "claimed" }
+      return response(200, { ok: true, resumed: true, jobs: [
+        { id: "unknown", kind: "unknown_command", status: "claimed", claimed_by_device: DEVICE_ID },
+        { id: "123e4567-e89b-42d3-a456-426614174000", kind: "cut_export", status: "claimed", claimed_by_device: "123e4567-e89b-42d3-a456-426614174099" },
+        { id: "123e4567-e89b-42d3-a456-426614174001", kind: "cut_export", status: "claimed", claimed_by_device: DEVICE_ID }
       ] });
     }
     if (parsed.pathname.endsWith("/123e4567-e89b-42d3-a456-426614174001")) {
@@ -86,6 +87,7 @@ test("Website-3 client pairs, polls activation, claims only export jobs and neve
   assert.equal((await runtime.waitForPairing({ attempts: 1 })).status, "active");
   const job = await runtime.claimNextExportJob();
   assert.equal(job.kind, "cut_export");
+  assert.equal(job.resumed, true);
   await assert.rejects(() => client.claimNextExportJob(), error => error.code === "JOB_ALREADY_CLAIMED");
   assert.equal(await runtime.reportJob("processing").then(result => result.status), "processing");
   failNextUpdate = true;
@@ -210,7 +212,7 @@ test("Website-3 client rejects a concurrent claim before it can overwrite the lo
     assert.equal(init.method, "GET");
     allowRequest();
     await new Promise(resolve => { releaseRequest = resolve; });
-    return response(200, { ok: true, jobs: [{ id: "123e4567-e89b-42d3-a456-426614174001", kind: "cut_export", status: "claimed" }] });
+    return response(200, { ok: true, jobs: [{ id: "123e4567-e89b-42d3-a456-426614174001", kind: "cut_export", status: "claimed", claimed_by_device: DEVICE_ID }] });
   };
   const client = new Website3Client({ backendUrl: "https://cfs-zockt.example", fetchImpl: gatedFetch, credentialStore: store });
   const first = client.claimNextExportJob();
