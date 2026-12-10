@@ -1,7 +1,7 @@
 (()=>{"use strict";
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const state={scenes:[],widgets:[],scene:null,sceneOriginalName:null,config:null,selected:null,zoom:.38,dirty:false,drag:null,maxScenes:0,entitlements:{},snap:true};
+const state={scenes:[],widgets:[],scene:null,sceneOriginalName:null,config:null,selected:null,selectedIds:[],zoom:.38,dirty:false,drag:null,maxScenes:0,entitlements:{},snap:true};
 const clone=v=>JSON.parse(JSON.stringify(v));
 const history=window.CFSR50History.create(sceneDefaults(),60);
 function syncHistoryButtons(){
@@ -36,6 +36,23 @@ function toast(msg,bad=false){
 function profile(){return state.config?.profile==="landscape"?{key:"landscape",width:1920,height:1080}:{key:"tiktok_vertical",width:1080,height:1920}}
 function widgetById(id){return state.widgets.find(w=>String(w.id)===String(id))}
 function selectedItem(){return state.config?.items?.find(i=>i.id===state.selected)||null}
+function selectedItemIds(){return state.selectedIds.length?state.selectedIds:(state.selected?[state.selected]:[])}
+function selectedItems(){const wanted=new Set(selectedItemIds().map(String));return(state.config?.items||[]).filter(item=>wanted.has(String(item.id)))}
+function selectItems(id,toggle=false){if(!state.config)return;state.selectedIds=window.CFSSceneGroups.select(state.config.items,state.selectedIds,id,toggle);state.selected=state.selectedIds.at(-1)||null;renderItems();props()}
+function syncSceneGroupControls(){
+ const selected=selectedItems(),unlocked=selected.length>0&&selected.every(item=>!item.locked),groupIds=new Set(selected.map(item=>item.group_id).filter(Boolean));
+ const group=$("#sceneGroupSelected"),ungroup=$("#sceneUngroupSelected"),lock=$("#sceneLockSelected"),unlock=$("#sceneUnlockSelected");
+ if(group)group.disabled=selected.length<2||!unlocked;
+ if(ungroup)ungroup.disabled=!selected.some(item=>item.group_id);
+ if(lock)lock.disabled=!selected.length||selected.every(item=>item.locked);
+ if(unlock)unlock.disabled=!selected.some(item=>item.locked);
+ document.querySelectorAll("[data-scene-align]").forEach(button=>button.disabled=selected.length<2||!unlocked);
+ return{selected,groupIds};
+}
+function groupSelected(){const{selected}=syncSceneGroupControls();if(selected.length<2)return;const uuid=window.crypto?.randomUUID?.().replace(/-/g,"")||`${Date.now().toString(36)}_${Math.random().toString(36).slice(2,10)}`;state.config.items=window.CFSSceneGroups.assignGroup(state.config.items,selected.map(item=>item.id),`group_${uuid}`);dirty();renderItems();props();toast(`${selected.length} Ebenen gruppiert.`)}
+function ungroupSelected(){const{selected}=syncSceneGroupControls();if(!selected.length)return;state.config.items=window.CFSSceneGroups.ungroup(state.config.items,selected.map(item=>item.id));dirty();renderItems();props();toast("Ausgewählte Gruppen aufgelöst.")}
+function lockSelected(value){const{selected}=syncSceneGroupControls();if(!selected.length)return;state.config.items=window.CFSSceneGroups.lock(state.config.items,selected.map(item=>item.id),value);dirty();renderItems();props();toast(value?"Ausgewählte Ebenen gesperrt.":"Ausgewählte Ebenen entsperrt.")}
+function alignSelected(axis,mode){const selected=selectedItems();if(selected.length<2)return;const sizes=Object.fromEntries(selected.map(item=>{const box=sceneItemSize(item);return[String(item.id),box]}));state.config.items=window.CFSSceneGroups.align(state.config.items,selected.map(item=>item.id),axis,mode,sizes);dirty();renderItems();props();toast("Ebenen ausgerichtet.")}
 function sceneItemSize(item){
   const w=widgetById(item.widget_id),scale=Math.max(.1,Math.min(5,Number(item.scale)||1));
   return {width:Math.max(1,Number(w?.canvas?.width)||600)*scale,height:Math.max(1,Number(w?.canvas?.height)||120)*scale};
@@ -81,9 +98,9 @@ function changeLayer(direction){
   ordered.forEach((entry,i)=>{entry.z_index=i});dirty();renderItems();props();return true;
 }
 function nudgeSelected(key,amount){
-  const item=selectedItem();if(!item||item.locked)return false;
-  const x=item.x+(key==="ArrowLeft"?-amount:key==="ArrowRight"?amount:0),y=item.y+(key==="ArrowUp"?-amount:key==="ArrowDown"?amount:0);
-  const changed=positionItem(item,x,y);if(changed){renderItems();props()}return changed;
+  const picked=selectedItems();if(!picked.length)return false;
+  const dx=key==="ArrowLeft"?-amount:key==="ArrowRight"?amount:0,dy=key==="ArrowUp"?-amount:key==="ArrowDown"?amount:0;
+  try{const next=window.CFSSceneGroups.translate(state.config.items,picked.map(item=>item.id),dx,dy);if(!next)return false;state.config.items=next;dirty();renderItems();props();return true}catch(error){toast(error.message,true);return false}
 }
 function transitionDefaults(){return{type:"cut",duration_ms:0,easing:"smooth"}}
 function normalizeTransition(input={}){
@@ -182,7 +199,7 @@ function renderSceneLayers(){
   const count=$("#sceneLayerCount");if(count)count.textContent=shown.length===all.length?String(all.length):`${shown.length}/${all.length}`;
   host.innerHTML=shown.length?shown.map(item=>{
     const widget=widgetById(item.widget_id),title=widget?.name||"Nicht mehr verfügbares Widget";
-    const active=item.id===state.selected,shown=item.visible!==false,locked=item.locked===true;
+    const active=selectedItemIds().includes(String(item.id)),shown=item.visible!==false,locked=item.locked===true;
     const up=helper.canMove(state.config.items,item.id,1),down=helper.canMove(state.config.items,item.id,-1);
     const id=CFS.escape(String(item.id)),name=CFS.escape(String(title));
     return `<div class="cfs-r55-row ${active?'is-selected':''} ${shown?'':'is-hidden'}" data-r55-row="${id}">
@@ -204,7 +221,7 @@ function sceneLayerAction(event){
   const item=state.config.items.find(value=>String(value.id)===entry[1]);
   if(!item)return;
   if(entry[0]==='r55Select'){
-    state.selected=item.id;renderItems();props();return;
+    selectItems(item.id,event.shiftKey||event.ctrlKey||event.metaKey);return;
   }
   if(entry[0]==='r55Visible')item.visible=item.visible===false;
   else if(entry[0]==='r55Lock')item.locked=!item.locked;
@@ -221,12 +238,20 @@ function renderItems(){
   if(!state.config)return;
   $("#sceneItems").innerHTML=[...(state.config.items||[])].sort((a,b)=>(a.z_index||0)-(b.z_index||0)).map(item=>{
     const w=widgetById(item.widget_id),url=w?.source_urls?.obs||w?.source_url;if(!w||!url)return"";
-    const width=Number(w.canvas?.width||600),height=Number(w.canvas?.height||120);
-    return`<div class="scene-item ${item.id===state.selected?"selected":""}" data-item="${CFS.escape(item.id)}" aria-locked="${item.locked===true}" style="left:${item.x}px;top:${item.y}px;opacity:${item.visible===false?0:item.opacity};z-index:${item.z_index};transform:rotate(${item.rotation||0}deg) scale(${item.scale||1})"><iframe src="${CFS.escape(url)}" width="${width}" height="${height}" scrolling="no"></iframe></div>`;
+    const width=Number(w.canvas?.width||600),height=Number(w.canvas?.height||120),selected=selectedItemIds().includes(String(item.id));
+    return`<div class="scene-item ${selected?"selected":""}" data-item="${CFS.escape(item.id)}" data-group="${CFS.escape(item.group_id||"")}" aria-locked="${item.locked===true}" aria-selected="${selected}" style="left:${item.x}px;top:${item.y}px;opacity:${item.visible===false?0:item.opacity};z-index:${item.z_index};transform:rotate(${item.rotation||0}deg) scale(${item.scale||1})"><iframe src="${CFS.escape(url)}" width="${width}" height="${height}" scrolling="no"></iframe></div>`;
   }).join("");
 }
 function props(){
+  syncSceneGroupControls();
   const i=selectedItem(),p=$("#sceneProperties");p.hidden=!i;if(!i)return;
+  const picked=selectedItems();
+  if(picked.length>1){
+    $("#selectedItemName").textContent=`${picked.length} Ebenen ausgewählt`;
+    for(const id of ["itemX","itemY","itemScale","itemRotation","itemOpacity","itemZ","sceneCenterX","sceneCenterY","sceneLayerBack","sceneLayerFront","sceneScaleDown","sceneScaleUp","sceneSafeFit","sceneOpacityRange","sceneOpacityReset","sceneItemLock","toggleItemVisible","removeItem"]){const control=$("#"+id);if(control)control.disabled=true;}
+    $("#sceneSafeFitSize").textContent="Mehrfachauswahl: gruppieren, ausrichten oder gemeinsam verschieben.";
+    return;
+  }
   const w=widgetById(i.widget_id);$("#selectedItemName").textContent=w?.name||"Widget";
   $("#itemX").value=i.x;$("#itemY").value=i.y;$("#itemScale").value=i.scale;$("#itemRotation").value=i.rotation||0;$("#itemOpacity").value=i.opacity;$("#itemZ").value=i.z_index;
   const pct=Math.round(Math.max(0,Math.min(1,Number.isFinite(Number(i.opacity))?Number(i.opacity):1))*100);
@@ -315,7 +340,7 @@ async function create(key){
   if(!confirmDiscardSceneChanges())return;
   if(state.maxScenes&&state.scenes.length>=state.maxScenes){toast(`Dein Zugriff erlaubt maximal ${state.maxScenes} Scenes.`,true);return}
   const d=await CFS.json("/api/creator/widget-studio/scenes",{method:"POST",body:JSON.stringify({name:key==="landscape"?"Neue 16:9 Scene":"Neue TikTok Scene",profile:key,config:sceneDefaults(key)})});
-  state.scene=d.scene;state.config=clone(d.scene.draft_config);state.config.transition=normalizeTransition(state.config.transition);state.selected=null;await load();toast("Scene erstellt.");
+  state.scene=d.scene;state.config=clone(d.scene.draft_config);state.config.transition=normalizeTransition(state.config.transition);state.selected=null;state.selectedIds=[];await load();toast("Scene erstellt.");
 }
 async function duplicateScene(){
   if(!state.scene||!state.config)return false;
@@ -336,7 +361,7 @@ function open(id){
   // The name field edits the cached scene for immediate sidebar feedback.
   // Restore its last persisted name when a confirmed switch discards those edits.
   if(state.dirty&&state.scene&&state.sceneOriginalName!==null)state.scene.name=state.sceneOriginalName;
-  state.scene=s;state.sceneOriginalName=s.name;state.config=clone(s.draft_config||sceneDefaults(s.profile));state.config.transition=normalizeTransition(state.config.transition);state.selected=null;state.dirty=false;resetHistory();
+  state.scene=s;state.sceneOriginalName=s.name;state.config=clone(s.draft_config||sceneDefaults(s.profile));state.config.transition=normalizeTransition(state.config.transition);state.selected=null;state.selectedIds=[];state.dirty=false;resetHistory();
   const p=profile();state.zoom=Math.min(Math.min(900,Math.max(320,innerWidth-560))/p.width,610/p.height);render();
 }
 async function save(){
@@ -362,23 +387,19 @@ function update(field,value){const i=selectedItem();if(!i)return;
 function dragStart(e,id){
   if(e.button!==undefined&&e.button!==0)return;
   const i=state.config?.items?.find(x=>x.id===id);if(!i)return;
-  state.selected=id;renderItems();props();
-  if(i.locked)return;
+  selectItems(id,e.shiftKey||e.ctrlKey||e.metaKey);
+  const picked=selectedItems();if(!picked.length)return;
+  if(picked.some(item=>item.locked)){toast("Entsperre alle ausgewählten Ebenen, bevor du sie gemeinsam verschiebst.",true);return;}
   const z=parseFloat($("#sceneZoom").textContent)/100||state.zoom||.4;
-  state.drag={item:i,pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,x:i.x,y:i.y,zoom:z};
+  state.drag={items:picked.map(item=>({item,x:item.x,y:item.y})),pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,zoom:z};
   $(".scene-stage-wrap").classList.add("dragging");
   if(e.pointerId!=null)try{$("#sceneItems").setPointerCapture(e.pointerId)}catch(_error){}
   e.preventDefault();
 }
 function dragMove(e){
   const d=state.drag;if(!d||(d.pointerId!=null&&e.pointerId!==d.pointerId))return;
-  const x=d.x+(e.clientX-d.startX)/d.zoom,y=d.y+(e.clientY-d.startY)/d.zoom;
-  const point=snappedScenePosition(d.item,x,y);
-  if(positionItem(d.item,point.x,point.y)){
-    // Avoid rebuilding embedded OBS iframes during every pointer movement.
-    const el=[...$("#sceneItems").children].find(node=>node.dataset.item===d.item.id);
-    if(el){el.style.left=d.item.x+"px";el.style.top=d.item.y+"px";}
-  }
+  const dx=(e.clientX-d.startX)/d.zoom,dy=(e.clientY-d.startY)/d.zoom;
+  for(const entry of d.items){const point=snappedScenePosition(entry.item,entry.x+dx,entry.y+dy);if(positionItem(entry.item,point.x,point.y)){const el=[...$("#sceneItems").children].find(node=>node.dataset.item===entry.item.id);if(el){el.style.left=entry.item.x+"px";el.style.top=entry.item.y+"px";}}}
   e.preventDefault();
 }
 function dragEnd(e){
@@ -421,7 +442,7 @@ function bind(){
   $("#sceneName").oninput=()=>{state.scene.name=$("#sceneName").value;dirty();renderScenes()};
   $("#sceneProfile").onchange=e=>{
     const transition=normalizeTransition(state.config?.transition);
-    state.config=sceneDefaults(e.target.value);state.config.transition=transition;state.selected=null;dirty();editor();toast("Format geändert. Widgets bitte neu platzieren.");
+    state.config=sceneDefaults(e.target.value);state.config.transition=transition;state.selected=null;state.selectedIds=[];dirty();editor();toast("Format geändert. Widgets bitte neu platzieren.");
   };
   $("#sceneBackground").onchange=e=>{state.config.canvas.background=e.target.value||"transparent";dirty();editor()};
   $("#sceneSafeArea").onchange=e=>{state.config.canvas.safe_area=!!e.target.checked;dirty();editor()};
@@ -436,6 +457,11 @@ function bind(){
   $("#sceneLayerBack").onclick=()=>changeLayer(-1);
   $("#sceneLayerFront").onclick=()=>changeLayer(1);
   $("#sceneItemLock").onclick=()=>{const i=selectedItem();if(!i)return;i.locked=!i.locked;dirty();renderItems();props()};
+  $("#sceneGroupSelected").onclick=()=>{try{groupSelected()}catch(error){toast(error.message,true)}};
+  $("#sceneUngroupSelected").onclick=ungroupSelected;
+  $("#sceneLockSelected").onclick=()=>lockSelected(true);
+  $("#sceneUnlockSelected").onclick=()=>lockSelected(false);
+  document.querySelectorAll("[data-scene-align]").forEach(button=>button.onclick=()=>{const[axis,mode]=button.dataset.sceneAlign.split(":");alignSelected(axis,mode)});
   document.addEventListener("keydown",handleSceneKeys);
   $("#sceneTransition").onchange=e=>updateTransition({type:e.target.value,duration_ms:e.target.value==="cut"?0:Math.max(120,Number($("#sceneTransitionDuration").value)||450)});
   $("#sceneTransitionDuration").oninput=e=>updateTransition({duration_ms:Number(e.target.value)||450});
@@ -458,7 +484,7 @@ function bind(){
   $("#sceneOpacityReset").onclick=()=>update("opacity",1);
   $("#itemZ").onchange=e=>update("z_index",Math.round(Number(e.target.value)||0));
   $("#toggleItemVisible").onclick=()=>{const i=selectedItem();if(i)update("visible",i.visible===false)};
-  $("#removeItem").onclick=()=>{if(!state.selected)return;state.config.items=state.config.items.filter(i=>i.id!==state.selected);state.selected=null;dirty();editor()};
+  $("#removeItem").onclick=()=>{if(!state.selected)return;const remove=new Set(selectedItemIds().map(String));state.config.items=state.config.items.filter(i=>!remove.has(String(i.id)));state.selected=null;state.selectedIds=[];dirty();editor()};
   $("#copySceneUrl").onclick=async()=>{const u=$("#sceneOutputUrl").value;if(u){await navigator.clipboard.writeText(u);toast("Scene Output URL kopiert.")}};
 }
 
