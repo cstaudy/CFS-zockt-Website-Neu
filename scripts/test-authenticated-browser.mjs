@@ -253,7 +253,9 @@ try {
   assert.equal(adminBetaSessions.data.summary.completed, 1);
   assert.equal(adminBetaSessions.data.summary.testers, 1);
   assert.equal(adminBetaSessions.data.cohorts.find(item => item.cohort_id === cohort.id)?.completed, 1);
-  assert.equal((await request("GET", `/api/admin/creator-suite/beta-sessions/${betaSessionId}`, { cookie: accounts.admin.cookie })).data.session.steps.length, 4);
+  const adminBetaSessionDetail = await request("GET", `/api/admin/creator-suite/beta-sessions/${betaSessionId}`, { cookie: accounts.admin.cookie });
+  assert.equal(adminBetaSessionDetail.data.session.steps.length, 5, "Admin detail includes the overall comment plus four test steps");
+  assert.equal(adminBetaSessionDetail.data.session.steps[0].id, "overall-comment");
   assert.equal((await request("GET", "/api/admin/creator-suite/beta-sessions", { cookie: accounts.creator.cookie })).status, 403, "Admin overview must remain admin-only");
   assert.equal((await request("GET", "/api/account/me", { cookie: accounts.creator.cookie })).data.authenticated, true);
   assert.equal((await request("GET", "/api/admin/status", { cookie: accounts.creator.cookie })).status, 403);
