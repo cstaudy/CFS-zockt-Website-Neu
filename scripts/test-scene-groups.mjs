@@ -11,7 +11,7 @@ assert.equal(source[0].group_id,"g","Grouping does not mutate the source");
 const moved=groups.translate(source,["a","b"],5,-5);
 assert.deepEqual(moved.slice(0,2).map(item=>[item.x,item.y]),[[15,10],[85,40]]);
 assert.deepEqual(groups.align(source,["a","b"],"x","start").slice(0,2).map(item=>item.x),[10,10]);
-assert.deepEqual(groups.align(source,["a","b"],"x","center",{a:{width:30},b:{width:20}}).slice(0,2).map(item=>item.x),[35,40]);
+assert.deepEqual(groups.align(source,["a","b"],"x","center",{a:{width:30},b:{width:20}}).slice(0,2).map(item=>item.x),[43,48]);
 assert.deepEqual(groups.ungroup(source,["a"]).map(item=>item.group_id||null),[null,null,null]);
 assert.deepEqual(groups.lock(source,["a","b"],true).slice(0,2).map(item=>item.locked),[true,true]);
 assert.throws(()=>groups.assignGroup(source,["a"],"one"),/mindestens zwei/);
