@@ -158,6 +158,8 @@ function fit(){
 }
 function renderScenes(){
   $("#sceneCount").textContent=state.scenes.length;
+  const duplicateButton=$("#duplicateScene");
+  if(duplicateButton)duplicateButton.disabled=!state.scene||(state.maxScenes>0&&state.scenes.length>=state.maxScenes);
   $("#sceneList").innerHTML=state.scenes.length?state.scenes.map(s=>{
     const transition=s.draft_config?.transition||s.published_config?.transition||transitionDefaults();
     return `<div class="scene-list-item ${state.scene?.id===s.id?"active":""}" data-scene="${CFS.escape(s.id)}"><strong>${CFS.escape(s.name)}</strong><small>${s.profile==="landscape"?"16:9 · 1920×1080":"TikTok · 1080×1920"} · ${CFS.escape(transitionLabel(transition))}</small><span class="scene-mini-status ${s.status==="live"?"live":""}">${s.status==="live"?"LIVE":"DRAFT"}</span></div>`;
@@ -315,6 +317,19 @@ async function create(key){
   const d=await CFS.json("/api/creator/widget-studio/scenes",{method:"POST",body:JSON.stringify({name:key==="landscape"?"Neue 16:9 Scene":"Neue TikTok Scene",profile:key,config:sceneDefaults(key)})});
   state.scene=d.scene;state.config=clone(d.scene.draft_config);state.config.transition=normalizeTransition(state.config.transition);state.selected=null;await load();toast("Scene erstellt.");
 }
+async function duplicateScene(){
+  if(!state.scene||!state.config)return false;
+  if(state.maxScenes>0&&state.scenes.length>=state.maxScenes){toast(`Dein Zugriff erlaubt maximal ${state.maxScenes} Scenes.`,true);return false}
+  if(state.dirty)await save();
+  const source=state.scene;
+  const sourceName=$("#sceneName")?.value||source.name;
+  const config=window.CFSSceneCopy.duplicateConfig(state.config);
+  const name=window.CFSSceneCopy.copyName(sourceName,state.scenes.map(scene=>scene.name));
+  const result=await CFS.json("/api/creator/widget-studio/scenes",{method:"POST",body:JSON.stringify({name,profile:source.profile,config})});
+  state.scene=result.scene;state.sceneOriginalName=result.scene.name;state.config=clone(result.scene.draft_config);state.config.transition=normalizeTransition(state.config.transition);state.selected=null;state.dirty=false;
+  await load();toast("Scene als unveröffentlichter Entwurf dupliziert.");
+  return true;
+}
 function open(id){
   const s=state.scenes.find(x=>String(x.id)===String(id));if(!s||String(state.scene?.id)===String(id))return;
   if(!confirmDiscardSceneChanges())return;
@@ -394,6 +409,7 @@ function bind(){
   $("#newVerticalScene").onclick=()=>create("tiktok_vertical").catch(e=>toast(e.message,true));
   $("#newLandscapeScene").onclick=()=>create("landscape").catch(e=>toast(e.message,true));
   $("#refreshScenes").onclick=()=>{if(confirmDiscardSceneChanges())load().catch(e=>toast(e.message,true))};
+  $("#duplicateScene").onclick=()=>duplicateScene().catch(e=>toast(e.message,true));
   $("#sceneList").onclick=e=>{const x=e.target.closest("[data-scene]");if(x)open(x.dataset.scene)};
   $("#widgetLibrary").onclick=e=>{const x=e.target.closest("[data-add-widget]");if(x)addWidget(x.dataset.addWidget)};
   $("#sceneLayerList").addEventListener("click",sceneLayerAction);
