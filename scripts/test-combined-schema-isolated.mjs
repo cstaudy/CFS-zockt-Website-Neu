@@ -84,7 +84,7 @@ try{
  await dst.query("update beta_cohort_members set status='revoked' where cohort_id=$1 and account_id=$2",[cohort,acct]);
  await dst.query("delete from beta_cohort_members where cohort_id=$1 and account_id=$2",[cohort,acct]);
  assert.equal(Number((await dst.query("select count(*) from beta_test_session_steps where session_id=$1",[session])).rows[0].count),1);
- await assert.rejects(()=>dst.query("delete from beta_cohorts where id=$1",[cohort]),e=>e.code==="23503");
+ await assert.rejects(()=>dst.query("delete from beta_cohorts where id=$1",[cohort]),e=>["23001","23503"].includes(e.code));
  await dst.query("delete from accounts where id=$1",[acct]);
  assert.equal(Number((await dst.query("select count(*) from beta_test_sessions where id=$1",[session])).rows[0].count),0);
  assert.equal(Number((await dst.query("select count(*) from beta_test_session_steps where session_id=$1",[session])).rows[0].count),0);

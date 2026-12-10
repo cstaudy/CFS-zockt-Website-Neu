@@ -58,7 +58,7 @@ try {
       join beta_test_session_steps st on st.session_id=s.id where s.id=$1 group by s.id`, [sessionId]);
   assert.deepEqual(retained.rows[0], { status: "completed", steps: 1, evidence: "local://evidence/readiness" },
     "membership removal must preserve stored session evidence");
-  await assert.rejects(() => target.query("delete from beta_cohorts where id=$1", [cohort]), error => error.code === "23503",
+  await assert.rejects(() => target.query("delete from beta_cohorts where id=$1", [cohort]), error => ["23001", "23503"].includes(error.code),
     "cohort deletion must be restricted while evidence exists");
   await target.query("delete from accounts where id=$1", [accountA]);
   assert.equal((await target.query("select count(*)::int as n from beta_test_sessions where id=$1", [sessionId])).rows[0].n, 0,
