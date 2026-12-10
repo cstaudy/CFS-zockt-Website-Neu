@@ -269,6 +269,16 @@ async function claimExportJob() {
   return safeState();
 }
 
+async function resumeExportJob() {
+  const activeRuntime = requireRuntime();
+  if (state.website.status !== "active") {
+    throw Object.assign(new Error("An active Website-3 device is required"), { code: "WEBSITE_NOT_ACTIVE" });
+  }
+  const job = await activeRuntime.resumeClaimedExportJob();
+  state.job = sanitizeJob(job);
+  return safeState();
+}
+
 async function renderClaimedExport() {
   const activeRuntime = requireRuntime();
   if (activeRenderAbortController) throw Object.assign(new Error("A native render is already running"), { code: "RENDER_ALREADY_ACTIVE" });
@@ -385,6 +395,7 @@ function registerIpcHandlers() {
   registerIpc("launcher:obs-connect", connectObs);
   registerIpc("launcher:obs-disconnect", disconnectObs);
   registerIpc("launcher:claim-export", claimExportJob);
+  registerIpc("launcher:resume-export", resumeExportJob);
   registerIpc("launcher:render-export", renderClaimedExport);
   registerIpc("launcher:cancel-render", cancelActiveRender);
   registerIpc("launcher:report-job", reportExportJob);

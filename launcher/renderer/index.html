@@ -56,7 +56,7 @@
       <article class="panel">
         <div class="panel-heading"><div><p class="eyebrow">EXPORT-JOBS</p><h2>Kontrollierte Jobs</h2></div><span id="jobStatus" class="status-pill">KEIN JOB</span></div>
         <p class="muted">Nur vorhandene <code>cut_export</code>-Claims. Keine automatische Ausführung oder Wiederholung.</p>
-        <div class="actions"><button id="claimJob" class="button primary">JOB CLAIMEN</button><button id="renderJob" class="button primary">NATIV RENDERN</button><button id="failJob" class="button danger">JOB ALS FEHLER MELDEN</button></div>
+        <div class="actions"><button id="claimJob" class="button primary">JOB CLAIMEN</button><button id="resumeJob" class="button">EIGENEN OFFENEN JOB FORTSETZEN</button><button id="renderJob" class="button primary">NATIV RENDERN</button><button id="failJob" class="button danger">JOB ALS FEHLER MELDEN</button></div>
         <dl class="facts"><div><dt>ID</dt><dd id="jobId">—</dd></div><div><dt>Typ</dt><dd id="jobKind">—</dd></div></dl>
         <section id="renderProgress" class="render-progress" aria-live="polite" hidden><strong id="renderProgressLabel">Render bereit.</strong><progress id="renderProgressBar" max="100" value="0">0%</progress><div id="renderOutputs" class="render-outputs"></div><button id="cancelRender" class="button danger" type="button" hidden>RENDER ABBRECHEN</button></section>
       </article>

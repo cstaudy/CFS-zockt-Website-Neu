@@ -35,7 +35,7 @@ test("Website-3 client pairs, polls activation, claims only export jobs and neve
   let failNextUpdate = false;
   const fetchImpl = async (url, init) => {
     const parsed = new URL(url);
-    calls.push({ path: parsed.pathname, init });
+    calls.push({ path: parsed.pathname, search: parsed.search, init });
     if (parsed.pathname === "/api/launcher/devices/register") {
       return response(201, {
         ok: true,
@@ -87,7 +87,7 @@ test("Website-3 client pairs, polls activation, claims only export jobs and neve
   assert.equal((await runtime.waitForPairing({ attempts: 1 })).status, "active");
   const job = await runtime.claimNextExportJob();
   assert.equal(job.kind, "cut_export");
-  assert.equal(job.resumed, true);
+  assert.equal(job.resumed, false);
   await assert.rejects(() => client.claimNextExportJob(), error => error.code === "JOB_ALREADY_CLAIMED");
   assert.equal(await runtime.reportJob("processing").then(result => result.status), "processing");
   failNextUpdate = true;
@@ -103,6 +103,28 @@ test("Website-3 client pairs, polls activation, claims only export jobs and neve
     assert.equal(call.init.redirect, "error");
     assert.equal(typeof call.init.signal?.aborted, "boolean");
   }
+});
+
+test("Website-3 client resumes only an explicit same-device claimed export", async () => {
+  const store = createMemoryCredentialStore();
+  await store.save({ token: TOKEN, deviceId: DEVICE_ID, origin: "https://cfs-zockt.example" });
+  const calls = [];
+  const client = new Website3Client({
+    backendUrl: "https://cfs-zockt.example",
+    credentialStore: store,
+    fetchImpl: async (url, init) => {
+      const parsed = new URL(url);
+      calls.push({ search: parsed.search, init });
+      return response(200, { ok: true, resumed: true, jobs: [
+        { id: "foreign", kind: "cut_export", status: "claimed", claimed_by_device: "123e4567-e89b-42d3-a456-426614174099" },
+        { id: "own", kind: "cut_export", status: "claimed", claimed_by_device: DEVICE_ID }
+      ] });
+    }
+  });
+  const job = await client.resumeClaimedExportJob();
+  assert.equal(job.id, "own");
+  assert.equal(job.resumed, true);
+  assert.equal(calls[0].search, "?resume=1");
 });
 
 test("Website-3 client fails closed for insecure remote origins and missing secure storage", async () => {

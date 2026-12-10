@@ -75,6 +75,7 @@ function renderState(result) {
   globalStatus.dataset.state = visibleError ? "error" : "ready";
   if (state.renderError?.code) showError(state.renderError);
   else if (job?.resumed) { globalStatus.textContent = "Dein noch nicht gestarteter Exportauftrag wurde wieder aufgenommen."; globalStatus.dataset.state = "ready"; }
+  else if (!job) { globalStatus.textContent = "Bereit. Ein früherer eigener Auftrag kann ausdrücklich wieder aufgenommen werden."; globalStatus.dataset.state = "ready"; }
 }
 
 function showRenderProgress(progress) {
@@ -128,6 +129,7 @@ $("connectObs").addEventListener("click", () => {
 });
 $("disconnectObs").addEventListener("click", () => call(() => api.disconnectObs()));
 $("claimJob").addEventListener("click", () => call(() => api.claimExport()));
+$("resumeJob").addEventListener("click", () => call(() => api.resumeExport()));
 $("renderJob").addEventListener("click", async () => {
   if ($("renderJob").disabled) return;
   setRenderRunning(true);
