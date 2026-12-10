@@ -481,10 +481,8 @@ try {
   await browserWait(`document.querySelector('#r77-my-feedback')?.innerText.includes(${JSON.stringify(legacyBetaTitle)})`, "Beta feedback history after reload");
   await cdp.call("Network.setCookie", { url: base, name: "cfs_session", value: accounts.admin.cookie.slice("cfs_session=".length), domain: "127.0.0.1", path: "/", secure: false, httpOnly: true, sameSite: "Lax" });
   await browserNavigate("/pages/admin-creators.html");
-  await browserWait("document.querySelector('#betaSessionSummary')?.innerText.includes('SESSIONS')", "Admin persistent beta session summary", 120).catch(async error => {
-    const observed = await evaluate(cdp, "(async()=>{const summary=document.querySelector('#betaSessionSummary');const response=await fetch('/api/admin/creator-suite/beta-sessions');let data={};try{data=await response.json()}catch{}return {summary:summary?.textContent?.slice(0,120)||'',api_status:response.status,api_error:data.error||null,session_count:Array.isArray(data.sessions)?data.sessions.length:null}})()");
-    throw new Error(`${error.message}; observed=${JSON.stringify(observed)}`);
-  });
+  await browserClick("#adminBetaPanel > summary");
+  await browserWait("document.querySelector('#betaSessionSummary')?.innerText.includes('SESSIONS')", "Admin persistent beta session summary");
   await browserClick(`[data-beta-session-detail="${browserBetaSessionId}"]`);
   await browserWait(`document.querySelector('[data-beta-session-detail-host="${browserBetaSessionId}"]')?.innerText.includes('Allgemeiner Kommentar')`, "Admin beta session evidence and comments detail");
   functionalFlows.plans_billing_beta.admin_session_summary_and_detail = true;
