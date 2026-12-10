@@ -45,7 +45,7 @@ import { getStreamStudioState, saveStreamStudioState } from "./src/stream-studio
 import { readProviderCapabilities } from "./src/provider-capabilities.js";
 import { listMakerBundles, saveMakerBundle, controlMakerBundle, rotateMakerToken, deleteMakerBundle, getPublicMakerBundle } from "./src/stream-maker.js";
 import { createCutProject, saveCutProject, archiveCutProject } from "./src/cut-project-crud.js";
-import { listJobs, createJob, cancelJob, claimJobs, updateLauncherJob } from "./src/tool-jobs.js";
+import { listJobs, createJob, cancelJob, claimJobs, heartbeatLauncherJob, updateLauncherJob } from "./src/tool-jobs.js";
 import { listUserMedia, uploadUserMedia, deleteUserMedia } from "./src/user-media.js";
 import { convertMedia } from "./src/media-converter.js";
 import { listPresets, savePreset, deletePreset } from "./src/creator-presets.js";
@@ -882,6 +882,8 @@ async function handle(req, res) {
   if(url.pathname==="/api/launcher/jobs"&&method==="GET"){const result=await claimJobs(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   const launcherJob=url.pathname.match(/^\/api\/launcher\/jobs\/([^/]+)$/);
   if(launcherJob&&method==="PUT"){const result=await updateLauncherJob(req,decodeURIComponent(launcherJob[1]),await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  const launcherJobHeartbeat=url.pathname.match(/^\/api\/launcher\/jobs\/([^/]+)\/heartbeat$/);
+  if(launcherJobHeartbeat&&method==="POST"){const result=await heartbeatLauncherJob(req,decodeURIComponent(launcherJobHeartbeat[1]),await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
 
   if (url.pathname === "/api/admin/status" && ["GET", "HEAD"].includes(method)) {
     const account = await requireAdmin(req);

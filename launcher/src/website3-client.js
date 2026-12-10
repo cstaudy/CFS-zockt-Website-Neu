@@ -118,7 +118,7 @@ function normalizeBackendUrl(value) {
 function pathAllowed(path) {
   return path === DEVICE_REGISTER_PATH || path === HEARTBEAT_PATH || path === JOBS_PATH ||
     path === `${JOBS_PATH}?resume=1` ||
-    /^\/api\/launcher\/jobs\/[0-9a-f-]{36}$/i.test(path);
+    /^\/api\/launcher\/jobs\/[0-9a-f-]{36}(?:\/heartbeat)?$/i.test(path);
 }
 
 function cleanMachineName(value) {
@@ -169,6 +169,7 @@ class Website3Client {
     this.requestTimeoutMs = requestTimeoutMs;
     this.credential = null;
     this.claimedJobId = null;
+    this.claimedJobLeaseUpdatedAt = null;
     this.claimInFlight = false;
   }
 
@@ -255,6 +256,7 @@ class Website3Client {
     await this.credentialStore.save(record);
     this.credential = record;
     this.claimedJobId = null;
+    this.claimedJobLeaseUpdatedAt = null;
     return {
       deviceId: record.deviceId,
       userCode,
@@ -321,6 +323,7 @@ class Website3Client {
       // server response into an automatic local process.
       const job = jobs.find(candidate => candidate && candidate.kind === "cut_export" && candidate.status === "claimed" && candidate.claimed_by_device === this.credential?.deviceId) || null;
       this.claimedJobId = job?.id || null;
+      this.claimedJobLeaseUpdatedAt = job?.updated_at || null;
       return job ? { ...job, resumed: resume && data?.resumed === true } : null;
     } finally {
       this.claimInFlight = false;
@@ -333,17 +336,35 @@ class Website3Client {
     const jobId = this.claimedJobId;
     const data = await this._request(`${JOBS_PATH}/${jobId}`, {
       method: "PUT",
-      body: { status, result, error },
+      body: { status, result, error, lease_updated_at: this.claimedJobLeaseUpdatedAt },
       authenticated: true
     });
-    if (["completed", "failed", "canceled"].includes(status)) this.claimedJobId = null;
+    if (["completed", "failed", "canceled"].includes(status)) {
+      this.claimedJobId = null;
+      this.claimedJobLeaseUpdatedAt = null;
+    } else {
+      this.claimedJobLeaseUpdatedAt = data?.job?.updated_at || this.claimedJobLeaseUpdatedAt;
+    }
     return data?.job || null;
+  }
+
+  async heartbeatClaimedJob() {
+    if (!this.claimedJobId) throw new Website3HttpError("No claimed export job", { code: "JOB_NOT_CLAIMED" });
+    const data = await this._request(`${JOBS_PATH}/${this.claimedJobId}/heartbeat`, {
+      method: "POST", body: { lease_updated_at: this.claimedJobLeaseUpdatedAt }, authenticated: true
+    });
+    if (data?.ok !== true || data?.job?.status !== "processing") {
+      throw new Website3HttpError("Website returned an invalid job lease", { code: "INVALID_JOB_LEASE_RESPONSE" });
+    }
+    this.claimedJobLeaseUpdatedAt = data.job.updated_at || this.claimedJobLeaseUpdatedAt;
+    return { leaseSeconds: Number(data.lease_seconds) || null };
   }
 
   async clearCredential() {
     if (this.credentialStore && typeof this.credentialStore.clear === "function") await this.credentialStore.clear();
     this.credential = null;
     this.claimedJobId = null;
+    this.claimedJobLeaseUpdatedAt = null;
   }
 }
 
