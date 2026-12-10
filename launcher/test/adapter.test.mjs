@@ -33,6 +33,7 @@ test("Website-3 client pairs, polls activation, claims only export jobs and neve
   const calls = [];
   let active = false;
   let failNextUpdate = false;
+  let leaseUpdatedAt = "2026-12-10T12:00:00.000Z";
   const fetchImpl = async (url, init) => {
     const parsed = new URL(url);
     calls.push({ path: parsed.pathname, search: parsed.search, init });
@@ -54,8 +55,14 @@ test("Website-3 client pairs, polls activation, claims only export jobs and neve
       return response(200, { ok: true, resumed: true, jobs: [
         { id: "unknown", kind: "unknown_command", status: "claimed", claimed_by_device: DEVICE_ID },
         { id: "123e4567-e89b-42d3-a456-426614174000", kind: "cut_export", status: "claimed", claimed_by_device: "123e4567-e89b-42d3-a456-426614174099" },
-        { id: "123e4567-e89b-42d3-a456-426614174001", kind: "cut_export", status: "claimed", claimed_by_device: DEVICE_ID }
+        { id: "123e4567-e89b-42d3-a456-426614174001", kind: "cut_export", status: "claimed", claimed_by_device: DEVICE_ID, updated_at: leaseUpdatedAt }
       ] });
+    }
+    if (parsed.pathname.endsWith("/123e4567-e89b-42d3-a456-426614174001/heartbeat")) {
+      const requestBody = JSON.parse(init.body);
+      if (requestBody.lease_updated_at !== leaseUpdatedAt) return response(409, { error: "JOB_NOT_FOUND_OR_NOT_PROCESSING" });
+      leaseUpdatedAt = new Date(Date.parse(leaseUpdatedAt) + 1000).toISOString();
+      return response(200, { ok: true, lease_seconds: 90, job: { id: "123e4567-e89b-42d3-a456-426614174001", status: "processing", updated_at: leaseUpdatedAt } });
     }
     if (parsed.pathname.endsWith("/123e4567-e89b-42d3-a456-426614174001")) {
       if (failNextUpdate) {
@@ -63,7 +70,9 @@ test("Website-3 client pairs, polls activation, claims only export jobs and neve
         throw new Error("simulated network interruption");
       }
       const requestBody = JSON.parse(init.body);
-      return response(200, { ok: true, job: { id: "123e4567-e89b-42d3-a456-426614174001", status: requestBody.status } });
+      if (requestBody.lease_updated_at !== leaseUpdatedAt) return response(409, { error: "JOB_NOT_FOUND_OR_NOT_CLAIMED" });
+      leaseUpdatedAt = new Date(Date.parse(leaseUpdatedAt) + 1000).toISOString();
+      return response(200, { ok: true, job: { id: "123e4567-e89b-42d3-a456-426614174001", status: requestBody.status, updated_at: leaseUpdatedAt } });
     }
     throw new Error(`unexpected route ${parsed.pathname}`);
   };
@@ -90,6 +99,9 @@ test("Website-3 client pairs, polls activation, claims only export jobs and neve
   assert.equal(job.resumed, false);
   await assert.rejects(() => client.claimNextExportJob(), error => error.code === "JOB_ALREADY_CLAIMED");
   assert.equal(await runtime.reportJob("processing").then(result => result.status), "processing");
+  assert.deepEqual(await runtime.heartbeatJob(), { leaseSeconds: 90 });
+  assert.ok(calls.some(call => call.path.endsWith("/heartbeat") && call.init.method === "POST"),
+    "A running native job sends a path-scoped heartbeat with its latest lease token");
   failNextUpdate = true;
   await assert.rejects(() => runtime.reportJob("completed", { result: { output: "local-test" } }), error => error.code === "NETWORK_ERROR");
   assert.equal(await runtime.reportJob("completed", { result: { output: "local-test" } }).then(result => result.status), "completed");
@@ -117,7 +129,7 @@ test("Website-3 client resumes only an explicit same-device claimed export", asy
       calls.push({ search: parsed.search, init });
       return response(200, { ok: true, resumed: true, jobs: [
         { id: "foreign", kind: "cut_export", status: "claimed", claimed_by_device: "123e4567-e89b-42d3-a456-426614174099" },
-        { id: "own", kind: "cut_export", status: "claimed", claimed_by_device: DEVICE_ID }
+        { id: "own", kind: "cut_export", status: "claimed", claimed_by_device: DEVICE_ID, updated_at: "2026-12-10T12:00:00.000Z" }
       ] });
     }
   });

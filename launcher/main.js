@@ -109,6 +109,21 @@ function assertTrustedRendererEvent(event) {
 
 function sanitizeJob(job) {
   if (!job || typeof job !== "object") return null;
+  const preset = job.payload?.manifest?.export_preset && typeof job.payload.manifest.export_preset === "object"
+    ? job.payload.manifest.export_preset : {};
+  const scalarKeys = ["fps", "quality", "mode", "transition", "transition_ms", "encoder", "audio_normalize", "audio_bitrate_kbps",
+    "source_audio_gain_db", "source_audio_mute", "source_audio_solo", "source_audio_pan", "music_enabled", "music_name",
+    "music_gain_db", "music_start_ms", "music_loop", "music_fade_in_ms", "music_fade_out_ms", "music_mute", "music_solo", "music_pan",
+    "voiceover_enabled", "voiceover_name", "voiceover_gain_db", "voiceover_start_ms", "voiceover_fade_in_ms", "voiceover_fade_out_ms",
+    "voiceover_mute", "voiceover_solo", "voiceover_pan", "ducking_enabled", "ducking_ratio"];
+  const safePreset = Object.fromEntries(scalarKeys.filter(key => Object.hasOwn(preset, key)).map(key => [key, preset[key]]));
+  for (const [field, maximum] of [["music_tracks", 3], ["voice_tracks", 3], ["sfx_tracks", 8], ["source_tracks", 8]]) {
+    if (!Array.isArray(preset[field])) continue;
+    safePreset[field] = preset[field].slice(0, maximum).map(row => Object.fromEntries(
+      ["id", "key", "label", "name", "enabled", "mute", "solo", "start_ms", "gain_db", "fade_in_ms", "fade_out_ms", "pan", "loop", "stream_index"]
+        .filter(key => Object.hasOwn(row || {}, key)).map(key => [key, row[key]])
+    ));
+  }
   return {
     id: typeof job.id === "string" ? job.id.slice(0, 120) : null,
     kind: typeof job.kind === "string" ? job.kind.slice(0, 80) : null,
@@ -120,6 +135,7 @@ function sanitizeJob(job) {
         project_title: typeof job.payload.manifest.project_title === "string" ? job.payload.manifest.project_title : null,
         format: typeof job.payload.manifest.format === "string" ? job.payload.manifest.format : null,
         source_name: typeof job.payload.manifest.source_name === "string" ? job.payload.manifest.source_name : null,
+        export_preset: safePreset,
         clips: Array.isArray(job.payload.manifest.clips) ? job.payload.manifest.clips.slice(0, 100) : []
       } : null
     } : null
@@ -290,15 +306,42 @@ async function renderClaimedExport() {
   state.renderOutputs = [];
   state.renderError = null;
   publishRenderProgress({ phase: "starting", percent: 0, clip_index: 0, clip_count: manifest.clips?.length || 0 });
+  let heartbeatTimer = null;
   try {
     const processing = await activeRuntime.reportJob("processing");
     state.job = sanitizeJob(processing);
+    let heartbeatInFlight = false;
+    heartbeatTimer = setInterval(() => {
+      if (heartbeatInFlight) return;
+      heartbeatInFlight = true;
+      activeRuntime.heartbeatJob().catch(() => controller.abort()).finally(() => { heartbeatInFlight = false; });
+    }, 15_000);
     const source = await dialog.showOpenDialog(mainWindow, { title: "Lokale Videodatei wÃ¤hlen", properties: ["openFile"], filters: [{ name: "Video", extensions: ["mp4", "mov", "mkv", "webm"] }] });
     if (source.canceled || !source.filePaths[0]) throw Object.assign(new Error("Render canceled"), { code: "RENDER_CANCELED" });
+    const preset = manifest.export_preset || {};
+    const configuredAudio = [];
+    const hasSolo = [preset.source_audio_solo, preset.music_solo, preset.voiceover_solo,
+      ...(preset.source_tracks || []).map(row => row?.solo), ...(preset.music_tracks || []).map(row => row?.solo),
+      ...(preset.voice_tracks || []).map(row => row?.solo), ...(preset.sfx_tracks || []).map(row => row?.solo)].some(Boolean);
+    const addTrack = (key, title, enabled, muted, row = {}) => {
+      if (!key || !enabled || muted === true || row.enabled === false || row.mute === true || (hasSolo && row.solo !== true)) return;
+      configuredAudio.push({ key, title: String(title || key).slice(0, 120) });
+    };
+    addTrack("music", preset.music_name || "Musik", preset.music_enabled === true, preset.music_mute, { solo: preset.music_solo });
+    for (const row of preset.music_tracks || []) addTrack(String(row.id || ""), row.name || "Musikspur", true, row.mute, row);
+    addTrack("voiceover", preset.voiceover_name || "Voiceover", preset.voiceover_enabled === true, preset.voiceover_mute, { solo: preset.voiceover_solo });
+    for (const row of preset.voice_tracks || []) addTrack(String(row.id || ""), row.name || "Voiceover-Spur", true, row.mute, row);
+    for (const row of preset.sfx_tracks || []) addTrack(String(row.id || ""), row.name || "SFX", row.enabled === true, row.mute, row);
+    const audioSources = [];
+    for (const track of configuredAudio) {
+      const selected = await dialog.showOpenDialog(mainWindow, { title: `Audiodatei fuer ${track.title} waehlen`, properties: ["openFile"], filters: [{ name: "Audio", extensions: ["wav", "mp3", "m4a", "aac", "ogg", "flac", "opus"] }] });
+      if (selected.canceled || !selected.filePaths[0]) throw Object.assign(new Error(`Audiodatei fuer ${track.title} nicht ausgewaehlt.`), { code: "RENDER_CANCELED" });
+      audioSources.push({ key: track.key, source_path: selected.filePaths[0] });
+    }
     const destination = await dialog.showOpenDialog(mainWindow, { title: "Exportordner wÃ¤hlen", properties: ["openDirectory", "createDirectory"] });
     if (destination.canceled || !destination.filePaths[0]) throw Object.assign(new Error("Render canceled"), { code: "RENDER_CANCELED" });
     if (controller.signal.aborted) throw Object.assign(new Error("Render was canceled"), { code: "RENDER_CANCELED" });
-    const result = await activeRuntime.renderClaimedJob({ ...manifest, source_path: source.filePaths[0], output_directory: destination.filePaths[0] }, {
+    const result = await activeRuntime.renderClaimedJob({ ...manifest, source_path: source.filePaths[0], audio_sources: audioSources, output_directory: destination.filePaths[0] }, {
       ffmpegPath: process.env.CFS_FFMPEG_PATH,
       ffprobePath: process.env.CFS_FFPROBE_PATH,
       validateWithFfprobe: true,
@@ -326,6 +369,7 @@ async function renderClaimedExport() {
     publishRenderProgress({ phase: "complete", percent: 100, clip_index: outputs.length, clip_count: outputs.length });
     return safeState();
   } finally {
+    if (heartbeatTimer) clearInterval(heartbeatTimer);
     activeRenderAbortController = null;
   }
 }

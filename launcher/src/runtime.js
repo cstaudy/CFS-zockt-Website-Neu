@@ -44,6 +44,10 @@ class Website3LauncherRuntime {
     return this.client.updateClaimedJob(status, details);
   }
 
+  async heartbeatJob() {
+    return this.client.heartbeatClaimedJob();
+  }
+
   async renderClaimedJob(manifest, options = {}) {
     if (!this.client.claimedJobId) throw Object.assign(new Error("No claimed export job"), { code: "JOB_NOT_CLAIMED" });
     return renderNative(manifest, options);

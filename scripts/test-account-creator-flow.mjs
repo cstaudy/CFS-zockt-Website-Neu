@@ -1896,12 +1896,14 @@ try {
     assert.equal(foreignClaim.status, 200);
     assert.deepEqual(foreignClaim.data.jobs.map(job => job.id), [exportJobB],
       'Foreign launcher can claim only its own account export');
+    const exportJobBLease = foreignClaim.data.jobs[0].updated_at;
     const ownClaim = await request('GET', '/api/launcher/jobs', {
       extraHeaders: bridge(deviceOne)
     });
     assert.equal(ownClaim.status, 200);
     assert.equal(ownClaim.data.jobs.length, 1);
     const claimedA = ownClaim.data.jobs[0].id;
+    let leaseUpdatedAt = ownClaim.data.jobs[0].updated_at;
     assert(exportJobsA.includes(claimedA));
     const statusPathA = '/api/launcher/jobs/' + claimedA;
     assert.equal((await testPool.query("select claimed_by_device from tool_jobs where id=$1",[claimedA])).rows[0].claimed_by_device,deviceOne);
@@ -1938,16 +1940,51 @@ try {
       body: { status: 'completed', result: { data: 'x'.repeat(70000) } }
     })).status, 413, 'Launcher result JSON has a byte limit');
     assert.equal((await request('PUT', statusPathA, {
-      extraHeaders: bridge(deviceOne), body: { status: 'processing' }
+      extraHeaders: bridge(deviceOne), body: { status: 'processing', lease_updated_at: leaseUpdatedAt }
     })).status, 200, 'Owning launcher can start its claimed export');
+    assert.equal((await request('POST', statusPathA + '/heartbeat', {
+      extraHeaders: bridge(deviceTwo), body: { lease_updated_at: leaseUpdatedAt }
+    })).status, 409, 'Another device of the same account cannot extend this processing lease');
+    const activeJobHeartbeat = await request('POST', statusPathA + '/heartbeat', {
+      extraHeaders: bridge(deviceOne), body: { lease_updated_at: leaseUpdatedAt }
+    });
+    assert.equal(activeJobHeartbeat.status, 200, 'The owning active device can extend its processing lease');
+    assert.equal(activeJobHeartbeat.data.job.status, 'processing');
+    const oldLeaseUpdatedAt = activeJobHeartbeat.data.job.updated_at;
+    await testPool.query("update tool_jobs set updated_at=now()-interval '2 minutes' where id=$1", [claimedA]);
+    const recoveries = await Promise.all([
+      request('GET', '/api/launcher/jobs?resume=1', { extraHeaders: bridge(deviceOne) }),
+      request('GET', '/api/launcher/jobs?resume=1', { extraHeaders: bridge(deviceOne) })
+    ]);
+    assert.deepEqual(recoveries.map(result => result.data.jobs.length).sort(), [0, 1],
+      'Concurrent stale-lease recovery requests must produce only one owner');
+    const recoveredJob = recoveries.filter(result => result.data.jobs.length === 1)[0].data.jobs[0];
+    assert.equal(recoveredJob.status, 'claimed');
+    assert.equal((await request('POST', statusPathA + '/heartbeat', {
+      extraHeaders: bridge(deviceOne), body: { lease_updated_at: oldLeaseUpdatedAt }
+    })).status, 409, 'The previous processing session is fenced once the stale claim is recovered');
+    leaseUpdatedAt = recoveredJob.updated_at;
     assert.equal((await request('PUT', statusPathA, {
-      extraHeaders: bridge(deviceOne), body: { status: 'processing' }
+      extraHeaders: bridge(deviceOne), body: { status: 'processing', lease_updated_at: leaseUpdatedAt }
+    })).status, 200, 'The explicitly recovered job can be started again by its owning device');
+    const resumedJob = (await testPool.query("select updated_at from tool_jobs where id=$1", [claimedA])).rows[0];
+    leaseUpdatedAt = new Date(resumedJob.updated_at).toISOString();
+    assert.equal((await request('PUT', statusPathA, {
+      extraHeaders: bridge(deviceOne), body: { status: 'processing', lease_updated_at: leaseUpdatedAt }
     })).status, 409, 'Duplicate in-progress transition must be rejected');
     const completedExport = await request('PUT', statusPathA, {
-      extraHeaders: bridge(deviceOne), body: { status: 'completed', result: { filename: 'ci-result.mp4' } }
+      extraHeaders: bridge(deviceOne), body: { status: 'completed', result: { filename: 'ci-result.mp4' }, lease_updated_at: leaseUpdatedAt }
     });
     assert.equal(completedExport.status, 200);
     assert.equal(completedExport.data.job.status, 'completed');
+    const repeatedCompletion = await request('PUT', statusPathA, {
+      extraHeaders: bridge(deviceOne), body: { status: 'completed', result: { filename: 'ci-result.mp4' } }
+    });
+    assert.equal(repeatedCompletion.status, 200, 'Repeating an identical terminal result is idempotent');
+    assert.equal(repeatedCompletion.data.idempotent, true);
+    assert.equal((await request('PUT', statusPathA, {
+      extraHeaders: bridge(deviceOne), body: { status: 'completed', result: { filename: 'different.mp4' }, lease_updated_at: leaseUpdatedAt }
+    })).status, 409, 'A conflicting terminal result cannot overwrite the accepted result');
     assert.equal((await request('PUT', statusPathA, {
       extraHeaders: bridge(deviceOne), body: { status: 'failed' }
     })).status, 409, 'Completed jobs cannot transition backwards');
@@ -1970,7 +2007,7 @@ try {
     assert.equal((await request('POST', '/api/creator/cut-studio/jobs/' +
       recreatedExport.data.job.id + '/cancel', { cookie: psCookie })).status, 200);
     assert.equal((await request('PUT', '/api/launcher/jobs/' + exportJobB, {
-      extraHeaders: bridge(foreignDevice), body: { status: 'completed', result: {} }
+      extraHeaders: bridge(foreignDevice), body: { status: 'completed', result: {}, lease_updated_at: exportJobBLease }
     })).status, 200, 'Other creator own device can complete its own export');
     // Unknown legacy claimant remains unassigned and cannot be silently adopted.
     const legacyJob=(await testPool.query("insert into tool_jobs(account_id,project_id,kind,status) values($1,$2,'cut_export','claimed') returning id",[created.data.account.id,exportIdA])).rows[0].id;
@@ -1989,7 +2026,7 @@ try {
       const claimant=[deviceOne,deviceTwo][index],other=[deviceTwo,deviceOne][index],job=queued.data.job.id;
       assert.equal(claims[index].data.jobs[0].id,job);
       assert.equal((await request('PUT','/api/launcher/jobs/'+job,{extraHeaders:bridge(other),body:{status:'completed'}})).status,409);
-      assert.equal((await request('PUT','/api/launcher/jobs/'+job,{extraHeaders:bridge(claimant),body:{status:'completed'}})).status,200);
+      assert.equal((await request('PUT','/api/launcher/jobs/'+job,{extraHeaders:bridge(claimant),body:{status:'completed',lease_updated_at:claims[index].data.jobs[0].updated_at}})).status,200);
       assert.equal((await testPool.query("select status,claimed_by_device from tool_jobs where id=$1",[otherKind])).rows[0].status,'queued');
     }finally{await testPool.query("delete from tool_jobs where id=$1",[otherKind]);}
     // The opt-in Cut Studio atomic-save endpoint commits project + all timeline
@@ -2388,8 +2425,9 @@ try {
     assert.equal(processingBeforeRevoke.status, 200);
     assert.equal(processingBeforeRevoke.data.jobs.some(job => job.id === revokeProcessingId), true,
       'The second revoke fixture must be claimed by device one');
+    const revokeProcessingLease = processingBeforeRevoke.data.jobs.find(job => job.id === revokeProcessingId).updated_at;
     assert.equal((await request('PUT', '/api/launcher/jobs/' + revokeProcessingId, {
-      extraHeaders: bridge(deviceOne), body: { status: 'processing' }
+      extraHeaders: bridge(deviceOne), body: { status: 'processing', lease_updated_at: revokeProcessingLease }
     })).status, 200);
 
     assert.equal((await request('DELETE', '/api/creator/launcher/devices/' + deviceOne, {
