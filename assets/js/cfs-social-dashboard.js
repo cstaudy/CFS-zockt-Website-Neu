@@ -99,6 +99,9 @@
       if (live.status === "offline" && live.live === false) return { label: "Offline", state: "available", detail: "Der offizielle Twitch-Status meldet derzeit offline." };
       return { label: "Unbekannt", state: "warning", detail: "Der Live-Status ist derzeit nicht bestätigt." };
     }
+    if (provider === "discord" && payload?.available !== true && payload?.discord?.invite_source === "configured_public_invite" && safeExternalUrl("discord", payload?.discord?.invite_url)) {
+      return { label: "Einladungslink", state: "warning", detail: "Community beitreten · Serverstatistik derzeit nicht bestätigt." };
+    }
     const isAvailable = provider === "tiktok" ? payload?.public === true && payload?.ok === true
       : provider === "instagram" ? payload?.public === true && payload?.available === true
       : provider === "discord" ? payload?.available === true && payload?.discord?.available === true
@@ -106,7 +109,7 @@
     if (isAvailable) {
       let detail = text(payload?.message, 180);
       if (provider === "discord") {
-        const online = Number(payload?.discord?.online);
+        const online = payload?.discord?.online == null || payload.discord.online === "" ? NaN : Number(payload.discord.online);
         const count = Number.isSafeInteger(online) && online >= 0 ? online.toLocaleString("de-DE") + " online" : "";
         detail = [text(payload?.discord?.name, 100), count].filter(Boolean).join(" · ") || detail;
       } else if (provider === "youtube") {
