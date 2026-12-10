@@ -295,7 +295,7 @@ try {
   assert.equal(billingCheckout.status, 503);
   assert.equal(billingCheckout.data.error, "BILLING_NOT_CONFIGURED");
   const adminBetaCenter = await request("GET", "/api/admin/creator-suite/beta-center", { cookie: accounts.admin.cookie });
-  assert.equal(adminBetaCenter.status, 200, JSON.stringify(adminBetaCenter.data));
+  assert.equal(adminBetaCenter.status, 200, `${JSON.stringify(adminBetaCenter.data)} ${serverOutput.split(/\r?\n/).filter(line => line.includes("beta_release_read_failed")).slice(-2).join(" | ")}`);
   assert.equal(adminBetaCenter.data.beta_center, true);
   const feedbackInCenter = adminBetaCenter.data.feedback?.find(item => item.id === submittedFeedbackId);
   assert.equal(feedbackInCenter?.title, "Isolierter Moderationstest", "Admin beta center must read persisted support_reports");
