@@ -10,10 +10,17 @@ const [page, studio, core] = await Promise.all([
 ]);
 
 assert.match(page, /id="toneLibrarySave"/);
+assert.match(page, /id="mixSaveToLibrary"/);
+assert.match(page, /id="mixOpenCut"/);
 assert.match(page, /bestehenden Creator-Asset-Bestand/);
 assert.match(studio, /\/api\/creator\/widget-studio\/assets/);
 assert.match(studio, /'content-type': 'audio\/wav'/);
 assert.match(studio, /credentials: 'same-origin'/);
 assert.match(studio, /core\.encodeWav\(core\.process/);
 assert.match(core, /function encodeWav/);
+const mixerStudio = await read("assets/js/audio-mixer-studio-v1.js");
+assert.match(mixerStudio, /\/api\/creator\/widget-studio\/assets/);
+assert.match(mixerStudio, /credentials: 'same-origin'/);
+assert.match(mixerStudio, /audio_asset=/);
+assert.match(mixerStudio, /media_type !== 'audio'/);
 console.log("AUDIO_STUDIO_LIBRARY_TEST_PASS");

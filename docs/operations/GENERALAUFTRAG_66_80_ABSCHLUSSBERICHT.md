@@ -942,5 +942,16 @@ Freigaben.
   und visuell geprüft.
 - PCM-Unit-Tests für Mono/Stereo, Panorama, Summierung, Spitzenbegrenzung,
   Resampling, WAV-Header, 30-Sekunden- und Spurgrenzen: PASS. Bestehende
-  Mediathek- und Cut-Studio-Übergabeverträge: PASS. Ein vollständiger neuer
-  Staging-PR/CI/Merge/Deploy für diese Audiofunktion steht noch aus.
+  Mediathek- und Cut-Studio-Übergabeverträge: PASS. PR #144 wurde nach CI 819
+  `SUCCESS` gemergt (Commit `947171a89e661db66e4cfe72327cc8cdcd53503a`) und
+  auf Render-Staging als `dep-dcdb15etlv9c73b8t2ug` `LIVE` geschaltet. Ein
+  direkter HTTP-Abruf von Health, Readiness und Audio-Studio-Seite war aus der
+  verwalteten Sandbox nicht erreichbar; die Render-Meldung `LIVE` ist kein
+  eigener HTTP-Nachweis.
+- Folgeentwicklung PR #145: Der gespeicherte Mix erhält eine ausdrückliche
+  Aktion zum Ablegen in der Creator-Mediathek und einen kontogebundenen
+  Cut-Studio-Link. Der authentifizierte Gesamttest erhält hierfür einen
+  synthetischen Datei-Upload in einem eigens erzeugten Temp-Verzeichnis, prüft
+  den gespeicherten Bibliothekseintrag/Download und die Cut-Studio-Auswahl und
+  entfernt die temporären Uploads. CI/PR-Ergebnis für diesen Folgeumfang steht
+  noch aus.

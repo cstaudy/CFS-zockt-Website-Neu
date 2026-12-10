@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:net";
 import { randomUUID } from "node:crypto";
-import { mkdir, readdir, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
 import { chromium } from "@playwright/test";
+import { createRequire } from "node:module";
 
 if (process.env.CFS_BROWSER_ACCEPTANCE !== "yes") throw new Error("Browser acceptance is blocked: set CFS_BROWSER_ACCEPTANCE=yes.");
 const databaseUrl = String(process.env.DATABASE_URL || "");
@@ -16,6 +18,10 @@ if (process.env.CFS_CI_DATABASE_ACCEPTANCE !== "yes" || !["127.0.0.1", "localhos
 }
 
 const root = resolve(fileURLToPath(new URL("../", import.meta.url)));
+const require = createRequire(import.meta.url);
+require("../assets/js/audio-mixer-core-v1.js");
+const audioMixerCore = globalThis.CFSAudioMixerCore;
+const isolatedUploadRoot = await mkdtemp(join(tmpdir(), "cfs-auth-browser-uploads-"));
 const pagesRoot = join(root, "pages");
 const reportRoot = process.env.CFS_BROWSER_CAPTURE_ROOT ? resolve(process.env.CFS_BROWSER_CAPTURE_ROOT) : join(root, "docs", "operations", "browser-captures", "20261201-authenticated");
 const edgePath = process.env.CFS_EDGE_PATH || "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
@@ -39,7 +45,7 @@ const port = await new Promise((resolvePort, reject) => {
 const base = `http://127.0.0.1:${port}`;
 const server = spawn(process.execPath, ["scripts/start.js"], {
   cwd: root,
-  env: { ...process.env, HOST: "127.0.0.1", PORT: String(port), MIGRATION_BASELINE_ON_START: "no", CFS_LOGIN_THROTTLE_SOCKET_MODE: "enabled", CFS_CI_ADMIN_EMAILS: accounts.admin.email },
+  env: { ...process.env, HOST: "127.0.0.1", PORT: String(port), ASSET_UPLOAD_ROOT: isolatedUploadRoot, MIGRATION_BASELINE_ON_START: "no", CFS_LOGIN_THROTTLE_SOCKET_MODE: "enabled", CFS_CI_ADMIN_EMAILS: accounts.admin.email },
   stdio: ["ignore", "pipe", "pipe"]
 });
 let serverOutput = "";
@@ -612,6 +618,36 @@ try {
     await browserNavigate(toolPath);
     await browserWait("document.readyState === 'interactive' || document.readyState === 'complete'", `${toolPath} load`);
   }
+  await cdp.call("Network.setCookie", { url: base, name: "cfs_session", value: accounts.creator.cookie.slice("cfs_session=".length), domain: "127.0.0.1", path: "/", secure: false, httpOnly: true, sameSite: "Lax" });
+  const mixerSample = Float32Array.from({ length: 4800 }, (_, index) => Math.sin(index * Math.PI * 2 * 220 / 48000) * 0.6);
+  const mixerFixture = { numberOfChannels: 1, sampleRate: 48000, length: mixerSample.length, duration: mixerSample.length / 48000, getChannelData: () => mixerSample };
+  const mixerFixturePath = join(isolatedUploadRoot, "mixdown-source.wav");
+  await writeFile(mixerFixturePath, Buffer.from(audioMixerCore.encodeWav(audioMixerCore.mixTracks([{ buffer: mixerFixture }]))));
+  await browserNavigate("/pages/audio-studio.html");
+  if (browserEngine === "native") {
+    await nativeBrowser.page.locator("#mixVoiceFile").setInputFiles(mixerFixturePath);
+  } else {
+    const audioDocument = await cdp.call("DOM.getDocument", { depth: 0 });
+    const audioInput = await cdp.call("DOM.querySelector", { nodeId: audioDocument.root.nodeId, selector: "#mixVoiceFile" });
+    assert(audioInput.nodeId, "Audio mixdown file input must exist");
+    await cdp.call("DOM.setFileInputFiles", { nodeId: audioInput.nodeId, files: [mixerFixturePath] });
+  }
+  await browserWait("document.querySelector('[data-audio-track=voice] [data-track-name]')?.textContent.includes('mixdown-source.wav') && document.querySelector('#mixSaveToLibrary')?.disabled === false", "Audio Studio local mixdown fixture loaded");
+  await browserClick("#mixSaveToLibrary");
+  await browserWait("document.querySelector('#mixStatus')?.textContent.includes('in deiner Creator-Mediathek gespeichert') && document.querySelector('#mixOpenCut')?.hidden === false", "Audio mix saved to the real isolated creator library");
+  const cutHandoffUrl = await evaluate(cdp, "document.querySelector('#mixOpenCut')?.href || ''");
+  const mixAssetId = new URL(cutHandoffUrl).searchParams.get("audio_asset");
+  assert.match(mixAssetId || "", /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+  const creatorAssets = await request("GET", "/api/creator/widget-studio/assets", { cookie: accounts.creator.cookie });
+  assert.equal(creatorAssets.status, 200);
+  const savedMixAsset = creatorAssets.data.assets.find(asset => asset.id === mixAssetId);
+  assert(savedMixAsset && savedMixAsset.media_type === "audio" && savedMixAsset.name === "cfs_zockt-audio-mix.wav");
+  const savedMixDownload = await request("GET", savedMixAsset.url, { cookie: accounts.creator.cookie });
+  assert.equal(savedMixDownload.status, 200, "saved mix must remain downloadable from the isolated account media library");
+  const cutUrl = new URL(cutHandoffUrl);
+  await browserNavigate(cutUrl.pathname + cutUrl.search);
+  await browserWait(`document.querySelector('#cutMusicAsset')?.value === ${JSON.stringify(mixAssetId)} && document.querySelector('#cutMusicEnabled')?.value === 'true'`, "saved Audio Studio mix selected in Cut Studio");
+  functionalFlows.audio_mixdown_library = { local_mix_created: true, saved_to_account_media_library: true, download_verified: true, cut_studio_handoff: true };
   const audioPreset = { preset_name: `Browser Audio ${randomUUID().slice(0, 8)}`, master: 80, voice: 85, game: 65, soundboard: 70 };
   const audioSaved = await request("PUT", "/api/creator/modules/audio_studio/state", { cookie: accounts.creator.cookie, body: { expected_version: null, state: audioPreset } });
   assert.equal(audioSaved.status, 200, JSON.stringify(audioSaved.data));
@@ -688,4 +724,6 @@ try {
   try { cdp?.socket?.close(); } catch {}
   try { if (actualBrowser?.exitCode === null) await actualBrowser.kill(); } catch {}
   if (server.exitCode === null) server.kill();
+  try { await rm(isolatedUploadRoot, { recursive: true, force: true }); } catch {}
+  try { await rm(browserProfile, { recursive: true, force: true }); } catch {}
 }
