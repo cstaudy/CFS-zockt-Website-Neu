@@ -762,6 +762,25 @@ try {
   assert.equal(publicMaker.status, 200);
   assert.equal(publicMaker.data.config.elements.length, 1);
 
+  await browserNavigate("/pages/stream-maker.html");
+  await browserWait("Boolean(document.querySelector('[data-copy-bundle=\"" + makerSaved.data.bundle.id + "\"]'))", "saved Stream Maker bundle appears");
+  await browserClick("[data-copy-bundle=\"" + makerSaved.data.bundle.id + "\"]");
+  await browserWait("document.querySelector('#saveState')?.textContent === \"Gespeichert\"", "private Stream Maker copy saves");
+  const makerBundles = await request("GET", "/api/creator/stream-maker", { cookie: accounts.creator.cookie });
+  assert.equal(makerBundles.status, 200, JSON.stringify(makerBundles.data));
+  const makerCopy = makerBundles.data.bundles.find(bundle => bundle.config.name.startsWith("Kopie von " + makerSaved.data.bundle.config.name));
+  assert(makerCopy, "Copied Stream Maker bundle is persisted");
+  assert.notEqual(makerCopy.id, makerSaved.data.bundle.id, "Copy receives a new bundle identity");
+  assert.equal(makerCopy.published, false, "Saved copy remains private");
+  assert.deepEqual(makerCopy.config.elements, makerSaved.data.bundle.config.elements, "Copy preserves the original design elements");
+  const originalMakerAfterCopy = await request("GET", "/api/public/stream-maker/" + encodeURIComponent(makerToken));
+  assert.deepEqual(originalMakerAfterCopy.data, publicMaker.data, "Copying leaves original public bundle output unchanged");
+  await browserNavigate("/pages/stream-maker.html");
+  await browserWait("Boolean(document.querySelector('[data-open=\"" + makerCopy.id + "\"]'))", "saved copy returns after page reload");
+  await browserClick("[data-open=\"" + makerCopy.id + "\"]");
+  await browserWait("document.querySelector('#name')?.value === " + JSON.stringify(makerCopy.config.name), "saved Stream Maker copy reopens");
+  functionalFlows.stream_maker_copy = { ui_copy: true, persistent_private_bundle: true, elements_preserved: true, reopen_after_reload: true, original_public_output_unchanged: true };
+
   const builderConfig = { design_key: "blitze", platforms: ["obs"], elements: [{ id: "browser-text", type: "text", platform: "obs", position: { x: 0, y: 0 }, size: { width: 320, height: 80 }, source_url: "/assets/img/brand/cfs-zockt-mark-clean.png" }], settings: {} };
   const bundleSaved = await request("POST", "/api/creator/universal-builder/bundles", { cookie: accounts.creator.cookie, body: { name: `Browser Bundle ${randomUUID().slice(0, 8)}`, config: builderConfig } });
   assert.equal(bundleSaved.status, 201, JSON.stringify(bundleSaved.data));
