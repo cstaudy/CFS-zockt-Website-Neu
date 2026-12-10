@@ -43,6 +43,7 @@ function pgtool(name,args,input){
  if(!r||r.error||r.status!==0)throw Error(name+" failed: "+(r?.stderr?.toString().slice(-1500)||r?.error?.message||"unknown"));return r.stdout;
 }
 async function fp(c){const rows=(await c.query("select table_name,column_name from information_schema.columns where table_schema='public' and table_name<>'schema_migrations' order by table_name,ordinal_position")).rows,g=new Map();for(const r of rows){if(!g.has(r.table_name))g.set(r.table_name,[]);g.get(r.table_name).push(qi(r.column_name));}const o={};for(const[t,cols]of g)o[t]=(await c.query("select count(*)::int as n,md5(coalesce(string_agg(row_to_json(x)::text,chr(10) order by row_to_json(x)::text),'')) as d from (select "+cols.join(",")+" from public."+qi(t)+") x")).rows[0];return o;}
+async function assertBaselineRowsPreserved(c,before){const current=await fp(c);for(const[t,v]of Object.entries(before))assert.deepEqual(current[t],v,"baseline fingerprint "+t);}
 const names=async c=>(await c.query("select table_name from information_schema.tables where table_schema='public' and table_type='BASE TABLE' order by table_name")).rows.map(x=>x.table_name);
 const ledger=async c=>(await c.query("select name,checksum from schema_migrations order by name")).rows;
 const m=new pg.Client({connectionString:adminUrl.toString(),ssl,connectionTimeoutMillis:5000});let src,dst;const made=[];let result;
@@ -61,8 +62,8 @@ try{
  await applyMigrations(dst,files,load);let led=await ledger(dst);assert.equal(led.length,40);
  for(let i=0;i<files.length;i++){assert.equal(led[i].name,files[i]);assert.equal(led[i].checksum,hash(await load(files[i])));}
  const sourceNames=await names(src);const added=(await names(dst)).filter(x=>!sourceNames.includes(x)).sort(),expected=[...manifest.migrations.flatMap(x=>x.tables),"beta_test_sessions","beta_test_session_steps"].sort();
- assert.deepEqual(added,expected);assert.equal(added.length,18);assert.deepEqual(await fp(dst),before);
- await applyMigrations(dst,files,load);assert.deepEqual(await ledger(dst),led);assert.deepEqual(await fp(dst),before);
+ assert.deepEqual(added,expected);assert.equal(added.length,18);await assertBaselineRowsPreserved(dst,before);
+ await applyMigrations(dst,files,load);assert.deepEqual(await ledger(dst),led);await assertBaselineRowsPreserved(dst,before);
  const acct=(await dst.query("select id from accounts where email=$1",[email])).rows[0].id,outsider=(await dst.query("insert into accounts(email,display_name,role) values($1,'Outsider','creator') returning id",["out-"+nonce+"@invalid.local"])).rows[0].id;
  const cohort=(await dst.query("insert into beta_cohorts(name,status,feature_key) values('Combined isolated','active','combined:test') returning id")).rows[0].id;
  await dst.query("insert into beta_cohort_members(cohort_id,account_id,status) values($1,$2,'active')",[cohort,acct]);
