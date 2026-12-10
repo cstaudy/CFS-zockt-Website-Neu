@@ -475,6 +475,8 @@ try {
   await browserWait(`document.querySelector('#acceptanceSessions option[value=${JSON.stringify(browserBetaSessionId)}]')`, "Persisted beta session after page reload");
   await browserWait("document.querySelector('#loadMoreAcceptanceSessions')?.hidden === false", "Older beta session pagination control");
   await browserClick("#loadMoreAcceptanceSessions");
+  await browserWait("document.querySelector('#acceptanceSessions')?.options.length === 101", "Second beta session page appends without duplicates");
+  await browserClick("#loadMoreAcceptanceSessions");
   await browserWait(`document.querySelector('#acceptanceSessions option[value=${JSON.stringify(olderBetaSessionId)}]')`, "Older account beta session appears after loading another page");
   await browserSetValue("#acceptanceSessions", browserBetaSessionId, "change");
   await evaluate(cdp, "window.confirm=()=>true");
@@ -525,7 +527,7 @@ try {
   await browserClick("#loadMoreBetaSessions");
   await browserWait("document.querySelectorAll('#betaSessionList .beta-session-card').length === 100", "Admin second page appends 50 unique sessions");
   await browserClick("#loadMoreBetaSessions");
-  await browserWait(`document.querySelectorAll('#betaSessionList .beta-session-card').length === 102 && document.querySelector('[data-beta-session-detail="${olderBetaSessionId}"]')`, "Admin can reach older beta sessions after three pages");
+  await browserWait(`document.querySelectorAll('#betaSessionList .beta-session-card').length === 103 && document.querySelector('[data-beta-session-detail="${olderBetaSessionId}"]')`, "Admin can reach older beta sessions after three pages");
   functionalFlows.plans_billing_beta.admin_session_summary_and_detail = true;
   await pool.query("update beta_cohort_members set status='revoked' where cohort_id=$1 and account_id=$2", [cohort.id, accounts.beta.id]);
   try {
