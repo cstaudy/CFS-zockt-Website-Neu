@@ -52,11 +52,24 @@ try {
     where s.id=$1 group by s.id`, [sessionId])).rows[0];
   assert.deepEqual(saved, { status: "completed", revision: 2, steps: 1, passed: 1 });
 
+  await target.query("delete from beta_cohort_members where cohort_id=$1 and account_id=$2", [cohort, accountA]);
+  const retained = await target.query(`select s.status,count(st.item_id)::int as steps,
+      max(st.evidence_ref) as evidence from beta_test_sessions s
+      join beta_test_session_steps st on st.session_id=s.id where s.id=$1 group by s.id`, [sessionId]);
+  assert.deepEqual(retained.rows[0], { status: "completed", steps: 1, evidence: "local://evidence/readiness" },
+    "membership removal must preserve stored session evidence");
+  await assert.rejects(() => target.query("delete from beta_cohorts where id=$1", [cohort]), error => error.code === "23503",
+    "cohort deletion must be restricted while evidence exists");
+  await target.query("delete from accounts where id=$1", [accountA]);
+  assert.equal((await target.query("select count(*)::int as n from beta_test_sessions where id=$1", [sessionId])).rows[0].n, 0,
+    "explicit account deletion must remove that account's session data");
+  assert.equal((await target.query("select count(*)::int as n from beta_test_session_steps where session_id=$1", [sessionId])).rows[0].n, 0,
+    "session-owned steps must cascade with their session");
   const good = normalizeBetaSessionRecords([{ id: "ready", group: "A", title: "Ready", requirement: "required", status: "pass", reference: "local://evidence" }]);
   assert.equal(good.length, 1);
   assert.equal(normalizeBetaSessionRecords([{ id: "ready", group: "A", title: "Ready", requirement: "required", status: "pass" }]), null);
   assert.equal(normalizeBetaSessionRecords([{ id: "skip", group: "A", title: "Skip", requirement: "required", status: "skip" }]), null);
-  console.log(`Beta session migration 040 isolated rehearsal PASS: PostgreSQL loopback; regular ledger=${ledger}; draft tables=${tables.length}; cohort/account FK=PASS; step constraints=PASS; revision conflict=PASS; result aggregation=PASS; normalizer=PASS.`);
+  console.log(`Beta session migration 040 isolated rehearsal PASS: PostgreSQL loopback; regular ledger=${ledger}; draft tables=${tables.length}; cohort/account FK=PASS; step constraints=PASS; revision conflict=PASS; result aggregation=PASS; member-delete evidence retention=PASS; account privacy cascade=PASS; normalizer=PASS.`);
 } finally {
   await target?.end().catch(() => {});
   const cleanup = new pg.Client({ connectionString: maintenanceUrl.toString(), ssl, connectionTimeoutMillis: 5000 });
