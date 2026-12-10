@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { migrationFiles } from "../src/migrations.js";
+import { decodeBetaSessionCursor, encodeBetaSessionCursor } from "../src/beta-test-sessions.js";
 
 const draft = await readFile("docs/operations/BETA_TEST_SESSIONS_MIGRATION_040_DRAFT.sql", "utf8");
 const routes = await readFile("server.js", "utf8");
@@ -14,6 +15,14 @@ assert.match(draft, /create table beta_test_session_steps/);
 assert.match(routes, /\/api\/creator\/beta-test-sessions/);
 assert.match(routes, /\/api\/admin\/creator-suite\/beta-sessions/);
 assert.match(moduleSource, /expected_revision/);
+assert.match(moduleSource, /order by updated_at desc,id desc limit/);
+assert.match(moduleSource, /pagination: \{ limit, has_more: hasMore, next_cursor:/);
+assert.match(page, /loadMoreAcceptanceSessions/);
+assert.match(page, /cursor=\$\{encodeURIComponent\(serverSessionCursor\)\}/);
+const cursorRow = { updated_at: "2026-12-10T12:34:56.789Z", id: "9af41022-a870-40f3-aa77-2dd47570a351" };
+assert.deepEqual(decodeBetaSessionCursor(encodeBetaSessionCursor(cursorRow)), { id: cursorRow.id, updated_at: cursorRow.updated_at });
+assert.equal(decodeBetaSessionCursor("not-a-cursor"), null);
+assert.equal(decodeBetaSessionCursor(Buffer.from(JSON.stringify({ id: cursorRow.id, updated_at: "invalid" })).toString("base64url")), null);
 assert.match(moduleSource, /for share of m,c/);
 assert.match(page, /localStorage\.setItem\(STORAGE/);
 assert.match(page, /FORTSCHRITT ALS SESSION SPEICHERN|beta-test-sessions/);

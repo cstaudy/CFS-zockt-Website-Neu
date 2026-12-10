@@ -2,7 +2,7 @@
   'use strict';
   const VERSION = '3.20.57';
   const STORAGE = 'cfs_beta_acceptance_v32057';
-  let catalog = { groups: [] }, state = load(), serverSession = null, serverSessions = [];
+  let catalog = { groups: [] }, state = load(), serverSession = null, serverSessions = [], serverSessionCursor = null, serverSessionsHaveMore = false, serverSessionsLoading = false;
   const $ = id => document.getElementById(id);
   const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 
@@ -77,7 +77,10 @@
   }
   function refreshServerSessions() {
     const select = $('acceptanceSessions'); if (!select) return;
-    select.innerHTML = '<option value="">Neue Session</option>' + serverSessions.map(session => `<option value="${esc(session.id)}" ${serverSession?.id === session.id ? 'selected' : ''}>${esc(session.app_version)} · ${esc(session.status)} · ${new Date(session.updated_at).toLocaleString('de-DE')}</option>`).join('');
+    const selectedId = serverSession?.id || select.value;
+    select.innerHTML = '<option value="">Neue Session</option>' + serverSessions.map(session => `<option value="${esc(session.id)}" ${selectedId === session.id ? 'selected' : ''}>${esc(session.app_version)} · ${esc(session.status)} · ${new Date(session.updated_at).toLocaleString('de-DE')}</option>`).join('');
+    const more = $('loadMoreAcceptanceSessions');
+    if (more) { more.hidden = !serverSessionsHaveMore; more.disabled = serverSessionsLoading; more.textContent = serverSessionsLoading ? 'SESSIONS WERDEN GELADEN …' : 'ÄLTERE SESSIONS LADEN'; }
   }
   function recordsForServer() {
     return catalog.groups.flatMap(group => group.items.map(item => ({ id: item.id, group: group.id, title: item.title, requirement: item.requirement, status: state.items[item.id] || 'pending', reference: ref(item.id), notes: itemNote(item.id), tested_at: state.testedAt[item.id] || null })));
@@ -108,14 +111,27 @@
     } catch (error) { serverStatus(`Wiederöffnen fehlgeschlagen: ${error.message}`, 'error'); }
   }
   async function loadServerSessions() {
+    serverSessionCursor = null; serverSessionsHaveMore = false; serverSessionsLoading = false;
     try {
-      const data = await serverRequest('/api/creator/beta-test-sessions'); serverSessions = data.sessions || [];
+      const data = await serverRequest('/api/creator/beta-test-sessions?limit=50'); serverSessions = data.sessions || [];
+      serverSessionCursor = data.pagination?.next_cursor || null; serverSessionsHaveMore = data.pagination?.has_more === true;
       const cohort = $('acceptanceCohort');
       cohort.innerHTML = (data.cohorts || []).map(item => `<option value="${esc(item.id)}">${esc(item.name)}</option>`).join('') || '<option value="">Keine aktive Kohorte</option>';
-      refreshServerSessions(); serverStatus(data.cohorts?.length ? 'Konto verbunden. Lokale Daten bleiben getrennt; Server-Sessions werden nur manuell angelegt.' : 'Keine aktive Testkohorte für dieses Konto.', 'ok');
+      refreshServerSessions(); serverStatus(data.cohorts?.length ? 'Konto verbunden. Lokale Daten bleiben getrennt; Server-Sessions werden nur manuell angelegt.' : 'Keine aktive Testkohorte f\u00fcr dieses Konto.', 'ok');
     } catch (error) {
-      serverStatus(error.code === 'BETA_SESSION_SCHEMA_NOT_APPLIED' ? 'Server-Persistenz ist noch nicht verfügbar; lokaler Fortschritt und JSON-Export bleiben nutzbar.' : `Server-Sessions nicht erreichbar: ${error.message}`, 'error');
+      refreshServerSessions(); serverStatus(error.code === 'BETA_SESSION_SCHEMA_NOT_APPLIED' ? 'Server-Persistenz ist noch nicht verf\u00fcgbar; lokaler Fortschritt und JSON-Export bleiben nutzbar.' : `Server-Sessions nicht erreichbar: ${error.message}`, 'error');
     }
+  }
+  async function loadMoreServerSessions() {
+    if (!serverSessionCursor || serverSessionsLoading) return;
+    serverSessionsLoading = true; refreshServerSessions();
+    try {
+      const data = await serverRequest(`/api/creator/beta-test-sessions?limit=50&cursor=${encodeURIComponent(serverSessionCursor)}`);
+      const existing = new Set(serverSessions.map(item => item.id));
+      serverSessions.push(...(data.sessions || []).filter(item => !existing.has(item.id)));
+      serverSessionCursor = data.pagination?.next_cursor || null; serverSessionsHaveMore = data.pagination?.has_more === true;
+    } catch (error) { serverStatus(`Ältere Sessions konnten nicht geladen werden: ${error.message}`, 'error'); }
+    finally { serverSessionsLoading = false; refreshServerSessions(); }
   }
   async function saveServerSession(complete = false) {
     saveQuiet(); const cohortId = $('acceptanceCohort').value, environment = $('acceptanceEnvironment').value.trim();
@@ -164,6 +180,7 @@
     $('exportAcceptance').addEventListener('click', exportJson); $('saveAcceptanceSession').addEventListener('click', () => saveServerSession(false));
     $('completeAcceptanceSession').addEventListener('click', () => { if (confirm('Session ausdrücklich als abgeschlossen markieren?')) saveServerSession(true); });
     $('openAcceptanceSession').addEventListener('click', openServerSession);
+    loadMoreAcceptanceSessions.addEventListener('click', loadMoreServerSessions);
     const reopenButton = document.createElement('button'); reopenButton.id = 'reopenAcceptanceSession'; reopenButton.className = 'btn'; reopenButton.type = 'button'; reopenButton.textContent = 'ABGESCHLOSSENE SESSION WIEDERÖFFNEN'; reopenButton.hidden = true;
     $('completeAcceptanceSession').insertAdjacentElement('afterend', reopenButton);
     reopenButton.addEventListener('click', reopenServerSession);

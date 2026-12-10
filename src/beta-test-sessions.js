@@ -47,22 +47,47 @@ async function readSession(pool, id) {
   return sessionView(row, steps);
 }
 
+export function encodeBetaSessionCursor(row) {
+  return Buffer.from(JSON.stringify({ updated_at: row.updated_at, id: row.id }), "utf8").toString("base64url");
+}
+
+export function decodeBetaSessionCursor(value) {
+  if (typeof value !== "string" || value.length < 1 || value.length > 512 || !/^[A-Za-z0-9_-]+$/.test(value)) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(value, "base64url").toString("utf8"));
+    if (!UUID.test(String(parsed?.id || "")) || !Number.isFinite(Date.parse(parsed?.updated_at))) return null;
+    return { id: String(parsed.id), updated_at: new Date(parsed.updated_at).toISOString() };
+  } catch { return null; }
+}
+
 export async function listBetaTestSessions(req) {
   const account = await requireAccount(req);
   if (!account) return { error: "AUTHENTICATION_REQUIRED", status: 401 };
+  const requestUrl = new URL(req.url || "/", "http://cfs.local");
+  const rawLimit = requestUrl.searchParams.get("limit");
+  const limit = rawLimit === null ? 50 : (/^\d{1,2}$/.test(rawLimit) ? Number(rawLimit) : 0);
+  const cursorValue = requestUrl.searchParams.get("cursor");
+  const cursor = cursorValue === null ? null : decodeBetaSessionCursor(cursorValue);
+  if (!Number.isInteger(limit) || limit < 1 || limit > 50 || (cursorValue !== null && !cursor))
+    return { error: "INVALID_BETA_SESSION_PAGE", status: 400 };
   const pool = getPool();
   try {
-    const [cohorts, sessions] = await Promise.all([
-      pool.query(`select c.id,c.name,c.feature_key from beta_cohort_members m join beta_cohorts c on c.id=m.cohort_id
-        where m.account_id=$1 and m.status='active' and c.status='active'
-          and (c.starts_at is null or c.starts_at<=now()) and (c.ends_at is null or c.ends_at>now()) order by c.created_at desc`, [account.id]),
-      pool.query(`select id,cohort_id,status,app_version,matrix_version,environment,target,tester_label,
-        revision,reopen_count,started_at,completed_at,updated_at from beta_test_sessions where account_id=$1 order by updated_at desc limit 50`, [account.id])
-    ]);
-    return { ok: true, cohorts: cohorts.rows, sessions: sessions.rows };
+    const cohorts = await pool.query(`select c.id,c.name,c.feature_key from beta_cohort_members m join beta_cohorts c on c.id=m.cohort_id
+      where m.account_id=$1 and m.status='active' and c.status='active'
+        and (c.starts_at is null or c.starts_at<=now()) and (c.ends_at is null or c.ends_at>now()) order by c.created_at desc`, [account.id]);
+    const values = [account.id];
+    let seek = "";
+    if (cursor) { values.push(cursor.updated_at, cursor.id); seek = `and (updated_at,id)<($2::timestamptz,$3::uuid)`; }
+    values.push(limit + 1);
+    const sessions = await pool.query(`select id,cohort_id,status,app_version,matrix_version,environment,target,tester_label,
+        revision,reopen_count,started_at,completed_at,updated_at from beta_test_sessions where account_id=$1 ${seek}
+        order by updated_at desc,id desc limit $${values.length}`, values);
+    const hasMore = sessions.rows.length > limit;
+    const rows = sessions.rows.slice(0, limit);
+    return { ok: true, cohorts: cohorts.rows, sessions: rows,
+      pagination: { limit, has_more: hasMore, next_cursor: hasMore ? encodeBetaSessionCursor(rows.at(-1)) : null } };
   } catch (error) { return schemaError(error) || { error: "BETA_SESSION_LIST_FAILED", status: 503 }; }
 }
-
 export async function startBetaTestSession(req, body) {
   const account = await requireAccount(req);
   if (!account) return { error: "AUTHENTICATION_REQUIRED", status: 401 };
