@@ -152,6 +152,7 @@ export async function releaseOperations(req) {
       limitations: { sessions: sessions.error ? "schema_not_applied" : "persisted", invitation_delivery: "disabled", production_release: "disabled" }
     };
   } catch (error) {
+    console.error("beta_release_read_failed", { code: error?.code || null, name: error?.name || "Error" });
     return schemaError(error) || { error: "BETA_READ_FAILED", status: 503 };
   }
 }
