@@ -248,10 +248,10 @@ function props(){
   const picked=selectedItems();
   if(picked.length>1){
     $("#selectedItemName").textContent=`${picked.length} Ebenen ausgewählt`;
-    for(const id of ["itemX","itemY","itemScale","itemRotation","itemOpacity","itemZ","sceneCenterX","sceneCenterY","sceneLayerBack","sceneLayerFront","sceneScaleDown","sceneScaleUp","sceneSafeFit","sceneOpacityRange","sceneOpacityReset","sceneItemLock","toggleItemVisible","removeItem"]){const control=$("#"+id);if(control)control.disabled=true;}
-    $("#sceneSafeFitSize").textContent="Mehrfachauswahl: gruppieren, ausrichten oder gemeinsam verschieben.";
+    for(const selector of [".property-grid",".cfs-r53-opacity",".cfs-r38-precision",".property-actions"]){const panel=$(selector);if(panel)panel.hidden=true;}
     return;
   }
+  for(const selector of [".property-grid",".cfs-r53-opacity",".cfs-r38-precision",".property-actions"]){const panel=$(selector);if(panel)panel.hidden=false;}
   const w=widgetById(i.widget_id);$("#selectedItemName").textContent=w?.name||"Widget";
   $("#itemX").value=i.x;$("#itemY").value=i.y;$("#itemScale").value=i.scale;$("#itemRotation").value=i.rotation||0;$("#itemOpacity").value=i.opacity;$("#itemZ").value=i.z_index;
   const pct=Math.round(Math.max(0,Math.min(1,Number.isFinite(Number(i.opacity))?Number(i.opacity):1))*100);
