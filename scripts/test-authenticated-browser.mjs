@@ -624,10 +624,14 @@ try {
   const mixerFixturePath = join(isolatedUploadRoot, "mixdown-source.wav");
   await writeFile(mixerFixturePath, Buffer.from(audioMixerCore.encodeWav(audioMixerCore.mixTracks([{ buffer: mixerFixture }]))));
   await browserNavigate("/pages/audio-studio.html");
-  const audioDocument = await cdp.call("DOM.getDocument", { depth: 0 });
-  const audioInput = await cdp.call("DOM.querySelector", { nodeId: audioDocument.root.nodeId, selector: "#mixVoiceFile" });
-  assert(audioInput.nodeId, "Audio mixdown file input must exist");
-  await cdp.call("DOM.setFileInputFiles", { nodeId: audioInput.nodeId, files: [mixerFixturePath] });
+  if (browserEngine === "native") {
+    await nativeBrowser.page.locator("#mixVoiceFile").setInputFiles(mixerFixturePath);
+  } else {
+    const audioDocument = await cdp.call("DOM.getDocument", { depth: 0 });
+    const audioInput = await cdp.call("DOM.querySelector", { nodeId: audioDocument.root.nodeId, selector: "#mixVoiceFile" });
+    assert(audioInput.nodeId, "Audio mixdown file input must exist");
+    await cdp.call("DOM.setFileInputFiles", { nodeId: audioInput.nodeId, files: [mixerFixturePath] });
+  }
   await browserWait("document.querySelector('[data-audio-track=voice] [data-track-name]')?.textContent.includes('mixdown-source.wav') && document.querySelector('#mixSaveToLibrary')?.disabled === false", "Audio Studio local mixdown fixture loaded");
   await browserClick("#mixSaveToLibrary");
   await browserWait("document.querySelector('#mixStatus')?.textContent.includes('in deiner Creator-Mediathek gespeichert') && document.querySelector('#mixOpenCut')?.hidden === false", "Audio mix saved to the real isolated creator library");
