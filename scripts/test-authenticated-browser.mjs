@@ -249,6 +249,7 @@ try {
   assert.equal(reconfirmedBetaSession.data.session.status, "completed");
   const adminBetaSessions = await request("GET", "/api/admin/creator-suite/beta-sessions", { cookie: accounts.admin.cookie });
   assert.equal(adminBetaSessions.status, 200, JSON.stringify(adminBetaSessions.data));
+  assert.equal(adminBetaSessions.data.summary.total, 1);
   assert.equal(adminBetaSessions.data.summary.completed, 1);
   assert.equal(adminBetaSessions.data.summary.testers, 1);
   assert.equal(adminBetaSessions.data.cohorts.find(item => item.cohort_id === cohort.id)?.completed, 1);

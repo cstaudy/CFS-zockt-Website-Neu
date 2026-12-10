@@ -155,9 +155,9 @@ export async function adminBetaTestSessions(req) {
   if (auth?.error) return auth;
   const pool = getPool();
   try {
-    const summary = (await pool.query(`select count(*)::int as total,
-      count(*) filter(where s.status='in_progress')::int as in_progress,
-      count(*) filter(where s.status='completed')::int as completed,
+    const summary = (await pool.query(`select count(distinct s.id)::int as total,
+      count(distinct s.id) filter(where s.status='in_progress')::int as in_progress,
+      count(distinct s.id) filter(where s.status='completed')::int as completed,
       count(distinct s.account_id)::int as testers,
       count(st.item_id) filter(where st.status='pass')::int as passed_steps,
       count(st.item_id) filter(where st.status in ('fail','blocked'))::int as failed_or_blocked_steps
