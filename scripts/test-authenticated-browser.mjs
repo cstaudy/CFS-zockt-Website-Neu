@@ -164,7 +164,7 @@ async function browserWait(expression, description, attempts = 40) {
 }
 
 async function browserClick(selector) {
-  return evaluate(cdp, `(() => { const element = document.querySelector(${JSON.stringify(selector)}); if (!element) throw new Error("Missing browser control: ${selector}"); element.click(); return true; })()`);
+  return evaluate(cdp, `(() => { const selector = ${JSON.stringify(selector)}; const element = document.querySelector(selector); if (!element) throw new Error("Missing browser control: " + selector); element.click(); return true; })()`);
 }
 
 async function browserSetValue(selector, value, eventName = "input") {
