@@ -1908,17 +1908,17 @@ try {
     const statusPathA = '/api/launcher/jobs/' + claimedA;
     assert.equal((await testPool.query("select claimed_by_device from tool_jobs where id=$1",[claimedA])).rows[0].claimed_by_device,deviceOne);
     assert.equal((await request('PUT', statusPathA, {
-      extraHeaders: bridge(deviceTwo), body: { status: 'completed', result: {} }
+      extraHeaders: bridge(deviceTwo), body: { status: 'completed', result: {}, lease_updated_at: leaseUpdatedAt }
     })).status, 409, 'A second active device of the SAME account cannot finish this claim');
     assert.equal((await request('PUT', statusPathA, {
-      extraHeaders: bridge(deviceTwo), body: { status: 'processing' }
+      extraHeaders: bridge(deviceTwo), body: { status: 'processing', lease_updated_at: leaseUpdatedAt }
     })).status, 409, 'A second active device cannot start this claim');
     assert.equal((await testPool.query("select status from tool_jobs where id=$1",[claimedA])).rows[0].status,'claimed');
     assert.equal((await request('PUT', statusPathA, {
-      extraHeaders: bridge(foreignDevice), body: { status: 'completed', result: {} }
+      extraHeaders: bridge(foreignDevice), body: { status: 'completed', result: {}, lease_updated_at: leaseUpdatedAt }
     })).status, 409, 'Active foreign-device credentials cannot complete other-account exports');
     assert.equal((await request('PUT', '/api/launcher/jobs/' + exportJobB, {
-      extraHeaders: bridge(deviceOne), body: { status: 'failed' }
+      extraHeaders: bridge(deviceOne), body: { status: 'failed', lease_updated_at: exportJobBLease }
     })).status, 409, 'Creator A launcher cannot modify Creator B claimed export');
     assert.equal((await request('PUT', statusPathA, {
       extraHeaders: bridge('bad-device'), body: { status: 'completed' }
@@ -2010,9 +2010,9 @@ try {
       extraHeaders: bridge(foreignDevice), body: { status: 'completed', result: {}, lease_updated_at: exportJobBLease }
     })).status, 200, 'Other creator own device can complete its own export');
     // Unknown legacy claimant remains unassigned and cannot be silently adopted.
-    const legacyJob=(await testPool.query("insert into tool_jobs(account_id,project_id,kind,status) values($1,$2,'cut_export','claimed') returning id",[created.data.account.id,exportIdA])).rows[0].id;
-    assert.equal((await request('PUT','/api/launcher/jobs/'+legacyJob,{extraHeaders:bridge(deviceOne),body:{status:'completed'}})).status,409);
-    assert.equal((await request('PUT','/api/launcher/jobs/'+legacyJob,{extraHeaders:bridge(deviceTwo),body:{status:'completed'}})).status,409);
+    const legacyJobRow=(await testPool.query("insert into tool_jobs(account_id,project_id,kind,status) values($1,$2,'cut_export','claimed') returning id,updated_at",[created.data.account.id,exportIdA])).rows[0];const legacyJob=legacyJobRow.id,legacyJobLease=legacyJobRow.updated_at;
+    assert.equal((await request('PUT','/api/launcher/jobs/'+legacyJob,{extraHeaders:bridge(deviceOne),body:{status:'completed',lease_updated_at:legacyJobLease}})).status,409);
+    assert.equal((await request('PUT','/api/launcher/jobs/'+legacyJob,{extraHeaders:bridge(deviceTwo),body:{status:'completed',lease_updated_at:legacyJobLease}})).status,409);
     assert.equal((await request('POST','/api/creator/cut-studio/jobs/'+legacyJob+'/cancel',{cookie:psCookie})).status,200);
     // Non-export jobs must remain invisible to the export claimant.
     const otherKind=(await testPool.query("insert into tool_jobs(account_id,project_id,kind,status) values($1,$2,'ci_non_export','queued') returning id",[created.data.account.id,exportIdA])).rows[0].id;
@@ -2025,7 +2025,7 @@ try {
       const index=claims.findIndex(x=>x.data.jobs.length===1);
       const claimant=[deviceOne,deviceTwo][index],other=[deviceTwo,deviceOne][index],job=queued.data.job.id;
       assert.equal(claims[index].data.jobs[0].id,job);
-      assert.equal((await request('PUT','/api/launcher/jobs/'+job,{extraHeaders:bridge(other),body:{status:'completed'}})).status,409);
+      assert.equal((await request('PUT','/api/launcher/jobs/'+job,{extraHeaders:bridge(other),body:{status:'completed',lease_updated_at:claims[index].data.jobs[0].updated_at}})).status,409);
       assert.equal((await request('PUT','/api/launcher/jobs/'+job,{extraHeaders:bridge(claimant),body:{status:'completed',lease_updated_at:claims[index].data.jobs[0].updated_at}})).status,200);
       assert.equal((await testPool.query("select status,claimed_by_device from tool_jobs where id=$1",[otherKind])).rows[0].status,'queued');
     }finally{await testPool.query("delete from tool_jobs where id=$1",[otherKind]);}
