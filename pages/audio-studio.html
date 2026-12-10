@@ -138,9 +138,9 @@
   </div>
   <div class="audio-master-controls"><label for="mixMasterGain">Gesamtpegel <output id="mixMasterLabel">0 dB</output><input id="mixMasterGain" type="range" min="-24" max="6" step="1" value="0"></label>
     <label class="audio-peak-control"><input id="mixPeakLimit" type="checkbox" checked> Spitzen bei −1 dBFS begrenzen</label></div>
-  <div class="audio-mix-actions"><button id="mixPlay" class="tone-action primary" type="button" disabled>▶ MIX ANHÖREN</button><button id="mixStop" class="tone-action" type="button" disabled>■ STOPP</button><button id="mixDownload" class="tone-action" type="button" disabled>↓ WAV EXPORTIEREN</button></div>
+  <div class="audio-mix-actions"><button id="mixPlay" class="tone-action primary" type="button" disabled>▶ MIX ANHÖREN</button><button id="mixStop" class="tone-action" type="button" disabled>■ STOPP</button><button id="mixDownload" class="tone-action" type="button" disabled>↓ WAV EXPORTIEREN</button><button id="mixSaveToLibrary" class="tone-action" type="button" disabled>＋ IN MEDIEN SPEICHERN</button><a id="mixOpenCut" class="tone-action" href="/pages/cut-studio.html" aria-disabled="true" hidden>→ CUT STUDIO ÖFFNEN</a></div>
   <p id="mixStatus" class="notice tone-notice" role="status" aria-live="polite">Wähle mindestens eine Audiodatei aus.</p>
-  <p class="audio-mix-boundary">Kein Mikrofonzugriff, kein Systemaudio, keine Live-Übertragung und kein automatisches Speichern. Der separate Launcher-Mixer ist weiterhin eine geplante Funktion.</p>
+  <p class="audio-mix-boundary">Kein Mikrofonzugriff, kein Systemaudio und keine Live-Übertragung. Der Mix bleibt lokal, bis du ausdrücklich „In Medien speichern“ wählst. Danach liegt nur die exportierte WAV-Datei in deiner angemeldeten Creator-Mediathek und kann in Cut Studio geöffnet werden.</p>
 </section>
 
 <details class="r154-audio-technical"><summary>Technischer Status und Einschränkungen</summary>
