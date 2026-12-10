@@ -41,7 +41,7 @@ assert.match(implementation, /sealProviderToken/);
 assert.match(implementation, /openProviderToken/);
 assert.match(implementation, /instagram_connections/);
 assert.match(implementation, /instagram_media/);
-assert.match(implementation, /children\\{id,media_type,media_url,thumbnail_url\\}/);
+assert.match(implementation, /children\{id,media_type,media_url,thumbnail_url\}/);
 assert.match(implementation, /INSTAGRAM_REQUIRED_OAUTH_SCOPES/);
 assert.doesNotMatch(implementation, /instagram_business_manage_comments/);
 assert.doesNotMatch(implementation, /instagram_business_content_publish/);
