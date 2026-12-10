@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="/assets/css/cfs-guide-v5.css">
 <link rel="stylesheet" href="/assets/css/cfs-help-v6.css">
 <link rel="stylesheet" href="/assets/css/audio-sample-studio-v32062.css?v=3.20.62">
+<link rel="stylesheet" href="/assets/css/audio-mixer-v1.css?v=1">
   <link rel="stylesheet" href="/assets/css/cfs-neon-redesign-v32071.css" data-cfs-neon-redesign>
   <link rel="stylesheet" href="/assets/css/cfs-surface-v32073.css" data-cfs-surface="v32073">
 <link rel="stylesheet" href="/assets/css/cfs-r14-redesign.css?v=R14"><script src="/assets/js/cfs-r14-shell.js?v=R14" defer></script>
@@ -67,7 +68,7 @@
 <nav class="r108-context" aria-label="Du bist hier"><div class="r108-context-path"><a href="/pages/dashboard.html">Dashboard</a><span aria-hidden="true">›</span><a href="/pages/creator-suite.html">Meine Tools</a><span aria-hidden="true">›</span><strong aria-current="page">Audio Studio</strong></div><div class="r108-context-actions"><a href="/pages/creator-suite.html">Alle Tools <span aria-hidden="true">↗</span></a><a href="#alertToneStudio">Audio bearbeiten <span aria-hidden="true">↗</span></a></div></nav>
 
 <h1 class="cfs-r21-fallback-title">Tonstudio</h1>
-<p class="r154-audio-intro">Audiodatei wählen → Ausschnitt bearbeiten → WAV speichern. Alles lokal im Browser. Ein Live-Mixer ist noch nicht verfügbar.</p>
+<p class="r154-audio-intro">Audiodatei wählen → Ausschnitt bearbeiten → WAV speichern. Alles lokal im Browser. Ein Dateimixdown mit vier Spuren ist verfügbar; Mikrofon- und Systemaudio bleiben im Launcher-Umfang.</p>
 
 
 
@@ -97,6 +98,49 @@
 <div class="tone-row tone-actions"><button class="tone-action primary" id="tonePlay" type="button" disabled>▶ AUSSCHNITT ANHÖREN</button><button class="tone-action" id="toneStop" type="button" disabled>■ STOPP</button><button class="tone-action" id="toneDownload" type="button" disabled>↓ WAV HERUNTERLADEN</button><button class="tone-action" id="toneLibrarySave" type="button" disabled>＋ IN MEDIEN SPEICHERN</button><button class="tone-action" id="tonePersist" type="button">↥ EDITOR SPEICHERN</button><a class="tone-action" id="toneOpenCut" href="/pages/cut-studio.html" aria-disabled="true">→ IN CUT STUDIO</a></div>
   <p id="toneStatus" class="notice tone-notice" role="status" aria-live="polite">Wähle eine Audiodatei, um loszulegen.</p>
 <p class="tone-fineprint">Vorschau und WAV-Export basieren auf denselben bearbeiteten PCM-Samples. Der optionale Bibliotheks-Export benötigt eine Anmeldung und legt nur die erzeugte WAV-Datei im bestehenden Creator-Asset-Bestand ab. Dies ist kein System-Mikrofonmixer und keine Live-Audio-Übertragung.</p>
+</section>
+
+<section id="audioMixdown" class="audio-mixdown" aria-labelledby="audioMixdownHeading">
+  <div class="audio-mixdown-head">
+    <div><div class="eyebrow">05 · AUDIO STUDIO · LOKALER DATEIMIXDOWN</div><h2 id="audioMixdownHeading">Mehrspur-Mixdown</h2>
+      <p>Bis zu vier eigene Audiodateien zusammenmischen. Alles bleibt in diesem Browser-Tab; nichts wird hochgeladen oder in einem Konto gespeichert.</p></div>
+    <span class="audio-local-badge">NUR LOKALE DATEIEN</span>
+  </div>
+  <div class="audio-track-list">
+    <fieldset class="audio-track" data-audio-track="voice"><legend>1 · Stimme</legend>
+      <label class="audio-file-label" for="mixVoiceFile">Audiodatei <input id="mixVoiceFile" data-track-file type="file" accept="audio/*,.wav,.mp3,.ogg,.m4a,.aac,.flac,.opus,.webm"></label>
+      <span class="audio-track-file" data-track-name aria-live="polite">Keine Datei geladen · max. 20 MB und 30 Sekunden</span>
+      <div class="audio-track-controls"><label for="mixVoiceGain">Pegel <output data-gain-label>0 dB</output><input id="mixVoiceGain" data-track-gain type="range" min="-24" max="12" step="1" value="0" disabled></label>
+        <label for="mixVoicePan">Panorama <output data-pan-label>Mitte</output><input id="mixVoicePan" data-track-pan type="range" min="-100" max="100" step="1" value="0" disabled></label>
+        <label class="audio-mute"><input data-track-mute type="checkbox" disabled> Stumm</label></div>
+    </fieldset>
+    <fieldset class="audio-track" data-audio-track="game"><legend>2 · Spielton</legend>
+      <label class="audio-file-label" for="mixGameFile">Audiodatei <input id="mixGameFile" data-track-file type="file" accept="audio/*,.wav,.mp3,.ogg,.m4a,.aac,.flac,.opus,.webm"></label>
+      <span class="audio-track-file" data-track-name aria-live="polite">Keine Datei geladen · max. 20 MB und 30 Sekunden</span>
+      <div class="audio-track-controls"><label for="mixGameGain">Pegel <output data-gain-label>0 dB</output><input id="mixGameGain" data-track-gain type="range" min="-24" max="12" step="1" value="0" disabled></label>
+        <label for="mixGamePan">Panorama <output data-pan-label>Mitte</output><input id="mixGamePan" data-track-pan type="range" min="-100" max="100" step="1" value="0" disabled></label>
+        <label class="audio-mute"><input data-track-mute type="checkbox" disabled> Stumm</label></div>
+    </fieldset>
+    <fieldset class="audio-track" data-audio-track="music"><legend>3 · Musik</legend>
+      <label class="audio-file-label" for="mixMusicFile">Audiodatei <input id="mixMusicFile" data-track-file type="file" accept="audio/*,.wav,.mp3,.ogg,.m4a,.aac,.flac,.opus,.webm"></label>
+      <span class="audio-track-file" data-track-name aria-live="polite">Keine Datei geladen · max. 20 MB und 30 Sekunden</span>
+      <div class="audio-track-controls"><label for="mixMusicGain">Pegel <output data-gain-label>0 dB</output><input id="mixMusicGain" data-track-gain type="range" min="-24" max="12" step="1" value="0" disabled></label>
+        <label for="mixMusicPan">Panorama <output data-pan-label>Mitte</output><input id="mixMusicPan" data-track-pan type="range" min="-100" max="100" step="1" value="0" disabled></label>
+        <label class="audio-mute"><input data-track-mute type="checkbox" disabled> Stumm</label></div>
+    </fieldset>
+    <fieldset class="audio-track" data-audio-track="soundboard"><legend>4 · Soundboard</legend>
+      <label class="audio-file-label" for="mixSoundFile">Audiodatei <input id="mixSoundFile" data-track-file type="file" accept="audio/*,.wav,.mp3,.ogg,.m4a,.aac,.flac,.opus,.webm"></label>
+      <span class="audio-track-file" data-track-name aria-live="polite">Keine Datei geladen · max. 20 MB und 30 Sekunden</span>
+      <div class="audio-track-controls"><label for="mixSoundGain">Pegel <output data-gain-label>0 dB</output><input id="mixSoundGain" data-track-gain type="range" min="-24" max="12" step="1" value="0" disabled></label>
+        <label for="mixSoundPan">Panorama <output data-pan-label>Mitte</output><input id="mixSoundPan" data-track-pan type="range" min="-100" max="100" step="1" value="0" disabled></label>
+        <label class="audio-mute"><input data-track-mute type="checkbox" disabled> Stumm</label></div>
+    </fieldset>
+  </div>
+  <div class="audio-master-controls"><label for="mixMasterGain">Gesamtpegel <output id="mixMasterLabel">0 dB</output><input id="mixMasterGain" type="range" min="-24" max="6" step="1" value="0"></label>
+    <label class="audio-peak-control"><input id="mixPeakLimit" type="checkbox" checked> Spitzen bei −1 dBFS begrenzen</label></div>
+  <div class="audio-mix-actions"><button id="mixPlay" class="tone-action primary" type="button" disabled>▶ MIX ANHÖREN</button><button id="mixStop" class="tone-action" type="button" disabled>■ STOPP</button><button id="mixDownload" class="tone-action" type="button" disabled>↓ WAV EXPORTIEREN</button></div>
+  <p id="mixStatus" class="notice tone-notice" role="status" aria-live="polite">Wähle mindestens eine Audiodatei aus.</p>
+  <p class="audio-mix-boundary">Kein Mikrofonzugriff, kein Systemaudio, keine Live-Übertragung und kein automatisches Speichern. Der separate Launcher-Mixer ist weiterhin eine geplante Funktion.</p>
 </section>
 
 <details class="r154-audio-technical"><summary>Technischer Status und Einschränkungen</summary>
@@ -159,6 +203,8 @@
 <script src="/assets/js/page-audio-studio.js"></script>
 <script src="/assets/js/audio-sample-core-v32062.js?v=3.20.62"></script>
 <script src="/assets/js/audio-sample-studio-v32062.js?v=3.20.62"></script>
+<script src="/assets/js/audio-mixer-core-v1.js?v=1"></script>
+<script src="/assets/js/audio-mixer-studio-v1.js?v=1"></script>
 <script src="/assets/js/cfs-creator-ux-v189.js"></script>
 <script src="/assets/js/cfs-product-v199.js" defer></script>
 <script src="/assets/js/cfs-help-v6.js" defer></script><script src="/assets/js/cfs-guide-v5.js" defer></script><script src="/assets/js/cfs-guide-journeys.js" defer></script><script src="/assets/js/cfs-workspace-v205.js" defer></script>

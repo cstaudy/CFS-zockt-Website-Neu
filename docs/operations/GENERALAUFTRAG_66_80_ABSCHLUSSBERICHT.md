@@ -873,3 +873,74 @@ Aktueller PR-Stand zum Zeitpunkt dieses Nachtrags: PR #132 offen, Draft, mergeab
 - Gemeinsamer Test umfasst: PostgreSQL 18, Backup/Restore auf einer separaten Wegwerfkopie, Ledger 36 -> 40, Prüfsummen, 18 Tabellen, Baseline-Datenfingerprints, zweiter Runnerlauf als No-op, DDL-Rollback bei künstlichem Fehler, Creator-Projekt-/Medienübergabe, Website-Studio-Version, Beta-Sitzung, Nachweiserhalt, Kohorten-Löschsperre, Kontolöschung und verifizierte Entfernung der Testdatenbanken. Eigene CI-Stufe hinzugefügt.
 - Lokal: `npm.cmd run check` PASS; Beta-Vertrags-/Migrationsrunner-Tests PASS; Skript-Syntax und `git diff --check` PASS. Die lokale PostgreSQL-Instanz auf 127.0.0.1:5432 lauscht, aber der isolierte Klon besitzt weder freigegebene lokale Zugangsdaten noch eine PostgreSQL-Passdatei; der echte Datenbanklauf wird daher der frischen PostgreSQL-18-CI-Stufe überlassen. Noch kein CI-, PR-, Merge- oder Deployment-Ergebnis vorweggenommen.
 - Keine Anwendung der Kandidatenmigrationen auf Neon, Render, Produktion oder eine dauerhafte lokale Datenbank. Keine Provideraktion, Zahlung oder externe Veröffentlichung.
+
+### Aktualisierung: gemeinsamer Schema-Rehearsal 037–040 und Audio Studio – 10.12.2026
+
+Dieser Nachtrag ergänzt die historischen Zwischenstände. Die folgenden
+Ergebnisse gelten für den späteren Arbeitsstand und ersetzen keine externen
+Freigaben.
+
+#### Schemaentwürfe 037–040
+
+- PR #143 ist gemergt. Merge-Commit `56369b46b8d5eea7ee91092ea7d0f1e02cd21850`.
+  GitHub Actions-Lauf 818: `SUCCESS`. Render-Staging-Deployment
+  `dep-dcdae9mtlv9c73b6vrg0`: `LIVE`, Commit stimmt mit dem Merge überein.
+- PostgreSQL-18-CI hat den regulären Runner erst mit dem bestehenden Ledger
+  001–036 und danach mit einer ausschließlich für den isolierten Test
+  erweiterten Kandidatenliste ausgeführt. Die Entwürfe wurden dabei nicht in
+  `src/migrations.js`, den regulären `migrations/`-Laufzeitpfad oder ein
+  dauerhaftes Datenbank-Ledger aufgenommen.
+- Reihenfolge und kanonische SHA-256-Prüfsummen der SQL-Entwürfe:
+
+  | Reihenfolge | Vorgesehene Migration | SQL-Entwurf | SHA-256 |
+  |---:|---|---|---|
+  | 1 | `037_facebook_read_model.sql` | `FACEBOOK_ADDITIVE_MIGRATION_DRAFT.sql` | `633705021B1A9A8E736063BA97313AB73345A6D547095B9F2C8F5C9B6B3AE623` |
+  | 2 | `038_creator_planner_analytics_preflight_shop.sql` | `CREATOR_PLANNER_ANALYTICS_PREFLIGHT_SHOP_DRAFT.sql` | `6D7EB1FF031A84FA866D2039A733DA53AE2DCBB8137A050FEBAC0E5DE63E3A45` |
+  | 3 | `039_website_studio.sql` | `WEBSITE_STUDIO_ADDITIVE_MIGRATION_DRAFT.sql` | `D86EB2FC29989BBAD8B0F7135A1D70B47600C83688D070EB733DB31CA16D29EA` |
+  | 4 | `040_beta_test_sessions.sql` | `BETA_TEST_SESSIONS_MIGRATION_040_DRAFT.sql` | `8010DB002F24EE021F68067E1A08AD031CFBC91CAC76D7F25D42D9808891BC2F` |
+
+- Gemeinsamer Lauf: Ledger 36 → 40 in einer wegwerfbaren PostgreSQL-18-Testkopie;
+  Backup und Restore, alle 18 neuen Tabellen, unveränderte Fingerprints des
+  Ausgangsbestands, erneuter Runnerlauf ohne Änderungen, künstlicher
+  Migrationsfehler mit Rollback und kontrollierte Testdatenbank-Entfernung:
+  PASS. Der synthetische Creator-/Medien-/Website-Studio-/Beta-Fluss bestand.
+- Löschschutz: Entfernung einer Kohortenmitgliedschaft erhält gespeicherte
+  Sessions und Nachweise; eine Kohorte mit Sessions kann nicht gelöscht werden;
+  die ausdrückliche Kontolöschung entfernt die zugehörigen Kontodaten. Die
+  Entwürfe enthalten zusammen 18 neue Tabellen. CI ist der tatsächliche
+  PostgreSQL-Laufnachweis; der lokale PostgreSQL-Port `127.0.0.1:5432` lehnte
+  die verfügbaren Zugangsdaten ohne Passwort ab, daher wurde dort kein
+  Datenbanktest behauptet.
+- Neon-Staging, Produktion und jede dauerhafte Datenbank blieben unberührt.
+  Migrationen 037–040 bleiben unregistriert. Erforderlich vor einer Anwendung:
+  ausdrückliche konkrete Schemafreigabe, Backup des exakt bestätigten Ziels mit
+  isoliertem Restore, Prüfung von Ledger 001–036 und Checksummen unmittelbar
+  vorab sowie Klärung von Migration 026. Keine Produktionsfreigabe.
+- Online-HTTP/Readiness für das neue Deployment ließ sich in dieser verwalteten
+  Netzwerkumgebung nicht direkt verifizieren. `LIVE` bezeichnet den von Render
+  gemeldeten Deploymentstatus und ist kein eigener HTTP-Health-Nachweis.
+
+#### Neue, unabhängige Audio-Studio-Funktion
+
+- Auf dem sauberen Temp-Klon, basierend auf dem oben genannten Staging-Merge,
+  wurde ein lokaler 4-Spur-Dateimixdown ergänzt: Stimme, Spielton, Musik und
+  Soundboard; je Spur Gain, Panorama und Stummschaltung; Master-Pegel,
+  −1-dBFS-Spitzenbegrenzung, Wiedergabe/Stopp und Stereo-PCM-WAV-Export.
+- Dateien werden im Browser dekodiert und verarbeitet. Die Implementierung
+  fordert weder Mikrofon- noch Systemaudiozugriff an, sendet keine Datei an den
+  Server und speichert keinen Mix in einem Konto. Maximal vier Mono-/Stereo-
+  Spuren, 20 MB je Datei, 30 Sekunden, Ausgabe 48 kHz/16 Bit; längere oder
+  ungültige Audiodateien werden abgewiesen. Der separate Launcher-Live-Mixer
+  bleibt als geplant ausgewiesen.
+- `npm run test:audio-mixer`: PASS in lokalem Chromium. Der Test lud echte
+  synthetische WAV-Dateibytes über das tatsächliche Audio-Studio-Markup,
+  dekodierte sie, bediente Panorama, spielte und stoppte die Vorschau, lud das
+  erzeugte WAV herunter und prüfte RIFF/WAVE, Stereo, 48 kHz und 16 Bit. Es
+  wurden keine HTTP-Anfragen gesendet. Desktop-, Tablet- und Smartphonebreiten
+  bestanden den Overflow-Check; axe-core meldete im Testdokument keine
+  Accessibility-Verstöße. Desktop- und Smartphone-Screenshots wurden erstellt
+  und visuell geprüft.
+- PCM-Unit-Tests für Mono/Stereo, Panorama, Summierung, Spitzenbegrenzung,
+  Resampling, WAV-Header, 30-Sekunden- und Spurgrenzen: PASS. Bestehende
+  Mediathek- und Cut-Studio-Übergabeverträge: PASS. Ein vollständiger neuer
+  Staging-PR/CI/Merge/Deploy für diese Audiofunktion steht noch aus.

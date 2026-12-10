@@ -42,6 +42,7 @@
     "test:creator-media-library": "node scripts/test-creator-media-library.mjs",
     "test:audio-studio-library": "node scripts/test-audio-studio-library.mjs",
     "test:audio-cut-handoff": "node scripts/test-audio-cut-handoff.mjs",
+    "test:audio-mixer": "node scripts/test-audio-mixer-core.mjs && node scripts/test-audio-mixer-browser.mjs",
     "test:game-runtime-events": "node scripts/test-game-runtime-events.mjs",
     "test:admin-elevation": "node scripts/test-admin-elevation.mjs",
     "test:native-render-e2e": "node scripts/test-native-render-e2e.mjs",
