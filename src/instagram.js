@@ -8,7 +8,7 @@ import { buildProviderSyncMetadata, PROVIDER_CONNECTION_TYPES, tokenStatusFor } 
 import { dedupeInstagramMedia, INSTAGRAM_MEDIA_MAX, INSTAGRAM_REQUIRED_OAUTH_SCOPES, normalizeInstagramMedia, normalizeInstagramProfile, normalizeInstagramToken, parseInstagramScopes } from "./instagram-contracts.js";
 
 const PROFILE_FIELDS = "user_id,username,name,biography,profile_picture_url,followers_count,follows_count,media_count";
-const MEDIA_FIELDS = "id,media_type,media_product_type,media_url,thumbnail_url,permalink,caption,timestamp,like_count,comments_count,view_count";
+const MEDIA_FIELDS = "id,media_type,media_product_type,media_url,thumbnail_url,permalink,caption,timestamp,like_count,comments_count,view_count,children{id,media_type,media_url,thumbnail_url}";
 const CONTENT_TTL_MS = 60_000;
 const contentCache = new Map();
 const contentInFlight = new Map();

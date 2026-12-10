@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {dedupeYoutubeVideos,normalizeYoutubeChannel,normalizeYoutubeThumbnail,parseYoutubeDuration,youtubeVideoUrl} from "../src/youtube-contracts.js";
+import {dedupeYoutubeVideos,normalizeYoutubeChannel,normalizeYoutubeThumbnail,normalizeYoutubePlaylist,normalizeYoutubePlaylists,parseYoutubeDuration,youtubeVideoUrl} from "../src/youtube-contracts.js";
 import {clearYoutubePublicCache,publicYoutube} from "../src/youtube-public.js";
 import {readFile} from "node:fs/promises";
 
@@ -17,6 +17,13 @@ const duplicateItems=[{id:{videoId:"abc_DEF-123"},snippet:{title:"Neu",published
 assert.equal(dedupeYoutubeVideos(duplicateItems).length,1);
 assert.equal(dedupeYoutubeVideos(duplicateItems)[0].duration_seconds,30);
 assert.equal(dedupeYoutubeVideos(duplicateItems)[0].like_count,null);
+const playlist=normalizeYoutubePlaylist({id:"PL1234567890123456789012",snippet:{title:"Öffentliche Playlist"},contentDetails:{itemCount:"3"}});
+assert.equal(playlist.item_count,3);
+assert.equal(normalizeYoutubePlaylists({items:[{id:"bad id"}]}).length,0);
+const liveVideo=dedupeYoutubeVideos([{id:"abc_DEF-123",snippet:{title:"Test live",liveBroadcastContent:"live"},liveStreamingDetails:{actualStartTime:"2026-12-10T12:00:00Z",concurrentViewers:"17"}}])[0];
+assert.equal(liveVideo.live_started_at,"2026-12-10T12:00:00.000Z");
+assert.equal(liveVideo.concurrent_viewers,17);
+assert.equal(liveVideo.short_format,false);
 
 const oldEnv={...process.env};
 const originalFetch=globalThis.fetch;
@@ -30,6 +37,7 @@ globalThis.fetch=async url=>{
   if(value.includes("/channels?"))return new Response(JSON.stringify({items:[{id:"UC1234567890123456789012",snippet:{title:"CFS Zockt",thumbnails:{}},contentDetails:{relatedPlaylists:{uploads:"PL1234567890123456789012"}},statistics:{subscriberCount:""}}]}),{status:200});
   if(value.includes("/playlistItems?"))return new Response(JSON.stringify({items:[{contentDetails:{videoId:"abc_DEF-123"}}],nextPageToken:"next"}),{status:200});
   if(value.includes("/videos?"))return new Response(JSON.stringify({items:duplicateItems}),{status:200});
+  if(value.includes("/playlists?"))return new Response(JSON.stringify({items:[{id:"PL1234567890123456789012",snippet:{title:"Öffentlich"},contentDetails:{itemCount:"2"}}]}),{status:200});
   return new Response(JSON.stringify({error:{code:404}}),{status:404});
 };
 clearYoutubePublicCache();
@@ -37,10 +45,11 @@ const result=await publicYoutube();
 assert.equal(result.available,true);
 assert.equal(result.channel.subscriber_count,null);
 assert.equal(result.videos.length,1);
+assert.equal(result.playlists.length,1);
 assert.equal(result.pagination.next_page_token,"next");
 assert.equal(result.live.status,"unknown");
 assert.equal(JSON.stringify(result).includes("synthetic-key"),false);
-assert.equal(calls,3);
+assert.equal(calls,4);
 Object.assign(process.env,oldEnv);
 for(const key of ["YOUTUBE_API_KEY","YOUTUBE_PUBLIC_CHANNEL_ID","YOUTUBE_PUBLIC_CHANNEL_HANDLE"]){if(!(key in oldEnv))delete process.env[key]}
 globalThis.fetch=originalFetch;
