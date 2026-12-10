@@ -1,0 +1,23 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { migrationFiles } from "../src/migrations.js";
+
+const draft = await readFile("docs/operations/BETA_TEST_SESSIONS_MIGRATION_040_DRAFT.sql", "utf8");
+const routes = await readFile("server.js", "utf8");
+const moduleSource = await readFile("src/beta-test-sessions.js", "utf8");
+const page = await readFile("assets/js/page-beta-acceptance-v32057.js", "utf8");
+const admin = await readFile("assets/js/admin-creators.js", "utf8");
+assert.equal(migrationFiles.some(file => /040|beta.*session/i.test(file)), false, "candidate 040 must remain outside the regular migration ledger");
+assert.match(draft, /foreign key \(cohort_id, account_id\)[\s\S]*references beta_cohort_members/);
+assert.match(draft, /create table beta_test_sessions/);
+assert.match(draft, /create table beta_test_session_steps/);
+assert.match(routes, /\/api\/creator\/beta-test-sessions/);
+assert.match(routes, /\/api\/admin\/creator-suite\/beta-sessions/);
+assert.match(moduleSource, /expected_revision/);
+assert.match(moduleSource, /for share of m,c/);
+assert.match(page, /localStorage\.setItem\(STORAGE/);
+assert.match(page, /FORTSCHRITT ALS SESSION SPEICHERN|beta-test-sessions/);
+assert.match(page, /_preserved_/);
+assert.match(admin, /betaSessionSummary/);
+assert.match(admin, /SCHRITTE, NACHWEISE & KOMMENTARE/);
+console.log("Beta session contract PASS: additive draft remains unregistered; explicit local-to-server boundary, account/cohort scope, revision checks and admin reporting are wired.");

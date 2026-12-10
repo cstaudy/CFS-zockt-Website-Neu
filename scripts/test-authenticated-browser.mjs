@@ -215,6 +215,45 @@ try {
   await pool.query("update accounts set role='admin', email_verified_at=now() where id=$1", [accounts.admin.id]);
   const cohort = (await pool.query("insert into beta_cohorts(name,status,feature_key,created_by) values($1,'active','creator-suite',$2) returning id", ["Synthetic Auftrag 14.3", accounts.admin.id])).rows[0];
   await pool.query("insert into beta_cohort_members(cohort_id,account_id,status) values($1,$2,'active')", [cohort.id, accounts.beta.id]);
+  const betaStepRecords = [
+    { id: "account-login", group: "A", title: "Account login", requirement: "required", status: "pass", reference: "local://beta-session/login" },
+    { id: "broken-check", group: "B", title: "Issue reproduction", requirement: "required", status: "fail", notes: "Synthetic isolated failure detail" },
+    { id: "provider-skip", group: "C", title: "Optional provider", requirement: "conditional", status: "skip", notes: "Provider intentionally unavailable in fixture" },
+    { id: "later-check", group: "D", title: "Later check", requirement: "required", status: "pending" }
+  ];
+  assert.equal((await request("GET", "/api/creator/beta-test-sessions")).status, 401, "Beta session list must require authentication");
+  assert.equal((await request("GET", "/api/creator/beta-test-sessions", { cookie: accounts.standard.cookie })).status, 200);
+  const forbiddenSession = await request("POST", "/api/creator/beta-test-sessions", { cookie: accounts.standard.cookie, body: { cohort_id: cohort.id, app_version: "test", matrix_version: "test", environment: "isolated", records: betaStepRecords } });
+  assert.equal(forbiddenSession.status, 403, "Non-members must not create sessions in another cohort");
+  const createdBetaSession = await request("POST", "/api/creator/beta-test-sessions", { cookie: accounts.beta.cookie, body: { cohort_id: cohort.id, app_version: "3.20.57-test", matrix_version: "3.20.57", environment: "synthetic PostgreSQL 18", target: "CI local fixture", tester_label: "Synthetic Beta", records: betaStepRecords, catalog_snapshot: { version: "3.20.57" } } });
+  assert.equal(createdBetaSession.status, 201, JSON.stringify(createdBetaSession.data));
+  const betaSessionId = createdBetaSession.data.session.id;
+  assert.equal((await request("GET", `/api/creator/beta-test-sessions/${betaSessionId}`, { cookie: accounts.beta.cookie })).status, 200, "Owner can reopen saved session");
+  assert.equal((await request("GET", `/api/creator/beta-test-sessions/${betaSessionId}`, { cookie: accounts.secondCreator.cookie })).status, 404, "Other account cannot read session");
+  const betaSessionUpdate = await request("PUT", `/api/creator/beta-test-sessions/${betaSessionId}`, { cookie: accounts.beta.cookie, body: { expected_revision: 1, records: betaStepRecords, overall_comment: JSON.stringify({ A: "Session comment is persisted" }), complete: false } });
+  assert.equal(betaSessionUpdate.status, 200, JSON.stringify(betaSessionUpdate.data));
+  assert.equal(betaSessionUpdate.data.session.revision, 2);
+  const staleSessionUpdate = await request("PUT", `/api/creator/beta-test-sessions/${betaSessionId}`, { cookie: accounts.beta.cookie, body: { expected_revision: 1, records: betaStepRecords, overall_comment: "stale", complete: false } });
+  assert.equal(staleSessionUpdate.status, 409, "Concurrent stale writes must be rejected");
+  const completedBetaSession = await request("PUT", `/api/creator/beta-test-sessions/${betaSessionId}`, { cookie: accounts.beta.cookie, body: { expected_revision: 2, records: betaStepRecords, overall_comment: JSON.stringify({ A: "Session comment is persisted" }), complete: true } });
+  assert.equal(completedBetaSession.status, 200, JSON.stringify(completedBetaSession.data));
+  assert.equal(completedBetaSession.data.session.status, "completed");
+  assert.equal(completedBetaSession.data.session.steps.find(step => step.id === "account-login")?.reference, "local://beta-session/login");
+  assert.equal(completedBetaSession.data.session.steps.find(step => step.id === "broken-check")?.notes, "Synthetic isolated failure detail");
+  const reopenedBetaSession = await request("PUT", `/api/creator/beta-test-sessions/${betaSessionId}`, { cookie: accounts.beta.cookie, body: { expected_revision: 3, records: betaStepRecords, overall_comment: JSON.stringify({ A: "Reopened session" }), reopen: true } });
+  assert.equal(reopenedBetaSession.status, 200, JSON.stringify(reopenedBetaSession.data));
+  assert.equal(reopenedBetaSession.data.session.status, "in_progress");
+  assert.equal(reopenedBetaSession.data.session.reopen_count, 1);
+  const reconfirmedBetaSession = await request("PUT", `/api/creator/beta-test-sessions/${betaSessionId}`, { cookie: accounts.beta.cookie, body: { expected_revision: 4, records: betaStepRecords, overall_comment: JSON.stringify({ A: "Reopened and completed" }), complete: true } });
+  assert.equal(reconfirmedBetaSession.status, 200, JSON.stringify(reconfirmedBetaSession.data));
+  assert.equal(reconfirmedBetaSession.data.session.status, "completed");
+  const adminBetaSessions = await request("GET", "/api/admin/creator-suite/beta-sessions", { cookie: accounts.admin.cookie });
+  assert.equal(adminBetaSessions.status, 200, JSON.stringify(adminBetaSessions.data));
+  assert.equal(adminBetaSessions.data.summary.completed, 1);
+  assert.equal(adminBetaSessions.data.summary.testers, 1);
+  assert.equal(adminBetaSessions.data.cohorts.find(item => item.cohort_id === cohort.id)?.completed, 1);
+  assert.equal((await request("GET", `/api/admin/creator-suite/beta-sessions/${betaSessionId}`, { cookie: accounts.admin.cookie })).data.session.steps.length, 4);
+  assert.equal((await request("GET", "/api/admin/creator-suite/beta-sessions", { cookie: accounts.creator.cookie })).status, 403, "Admin overview must remain admin-only");
   assert.equal((await request("GET", "/api/account/me", { cookie: accounts.creator.cookie })).data.authenticated, true);
   assert.equal((await request("GET", "/api/admin/status", { cookie: accounts.creator.cookie })).status, 403);
   assert.equal((await request("GET", "/api/admin/status", { cookie: accounts.admin.cookie })).status, 200);
@@ -262,8 +301,8 @@ try {
   assert.equal(adminBetaCenter.data.summary?.open_feedback, 1);
   assert.equal(feedbackInCenter?.severity, "critical");
   assert.equal(adminBetaCenter.data.summary?.open_critical, 1);
-  assert.equal(adminBetaCenter.data.summary?.completed_sessions, null);
-  assert.equal(adminBetaCenter.data.summary?.tested_creators, null);
+  assert.equal(adminBetaCenter.data.summary?.completed_sessions, 1, "Admin beta center must report persisted completed sessions");
+  assert.equal(adminBetaCenter.data.summary?.tested_creators, 1, "Admin beta center must report distinct testers");
   const moderation = await request("PUT", `/api/admin/owner-beta/feedback/${encodeURIComponent(submittedFeedbackId)}`, {
     cookie: accounts.admin.cookie,
     body: { status: "resolved", admin_notes: "Isolierter Persistenznachweis" }
@@ -382,6 +421,44 @@ try {
 
   // Exercise the real closed-beta feedback form with an active cohort member.
   await cdp.call("Network.setCookie", { url: base, name: "cfs_session", value: accounts.beta.cookie.slice("cfs_session=".length), domain: "127.0.0.1", path: "/", secure: false, httpOnly: true, sameSite: "Lax" });
+  const preservedLocalBeta = JSON.stringify({ version: "3.20.57", target: "Local-only evidence", tester: "Synthetic local", items: {}, itemNotes: {}, notes: {}, references: {}, testedAt: {} });
+  await browserNavigate("/pages/beta-feedback.html");
+  await evaluate(cdp, `localStorage.setItem("cfs_beta_acceptance_v32057", ${JSON.stringify(preservedLocalBeta)}); window.confirm=()=>true`);
+  await browserNavigate("/pages/beta-acceptance.html");
+  await browserWait("document.querySelector('#acceptanceBlocks .acceptance-block') && document.querySelector('#acceptanceCohort option[value]')", "Beta acceptance matrix and active session cohort");
+  await browserSetValue("#acceptanceEnvironment", "Synthetic PostgreSQL 18 browser", "input");
+  await browserSetValue("#acceptanceTarget", "Synthetic browser device", "input");
+  await browserSetValue("#acceptanceTester", "Synthetic Beta UI", "input");
+  await evaluate(cdp, "window.confirm=()=>true");
+  await browserClick("#saveAcceptanceSession");
+  await browserWait("document.querySelector('#acceptanceServerStatus')?.textContent.includes('Session dauerhaft gespeichert')", "Explicit server session creation from browser UI");
+  const browserBetaSessionId = await evaluate(cdp, "document.querySelector('#acceptanceSessions')?.value");
+  assert(browserBetaSessionId, "The UI must expose the newly saved session for reopening");
+  const localBeforeReopen = await evaluate(cdp, "localStorage.getItem('cfs_beta_acceptance_v32057')");
+  await browserNavigate("/pages/beta-acceptance.html");
+  await browserWait(`document.querySelector('#acceptanceSessions option[value=${JSON.stringify(browserBetaSessionId)}]')`, "Persisted beta session after page reload");
+  await browserSetValue("#acceptanceSessions", browserBetaSessionId, "change");
+  await evaluate(cdp, "window.confirm=()=>true");
+  await browserClick("#openAcceptanceSession");
+  await browserWait("document.querySelector('#acceptanceServerStatus')?.textContent.includes('Server-Session geöffnet')", "Reopen saved beta session");
+  const localArchive = await evaluate(cdp, `Object.keys(localStorage).filter(key=>key.startsWith('cfs_beta_acceptance_v32057_preserved_')).map(key=>localStorage.getItem(key))`);
+  assert(localArchive.some(value => value === localBeforeReopen || value === preservedLocalBeta), "Reopening must preserve the prior LocalStorage state as a separate archive");
+  await evaluate(cdp, "window.confirm=()=>true");
+  await browserClick("#completeAcceptanceSession");
+  await browserWait("document.querySelector('#acceptanceServerStatus')?.textContent.includes('Session gespeichert und abgeschlossen')", "Complete beta session from browser UI");
+  await browserWait("document.querySelector('#reopenAcceptanceSession')?.hidden === false", "Completed session exposes explicit reopen action");
+  await evaluate(cdp, "window.confirm=()=>true");
+  await browserClick("#reopenAcceptanceSession");
+  await browserWait("document.querySelector('#acceptanceServerStatus')?.textContent.includes('Session wieder geöffnet')", "Reopen completed beta session from browser UI");
+  await evaluate(cdp, "window.confirm=()=>true");
+  await browserClick("#completeAcceptanceSession");
+  await browserWait("document.querySelector('#acceptanceServerStatus')?.textContent.includes('Session gespeichert und abgeschlossen')", "Re-complete reopened beta session");
+  const browserSessionRow = (await pool.query("select status,environment,target,reopen_count from beta_test_sessions where id=$1 and account_id=$2", [browserBetaSessionId, accounts.beta.id])).rows[0];
+  assert.equal(browserSessionRow.status, "completed");
+  assert.equal(browserSessionRow.environment, "Synthetic PostgreSQL 18 browser");
+  assert.equal(browserSessionRow.target, "Synthetic browser device");
+  assert.equal(browserSessionRow.reopen_count, 1);
+  functionalFlows.plans_billing_beta.acceptance_session_ui_persist_reopen = true;
   await browserNavigate("/pages/beta-feedback.html");
   await browserWait("document.querySelector('#r77-feedback-form')?.hidden === false", "Active beta member feedback form");
   const legacyBetaTitle = `Browser Beta ${randomUUID().slice(0, 8)}`;
@@ -399,6 +476,12 @@ try {
   assert(betaRows[0].message.includes("Teststand: Synthetic CI build"));
   await browserNavigate("/pages/beta-feedback.html");
   await browserWait(`document.querySelector('#r77-my-feedback')?.innerText.includes(${JSON.stringify(legacyBetaTitle)})`, "Beta feedback history after reload");
+  await cdp.call("Network.setCookie", { url: base, name: "cfs_session", value: accounts.admin.cookie.slice("cfs_session=".length), domain: "127.0.0.1", path: "/", secure: false, httpOnly: true, sameSite: "Lax" });
+  await browserNavigate("/pages/admin-creators.html");
+  await browserWait("document.querySelector('#betaSessionSummary')?.innerText.includes('SESSIONS')", "Admin persistent beta session summary");
+  await browserClick(`[data-beta-session-detail="${browserBetaSessionId}"]`);
+  await browserWait(`document.querySelector('[data-beta-session-detail-host="${browserBetaSessionId}"]')?.innerText.includes('Allgemeiner Kommentar')`, "Admin beta session evidence and comments detail");
+  functionalFlows.plans_billing_beta.admin_session_summary_and_detail = true;
   await pool.query("update beta_cohort_members set status='revoked' where cohort_id=$1 and account_id=$2", [cohort.id, accounts.beta.id]);
   try {
     assert.equal((await request("GET", "/api/creator/beta-web-feedback", { cookie: accounts.beta.cookie })).status, 403);

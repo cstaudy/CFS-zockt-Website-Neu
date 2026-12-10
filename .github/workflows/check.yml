@@ -31,6 +31,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      - name: Beta session schema draft contract
+        run: node scripts/test-beta-session-contract.mjs
       - name: Website-3 launcher adapter and read-only OBS simulations
         run: |
           npm --prefix launcher run check
@@ -67,6 +69,11 @@ jobs:
           DATABASE_URL: postgresql://cfs_ci:ci_test_only_password@127.0.0.1:5432/cfs_ci
           CFS_CI_DATABASE_ACCEPTANCE: 'yes'
         run: node scripts/test-legacy-dump-restore-upgrade-pg18.mjs
+      - name: Rehearse unregistered beta session migration 040 on isolated PostgreSQL 18
+        env:
+          BETA_SESSION_SCHEMA_TEST_DATABASE_URL: postgresql://cfs_ci:ci_test_only_password@127.0.0.1:5432/postgres
+          DATABASE_SSL: 'false'
+        run: node scripts/test-beta-sessions-040-isolated.mjs
       - name: PostgreSQL 18 dump and isolated restore acceptance
         env:
           DATABASE_URL: postgresql://cfs_ci:ci_test_only_password@127.0.0.1:5432/cfs_ci
