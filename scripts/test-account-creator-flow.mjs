@@ -1939,9 +1939,11 @@ try {
       extraHeaders: bridge(deviceOne),
       body: { status: 'completed', result: { data: 'x'.repeat(70000) } }
     })).status, 413, 'Launcher result JSON has a byte limit');
-    assert.equal((await request('PUT', statusPathA, {
+    const startedExport = await request('PUT', statusPathA, {
       extraHeaders: bridge(deviceOne), body: { status: 'processing', lease_updated_at: leaseUpdatedAt }
-    })).status, 200, 'Owning launcher can start its claimed export');
+    });
+    assert.equal(startedExport.status, 200, 'Owning launcher can start its claimed export');
+    leaseUpdatedAt = startedExport.data.job.updated_at;
     assert.equal((await request('POST', statusPathA + '/heartbeat', {
       extraHeaders: bridge(deviceTwo), body: { lease_updated_at: leaseUpdatedAt }
     })).status, 409, 'Another device of the same account cannot extend this processing lease');
