@@ -47,6 +47,7 @@ Vor dem Einrichten je Anbieter erst die App-Konfiguration im Entwicklerportal ab
 
 - Entwicklerportal ist für die bestehende Widget-Anzeige nicht erforderlich. Im Discord-Server unter Servereinstellungen → Widget das Server-Widget aktivieren.
 - Benötigte Variablen in Render: DISCORD_GUILD_ID und DISCORD_WIDGET_ENABLED=true. Der Server muss die öffentliche Widgetabfrage zulassen.
+- Alternative ohne Widget: DISCORD_PUBLIC_INVITE_URL mit einem ausdrücklich für die Website freigegebenen HTTPS-Einladungslink setzen; DISCORD_WIDGET_ENABLED=false. Der Beitrittslink bleibt unabhängig von der Widget-Verfügbarkeit sichtbar. Gültigkeit und Serverzugehörigkeit des Links müssen persönlich geprüft werden; keine Online-Zahlen ohne Widget-Nachweis.
 - OAuth-Callback: keiner. Discord-Login, Rollenverknüpfung und Bot-Funktionen bleiben deaktiviert.
 - Persönlicher Schritt: öffentliche Widget-Einstellung im eigenen Server prüfen und die öffentliche Social-Seite öffnen.
 - Erfolgsnachweis: verifizierter Widget-Status, Online-Präsenzzahl und ein vom Widget selbst gelieferter sicherer Einladungslink. Das Widget wird nicht als Gesamtmitgliederzahl interpretiert; wenn es nicht verfügbar ist, wird keine Zahl angezeigt.

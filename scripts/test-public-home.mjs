@@ -13,7 +13,11 @@ assert.match(script, /VIDEO_REQUEST_TIMEOUT_MS = 5000/, 'TikTok homepage request
 const mainNav = html.match(/<nav\b[^>]*id="r104MainNav"[^>]*>[\s\S]*?<\/nav>/)?.[0];
 assert(mainNav, 'Main navigation must exist');
 assert.match(mainNav, /href="https:\/\/www\.tiktok\.com\/@cfs_zockt"/, 'TikTok profile must be reachable in main navigation');
-assert.match(html, /class="r104-discord" href="https:\/\/discord\.gg\/3bfAkcJTp"/, 'Discord invite must be reachable from header');
+assert.match(html, /class="r104-discord" href="\/pages\/social\.html#discord-community"/, 'Discord community must be reachable from header');
+const socialPage = await readFile(new URL('pages/social.html', root), 'utf8');
+assert.match(socialPage, /id="discord-community"/, 'Discord header link must resolve to the community section');
+assert.match(socialPage, /<a\b[^>]*data-discord-invite/, 'Community section must expose the configured invite action');
+assert.doesNotMatch(html, /https:\/\/discord\.gg\/3bfAkcJTp/, 'Retired hardcoded invite must not be used on home');
 assert.match(html, /href="https:\/\/www\.twitch\.tv\/cfs_zockt"/, 'Twitch channel must be linked');
 assert.match(html, /id="refTikTokVideos"/, 'Video grid is required');
 assert.match(html, /id="liveStatusBadge"/, 'Live-status panel is required');
