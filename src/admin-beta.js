@@ -233,15 +233,24 @@ export async function creatorBetaFeedback(req, body = null) {
   if (!account) return { error: "AUTHENTICATION_REQUIRED", status: 401 };
   const pool = getPool();
   try {
+    // The closed-beta page is available only to an active member of an active
+    // cohort within its optional access window. Recheck on every read/write.
+    const membership = (await pool.query(`select exists(
+      select 1 from beta_cohort_members m join beta_cohorts c on c.id=m.cohort_id
+      where m.account_id=$1 and m.status='active' and c.status='active'
+        and (c.starts_at is null or c.starts_at<=now())
+        and (c.ends_at is null or c.ends_at>now())
+    ) as allowed`, [account.id])).rows[0];
+    if (membership?.allowed !== true) return { error: "BETA_ACCESS_REQUIRED", status: 403 };
     if (body) {
       const subject = String(body.subject || "Beta-Feedback").trim().slice(0, 180);
       const message = String(body.message || body.feedback || "").trim().slice(0, 5000);
       if (message.length < 10) return { error: "INVALID_BETA_FEEDBACK", status: 400 };
       const row = (await pool.query(`insert into support_reports(submission_id,category,priority,contact_email,subject,message,source_path)
-        values($1,'beta',$2,$3,$4,$5,'/pages/beta-feedback.html') returning id,subject,message,status,created_at`, [randomUUID(), ["critical", "high", "normal"].includes(String(body.priority)) ? String(body.priority) : "normal", account.email, subject, message])).rows[0];
+        values($1,'beta',$2,$3,$4,$5,'/pages/beta-feedback.html') returning id,subject,message,status,priority,created_at`, [randomUUID(), ["critical", "high", "normal"].includes(String(body.priority)) ? String(body.priority) : "normal", account.email, subject, message])).rows[0];
       return { ok: true, feedback: row };
     }
-    const rows = (await pool.query("select id,subject,message,status,admin_note,created_at,updated_at from support_reports where category='beta' and contact_email=$1 order by created_at desc limit 50", [account.email])).rows;
+    const rows = (await pool.query("select id,subject,message,status,priority,created_at,updated_at from support_reports where category='beta' and contact_email=$1 order by created_at desc limit 50", [account.email])).rows;
     return { ok: true, feedback: rows };
   } catch (error) {
     return schemaError(error, "BETA_FEEDBACK_SCHEMA_REQUIRED") || { error: "BETA_FEEDBACK_FAILED", status: 503 };

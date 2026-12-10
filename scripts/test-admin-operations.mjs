@@ -6,6 +6,8 @@ const operations = await readFile(new URL("../src/admin-operations.js", import.m
 const server = await readFile(new URL("../server.js", import.meta.url), "utf8");
 const support = await readFile(new URL("../src/support.js", import.meta.url), "utf8");
 const ui = await readFile(new URL("../assets/js/admin-creators.js", import.meta.url), "utf8");
+const legacyBetaUi = await readFile(new URL("../assets/js/cfs-r77-beta-feedback.js", import.meta.url), "utf8");
+const betaBackend = await readFile(new URL("../src/admin-beta.js", import.meta.url), "utf8");
 
 for (const name of ["exportAdminAudit", "adminIncidentState", "listAdminReviews", "moderateAdminReview", "adminCspReports", "adminConfigDoctor", "adminBillingCenter", "adminProductionEvidence", "adminProductionReadiness", "updateCreatorBeta"]) {
   assert.match(operations, new RegExp(`export async function ${name}`));
@@ -41,4 +43,11 @@ assert.equal(inbox.feedback[0].status, "new");
 assert.equal(inbox.feedback[2].status, "fixed");
 assert.equal(adminBetaFeedbackStatusForStorage("fixed"), "resolved");
 assert.equal(adminBetaFeedbackStatusForStorage("closed"), "rejected");
+assert.ok(legacyBetaUi.includes('priority:priority(values.severity)'));
+assert.ok(legacyBetaUi.includes('subject:String(values.title'));
+assert.ok(legacyBetaUi.includes('status:toStorage(select.value)'));
+assert.ok(legacyBetaUi.includes('data.feedback.map(normalize)'));
+assert.ok(legacyBetaUi.includes('data.reports.map(normalize)'));
+assert.ok(betaBackend.includes('BETA_ACCESS_REQUIRED'));
+assert.ok(betaBackend.includes("m.status='active' and c.status='active'"));
 console.log("Admin operations: real read projections, step-up protected writes, neutral CSP/config/billing states and disabled provider action contracts passed.");
