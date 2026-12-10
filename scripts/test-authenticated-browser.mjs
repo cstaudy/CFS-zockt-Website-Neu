@@ -258,7 +258,7 @@ try {
   assert.equal(adminBetaSessionDetail.data.session.steps[0].id, "overall-comment");
   await pool.query(`insert into beta_test_sessions(cohort_id,account_id,app_version,matrix_version,environment,updated_at)
     select $1,$2,'pagination-fixture','matrix-fixture','isolated pagination test',now()-n*interval '1 second'
-    from generate_series(1,51) as n`, [cohort.id, accounts.beta.id]);
+    from generate_series(1,101) as n`, [cohort.id, accounts.beta.id]);
   const firstBetaSessionPage = await request("GET", "/api/creator/beta-test-sessions?limit=50", { cookie: accounts.beta.cookie });
   assert.equal(firstBetaSessionPage.status, 200, JSON.stringify(firstBetaSessionPage.data));
   assert.equal(firstBetaSessionPage.data.sessions.length, 50);
@@ -266,12 +266,29 @@ try {
   assert(firstBetaSessionPage.data.pagination.next_cursor);
   const betaSessionPageTwo = await request("GET", `/api/creator/beta-test-sessions?limit=50&cursor=${encodeURIComponent(firstBetaSessionPage.data.pagination.next_cursor)}`, { cookie: accounts.beta.cookie });
   assert.equal(betaSessionPageTwo.status, 200, JSON.stringify(betaSessionPageTwo.data));
-  assert.equal(betaSessionPageTwo.data.sessions.length, 2);
-  assert.equal(betaSessionPageTwo.data.pagination.has_more, false);
-  assert.equal(new Set([...firstBetaSessionPage.data.sessions, ...betaSessionPageTwo.data.sessions].map(item => item.id)).size, 52, "Keyset pages must have no duplicates and cover every account session");
-  const olderBetaSessionId = betaSessionPageTwo.data.sessions.at(-1).id;
+  assert.equal(betaSessionPageTwo.data.sessions.length, 50);
+  assert.equal(betaSessionPageTwo.data.pagination.has_more, true);
+  const betaSessionPageThree = await request("GET", `/api/creator/beta-test-sessions?limit=50&cursor=${encodeURIComponent(betaSessionPageTwo.data.pagination.next_cursor)}`, { cookie: accounts.beta.cookie });
+  assert.equal(betaSessionPageThree.status, 200, JSON.stringify(betaSessionPageThree.data));
+  assert.equal(betaSessionPageThree.data.sessions.length, 2);
+  assert.equal(betaSessionPageThree.data.pagination.has_more, false);
+  assert.equal(new Set([...firstBetaSessionPage.data.sessions, ...betaSessionPageTwo.data.sessions, ...betaSessionPageThree.data.sessions].map(item => item.id)).size, 102, "Keyset pages must have no duplicates and cover every account session");
+  const olderBetaSessionId = betaSessionPageThree.data.sessions.at(-1).id;
   assert.equal((await request("GET", "/api/creator/beta-test-sessions?limit=50&cursor=invalid", { cookie: accounts.beta.cookie })).status, 400);
   assert.equal((await request("GET", `/api/creator/beta-test-sessions?limit=50&cursor=${encodeURIComponent(firstBetaSessionPage.data.pagination.next_cursor)}`, { cookie: accounts.secondCreator.cookie })).data.sessions.length, 0, "Keyset listing remains account isolated");
+  const firstAdminSessionPage = await request("GET", "/api/admin/creator-suite/beta-sessions?limit=50", { cookie: accounts.admin.cookie });
+  assert.equal(firstAdminSessionPage.status, 200, JSON.stringify(firstAdminSessionPage.data));
+  assert.equal(firstAdminSessionPage.data.summary.total, 102, "Admin aggregate remains global while rows are paged");
+  assert.equal(firstAdminSessionPage.data.sessions.length, 50);
+  assert.equal(firstAdminSessionPage.data.pagination.has_more, true);
+  const secondAdminSessionPage = await request("GET", `/api/admin/creator-suite/beta-sessions?limit=50&cursor=${encodeURIComponent(firstAdminSessionPage.data.pagination.next_cursor)}`, { cookie: accounts.admin.cookie });
+  assert.equal(secondAdminSessionPage.data.sessions.length, 50);
+  assert.equal(secondAdminSessionPage.data.pagination.has_more, true);
+  const thirdAdminSessionPage = await request("GET", `/api/admin/creator-suite/beta-sessions?limit=50&cursor=${encodeURIComponent(secondAdminSessionPage.data.pagination.next_cursor)}`, { cookie: accounts.admin.cookie });
+  assert.equal(thirdAdminSessionPage.data.sessions.length, 2);
+  assert.equal(thirdAdminSessionPage.data.pagination.has_more, false);
+  assert.equal(new Set([...firstAdminSessionPage.data.sessions, ...secondAdminSessionPage.data.sessions, ...thirdAdminSessionPage.data.sessions].map(item => item.id)).size, 102, "Admin keyset pages must cover all sessions without duplicates");
+  assert.equal((await request("GET", "/api/admin/creator-suite/beta-sessions?limit=50&cursor=invalid", { cookie: accounts.admin.cookie })).status, 400);
   assert.equal((await request("GET", "/api/admin/creator-suite/beta-sessions", { cookie: accounts.creator.cookie })).status, 403, "Admin overview must remain admin-only");
   assert.equal((await request("GET", "/api/account/me", { cookie: accounts.creator.cookie })).data.authenticated, true);
   assert.equal((await request("GET", "/api/admin/status", { cookie: accounts.creator.cookie })).status, 403);
@@ -458,6 +475,8 @@ try {
   await browserWait(`document.querySelector('#acceptanceSessions option[value=${JSON.stringify(browserBetaSessionId)}]')`, "Persisted beta session after page reload");
   await browserWait("document.querySelector('#loadMoreAcceptanceSessions')?.hidden === false", "Older beta session pagination control");
   await browserClick("#loadMoreAcceptanceSessions");
+  await browserWait("document.querySelector('#acceptanceSessions')?.options.length === 101", "Second beta session page appends without duplicates");
+  await browserClick("#loadMoreAcceptanceSessions");
   await browserWait(`document.querySelector('#acceptanceSessions option[value=${JSON.stringify(olderBetaSessionId)}]')`, "Older account beta session appears after loading another page");
   await browserSetValue("#acceptanceSessions", browserBetaSessionId, "change");
   await evaluate(cdp, "window.confirm=()=>true");
@@ -504,6 +523,11 @@ try {
   await browserWait("document.querySelector('#betaSessionSummary')?.innerText.includes('SESSIONS')", "Admin persistent beta session summary");
   await browserClick(`[data-beta-session-detail="${browserBetaSessionId}"]`);
   await browserWait(`document.querySelector('[data-beta-session-detail-host="${browserBetaSessionId}"]')?.innerText.includes('Allgemeiner Kommentar')`, "Admin beta session evidence and comments detail");
+  await browserWait("document.querySelector('#loadMoreBetaSessions')?.hidden === false", "Admin older beta sessions pagination control");
+  await browserClick("#loadMoreBetaSessions");
+  await browserWait("document.querySelectorAll('#betaSessionList .beta-session-card').length === 100", "Admin second page appends 50 unique sessions");
+  await browserClick("#loadMoreBetaSessions");
+  await browserWait(`document.querySelectorAll('#betaSessionList .beta-session-card').length === 103 && document.querySelector('[data-beta-session-detail="${olderBetaSessionId}"]')`, "Admin can reach older beta sessions after three pages");
   functionalFlows.plans_billing_beta.admin_session_summary_and_detail = true;
   await pool.query("update beta_cohort_members set status='revoked' where cohort_id=$1 and account_id=$2", [cohort.id, accounts.beta.id]);
   try {
