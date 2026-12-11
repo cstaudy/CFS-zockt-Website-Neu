@@ -160,6 +160,7 @@ try {
 const source = await readFile(new URL("../src/tiktok.js", import.meta.url), "utf8");
 const server = await readFile(new URL("../server.js", import.meta.url), "utf8");
 const home = await readFile(new URL("../assets/js/cfs-home-tiktok.js", import.meta.url), "utf8");
+const disconnect = source.slice(source.indexOf("export async function disconnectTikTok"), source.indexOf("function boundedMaxCount"));
 assert.match(source, /consumeOAuthState/);
 assert.match(source, /TIKTOK_REQUIRED_OAUTH_SCOPES\.join\(\",\"\)/);
 assert.match(source, /PROVIDER_IDENTITY_MISMATCH/);
@@ -171,4 +172,7 @@ assert.doesNotMatch(source, /video\.publish/);
 assert.match(server, /\/api\/creator\/tiktok\/content/);
 assert.match(home, /tiktokcdn/);
 assert.doesNotMatch(home, /Number\([^)]*\|\|\s*0/);
+assert.match(disconnect, /delete from tiktok_profiles where account_id=\$1/i);
+assert.match(disconnect, /delete from provider_sync_states where account_id=\$1 and provider='tiktok'/i);
+assert.match(disconnect, /invalidateTikTokCaches\(account\.id\)/);
 console.log("TikTok 11.3 contracts: official scopes, expiry/rotation, identity binding, safe URLs, query pagination, JSON rate limits, cache boundary, public allowlist and read-only LIVE boundary passed.");
