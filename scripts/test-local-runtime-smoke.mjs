@@ -51,9 +51,9 @@ try {
   assert.equal(health.response.status, 200);
   assert.equal(JSON.parse(health.body).ok, true);
 
-  const tiktokVerification = await get(base, "/tiktokUZ9v8mxkQMpOTpV7lRccn9nslLC5oLKm.txt");
+  const tiktokVerification = await get(base, "/tiktokILFZkTytsqnXMDfhoe9ZXPaC1QNSYhgw.txt");
   assert.equal(tiktokVerification.response.status, 200, "TikTok URL-prefix verification file must be publicly served");
-  const verificationSource = await import("node:fs/promises").then(module => module.readFile(new URL("../tiktokUZ9v8mxkQMpOTpV7lRccn9nslLC5oLKm.txt", import.meta.url), "utf8"));
+  const verificationSource = await import("node:fs/promises").then(module => module.readFile(new URL("../tiktokILFZkTytsqnXMDfhoe9ZXPaC1QNSYhgw.txt", import.meta.url), "utf8"));
   assert.equal(tiktokVerification.body, verificationSource, "served verification file must match TikTok's downloaded file");
 
   const pages = new Map();
