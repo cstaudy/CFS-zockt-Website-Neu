@@ -32,9 +32,9 @@ function renderTikTokConfirmation(d){
   const connected=Boolean(d?.connected);
   const statsAllowed=Boolean(d?.scopes?.stats);
   const followerCount=Number(d?.profile?.follower_count);
-  const hasFollowerData=connected&&statsAllowed&&Number.isFinite(followerCount);
+  const hasFollowerData=connected&&statsAllowed&&d?.profile?.follower_count!=null&&Number.isFinite(followerCount);
 
-  if(connected&&statsAllowed){
+  if(connected&&statsAllowed&&d?.profile_available){
     panel.classList.add('is-connected');
     if(icon)icon.textContent='✓';
     if(badge)badge.textContent='VERBINDUNG BESTÄTIGT';
@@ -43,9 +43,9 @@ function renderTikTokConfirmation(d){
   }else if(connected){
     panel.classList.add('is-warning');
     if(icon)icon.textContent='!';
-    if(badge)badge.textContent='VERBUNDEN · STATS FEHLEN';
-    if(title)title.textContent='TikTok-Profil verbunden – Statistik-Berechtigung prüfen';
-    if(text)text.textContent='Die Profil-Verbindung besteht, aber user.info.stats wurde nicht bestätigt. Followerwerte können dadurch unvollständig sein.';
+    if(badge)badge.textContent=statsAllowed?'VERBUNDEN · ABRUF OFFEN':'VERBUNDEN · STATS FEHLEN';
+    if(title)title.textContent=statsAllowed?'TikTok-Profil verbunden – Datenabruf prüfen':'TikTok-Profil verbunden – Statistik-Berechtigung prüfen';
+    if(text)text.textContent=statsAllowed?'Die Verbindung ist gespeichert, aber TikTok liefert derzeit keine bestätigten Profildaten.':'Die Statistik-Berechtigung fehlt. Verbinde dein Konto erneut, sobald die App dafür freigegeben ist.';
   }else{
     panel.classList.add('is-offline');
     if(icon)icon.textContent='×';
@@ -56,11 +56,11 @@ function renderTikTokConfirmation(d){
 
   ttSetProof(account,connected?'ok':'off',connected?'✓ VERBUNDEN':'NICHT VERBUNDEN');
   ttSetProof(stats,hasFollowerData?'ok':(connected?'warn':'off'),hasFollowerData?'✓ AKTIV':(connected?'PRÜFEN':'INAKTIV'));
-  ttSetProof(sync,d?.updated_at?'ok':(connected?'warn':'off'),d?.updated_at?'✓ BESTÄTIGT':(connected?'AUSSTEHEND':'INAKTIV'));
+  ttSetProof(sync,d?.synced_at?'ok':(connected?'warn':'off'),d?.synced_at?'✓ BESTÄTIGT':(connected?'AUSSTEHEND':'INAKTIV'));
 
   if(name)name.textContent=connected?(d?.profile?.display_name||'TikTok Creator'):'–';
   if(followers)followers.textContent=hasFollowerData?`${followerCount.toLocaleString('de-DE')} Follower`:'–';
-  if(updated)updated.textContent=ttFormatDate(d?.updated_at);
+  if(updated)updated.textContent=ttFormatDate(d?.synced_at);
 }
 
 async function loadTikTok(){
@@ -70,12 +70,12 @@ async function loadTikTok(){
   ttText.textContent=betaBlocked
     ?(d?.beta_access?.email_verified===false?'E-Mail zuerst bestätigen; danach kann der cfs_zockt Admin TikTok freigeben.':'TikTok wartet auf deine Beta-Freigabe im Admin Control.')
     :(d.connected?'Dein persönlicher TikTok-Account ist mit diesem Creator-Konto verbunden.':'Verbinde deinen eigenen TikTok-Account.');
-  ttConnect.hidden=d.connected||betaBlocked;ttSync.hidden=!d.connected;ttDisconnect.hidden=!d.connected;
-  ttFollowers.textContent=d.connected?Number(d.profile?.follower_count||0).toLocaleString('de-DE'):'–';
-  ttLikes.textContent=d.connected?Number(d.profile?.likes_count||0).toLocaleString('de-DE'):'–';
-  ttVideos.textContent=d.connected?Number(d.profile?.video_count||0).toLocaleString('de-DE'):'–';
+  ttConnect.hidden=betaBlocked||(d.connected&&d.profile_available&&d.scopes?.stats);ttConnect.textContent=d.connected?'TIKTOK ERNEUT VERBINDEN':'TIKTOK VERBINDEN';ttSync.hidden=!d.connected;ttDisconnect.hidden=!d.connected;
+  ttFollowers.textContent=d.connected&&d.profile?.follower_count!=null?Number(d.profile.follower_count).toLocaleString('de-DE'):'–';
+  ttLikes.textContent=d.connected&&d.profile?.likes_count!=null?Number(d.profile.likes_count).toLocaleString('de-DE'):'–';
+  ttVideos.textContent=d.connected&&d.profile?.video_count!=null?Number(d.profile.video_count).toLocaleString('de-DE'):'–';
   ttName.textContent=d.connected?(d.profile?.display_name||'TIKTOK CREATOR').toUpperCase():'NOCH NICHT VERBUNDEN.';
-  ttUpdated.textContent=d.updated_at?'Letzte Synchronisation: '+new Date(d.updated_at).toLocaleString('de-DE'):'Noch keine Synchronisation.';
+  ttUpdated.textContent=d.synced_at?'Letzte Synchronisation: '+new Date(d.synced_at).toLocaleString('de-DE'):'Noch keine Synchronisation.';
   renderTikTokConfirmation(d);
 }
 
