@@ -10,7 +10,7 @@ import { access, readFile, stat } from "node:fs/promises";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { closeDatabase, databaseCheck, getPool } from "./src/db.js";
-import { startOAuthStateCleanup } from "./src/oauth-state-cleanup.js";
+import { oauthStateCleanupEnabled, startOAuthStateCleanup } from "./src/oauth-state-cleanup.js";
 import { currentAccount, login, logout, register, cookie, requestPasswordReset, resetPassword, updateProfile, changePassword, listSessions, logoutAll, exportAccount, deleteAccount } from "./src/auth.js";
 import { accountAccessView } from "./src/admin-access.js";
 import { mailStatus } from "./src/mail.js";
@@ -1093,7 +1093,7 @@ const server = createServer((req, res) => {
 });
 
 server.listen(port, host, () => {
-  if (process.env.DATABASE_URL) startOAuthStateCleanup({ poolProvider: getPool });
+  if (oauthStateCleanupEnabled()) startOAuthStateCleanup({ poolProvider: getPool });
   console.log(`CFS Zockt server listening on ${host}:${port}`);
 });
 

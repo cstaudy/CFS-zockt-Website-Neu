@@ -1,6 +1,10 @@
 const DEFAULT_INTERVAL_MS = 15 * 60 * 1000;
 const MAX_ROWS_PER_RUN = 500;
 
+export function oauthStateCleanupEnabled(env = process.env) {
+  return Boolean(env?.DATABASE_URL) && env?.OAUTH_STATE_CLEANUP_ENABLED === "true";
+}
+
 const CLEANUP_SQL = `
   with expired as (
     select id

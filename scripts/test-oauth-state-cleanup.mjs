@@ -1,5 +1,10 @@
 import assert from "node:assert/strict";
-import { cleanupExpiredOAuthStates, startOAuthStateCleanup } from "../src/oauth-state-cleanup.js";
+import { cleanupExpiredOAuthStates, oauthStateCleanupEnabled, startOAuthStateCleanup } from "../src/oauth-state-cleanup.js";
+
+assert.equal(oauthStateCleanupEnabled({ DATABASE_URL: "postgres://staging", OAUTH_STATE_CLEANUP_ENABLED: "true" }), true);
+assert.equal(oauthStateCleanupEnabled({ DATABASE_URL: "postgres://staging" }), false, "cleanup must stay disabled until explicitly enabled");
+assert.equal(oauthStateCleanupEnabled({ OAUTH_STATE_CLEANUP_ENABLED: "true" }), false, "cleanup requires a database URL");
+assert.equal(oauthStateCleanupEnabled({ DATABASE_URL: "postgres://staging", OAUTH_STATE_CLEANUP_ENABLED: "TRUE" }), false, "cleanup requires an exact opt-in");
 
 const calls = [];
 const pool = { async query(sql, params) { calls.push({ sql, params }); return { rowCount: 7 }; } };
