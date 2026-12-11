@@ -369,7 +369,10 @@ export async function disconnectTikTok(req) {
     await client.query("select pg_advisory_xact_lock(hashtext($1))", [`provider-refresh:tiktok:${account.id}`]);
     const row = (await client.query("select access_token from tiktok_connections where account_id=$1 for update", [account.id])).rows[0];
     if (!row) {
+      await client.query("delete from tiktok_profiles where account_id=$1", [account.id]);
+      await client.query("delete from provider_sync_states where account_id=$1 and provider='tiktok'", [account.id]);
       await client.query("commit");
+      invalidateTikTokCaches(account.id);
       return { ok: true, disconnected: false, local_deleted: false, remote_status: "not_connected", remote_revoked: false };
     }
     const accessToken = openProviderToken(row.access_token);
@@ -385,6 +388,8 @@ export async function disconnectTikTok(req) {
       }
     }
     const result = await client.query("delete from tiktok_connections where account_id=$1 returning account_id", [account.id]);
+    await client.query("delete from tiktok_profiles where account_id=$1", [account.id]);
+    await client.query("delete from provider_sync_states where account_id=$1 and provider='tiktok'", [account.id]);
     await client.query("commit");
     invalidateTikTokCaches(account.id);
     return {
