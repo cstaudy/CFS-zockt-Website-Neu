@@ -28,6 +28,8 @@ export async function withProviderAccess({
   selectSql,
   refresh,
   persist,
+  shouldReencryptTokens,
+  persistReencryptedTokens,
   decrypt,
   encrypt,
   now = Date.now(),
@@ -44,7 +46,7 @@ export async function withProviderAccess({
     transaction = true;
     await client.query("select pg_advisory_xact_lock(hashtext($1))", [`provider-refresh:${provider}:${accountId}`]);
     const result = await client.query(selectSql, [accountId]);
-    const row = result.rows?.[0];
+    let row = result.rows?.[0];
     if (!row) {
       await client.query("commit");
       transaction = false;
@@ -57,7 +59,17 @@ export async function withProviderAccess({
       return { state: "authorization_required", error_code: "ACCESS_TOKEN_UNREADABLE" };
     }
     const expires = expiryTime(row.expires_at);
+    const reencryptLegacy = typeof shouldReencryptTokens === "function" && shouldReencryptTokens(row);
     if (Number.isFinite(expires) && expires > now + Math.max(0, Number(skewMs) || REFRESH_SKEW_MS)) {
+      if (reencryptLegacy && typeof persistReencryptedTokens === "function") {
+        const refreshToken = decrypt(row.refresh_token);
+        if (refreshToken) {
+          const encryptedAccess = encrypt(accessToken);
+          const encryptedRefresh = encrypt(refreshToken);
+          await persistReencryptedTokens(client, { accountId, row, encryptedAccess, encryptedRefresh });
+          row = { ...row, access_token: encryptedAccess, refresh_token: encryptedRefresh };
+        }
+      }
       await client.query("commit");
       transaction = false;
       return { state: "ready", accessToken, row, refreshed: false };
@@ -89,7 +101,9 @@ export async function withProviderAccess({
       return { state: "sync_error", error_code: "TOKEN_RESPONSE_INVALID" };
     }
     const encryptedAccess = encrypt(token.access_token);
-    const encryptedRefresh = typeof token.refresh_token === "string" && token.refresh_token ? encrypt(token.refresh_token) : row.refresh_token;
+    const encryptedRefresh = typeof token.refresh_token === "string" && token.refresh_token
+      ? encrypt(token.refresh_token)
+      : reencryptLegacy ? encrypt(refreshToken) : row.refresh_token;
     await persist(client, { accountId, row, token, encryptedAccess, encryptedRefresh });
     await client.query("commit");
     transaction = false;

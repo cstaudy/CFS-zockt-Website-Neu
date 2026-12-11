@@ -10,6 +10,7 @@ import { access, readFile, stat } from "node:fs/promises";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { closeDatabase, databaseCheck, getPool } from "./src/db.js";
+import { startOAuthStateCleanup } from "./src/oauth-state-cleanup.js";
 import { currentAccount, login, logout, register, cookie, requestPasswordReset, resetPassword, updateProfile, changePassword, listSessions, logoutAll, exportAccount, deleteAccount } from "./src/auth.js";
 import { accountAccessView } from "./src/admin-access.js";
 import { mailStatus } from "./src/mail.js";
@@ -28,7 +29,7 @@ import { createWidget, getWidget, listWidgets, updateWidget } from "./src/widget
 import { getPublicWidget } from "./src/widget-output.js";
 import { listAssets, uploadAsset, updateAsset, deleteAsset } from "./src/assets.js";
 import { createPackage, listPackages, listShopCatalog, listPublicShopCatalog, getTechnicalShopProduct, convertBundle } from "./src/packages.js";
-import { startTikTok, finishTikTok, tiktokConfigured, getTikTokStatus, getTikTokContent, disconnectTikTok, syncTikTok, publicTikTokVideos } from "./src/tiktok.js";
+import { startTikTok, finishTikTok, tiktokConfigured, getTikTokStatus, getTikTokContent, disconnectTikTok, syncTikTok, publicTikTokVideos, clearTikTokCaches } from "./src/tiktok.js";
 import { startTwitch, finishTwitch, twitchConfigured, getTwitchStatus, getTwitchContent, disconnectTwitch, syncTwitch } from "./src/twitch.js";
 import { getPlayStationState, getPlayStationVisibility, importPlayStationGames, previewPlayStationImport, publicPlayStationState, setPlayStationVisibility, syncPlayStationFromLauncher } from "./src/playstation.js";
 import { publicGamesFromPlayStation } from "./src/public-games.js";
@@ -622,7 +623,7 @@ async function handle(req, res) {
   if(url.pathname==="/api/account/security-events"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});const events=(await getPool().query("select event_type,created_at from account_security_events where account_id=$1 order by created_at desc limit 100",[account.id])).rows;return json(res,200,{ok:true,events,summary:{last_login_at:null,suspicious_mfa_failures_30d:events.filter(x=>x.event_type==='mfa_failed').length}});}
   if(url.pathname==="/api/account/logout-all"&&method==="POST"){const result=await logoutAll(req);if(result.error)return json(res,result.status,{error:result.error});res.setHeader("set-cookie",cookie("cfs_session","",0));return json(res,200,result);}
   if(url.pathname==="/api/account/export"&&method==="POST"){const body=await readJson(req),result=await exportAccount(req,body.password);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
-  if(url.pathname==="/api/account"&&method==="DELETE"){const result=await deleteAccount(req,await readJson(req));if(result.error)return json(res,result.status,{error:result.error});res.setHeader("set-cookie",cookie("cfs_session","",0));return json(res,200,result);}
+  if(url.pathname==="/api/account"&&method==="DELETE"){const account=await currentAccount(req),result=await deleteAccount(req,await readJson(req));if(result.error)return json(res,result.status,{error:result.error});if(account?.id)await clearTikTokCaches(account.id);res.setHeader("set-cookie",cookie("cfs_session","",0));return json(res,200,result);}
   if(url.pathname==="/api/account/mfa"&&method==="GET"){const result=await mfaStatus(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/account/mfa/setup"&&method==="POST"){const result=await mfaSetup(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/account/mfa/enable"&&method==="POST"){const result=await mfaEnable(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
@@ -1091,7 +1092,10 @@ const server = createServer((req, res) => {
   }).finally(() => recordRequest(req.url, req.method, res.statusCode, performance.now() - started));
 });
 
-server.listen(port, host, () => console.log(`CFS Zockt server listening on ${host}:${port}`));
+server.listen(port, host, () => {
+  if (process.env.DATABASE_URL) startOAuthStateCleanup({ poolProvider: getPool });
+  console.log(`CFS Zockt server listening on ${host}:${port}`);
+});
 
 function shutdown(signal) {
   console.log(`${signal}: shutting down`);

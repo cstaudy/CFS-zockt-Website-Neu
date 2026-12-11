@@ -175,4 +175,6 @@ assert.doesNotMatch(home, /Number\([^)]*\|\|\s*0/);
 assert.match(disconnect, /delete from tiktok_profiles where account_id=\$1/i);
 assert.match(disconnect, /delete from provider_sync_states where account_id=\$1 and provider='tiktok'/i);
 assert.match(disconnect, /invalidateTikTokCaches\(account\.id\)/);
+assert.match(server, /if\(account\?\.id\)await clearTikTokCaches\(account\.id\)/);
+assert.match(source, /function publicSelector\(\)[\s\S]*?return null;/);
 console.log("TikTok 11.3 contracts: official scopes, expiry/rotation, identity binding, safe URLs, query pagination, JSON rate limits, cache boundary, public allowlist and read-only LIVE boundary passed.");

@@ -21,6 +21,45 @@ assert.equal(openProviderToken(`${versioned}x`, { env: dedicatedEnv }), null);
 assert.throws(() => sealProviderToken("no-key", { env: {} }), /PROVIDER_TOKEN_KEY_UNAVAILABLE/);
 assert.deepEqual(providerTokenEncryptionStatus({}), { configured: false, dedicated_key: false, legacy_compatibility: false });
 
+// Existing rows stay readable during key rollout and are upgraded in-place.
+const migrationEnv = { SESSION_SECRET: "synthetic-session-secret", PROVIDER_TOKEN_KEY: "synthetic-next-provider-key" };
+const legacyConnection = {
+  open_id: "synthetic-open-id",
+  access_token: sealProviderToken("legacy-access", { env: legacyEnv }),
+  refresh_token: sealProviderToken("legacy-refresh", { env: legacyEnv }),
+  expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+  refresh_expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+  scope: "user.info.basic"
+};
+const migrationWrites = [];
+const migrationPool = { async connect() { return {
+  async query(sql) {
+    if (/select open_id/i.test(sql)) return { rows: [{ ...legacyConnection }] };
+    if (/update tiktok_connections/i.test(sql)) return { rowCount: 1, rows: [] };
+    return { rowCount: 0, rows: [] };
+  },
+  release() {}
+}; } };
+const migrated = await withProviderAccess({
+  pool: migrationPool,
+  accountId: "account-a",
+  provider: "tiktok",
+  selectSql: "select open_id,access_token,refresh_token,expires_at,refresh_expires_at,scope from tiktok_connections where account_id=$1 for update",
+  decrypt: value => openProviderToken(value, { env: migrationEnv }),
+  encrypt: value => sealProviderToken(value, { env: migrationEnv }),
+  shouldReencryptTokens: row => providerTokenEncryptionStatus(migrationEnv).dedicated_key && (providerTokenFormat(row.access_token) !== "provider-key-v2" || providerTokenFormat(row.refresh_token) !== "provider-key-v2"),
+  persistReencryptedTokens: async (_client, details) => { migrationWrites.push(details); },
+  refresh: async () => { throw new Error("valid access token must not refresh"); },
+  persist: async () => { throw new Error("valid access token must not refresh"); }
+});
+assert.equal(migrated.state, "ready");
+assert.equal(migrated.accessToken, "legacy-access");
+assert.equal(migrationWrites.length, 1);
+assert.equal(openProviderToken(migrationWrites[0].encryptedAccess, { env: migrationEnv }), "legacy-access");
+assert.equal(openProviderToken(migrationWrites[0].encryptedRefresh, { env: migrationEnv }), "legacy-refresh");
+assert.equal(providerTokenFormat(migrationWrites[0].encryptedAccess), "provider-key-v2");
+assert.equal(providerTokenFormat(migrationWrites[0].encryptedRefresh), "provider-key-v2");
+
 // State is random, hashed at rest, provider-bound and account-bound on consume.
 const oauth = createOAuthState({ pkce: true });
 assert.equal(hashOAuthState(oauth.raw), oauth.hash);

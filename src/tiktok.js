@@ -2,7 +2,7 @@ import { getPool } from "./db.js";
 import { currentAccount, cookie } from "./auth.js";
 import { providerRequest, ProviderHttpError } from "./provider-http.js";
 import { consumeOAuthState, createOAuthState, oauthCookieName, readCookie, redirectUri, sameSecretValue, OAUTH_STATE_TTL_SECONDS } from "./provider-oauth.js";
-import { openProviderToken, providerTokenEncryptionStatus, sealProviderToken } from "./provider-token-crypto.js";
+import { openProviderToken, providerTokenEncryptionStatus, providerTokenFormat, sealProviderToken } from "./provider-token-crypto.js";
 import { withProviderAccess } from "./provider-refresh.js";
 import { buildProviderSyncMetadata, PROVIDER_CONNECTION_TYPES, tokenStatusFor } from "./provider-contracts.js";
 import {
@@ -233,6 +233,14 @@ async function providerAccess(accountId, pool) {
     selectSql: "select open_id,access_token,refresh_token,expires_at,refresh_expires_at,scope from tiktok_connections where account_id=$1 for update",
     decrypt: value => openProviderToken(value),
     encrypt: value => sealProviderToken(value),
+    shouldReencryptTokens: row => providerTokenEncryptionStatus().dedicated_key && (providerTokenFormat(row.access_token) !== "provider-key-v2" || providerTokenFormat(row.refresh_token) !== "provider-key-v2"),
+    persistReencryptedTokens: async (client, { accountId: id, row, encryptedAccess, encryptedRefresh }) => {
+      const result = await client.query(
+        "update tiktok_connections set access_token=$1,refresh_token=$2 where account_id=$3 and access_token=$4 and refresh_token=$5",
+        [encryptedAccess, encryptedRefresh, id, row.access_token, row.refresh_token]
+      );
+      if (result.rowCount !== 1) throw new Error("PROVIDER_CONNECTION_CHANGED");
+    },
     refresh: refreshTikTok,
     persist: async (client, { accountId: id, row, token, encryptedAccess, encryptedRefresh }) => {
       if (!Number.isSafeInteger(token.refresh_expires_in) || token.refresh_expires_in <= 0) throw new TikTokContractError("TIKTOK_REFRESH_EXPIRY_INVALID");
