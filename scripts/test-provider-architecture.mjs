@@ -3,6 +3,7 @@ import { buildProviderCapabilities, readProviderCapabilities } from "../src/prov
 import { buildProviderSyncMetadata, PROVIDER_CONNECTION_TYPES, PROVIDER_SYNC_STATES, publicProviderProjection } from "../src/provider-contracts.js";
 import { providerEndpoint, providerRequest, ProviderHttpError } from "../src/provider-http.js";
 import { consumeOAuthState, createOAuthState, hashOAuthState, redirectUri, sameSecretValue } from "../src/provider-oauth.js";
+import { requestOriginAllowed, requestOriginFor } from "../src/request-origin.js";
 import { withProviderAccess } from "../src/provider-refresh.js";
 import { openProviderToken, providerTokenEncryptionStatus, providerTokenFormat, sealProviderToken } from "../src/provider-token-crypto.js";
 
@@ -68,8 +69,21 @@ assert.equal(sameSecretValue(oauth.raw, oauth.raw), true);
 assert.equal(sameSecretValue(oauth.raw, `${oauth.raw}x`), false);
 assert.equal(redirectUri("twitch", { APP_BASE_URL: "https://staging.example.test" }), "https://staging.example.test/auth/twitch/callback");
 assert.equal(redirectUri("tiktok", { TIKTOK_REDIRECT_URI: "https://staging.example.test/api/auth/tiktok/callback" }), "https://staging.example.test/api/auth/tiktok/callback");
+const reviewRedirects = {
+  TIKTOK_REDIRECT_URI: "https://cfs-zockt-staging.onrender.com/api/auth/tiktok/callback",
+  TIKTOK_REDIRECT_URIS: "https://review.cfs-zockt.de/api/auth/tiktok/callback"
+};
+assert.equal(redirectUri("tiktok", reviewRedirects), "https://cfs-zockt-staging.onrender.com/api/auth/tiktok/callback");
+assert.equal(redirectUri("tiktok", reviewRedirects, "https://cfs-zockt-staging.onrender.com"), "https://cfs-zockt-staging.onrender.com/api/auth/tiktok/callback");
+assert.equal(redirectUri("tiktok", reviewRedirects, "https://review.cfs-zockt.de"), "https://review.cfs-zockt.de/api/auth/tiktok/callback");
+assert.throws(() => redirectUri("tiktok", reviewRedirects, "https://evil.example"), /ORIGIN_NOT_ALLOWED/);
 assert.throws(() => redirectUri("tiktok", { TIKTOK_REDIRECT_URI: "http://remote.example/api/auth/tiktok/callback" }), /HTTPS/);
 assert.throws(() => redirectUri("tiktok", { TIKTOK_REDIRECT_URI: "https://remote.example/api/auth/tiktok/callback?next=/" }), /INVALID/);
+const originRequest = { headers: { origin: "https://review.cfs-zockt.de", host: "review.cfs-zockt.de", "x-forwarded-proto": "https" } };
+assert.equal(requestOriginFor(originRequest), "https://review.cfs-zockt.de");
+assert.equal(requestOriginAllowed(originRequest, { APP_BASE_URL: "https://cfs-zockt-staging.onrender.com", APP_ALLOWED_ORIGINS: "https://review.cfs-zockt.de" }), true);
+assert.equal(requestOriginAllowed({ ...originRequest, headers: { ...originRequest.headers, origin: "https://evil.example" } }, { APP_BASE_URL: "https://cfs-zockt-staging.onrender.com", APP_ALLOWED_ORIGINS: "https://review.cfs-zockt.de" }), false);
+assert.equal(requestOriginAllowed({ headers: {} }, { APP_BASE_URL: "https://cfs-zockt-staging.onrender.com" }), true);
 const stateCalls = [];
 const statePool = { async query(sql, values) { stateCalls.push({ sql, values }); return { rows: [{ account_id: "account-a" }] }; } };
 assert.deepEqual(await consumeOAuthState(statePool, { provider: "twitch", accountId: "account-a", rawState: oauth.raw }), { account_id: "account-a" });

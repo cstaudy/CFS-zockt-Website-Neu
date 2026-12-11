@@ -2,6 +2,7 @@ import { getPool } from "./db.js";
 import { currentAccount, cookie } from "./auth.js";
 import { providerRequest, ProviderHttpError } from "./provider-http.js";
 import { consumeOAuthState, createOAuthState, oauthCookieName, readCookie, redirectUri, sameSecretValue, OAUTH_STATE_TTL_SECONDS } from "./provider-oauth.js";
+import { requestOriginFor } from "./request-origin.js";
 import { openProviderToken, providerTokenEncryptionStatus, providerTokenFormat, sealProviderToken } from "./provider-token-crypto.js";
 import { withProviderAccess } from "./provider-refresh.js";
 import { buildProviderSyncMetadata, PROVIDER_CONNECTION_TYPES, tokenStatusFor } from "./provider-contracts.js";
@@ -32,8 +33,8 @@ const accountEpoch = new Map();
 const publicCache = new Map();
 const publicInFlight = new Map();
 
-function tiktokRedirectUri() {
-  return redirectUri("tiktok");
+function tiktokRedirectUri(req = null) {
+  return redirectUri("tiktok", process.env, req ? requestOriginFor(req) : "");
 }
 function tiktokLiveProjection() {
   return {
@@ -704,7 +705,7 @@ export async function startTikTok(req, res) {
     client_key: process.env.TIKTOK_CLIENT_KEY,
     response_type: "code",
     scope: TIKTOK_REQUIRED_OAUTH_SCOPES.join(","),
-    redirect_uri: tiktokRedirectUri(),
+    redirect_uri: tiktokRedirectUri(req),
     state: state.raw
   });
   res.setHeader("set-cookie", cookie(oauthCookieName("tiktok"), state.raw, OAUTH_STATE_TTL_SECONDS));
@@ -735,7 +736,7 @@ export async function finishTikTok(req, res, url) {
         client_secret: process.env.TIKTOK_CLIENT_SECRET,
         code,
         grant_type: "authorization_code",
-        redirect_uri: tiktokRedirectUri()
+        redirect_uri: tiktokRedirectUri(req)
       })
     });
     const exchanged = tokenResponse(result.data, { requireRefresh: true });

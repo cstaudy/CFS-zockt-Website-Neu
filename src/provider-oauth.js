@@ -40,16 +40,28 @@ export function sameSecretValue(left, right) {
   return a.length > 0 && a.length <= 512 && a.length === b.length && timingSafeEqual(a, b);
 }
 
-export function redirectUri(provider, env = process.env) {
+export function redirectUri(provider, env = process.env, requestOrigin = "") {
   const base = provider === "twitch" ? env?.TWITCH_REDIRECT_URI : provider === "tiktok" ? env?.TIKTOK_REDIRECT_URI : provider === "youtube" ? env?.YOUTUBE_REDIRECT_URI : provider === "instagram" ? env?.INSTAGRAM_REDIRECT_URI : provider === "facebook" ? env?.FACEBOOK_REDIRECT_URI : null;
   const fallbackBase = env?.APP_BASE_URL || "https://cfs-zockt.de";
-  const raw = base || new URL(redirectPaths[provider], fallbackBase).href;
-  let url;
-  try { url = new URL(raw); } catch { throw new Error("OAUTH_REDIRECT_URI_INVALID"); }
-  const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-  if (url.protocol !== "https:" && !(local && env?.NODE_ENV !== "production")) throw new Error("OAUTH_REDIRECT_URI_MUST_USE_HTTPS");
-  if (url.username || url.password || url.search || url.hash || url.pathname !== redirectPaths[provider]) throw new Error("OAUTH_REDIRECT_URI_INVALID");
-  return url.href;
+  const primary = base || new URL(redirectPaths[provider], fallbackBase).href;
+  const extra = provider === "tiktok" ? String(env?.TIKTOK_REDIRECT_URIS || "").split(",").map(value => value.trim()).filter(Boolean) : [];
+  const candidates = [primary, ...extra].map(raw => {
+    let url;
+    try { url = new URL(raw); } catch { throw new Error("OAUTH_REDIRECT_URI_INVALID"); }
+    const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+    if (url.protocol !== "https:" && !(local && env?.NODE_ENV !== "production")) throw new Error("OAUTH_REDIRECT_URI_MUST_USE_HTTPS");
+    if (url.username || url.password || url.search || url.hash || url.pathname !== redirectPaths[provider]) throw new Error("OAUTH_REDIRECT_URI_INVALID");
+    return url;
+  });
+  if (!requestOrigin) return candidates[0].href;
+  const origin = configuredOriginForRedirect(requestOrigin);
+  const selected = candidates.find(url => url.origin === origin);
+  if (!selected) throw new Error("OAUTH_REDIRECT_URI_ORIGIN_NOT_ALLOWED");
+  return selected.href;
+}
+
+function configuredOriginForRedirect(value) {
+  try { return new URL(String(value || "")).origin; } catch { return ""; }
 }
 
 export async function consumeOAuthState(pool, { provider, accountId, rawState } = {}) {

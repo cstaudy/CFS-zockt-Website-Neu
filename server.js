@@ -1,5 +1,6 @@
 import { createServer } from "node:http";
 import { requestId } from "./src/request-id.js";
+import { requestOriginAllowed } from "./src/request-origin.js";
 import { readJson as readJsonBody } from "./src/request-json.js";
 import { readRaw, maxBufferedUploadBytes } from "./src/request-raw.js";
 import { loginThrottle } from "./src/login-throttle.js";
@@ -119,18 +120,6 @@ function securityHeaders(res) {
   res.setHeader("x-frame-options", "SAMEORIGIN");
   res.setHeader("referrer-policy", "strict-origin-when-cross-origin");
   res.setHeader("permissions-policy", "camera=(), microphone=(), geolocation=()");
-}
-
-function requestOriginAllowed(req) {
-  const origin = String(req.headers.origin || "").trim();
-  if (!origin) return true;
-  const configured = String(process.env.APP_BASE_URL || "").trim();
-  if (configured) {
-    try { return origin === new URL(configured).origin; } catch { return false; }
-  }
-  const forwardedProto = String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim();
-  const protocol = forwardedProto || (req.socket?.encrypted ? "https" : "http");
-  return origin === `${protocol}://${req.headers.host || ""}`;
 }
 
 async function readJson(req) {
