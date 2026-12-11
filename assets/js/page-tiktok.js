@@ -1,9 +1,11 @@
 let currentTikTok = null;
 let currentTikTokCursor = null;
+const renderedTikTokVideoIds = new Set();
 
 const byId = id => document.getElementById(id);
 
 function formatCount(value) {
+  if (value === null || value === undefined || value === "") return "–";
   const number = Number(value);
   return Number.isSafeInteger(number) && number >= 0 ? number.toLocaleString("de-DE") : "–";
 }
@@ -17,9 +19,17 @@ function formatDate(value) {
 function safeVideoUrl(value) {
   try {
     const url = new URL(String(value || ""));
-    if (url.protocol !== "https:" || url.search || url.hash) return "";
+    if (url.protocol !== "https:" || url.username || url.password || url.port) return "";
     if (!/^(?:www\.)?tiktok\.com\/@[A-Za-z0-9._-]{1,64}\/video\/[0-9]{1,64}\/?$/i.test(url.hostname + url.pathname)) return "";
-    return url.href;
+    return `${url.origin}${url.pathname}`;
+  } catch { return ""; }
+}
+
+function safeProfileUrl(value) {
+  try {
+    const url = new URL(String(value || ""));
+    if (url.protocol !== "https:" || url.username || url.password || url.port || !/^(?:www\.)?tiktok\.com$/i.test(url.hostname) || !/^\/@[A-Za-z0-9._-]{1,64}\/?$/i.test(url.pathname)) return "";
+    return `${url.origin}${url.pathname}`;
   } catch { return ""; }
 }
 
@@ -46,7 +56,7 @@ function renderTikTokConfirmation(data) {
   const verified = data?.verified === true;
   const statsAllowed = data?.scopes?.stats === true;
   const followerCount = data?.stats?.follower_count ?? data?.profile?.follower_count;
-  const hasFollowerData = connected && verified && statsAllowed && Number.isSafeInteger(Number(followerCount));
+  const hasFollowerData = connected && verified && statsAllowed && followerCount !== null && followerCount !== undefined && followerCount !== "" && Number.isSafeInteger(Number(followerCount));
   panel.classList.remove("is-connected", "is-warning", "is-offline");
   const icon = byId("ttConfirmationIcon");
   const badge = byId("ttConfirmationBadge");
@@ -82,53 +92,101 @@ function renderTikTokConfirmation(data) {
   if (updated) updated.textContent = formatDate(data?.last_success_at);
 }
 
-function renderTikTokVideos(data) {
+function renderTikTokVideos(data, { append = false } = {}) {
   const root = byId("ttContentVideos");
   const state = byId("ttContentState");
   const more = byId("ttContentMore");
   if (!root) return;
-  root.replaceChildren();
+  if (!append) {
+    root.replaceChildren();
+    renderedTikTokVideoIds.clear();
+  }
+  if (data?.ok !== true) {
+    const error = document.createElement("p");
+    error.className = "notice is-warning";
+    error.setAttribute("role", "alert");
+    const publicCode = /^[A-Z0-9_-]{1,80}$/.test(String(data?.error || "")) ? data.error : "TIKTOK_CONTENT_FAILED";
+    const providerCode = /^[A-Za-z0-9_-]{1,64}$/.test(String(data?.provider_error_code || "")) ? data.provider_error_code : "";
+    const upstreamStatus = Number.isInteger(data?.provider_http_status) ? ` · TikTok-HTTP ${data.provider_http_status}` : "";
+    error.textContent = `TikTok-Videoabruf fehlgeschlagen: ${publicCode}${providerCode ? ` · TikTok-Code ${providerCode}` : ""}${upstreamStatus}.`;
+    root.append(error);
+    if (state) state.textContent = `API-Fehler · ${publicCode}${providerCode ? ` · ${providerCode}` : ""}${upstreamStatus}`;
+    if (more) more.hidden = true;
+    currentTikTokCursor = null;
+    return;
+  }
   const videos = Array.isArray(data?.videos) ? data.videos : [];
-  const seen = new Set();
   const valid = videos.filter(video => {
     const url = safeVideoUrl(video?.url);
     const id = String(video?.id || "");
-    if (!url || !id || seen.has(id)) return false;
-    seen.add(id);
+    if (!url || !id || renderedTikTokVideoIds.has(id)) return false;
+    renderedTikTokVideoIds.add(id);
     return true;
   });
-  if (!valid.length) {
+  if (!valid.length && !append) {
     const empty = document.createElement("p");
     empty.className = "notice";
-    empty.textContent = data?.stale ? "Zuletzt bestätigte Videos sind veraltet; neue Cover werden nach dem nächsten Providerabruf erneuert." : "Keine bestätigten öffentlichen TikTok-Videos verfügbar.";
+    empty.textContent = videos.length
+      ? "TikTok hat Inhalte geliefert, aber kein Video ließ sich sicher als offizieller TikTok-Link bestätigen."
+      : data?.stale
+        ? "Der letzte Providerabruf ist veraltet. TikTok konnte aktuell nicht neu abgefragt werden."
+        : data?.pagination?.has_more === true
+          ? "TikTok hat diese Seite erfolgreich leer beantwortet; weitere Ergebnisse können noch vorhanden sein."
+          : "TikTok hat den Videoabruf erfolgreich beantwortet; es wurden keine öffentlichen Videos geliefert.";
     root.append(empty);
   } else {
     for (const video of valid) {
-      const card = document.createElement("a");
+      const card = document.createElement("article");
       card.className = "ref-video-card";
-      card.href = safeVideoUrl(video.url);
-      card.target = "_blank";
-      card.rel = "noopener noreferrer";
       const cover = safeThumbnailUrl(video.thumbnail_url);
       if (cover) {
         const image = document.createElement("img");
         image.src = cover;
-        image.alt = "";
+        image.alt = `Vorschaubild: ${video.title || video.description || "TikTok-Video"}`;
         image.loading = "lazy";
         card.append(image);
+      } else {
+        const missingCover = document.createElement("div");
+        missingCover.className = "tiktok-video-cover-empty";
+        missingCover.textContent = "Vorschaubild nicht verfügbar";
+        card.append(missingCover);
       }
       const title = document.createElement("strong");
-      title.textContent = video.title || video.description || "TikTok-Video";
-      const meta = document.createElement("small");
-      const views = Number.isSafeInteger(Number(video.view_count)) ? `${formatCount(video.view_count)} Aufrufe` : "Statistik nicht verfügbar";
-      meta.textContent = `${views} · Video auf TikTok öffnen →`;
-      card.append(title, meta);
+      title.textContent = video.title || "TikTok-Video";
+      card.append(title);
+      const description = document.createElement("p");
+      description.className = "tiktok-video-description";
+      description.textContent = video.description || "TikTok hat keine Videobeschreibung geliefert.";
+      card.append(description);
+      const date = document.createElement("small");
+      date.className = "tiktok-video-meta";
+      date.textContent = `Veröffentlicht: ${video.published_at ? formatDate(video.published_at) : "Datum nicht verfügbar"}`;
+      const views = document.createElement("small");
+      views.className = "tiktok-video-meta";
+      const viewCount = formatCount(video.view_count);
+      views.textContent = viewCount === "–" ? "Aufrufzahl nicht verfügbar" : `${viewCount} Aufrufe`;
+      const link = document.createElement("a");
+      link.href = safeVideoUrl(video.url);
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "Auf TikTok ansehen ↗";
+      card.append(date, views, link);
       root.append(card);
     }
   }
   if (state) {
-    const queryState = data?.video_query?.status === "refreshed" ? "Cover bestätigt" : "Cover-Aktualisierung offen";
-    state.textContent = `${data?.stale ? "Veraltet · " : "Bestätigt · "}${queryState} · Stand ${formatDate(data?.last_success_at)}`;
+    const list = data?.provider_diagnostics?.video_list;
+    const query = data?.provider_diagnostics?.video_query;
+    const listState = list?.http_status ? `Liste HTTP ${list.http_status} / ${list.error_code || "Code fehlt"}` : "Listenstatus nicht verfügbar";
+    const queryState = data?.video_query?.status === "refreshed"
+      ? `Cover-Abfrage HTTP ${query?.http_status ?? "–"} / ${query?.error_code || "Code fehlt"}`
+      : data?.video_query?.status === "not_needed_empty_list"
+        ? "Cover-Abfrage nicht erforderlich (leere Videoliste)"
+        : data?.video_query?.status === "unavailable" || data?.video_query?.status === "rate_limited"
+          ? `Cover-Abfrage fehlgeschlagen · ${query?.error_code || data.video_query.status}${query?.http_status ? ` · HTTP ${query.http_status}` : ""}`
+          : "Cover-Aktualisierung nicht bestätigt";
+    const pagination = data?.pagination?.has_more ? " · weitere Seite verfügbar" : " · keine weitere Seite";
+    state.textContent = `${data?.stale ? "Veraltet" : "Bestätigt"} · ${listState} · ${queryState} · ${renderedTikTokVideoIds.size} Videos angezeigt${pagination} · Stand ${formatDate(data?.last_success_at)}`;
   }
   if (more) {
     currentTikTokCursor = data?.pagination?.has_more ? data.pagination.cursor : null;
@@ -139,26 +197,133 @@ function renderTikTokVideos(data) {
 async function loadTikTokContent(cursor = null) {
   const root = byId("ttContentVideos");
   if (!currentTikTok?.verified || currentTikTok?.scopes?.videos !== true) {
+    const state = byId("ttContentState");
+    if (state) {
+      state.textContent = currentTikTok?.connected
+        ? currentTikTok?.scopes?.videos !== true ? "Berechtigung fehlt · video.list wurde nicht gewährt." : "Profilbestätigung steht aus; Videoabruf pausiert."
+        : "Nicht verbunden · Videoabruf nur nach eigener TikTok-Autorisierung.";
+    }
     if (root) {
       root.replaceChildren();
       const note = document.createElement("p");
       note.className = "notice";
-      note.textContent = currentTikTok?.connected ? "Für bestätigte Videos fehlt noch der Scope video.list." : "Verbinde TikTok, um bestätigte Videos zu laden.";
+      note.textContent = currentTikTok?.connected
+        ? currentTikTok?.scopes?.videos !== true ? "Für bestätigte Videos fehlt noch der Scope video.list." : "TikTok-Profil konnte noch nicht bestätigt werden. Bitte später erneut versuchen."
+        : "Verbinde TikTok, um bestätigte Videos zu laden.";
       root.append(note);
     }
     return;
   }
   try {
     const query = cursor ? `?cursor=${encodeURIComponent(cursor)}&max_count=6` : "?max_count=6";
-    renderTikTokVideos(await CFS.json(`/api/creator/tiktok/content${query}`));
+    renderTikTokVideos(await CFS.json(`/api/creator/tiktok/content${query}`), { append: Boolean(cursor) });
   } catch (error) {
-    if (root) {
-      root.replaceChildren();
-      const note = document.createElement("p");
-      note.className = "notice";
-      note.textContent = error?.status === 429 ? "TikTok begrenzt den Abruf gerade. Bitte später erneut versuchen." : "TikTok-Videos konnten nicht bestätigt geladen werden.";
-      root.append(note);
+    renderTikTokVideos({ ok: false, ...(error?.data || {}), error: error?.data?.error || (error?.status === 429 ? "TIKTOK_CONTENT_RATE_LIMITED" : error?.message), app_http_status: error?.status }, { append: Boolean(cursor) });
+  }
+}
+
+function ensureTikTokEnhancements() {
+  if (!document.querySelector('link[data-tiktok-display="v1"]')) {
+    const stylesheet = document.createElement("link");
+    stylesheet.rel = "stylesheet";
+    stylesheet.href = "/assets/css/cfs-tiktok-display-v1.css";
+    stylesheet.dataset.tiktokDisplay = "v1";
+    document.head.append(stylesheet);
+  }
+  if (!byId("ttFollowing")) {
+    const reference = byId("ttLikes")?.closest("article");
+    if (reference?.parentElement) {
+      const card = document.createElement("article");
+      card.className = "card";
+      const label = document.createElement("div");
+      label.className = "meta";
+      label.textContent = "GEFOLGTE KONTEN";
+      const value = document.createElement("div");
+      value.className = "kpi";
+      value.id = "ttFollowing";
+      value.textContent = "–";
+      const detail = document.createElement("p");
+      detail.textContent = "Von TikTok gemeldete gefolgte Konten.";
+      card.append(label, value, detail);
+      reference.before(card);
     }
+  }
+  if (!byId("ttProfile")) {
+    const syncSection = byId("ttScopeNotice")?.closest(".section");
+    if (syncSection?.parentElement) {
+      const section = document.createElement("section");
+      section.className = "section tiktok-profile-section";
+      section.id = "ttProfile";
+      section.setAttribute("aria-labelledby", "ttProfileHeading");
+      const kicker = document.createElement("div");
+      kicker.className = "eyebrow";
+      kicker.textContent = "VON TIKTOK BESTÄTIGTES PROFIL";
+      const card = document.createElement("div");
+      card.className = "tiktok-profile-card";
+      const avatar = document.createElement("img");
+      avatar.id = "ttAvatar";
+      avatar.className = "tiktok-profile-avatar";
+      avatar.alt = "";
+      avatar.hidden = true;
+      const copy = document.createElement("div");
+      copy.className = "tiktok-profile-copy";
+      const heading = document.createElement("h2");
+      heading.id = "ttProfileHeading";
+      const displayName = document.createElement("span");
+      displayName.id = "ttDisplayName";
+      const verified = document.createElement("span");
+      verified.id = "ttVerified";
+      verified.className = "tiktok-verified";
+      verified.hidden = true;
+      heading.append(displayName, verified);
+      const username = document.createElement("p");
+      username.id = "ttUsername";
+      username.className = "tiktok-profile-username";
+      const bio = document.createElement("p");
+      bio.id = "ttBio";
+      bio.className = "tiktok-profile-bio";
+      const link = document.createElement("a");
+      link.id = "ttProfileLink";
+      link.className = "tiktok-profile-link";
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.hidden = true;
+      link.textContent = "Offizielles TikTok-Profil öffnen ↗";
+      copy.append(heading, username, bio, link);
+      card.append(avatar, copy);
+      section.append(kicker, card);
+      syncSection.before(section);
+    }
+  }
+}
+
+function renderTikTokProfile(profile) {
+  const section = byId("ttProfile");
+  if (!section) return;
+  const hasProfile = Boolean(profile && (profile.display_name || profile.username || profile.bio_description || profile.avatar_url));
+  section.hidden = !hasProfile;
+  if (!hasProfile) return;
+  const avatar = byId("ttAvatar");
+  const avatarUrl = safeThumbnailUrl(profile.avatar_url);
+  if (avatar) {
+    if (avatarUrl) { avatar.src = avatarUrl; avatar.hidden = false; }
+    else { avatar.removeAttribute("src"); avatar.hidden = true; }
+    avatar.alt = profile.display_name ? `Profilbild von ${profile.display_name}` : "TikTok-Profilbild";
+  }
+  if (byId("ttDisplayName")) byId("ttDisplayName").textContent = profile.display_name || "TikTok-Name nicht verfügbar";
+  if (byId("ttUsername")) byId("ttUsername").textContent = profile.username ? `@${profile.username}` : "TikTok-Nutzername nicht verfügbar";
+  if (byId("ttBio")) byId("ttBio").textContent = profile.bio_description || "Keine Profilbeschreibung von TikTok bereitgestellt.";
+  const verification = byId("ttVerified");
+  if (verification) {
+    verification.hidden = profile.is_verified == null;
+    verification.textContent = profile.is_verified === true ? "Von TikTok verifiziert" : "Von TikTok nicht verifiziert";
+  }
+  const link = byId("ttProfileLink");
+  const profileUrl = safeProfileUrl(profile.profile_deep_link);
+  if (link) {
+    link.hidden = !profileUrl;
+    if (profileUrl) link.href = profileUrl;
+    else link.removeAttribute("href");
   }
 }
 
@@ -179,12 +344,14 @@ async function loadTikTok() {
   if (disconnect) disconnect.hidden = !connected;
   const stats = data?.stats || data?.profile || {};
   if (byId("ttFollowers")) byId("ttFollowers").textContent = formatCount(stats.follower_count);
+  if (byId("ttFollowing")) byId("ttFollowing").textContent = formatCount(stats.following_count);
   if (byId("ttLikes")) byId("ttLikes").textContent = formatCount(stats.likes_count);
   if (byId("ttVideos")) byId("ttVideos").textContent = formatCount(stats.video_count);
   if (byId("ttName")) byId("ttName").textContent = (data?.profile?.display_name || data?.profile?.username || (connected ? "TIKTOK CREATOR" : "NOCH NICHT VERBUNDEN.")).toUpperCase();
   if (byId("ttUpdated")) byId("ttUpdated").textContent = data?.last_success_at ? `Letzte Bestätigung: ${formatDate(data.last_success_at)}` : data?.updated_at ? `Verbindung geändert: ${formatDate(data.updated_at)}` : "Noch keine bestätigte Synchronisierung.";
   if (byId("ttScopeNotice")) byId("ttScopeNotice").textContent = `Scopes: ${data?.scopes?.granted_text || "keine"}. Fehlend: ${data?.scopes?.missing?.join(", ") || "keine"}. Unbekannte Zahlen bleiben unbekannt.`;
   if (byId("ttLiveNotice")) byId("ttLiveNotice").textContent = `LIVE-Status: ${data?.live?.status === "not_available" ? "offizieller Nachweis über die Display API nicht verfügbar" : "nicht bestätigt"}.`;
+  renderTikTokProfile(verified ? data.profile : null);
   renderTikTokConfirmation(data);
   await loadTikTokContent();
 }
@@ -192,6 +359,7 @@ async function loadTikTok() {
 document.addEventListener("DOMContentLoaded", async () => {
   const me = await CFS.requireAuth();
   if (!me) return;
+  ensureTikTokEnhancements();
   try { await loadTikTok(); }
   catch (error) {
     const status = byId("ttStatus");

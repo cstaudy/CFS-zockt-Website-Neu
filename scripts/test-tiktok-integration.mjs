@@ -102,6 +102,25 @@ try {
     assert.equal(error.providerReason, "rate_limit_exceeded");
     return true;
   });
+  globalThis.fetch = async () => new Response(JSON.stringify({ error: { code: "scope_not_authorized", message: "redacted" } }), {
+    status: 403,
+    headers: { "content-type": "application/json" }
+  });
+  await assert.rejects(providerRequest({ provider: "tiktok", endpoint: "videos", method: "POST", body: "{}" }), error => {
+    assert(error instanceof ProviderHttpError);
+    assert.equal(error.code, "PROVIDER_UNAUTHORIZED");
+    assert.equal(error.status, 403);
+    assert.equal(error.providerReason, "scope_not_authorized");
+    return true;
+  });
+  globalThis.fetch = async () => new Response(JSON.stringify({ data: { videos: [], has_more: false, cursor: 0 }, error: { code: "ok", message: "" } }), {
+    status: 200,
+    headers: { "content-type": "application/json" }
+  });
+  const emptyListResponse = await providerRequest({ provider: "tiktok", endpoint: "videos", method: "POST", body: "{}" });
+  assert.equal(emptyListResponse.status, 200);
+  assert.deepEqual(emptyListResponse.data.data.videos, []);
+  assert.equal(emptyListResponse.data.error.code, "ok");
 } finally {
   globalThis.fetch = originalFetch;
 }
@@ -160,6 +179,7 @@ try {
 const source = await readFile(new URL("../src/tiktok.js", import.meta.url), "utf8");
 const server = await readFile(new URL("../server.js", import.meta.url), "utf8");
 const home = await readFile(new URL("../assets/js/cfs-home-tiktok.js", import.meta.url), "utf8");
+const hub = await readFile(new URL("../assets/js/page-tiktok.js", import.meta.url), "utf8");
 const disconnect = source.slice(source.indexOf("export async function disconnectTikTok"), source.indexOf("function boundedMaxCount"));
 assert.match(source, /consumeOAuthState/);
 assert.match(source, /TIKTOK_REQUIRED_OAUTH_SCOPES\.join\(\",\"\)/);
@@ -177,4 +197,18 @@ assert.match(disconnect, /delete from provider_sync_states where account_id=\$1 
 assert.match(disconnect, /invalidateTikTokCaches\(account\.id\)/);
 assert.match(server, /if\(account\?\.id\)await clearTikTokCaches\(account\.id\)/);
 assert.match(source, /function publicSelector\(\)[\s\S]*?return null;/);
+assert.match(source, /provider_diagnostics:[\s\S]*?video_list: \{ http_status: list\.status, error_code: providerSuccessCode\(list\) \}/);
+assert.match(source, /not_needed_empty_list/);
+assert.match(source, /if \(listNormalized\.length\)/);
+assert.match(server, /json\(res,result\.status,result\)/);
+assert.doesNotMatch(hub, /url\.search \|\| url\.hash/);
+assert.match(hub, /return `\$\{url\.origin\}\$\{url\.pathname\}`/);
+assert.match(hub, /video\.description/);
+assert.match(hub, /video\.published_at/);
+assert.match(hub, /Auf TikTok ansehen/);
+assert.match(hub, /ttFollowing/);
+assert.match(hub, /ttBio/);
+assert.match(hub, /ttAvatar/);
+assert.match(hub, /ttProfileLink/);
+assert.match(hub, /cfs-tiktok-display-v1\.css/);
 console.log("TikTok 11.3 contracts: official scopes, expiry/rotation, identity binding, safe URLs, query pagination, JSON rate limits, cache boundary, public allowlist and read-only LIVE boundary passed.");

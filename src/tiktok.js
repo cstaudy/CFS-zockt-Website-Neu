@@ -138,15 +138,32 @@ function tokenResponse(data, { requireRefresh = true } = {}) {
 }
 
 function providerError(error, fallback, { unauthorized = 409 } = {}) {
-  if (error instanceof TikTokContractError) return { error: error.code, status: error.status || 502 };
+  if (error instanceof TikTokContractError) return {
+    error: error.code,
+    status: error.status || 502,
+    ...(Number.isInteger(error.provider_http_status) && error.provider_http_status > 0 ? { provider_http_status: error.provider_http_status } : {}),
+    ...(typeof error.provider_error_code === "string" ? { provider_error_code: error.provider_error_code } : {})
+  };
   if (error instanceof ProviderHttpError) {
-    if (error.code === "PROVIDER_RATE_LIMITED") return { error: `${fallback}_RATE_LIMITED`, status: 429 };
+    const diagnostics = {
+      provider_http_status: Number.isInteger(error.status) && error.status > 0 ? error.status : null,
+      provider_error_code: typeof error.providerReason === "string" ? error.providerReason : error.code
+    };
+    if (error.code === "PROVIDER_RATE_LIMITED") return { error: `${fallback}_RATE_LIMITED`, status: 429, ...diagnostics };
     if (error.code === "PROVIDER_UNAUTHORIZED" || ["invalid_grant", "invalid_token", "access_token_invalid", "scope_not_authorized", "unauthorized"].includes(error.providerReason)) {
-      return { error: `${fallback}_REAUTH_REQUIRED`, status: unauthorized };
+      return { error: `${fallback}_REAUTH_REQUIRED`, status: unauthorized, ...diagnostics };
     }
-    if (["PROVIDER_TIMEOUT", "PROVIDER_NETWORK_ERROR", "PROVIDER_TEMPORARILY_UNAVAILABLE"].includes(error.code)) return { error: `${fallback}_UNAVAILABLE`, status: 503 };
+    if (["PROVIDER_TIMEOUT", "PROVIDER_NETWORK_ERROR", "PROVIDER_TEMPORARILY_UNAVAILABLE"].includes(error.code)) return { error: `${fallback}_UNAVAILABLE`, status: 503, ...diagnostics };
+    return { error: fallback, status: 502, ...diagnostics };
   }
   return { error: fallback, status: 502 };
+}
+
+function providerSuccessCode(result) {
+  const code = result?.data?.error?.code;
+  if (code === "ok" || code === 0) return "ok";
+  if (typeof code === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(code)) return code.toLowerCase();
+  return code == null ? "not_returned" : "unrecognized";
 }
 
 function failureState(failure) {
@@ -436,8 +453,13 @@ async function listTikTokVideos(accessToken, cursor, maxCount) {
     headers: { Authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
     body: JSON.stringify(body)
   });
-  if (!result.data?.data || !Array.isArray(result.data.data.videos)) throw new TikTokContractError("TIKTOK_VIDEO_LIST_INVALID");
-  return result.data;
+  if (!result.data?.data || !Array.isArray(result.data.data.videos)) {
+    const error = new TikTokContractError("TIKTOK_VIDEO_LIST_INVALID");
+    error.provider_http_status = result.status;
+    error.provider_error_code = providerSuccessCode(result);
+    throw error;
+  }
+  return result;
 }
 
 async function queryTikTokVideos(accessToken, ids) {
@@ -450,8 +472,13 @@ async function queryTikTokVideos(accessToken, ids) {
     headers: { Authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
     body: JSON.stringify({ filters: { video_ids: ids.slice(0, TIKTOK_VIDEO_QUERY_MAX) } })
   });
-  if (!result.data?.data || !Array.isArray(result.data.data.videos)) throw new TikTokContractError("TIKTOK_VIDEO_QUERY_INVALID");
-  return result.data;
+  if (!result.data?.data || !Array.isArray(result.data.data.videos)) {
+    const error = new TikTokContractError("TIKTOK_VIDEO_QUERY_INVALID");
+    error.provider_http_status = result.status;
+    error.provider_error_code = providerSuccessCode(result);
+    throw error;
+  }
+  return result;
 }
 
 function mergeVideoDetails(listVideos, detailVideos) {
@@ -489,19 +516,27 @@ async function readTikTokContentFor(accountId, { cursor = null, maxCount = 6 } =
       userInfo(access.accessToken, scope, access.row.open_id),
       listTikTokVideos(access.accessToken, cursor, maxCount)
     ]);
-    const rawList = list.data.videos;
+    const rawList = list.data.data.videos;
     const listNormalized = rawList.map(normalizeTikTokVideo).filter(Boolean);
     let videos = listNormalized;
-    let coverRefresh = "refreshed";
-    try {
-      const query = await queryTikTokVideos(access.accessToken, listNormalized.map(video => video.id));
-      videos = mergeVideoDetails(rawList, query.data.videos);
-    } catch (error) {
-      const failure = providerError(error, "TIKTOK_VIDEO_QUERY_FAILED");
-      coverRefresh = failureState(failure) === "rate_limited" ? "rate_limited" : "unavailable";
-      // A list response is still usable, but its cover URLs are not retained
-      // when the TTL-refreshing query could not confirm them.
-      videos = listNormalized.map(video => ({ ...video, thumbnail_url: null }));
+    let coverRefresh = listNormalized.length ? "refreshed" : "not_needed_empty_list";
+    let queryDiagnostics = { http_status: null, error_code: "not_called" };
+    if (listNormalized.length) {
+      try {
+        const query = await queryTikTokVideos(access.accessToken, listNormalized.map(video => video.id));
+        videos = mergeVideoDetails(rawList, query.data.data.videos);
+        queryDiagnostics = { http_status: query.status, error_code: providerSuccessCode(query) };
+      } catch (error) {
+        const failure = providerError(error, "TIKTOK_VIDEO_QUERY_FAILED");
+        coverRefresh = failureState(failure) === "rate_limited" ? "rate_limited" : "unavailable";
+        queryDiagnostics = {
+          http_status: failure.provider_http_status,
+          error_code: failure.provider_error_code || failure.error || "unknown"
+        };
+        // A list response is still usable, but its cover URLs are not retained
+        // when the TTL-refreshing query could not confirm them.
+        videos = listNormalized.map(video => ({ ...video, thumbnail_url: null }));
+      }
     }
     return {
       ok: true,
@@ -510,8 +545,12 @@ async function readTikTokContentFor(accountId, { cursor = null, maxCount = 6 } =
       profile: publicProfile(info),
       stats: info.stats,
       videos,
-      pagination: normalizeTikTokPagination(list),
+      pagination: normalizeTikTokPagination(list.data),
       video_query: { status: coverRefresh, cover_urls: coverRefresh === "refreshed" ? "fresh_from_provider" : "not_cached" },
+      provider_diagnostics: {
+        video_list: { http_status: list.status, error_code: providerSuccessCode(list) },
+        video_query: queryDiagnostics
+      },
       scope,
       scopes: scopeProjection(scope),
       live: tiktokLiveProjection(),
