@@ -5,7 +5,12 @@ import { runInNewContext } from "node:vm";
 const source = await readFile(new URL("../assets/js/cfs-social-dashboard.js", import.meta.url), "utf8");
 const page = await readFile(new URL("../pages/social.html", import.meta.url), "utf8");
 const home = await readFile(new URL("../index.html", import.meta.url), "utf8");
-assert.ok(source.includes("/api/public/tiktok/videos") && source.includes("/api/public/live-session") && source.includes("/api/public/twitch/media") && source.includes("/api/public/youtube") && source.includes("/api/public/instagram") && source.includes("/api/public/discord"), "all existing public provider endpoints are consumed");
+assert.ok(source.includes("/api/public/tiktok/videos") && source.includes("/api/public/live-session") && source.includes("/api/public/twitch/media") && source.includes("/api/public/youtube") && source.includes("/api/public/discord"), "social dashboard consumes the configured providers");
+assert.ok(!source.includes("/api/public/instagram"), "Instagram profile display does not depend on an API call");
+assert.match(page, /https:\/\/www\.instagram\.com\/cfs_zockt\//);
+assert.match(page, /Auf Instagram folgen/);
+assert.match(page, /<svg[^>]+aria-hidden="true"/);
+assert.match(home, /Auf Instagram folgen/);
 assert.ok(home.includes('href="/pages/social.html"'), "the home navigation links to the shared social page");
 assert.ok(!page.toLowerCase().includes("<iframe") && !page.toLowerCase().includes("discord oauth"), "no static third-party player or Discord OAuth is added");
 const sandbox = { URL, Date, Intl, globalThis: {} };
@@ -20,6 +25,7 @@ assert.equal(dashboard.safeExternalUrl("instagram", "https://evil.example/p/abc"
 assert.equal(dashboard.safeExternalUrl("youtube", "https://www.youtube.com/watch?v=abc123"), "https://www.youtube.com/watch?v=abc123");
 assert.equal(dashboard.safeExternalUrl("youtube", "https://www.youtube.com/watch?v=abc123&evil=1"), "");
 assert.equal(dashboard.safeInstagramProfile("https://www.instagram.com/cfs_zockt/"), "https://www.instagram.com/cfs_zockt/");
+assert.deepEqual(JSON.parse(JSON.stringify(dashboard.normalizeSocialStatuses({ instagram: { available: false, provider_status: "NOT_CONFIGURED" } }).instagram)), { label: "Profil verfügbar", state: "available", detail: "Öffentliches cfs_zockt-Profil · keine API-Verbindung nötig." });
 assert.equal(dashboard.safeInstagramProfile("https://www.instagram.com/p/ABC123/"), "");
 assert.equal(dashboard.safeExternalUrl("discord", "https://discord.gg/ab"), "https://discord.gg/ab");
 assert.equal(dashboard.safeExternalUrl("discord", "https://discord.gg.evil.example/ab"), "");
@@ -105,16 +111,17 @@ const dom = {
   createElement(tag) { return new FakeElement(tag); },
   addEventListener(name, callback) { if (name === "DOMContentLoaded") domReady.push(callback); }
 };
+const requestedPaths = [];
 const domSandbox = {
   URL, Date, Intl, AbortController, setTimeout, clearTimeout, document: dom,
   location: { hostname: "cfs-zockt-staging.onrender.com" },
   fetch: async path => {
+    requestedPaths.push(path);
     const responses = {
       "/api/public/tiktok/videos": { ok: true, public: true, videos: [{ id: "123456789012345", url: video.url, title: "Test TikTok" }] },
       "/api/public/live-session": { ok: true, live: true, status: "live", title: "Test stream", game: "Game" },
       "/api/public/twitch/media": { ok: true, available: true, videos: [{ id: "1234567", url: "https://www.twitch.tv/videos/1234567", title: "Test VOD" }], highlights: [], clips: [] },
       "/api/public/youtube": { available: false, videos: [] },
-      "/api/public/instagram": { available: false, public: false, media: [] },
       "/api/public/discord": { available: false, discord: { available: false } }
     };
     return { ok: true, json: async () => responses[path] };
@@ -124,6 +131,8 @@ runInNewContext(source, domSandbox);
 for (let attempt = 0; attempt < 20 && !selectorNodes.get("[data-social-feed]").children.length; attempt++) await new Promise(resolve => setTimeout(resolve, 0));
 const feed = selectorNodes.get("[data-social-feed]");
 assert.ok(feed.children.length >= 2, "provider-confirmed TikTok and Twitch content renders");
+assert.equal(requestedPaths.includes("/api/public/instagram"), false, "public social page does not query Instagram API");
+assert.equal(selectorNodes.get('[data-profile-link="instagram"]').href, "https://www.instagram.com/cfs_zockt/");
 assert.equal(feed.querySelector("iframe"), null, "no player iframe is requested before a click");
 const playerButtons = [];
 const collectButtons = node => { if (node.className.includes("social-player-toggle")) playerButtons.push(node); node.children.forEach(collectButtons); };

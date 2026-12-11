@@ -12,7 +12,20 @@ const creatorPages = await Promise.all(["dashboard.html","analytics.html","integ
 const studioPages = await Promise.all(["widget-studio.html","scene-studio.html","stream-studio.html"].map(name => readFile(new URL("../pages/"+name, import.meta.url), "utf8")));
 assert.match(youtube, /data-provider-hub="youtube"/);
 assert.doesNotMatch(youtube, /youtube-nocookie\.com\/embed/); // no remote player before an explicit click
-assert.match(instagram, /data-provider-hub="instagram"/);
+assert.match(instagram, /data-provider-hub="instagram-profile"/);
+assert.match(instagram, /cfs-provider-hubs\.js\?v=2/);
+assert.match(instagram, /https:\/\/www\.instagram\.com\/cfs_zockt\//);
+assert.match(instagram, /Auf Instagram folgen/);
+assert.match(instagram, /<svg[^>]+aria-hidden="true"/);
+assert.match(home, /<svg[^>]+aria-hidden="true"/);
+assert.doesNotMatch(instagram, /api\/public\/instagram|Follower|Beiträge werden geladen/);
+assert.match(client, /provider==="instagram-profile"/);
+assert.match(home, /https:\/\/www\.instagram\.com\/cfs_zockt\//);
+assert.match(home, /Auf Instagram folgen/);
+assert.doesNotMatch(home, /cfs-home-instagram\.js/);
+assert.match(social, /data-provider-card="instagram"/);
+assert.match(social, /Auf Instagram folgen/);
+
 assert.match(client, /addEventListener\("click"/);
 assert.match(client, /youtube-nocookie\.com\/embed/);
 assert.match(client, /cache:"no-store"/);

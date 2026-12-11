@@ -154,6 +154,7 @@
   }
 
   function friendlyProviderState(provider, payload, live = null) {
+    if (provider === "instagram") return { label: "Profil verfügbar", state: "available", detail: "Öffentliches cfs_zockt-Profil · keine API-Verbindung nötig." };
     if (provider === "twitch" && live) {
       if (live.status === "live" && live.live === true) return { label: "LIVE", state: "available", detail: text(live.title, 120) || "Kanal ist live." };
       if (live.status === "offline" && live.live === false) return { label: "Offline", state: "available", detail: "Der offizielle Twitch-Status meldet derzeit offline." };
@@ -333,10 +334,10 @@
       const refresh = by("[data-social-refresh]");
       if (refresh) refresh.disabled = true;
       if (notice) notice.textContent = "Öffentliche Statusinformationen werden aktualisiert …";
-      const names = ["tiktok", "twitchLive", "twitchMedia", "youtube", "instagram", "discord"];
-      const paths = ["/api/public/tiktok/videos", "/api/public/live-session", "/api/public/twitch/media", "/api/public/youtube", "/api/public/instagram", "/api/public/discord"];
+      const names = ["tiktok", "twitchLive", "twitchMedia", "youtube", "discord"];
+      const paths = ["/api/public/tiktok/videos", "/api/public/live-session", "/api/public/twitch/media", "/api/public/youtube", "/api/public/discord"];
       const results = await Promise.allSettled(paths.map(getJson));
-      const data = {};
+      const data = { instagram: { profile: { url: "https://www.instagram.com/cfs_zockt/" } } };
       names.forEach((name, index) => { data[name] = results[index].status === "fulfilled" ? results[index].value : null; });
       renderLive(data.twitchLive);
       const statuses = normalizeSocialStatuses(data);
@@ -344,9 +345,8 @@
       const invite = safeExternalUrl("discord", data.discord?.discord?.invite_url);
       const inviteLink = by("[data-discord-invite]");
       if (inviteLink) { inviteLink.hidden = !invite; if (invite) inviteLink.href = invite; }
-      const instagramUrl = safeInstagramProfile(data.instagram?.profile?.url);
       const instagramLink = by('[data-profile-link="instagram"]');
-      if (instagramLink) { instagramLink.hidden = !instagramUrl; if (instagramUrl) instagramLink.href = instagramUrl; }
+      if (instagramLink) { instagramLink.hidden = false; instagramLink.href = "https://www.instagram.com/cfs_zockt/"; }
       renderItems(normalizeSocialPayloads(data));
       if (notice) {
         const successful = results.filter(result => result.status === "fulfilled").length;
