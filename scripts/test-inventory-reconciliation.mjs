@@ -8,7 +8,7 @@ async function htmlFiles(directory) {
   const entries = await readdir(directory, { withFileTypes: true });
   const files = [];
   for (const entry of entries) {
-    if (["node_modules", ".git", "_codex_sources"].includes(entry.name)) continue;
+    if (["node_modules", ".git", "_codex_sources", "work"].includes(entry.name)) continue;
     const full = join(directory, entry.name);
     if (entry.isDirectory()) files.push(...await htmlFiles(full));
     else if (entry.isFile() && entry.name.endsWith(".html")) files.push(relative(root, full).replaceAll("\\", "/"));
