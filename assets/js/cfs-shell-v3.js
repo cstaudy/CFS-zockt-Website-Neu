@@ -316,7 +316,10 @@
 
   function injectCreatorProductSignature() {
     if (!document.body.classList.contains("creator-workspace")) return;
-    if (document.querySelector(".cfs-product-signature-v180")) return;
+    // The product signature is a fallback for creator pages without a footer.
+    // Public pages already own a full footer; appending another signature there
+    // creates a duplicate copyright block.
+    if (document.querySelector(".cfs-product-signature-v180, footer")) return;
     const footer = document.createElement("footer");
     footer.className = "cfs-product-signature-v180";
     footer.innerHTML = `<div class="cfs-brand-lockup">${brandMarkup({ creator: true })}</div><small>© <span data-cfs-current-year>${new Date().getFullYear()}</span> cfs_zockt · Alle Rechte vorbehalten.</small>`;
@@ -383,3 +386,4 @@
     init();
   }
 })();
+

@@ -5,8 +5,8 @@ body.creator-workspace[data-cfs-r84-compact="1"] {
   background:var(--r106-bg)!important;
   color:#f4f9ff;
 }
-body.creator-workspace .cfs-r14-top,
-body.creator-workspace .cfs-r23-top {display:none!important} /* no competing second site header */
+body.creator-workspace:not(.public-marketing) .cfs-r14-top,
+body.creator-workspace:not(.public-marketing) .cfs-r23-top {display:none!important} /* private creator pages use their creator header; public marketing pages keep the shared public shell */
 body.creator-workspace .creator-site-header {background:#051827!important;border-bottom:1px solid #123850!important;box-shadow:none!important;}
 body.creator-workspace .creator-site-header .header-inner {max-width:1440px!important;padding-inline:20px!important;min-height:66px!important;}
 body.creator-workspace .creator-site-header .cfs-brand-wordmark img {max-height:38px!important;}
@@ -228,3 +228,4 @@ body.creator-workspace .creator-tool-path{gap:8px!important;margin-top:10px!impo
 body.creator-workspace .creator-tool-path article{padding:9px!important;min-height:0!important}
 body.creator-workspace .game-hero{padding:18px!important;min-height:0!important;margin-bottom:14px!important}
 body.creator-workspace .game-hero h1{font-size:clamp(22px,2.6vw,34px)!important;line-height:1.2!important;margin:6px 0!important}
+

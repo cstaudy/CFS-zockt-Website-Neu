@@ -2,7 +2,7 @@ name: Website checks
 
 on:
   push:
-    branches: [main, security/staging-neon-tls-20261125]
+    branches: [main, security/staging-neon-tls-20261125, codex/platform-design-20261212]
   pull_request:
 
 jobs:
@@ -160,3 +160,4 @@ jobs:
             ${{ runner.temp }}/cfs-audio-mixer-captures/
           if-no-files-found: warn
           retention-days: 7
+

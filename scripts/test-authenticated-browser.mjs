@@ -447,6 +447,23 @@ try {
         const record = { ...snapshot, account: account.display_name, requested_path: targetPath, viewport_name: viewport.name };
         results.push(record);
         if (record.overflow || record.missingAlt || record.unlabeledInputs) errors.push(record);
+        if (targetPath === "/pages/creator-suite.html") {
+          const shell = await evaluate(cdp, `(() => { const visible = node => { if (!node) return false; const style = getComputedStyle(node); const rect = node.getBoundingClientRect(); return style.display !== "none" && style.visibility !== "hidden" && rect.width > 0 && rect.height > 0; }; const nav = document.querySelector(".cfs-r23-top .cfs-r14-links"); const menuTrigger = document.querySelector(".cfs-r23-menu > summary"); return { width: innerWidth, visibleTopHeaders: [...document.querySelectorAll("body > header")].filter(visible).length, visiblePrimaryNav: visible(nav), primaryNavLinks: nav?.querySelectorAll("a[href]").length || 0, visibleMenuTrigger: visible(menuTrigger), visibleFooters: [...document.querySelectorAll("body > footer")].filter(visible).length, contentWidth: document.documentElement.scrollWidth }; })()`);
+          assert.equal(shell.width, viewport.width, `Creator Suite viewport width must be ${viewport.width}px.`);
+          assert.equal(shell.visibleTopHeaders, 1, `Creator Suite must render exactly one visible global header at ${viewport.name}.`);
+          assert(shell.primaryNavLinks >= 5, `Creator Suite main navigation is incomplete at ${viewport.name}.`);
+          assert.equal(shell.visibleFooters, 1, `Creator Suite must render exactly one visible page footer at ${viewport.name}.`);
+          assert(shell.contentWidth <= shell.width + 1, `Creator Suite must not overflow horizontally at ${viewport.name}.`);
+          if (viewport.width <= 760) {
+            assert(shell.visibleMenuTrigger, `Creator Suite must expose its mobile menu trigger at ${viewport.name}.`);
+            if (!shell.visiblePrimaryNav) await browserClick(".cfs-r23-menu > summary");
+            const opened = await evaluate(cdp, `(() => { const node = document.querySelector(".cfs-r23-top .cfs-r14-links"); const rect = node?.getBoundingClientRect(); const style = node && getComputedStyle(node); return Boolean(node && rect.width > 0 && rect.height > 0 && style.display !== "none" && style.visibility !== "hidden"); })()`);
+            assert.equal(opened, true, "Creator Suite mobile navigation must open from its menu control.");
+            await browserClick(".cfs-r23-menu > summary");
+          } else {
+            assert.equal(shell.visiblePrimaryNav, true, "Creator Suite desktop main navigation must be visible.");
+          }
+        }
         if (screenshots.has(targetPath) && (viewport.name === "desktop" || viewport.name === "mobile")) {
           try {
             const image = await cdp.call("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
@@ -822,3 +839,4 @@ try {
   try { await rm(isolatedUploadRoot, { recursive: true, force: true }); } catch {}
   try { await rm(browserProfile, { recursive: true, force: true }); } catch {}
 }
+
