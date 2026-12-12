@@ -3,6 +3,7 @@
 html{scroll-behavior:smooth}
 body{background-color:var(--cfs-navy);color:var(--cfs-ink)}
 :where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:3px solid var(--cfs-cyan)!important;outline-offset:3px!important}
+html body :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid var(--cfs-color-accent)!important;outline-offset:3px!important;box-shadow:0 0 0 5px rgba(40,216,238,.18)!important}
 ::selection{background:var(--cfs-cyan);color:#02121d}
 body.public-home .gaming-hero{background-image:linear-gradient(90deg,rgba(2,12,22,.91),rgba(2,12,22,.36))!important;background-size:cover!important;background-position:center!important}
 body.public-home .r104-hero-mark{opacity:.9!important;filter:drop-shadow(0 0 24px rgba(0,200,255,.25))!important;right:6%!important;top:-62px!important;width:min(38vw,460px)!important}
@@ -87,3 +88,53 @@ body.cfs-website-studio .studio-brand-wordmark{display:inline!important;color:va
 @media(max-width:900px){:where(body.cfs-r6-ui,body.creator-workspace,body.cfs-shop-admin,body.sm-app,body.cfs-website-studio) :where(.container,main.container){width:min(100% - 28px,1440px)}:where(body.cfs-r6-ui,body.creator-workspace,body.cfs-shop-admin,body.sm-app,body.cfs-website-studio) :where(.studio-layout,.workspace-layout,.admin-layout,.shop-layout,.tool-layout){grid-template-columns:1fr!important}}
 @media(max-width:620px){:where(body.cfs-r6-ui,body.creator-workspace,body.cfs-shop-admin,body.sm-app,body.cfs-website-studio) :where(.creator-brand,.cfs-public-brand,.brand,.sm-brand) img{max-width:122px;max-height:38px}:where(body.cfs-r6-ui,body.creator-workspace,body.cfs-shop-admin,body.sm-app,body.cfs-website-studio) :where(.btn,.sm-btn,.gaming-btn,.tone-action){width:100%;box-sizing:border-box}:where(body.cfs-r6-ui,body.creator-workspace,body.cfs-shop-admin,body.sm-app,body.cfs-website-studio) :where(.page-actions,.card-actions,.studio-actions,.workspace-actions){display:grid;grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){:where(body.cfs-r6-ui,body.creator-workspace,body.cfs-shop-admin,body.sm-app,body.cfs-website-studio) :where(.btn,.sm-btn,.gaming-btn,.creator-logout,.cfs-nav-register,.tone-action){transition:none!important;transform:none!important}}
+
+/* Canonical CFS design tokens v2 map to the established palette and keep legacy variables stable. */
+:root{
+  --cfs-color-canvas:var(--cfs-navy);
+  --cfs-color-canvas-raised:var(--cfs-platform-navy);
+  --cfs-color-surface:var(--cfs-platform-surface);
+  --cfs-color-surface-raised:var(--cfs-platform-surface-2);
+  --cfs-color-border:var(--cfs-platform-line);
+  --cfs-color-border-strong:var(--cfs-outline);
+  --cfs-color-accent:var(--cfs-platform-cyan);
+  --cfs-color-accent-strong:var(--cfs-platform-blue);
+  --cfs-color-text:var(--cfs-ink);
+  --cfs-color-muted:var(--cfs-muted);
+  --cfs-color-success:#7dd9a8;
+  --cfs-color-warning:#f2ca73;
+  --cfs-color-danger:#ee8697;
+  --cfs-font-family-ui:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --cfs-font-size-xs:.75rem;
+  --cfs-font-size-sm:.875rem;
+  --cfs-font-size-md:1rem;
+  --cfs-font-size-lg:1.125rem;
+  --cfs-line-height-tight:1.2;
+  --cfs-line-height-body:1.55;
+  --cfs-space-1:.25rem;
+  --cfs-space-2:.5rem;
+  --cfs-space-3:.75rem;
+  --cfs-space-4:1rem;
+  --cfs-space-5:1.5rem;
+  --cfs-space-6:2rem;
+  --cfs-radius-control:10px;
+  --cfs-radius-card:var(--cfs-platform-radius);
+  --cfs-radius-panel:18px;
+  --cfs-control-height:40px;
+  --cfs-content-width:77.5rem;
+  --cfs-shadow-card:var(--cfs-platform-shadow);
+  --cfs-motion-fast:160ms ease;
+  --cfs-focus-ring:3px solid rgba(25,216,242,.32);
+}
+:where(body.cfs-r6-ui,body.creator-workspace,body.cfs-shop-admin,body.sm-app,body.cfs-website-studio){color:var(--cfs-color-text);font-family:var(--cfs-font-family-ui);line-height:var(--cfs-line-height-body)}
+:where(body.cfs-r6-ui,body.creator-workspace,body.cfs-shop-admin,body.sm-app,body.cfs-website-studio) :where(.btn,.sm-btn,.gaming-btn,.creator-logout,.cfs-nav-register,.tone-action){min-height:var(--cfs-control-height);border-radius:var(--cfs-radius-control);transition-duration:var(--cfs-motion-fast)}
+:where(body.cfs-r6-ui,body.creator-workspace,body.cfs-shop-admin,body.sm-app,body.cfs-website-studio) :where(.panel,.card,.tool-card,.feature-card,.product-card,.management-summary-card,.r106-panel,.r14-ops-line,.studio-panel,.workspace-panel,.section-card,.shop-card,.media-card,.project-card){border-radius:var(--cfs-radius-card);box-shadow:var(--cfs-shadow-card)}
+:where(body.cfs-r6-ui,body.creator-workspace,body.cfs-shop-admin,body.sm-app,body.cfs-website-studio) :where(.badge,.access-badge,.status-chip){border-radius:999px;font-family:var(--cfs-font-family-ui)}
+
+/* Layout contract for the contextual account help strip, also used by the
+   bundled cfs-ui styles on the public sign-in page. */
+html body.public-auth-page .cfs-help-strip{display:grid!important;grid-template-columns:36px minmax(0,1fr);align-items:start!important;gap:10px 12px!important}
+html body.public-auth-page .cfs-help-strip-copy{grid-column:2;min-width:0;flex:none!important}
+html body.public-auth-page .cfs-help-strip-actions{grid-column:2;display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:7px;min-width:0;justify-content:initial}
+html body.public-auth-page .cfs-help-mini{min-width:0;white-space:normal!important;line-height:1.35;text-align:center}
+@media(max-width:760px){html body.public-auth-page .cfs-help-strip{grid-template-columns:36px minmax(0,1fr)}html body.public-auth-page .cfs-help-strip-actions{grid-column:1/-1;width:auto;padding-left:0}}

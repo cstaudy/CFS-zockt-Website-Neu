@@ -1,0 +1,39 @@
+import assert from "node:assert/strict";
+import { readdir, readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = fileURLToPath(new URL("../", import.meta.url));
+const pagesDir = join(root, "pages");
+const htmlPages = [
+  join(root, "index.html"),
+  ...(await readdir(pagesDir)).filter(name => name.endsWith(".html")).map(name => join(pagesDir, name))
+];
+const missingSharedStylesheet = [];
+for (const path of htmlPages) {
+  const html = await readFile(path, "utf8");
+  if (!html.includes("cfs-reference-system.css")) missingSharedStylesheet.push(path.slice(root.length));
+}
+assert.deepEqual(missingSharedStylesheet, [], "Pages missing shared design layer: " + missingSharedStylesheet.join(", "));
+
+const css = await readFile(join(root, "assets", "css", "cfs-reference-system.css"), "utf8");
+const requiredTokens = [
+  "--cfs-color-canvas", "--cfs-color-surface", "--cfs-color-border", "--cfs-color-accent",
+  "--cfs-color-text", "--cfs-color-muted", "--cfs-font-family-ui", "--cfs-font-size-md",
+  "--cfs-line-height-body", "--cfs-space-4", "--cfs-radius-card", "--cfs-control-height",
+  "--cfs-shadow-card", "--cfs-motion-fast", "--cfs-focus-ring"
+];
+for (const token of requiredTokens) {
+  const escaped = token.replaceAll("-", "\\-");
+  assert.match(css, new RegExp(escaped + "\\s*:"), "Missing design token " + token);
+}
+assert.match(css, /--cfs-color-accent\s*:\s*var\(--cfs-platform-cyan\)/, "Canonical accent must preserve the established platform color");
+assert.match(css, /:focus-visible/, "Shared focus styling must remain present");
+assert.match(css, /prefers-reduced-motion\s*:\s*reduce/, "Reduced-motion behavior must remain present");
+assert.match(css, /html body\.public-auth-page \.cfs-help-strip\{display:grid!important/, "The login help strip must use its accessible shared grid layout");
+assert.match(css, /html body\.public-auth-page \.cfs-help-strip-copy\{grid-column:2/, "Login help copy must keep a usable text column");
+assert.match(css, /html body\.public-auth-page \.cfs-help-strip-actions\{grid-column:2;display:grid!important/, "Login help actions must wrap into responsive columns");
+const homeCss = await readFile(join(root, "assets", "css", "cfs-reference-home-v1.css"), "utf8");
+assert.match(homeCss, /body\.public-home \.ref-tiktok \.ref-video-grid>:only-child\{grid-column:1\/-1\}/, "A single TikTok empty state must span the full content grid");
+assert.match(homeCss, /@media\(max-width:760px\).*body\.public-home \.ref-ps-grid,body\.public-home \.ref-video-grid,body\.public-home \.ref-twitch-columns\{grid-template-columns:1fr\}/s, "Public home content grids must collapse at mobile widths");
+console.log("CFS design system contract: " + htmlPages.length + " website pages use the shared stylesheet; " + requiredTokens.length + " canonical tokens, responsive account help, public-home grids, focus visibility and reduced motion verified.");
