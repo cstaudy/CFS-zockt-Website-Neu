@@ -269,6 +269,7 @@ try {
   ]);
   await waitNotice("#studioNotice", "Entwurf gespeichert");
   console.log("Website Studio: design, navigation, templates and media editing passed.");
+  assert.equal(await page.locator("#studioPublish").isEnabled(), true, "A confirmed page save must enable publication when no newer edits remain.");
   await page.locator("#studioPublish").click();
   await waitNotice("#studioNotice", "Entwurf veröffentlicht");
   const publicContent = await api(base, "GET", `/api/public/site-content?slug=${encodeURIComponent(slug)}`);

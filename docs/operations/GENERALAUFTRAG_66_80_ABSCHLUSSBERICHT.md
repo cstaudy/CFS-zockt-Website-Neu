@@ -1143,3 +1143,11 @@ Freigaben.
 - `.github/workflows/check.yml` installiert Chromium jetzt unmittelbar nach `npm ci` und vor `npm run check`; die spätere doppelte Installation wurde entfernt. Der erneute lokale Regressionstest und ein neuer GitHub-Lauf stehen noch aus.
 - Keine Production-, Render-, Neon-, Provider- oder Datenbankaktion wurde ausgeführt.
 - Nach der Workflowkorrektur lief `npm.cmd run check` lokal vollständig mit Exitcode 0 durch. Der Browserfall `scripts/test-mobile-guide-overlap.mjs` bestand mit 12 Fällen; die gesamte eingetragene Regression einschließlich PowerShell-5.1-Prüfung bestand. Die erneute GitHub-CI-Ausführung folgt über den untenstehenden Workflow-Commit.
+
+#### Phase 11 – Korrektur des Website-Studio-Publish-Blockers
+
+- GitHub Actions-Lauf 861 bestätigte die Workflowkorrektur: Chromium-Installation und vollständige `npm run check`-Kette bestanden; auch die isolierten PostgreSQL-Registrierungs-, Recovery-, Backup/Restore- und Audio-Studio-Prüfungen waren erfolgreich.
+- Der anschließende Website-Studio-Playwright-Lauf fand einen echten Fehler: Nach gespeichertem Entwurf blieb „Veröffentlichen“ deaktiviert. `assets/js/website-studio.js` markierte noch das eingereichte JSON als Referenz, obwohl der Server das gespeicherte Dokument zurückliefert und normalisieren kann. Der Dirty-Status verwendet jetzt den tatsächlich persistierten Antwortstand; Änderungen, die während des Speicherns entstehen, bleiben weiterhin als ungespeichert erkennbar.
+- `scripts/test-website-studio-playwright.mjs` prüft jetzt ausdrücklich, dass nach erfolgreichem Speichern und ohne neuere Bearbeitung die Veröffentlichen-Schaltfläche aktiv ist, bevor der Test die Veröffentlichung ausführt.
+- CI 861 endete dadurch beim gezielten Website-Studio-Veröffentlichungsablauf mit Timeout; die nachfolgenden Migrations- und Gesamtbrowserprüfungen liefen nicht. Lokale vollständige Regression war vor dieser neuen Produktkorrektur PASS; erneute Regression und vollständiger PG18-CI-Lauf folgen.
+- Nach dieser Produktkorrektur lief `npm.cmd run check` erneut lokal vollständig mit Exitcode 0 durch. Der echte PG18-/Playwright-Veröffentlichungsablauf wird im nächsten GitHub-Lauf ausgeführt; er benötigt die isolierte PostgreSQL-Datenbank aus dem CI-Dienst.

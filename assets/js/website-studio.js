@@ -254,9 +254,10 @@
     try {
       const data = await api(`/api/admin/website-studio/pages/${encodeURIComponent(pageId)}`, { method: "PUT", body: JSON.stringify({ expected_revision: expectedRevision, document: submittedDocument }) });
       const changedDuringSave = JSON.stringify(state.version?.document) !== submittedJson;
+      const persistedJson = JSON.stringify(data.version.document);
       state.selected = data.page;
       state.version = changedDuringSave ? { ...data.version, document: state.version.document } : data.version;
-      state.lastSavedDocument = submittedJson;
+      state.lastSavedDocument = persistedJson;
       state.pages = state.pages.map(page => page.id === data.page.id ? data.page : page);
       if (!changedDuringSave) { state.history = [JSON.stringify(state.version.document)]; state.historyIndex = 0; }
       notice(changedDuringSave ? "Stand gespeichert. Weitere Änderungen bleiben als Entwurf offen; bitte erneut speichern." : "Entwurf gespeichert. Veröffentlichung bleibt ein separater Schritt.");
