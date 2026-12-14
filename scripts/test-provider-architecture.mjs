@@ -69,6 +69,14 @@ assert.equal(sameSecretValue(oauth.raw, oauth.raw), true);
 assert.equal(sameSecretValue(oauth.raw, `${oauth.raw}x`), false);
 assert.equal(redirectUri("twitch", { APP_BASE_URL: "https://staging.example.test" }), "https://staging.example.test/auth/twitch/callback");
 assert.equal(redirectUri("tiktok", { TIKTOK_REDIRECT_URI: "https://staging.example.test/api/auth/tiktok/callback" }), "https://staging.example.test/api/auth/tiktok/callback");
+const twitchReviewRedirects = {
+  TWITCH_REDIRECT_URI: "https://cfs-zockt-staging.onrender.com/auth/twitch/callback",
+  TWITCH_REDIRECT_URIS: "https://review.cfs-zockt.de/auth/twitch/callback"
+};
+assert.equal(redirectUri("twitch", twitchReviewRedirects), "https://cfs-zockt-staging.onrender.com/auth/twitch/callback");
+assert.equal(redirectUri("twitch", twitchReviewRedirects, "https://review.cfs-zockt.de"), "https://review.cfs-zockt.de/auth/twitch/callback");
+assert.throws(() => redirectUri("twitch", twitchReviewRedirects, "https://evil.example"), /ORIGIN_NOT_ALLOWED/);
+assert.throws(() => redirectUri("twitch", { ...twitchReviewRedirects, TWITCH_REDIRECT_URIS: "https://review.cfs-zockt.de/wrong" }), /INVALID/);
 const reviewRedirects = {
   TIKTOK_REDIRECT_URI: "https://cfs-zockt-staging.onrender.com/api/auth/tiktok/callback",
   TIKTOK_REDIRECT_URIS: "https://review.cfs-zockt.de/api/auth/tiktok/callback"

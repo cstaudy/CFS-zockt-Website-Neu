@@ -44,7 +44,8 @@ export function redirectUri(provider, env = process.env, requestOrigin = "") {
   const base = provider === "twitch" ? env?.TWITCH_REDIRECT_URI : provider === "tiktok" ? env?.TIKTOK_REDIRECT_URI : provider === "youtube" ? env?.YOUTUBE_REDIRECT_URI : provider === "instagram" ? env?.INSTAGRAM_REDIRECT_URI : provider === "facebook" ? env?.FACEBOOK_REDIRECT_URI : null;
   const fallbackBase = env?.APP_BASE_URL || "https://cfs-zockt.de";
   const primary = base || new URL(redirectPaths[provider], fallbackBase).href;
-  const extra = provider === "tiktok" ? String(env?.TIKTOK_REDIRECT_URIS || "").split(",").map(value => value.trim()).filter(Boolean) : [];
+  const extraValue = provider === "tiktok" ? env?.TIKTOK_REDIRECT_URIS : provider === "twitch" ? env?.TWITCH_REDIRECT_URIS : "";
+  const extra = String(extraValue || "").split(",").map(value => value.trim()).filter(Boolean);
   const candidates = [primary, ...extra].map(raw => {
     let url;
     try { url = new URL(raw); } catch { throw new Error("OAUTH_REDIRECT_URI_INVALID"); }
