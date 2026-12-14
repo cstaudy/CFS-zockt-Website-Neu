@@ -1159,3 +1159,12 @@ Freigaben.
 - `scripts/test-authenticated-browser.mjs` wartet an diesem konkreten Kaltstart nun bis zu 18 Sekunden und gibt bei weiterem Timeout URL, aktiven View, Typenkatalog, Buttonzustand und UI-Meldung aus. Das ändert keine Berechtigungen oder Produktdaten und schwächt keine fachliche Assertion.
 - Der gezielte Syntaxcheck des geänderten Testskripts und `git diff --check` bestanden. Erneute vollständige Regression sowie erneuter PG18-/Browser-CI-Lauf folgen.
 - Nach Ergänzung der Timeout-Diagnose bestanden `node --check scripts/test-authenticated-browser.mjs`, `git diff --check` und die vollständige lokale `npm.cmd run check`-Kette erneut mit Exitcode 0. Die PG18-abhängige authentifizierte Browsermatrix ist lokal nicht wiederholbar; der nächste Push führt sie erneut in der isolierten CI-Datenbank aus.
+
+#### Phase 11 – Widget-Studio-Erstellung tatsächlich wiederhergestellt
+
+- CI 863 zeigte im Timeout-Diagnosezustand: URL und `view=create` waren korrekt, der Katalog enthielt `manual_counter`, aber `#wsCreateWidget` existierte nicht. Der derzeitige Renderer verließ sich an dieser Stelle frühzeitig, weil der frühere Template-Grid-Container aus dem HTML entfernt worden war.
+- `pages/widget-studio.html` enthält nun eine sichtbare Erstellen-Aktion im vorhandenen Auswahlbereich mit klarer Kennzeichnung „privater Entwurf“ und ohne automatische Veröffentlichung. `assets/js/widget-studio.js` aktiviert sie anhand der Verfügbarkeit des ausgewählten Typs und ruft die bestehende konto-gebundene Entwurfsanlage auf.
+- `scripts/test-authenticated-browser.mjs` prüft jetzt zusätzlich, dass die Aktion für den verfügbaren manuellen Zähler aktiviert ist, bevor der Test den Entwurf anlegt und die +5-Steuerung prüft.
+- Syntaxprüfung und vollständige lokale Regression folgen; die praktische PG18-/Browsermatrix wird erneut über CI ausgeführt.
+- Der Diagnose-Push CI 863 bestätigte schließlich die Ursache: Im Widget Studio waren `view=create` und der manuelle Zähler korrekt sichtbar, aber der Erstellungsbutton fehlte tatsächlich. Diese konkrete Lücke wurde mit dem Button im vorhandenen Auswahlbereich behoben.
+- Nach der Produktkorrektur bestanden `node --check` für beide geänderten JavaScript-Dateien, `git diff --check` und `npm.cmd run check` vollständig mit Exitcode 0. Die lokale Regression prüfte außerdem die aktualisierte HTML-Integrität (57 normale Seiten, 2502 eindeutige IDs, keine fehlenden lokalen Assets).

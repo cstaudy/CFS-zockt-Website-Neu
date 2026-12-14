@@ -1219,6 +1219,8 @@ function renderCreate(){
   const d=def(),grid=$("#wsTemplateGrid");
  const available=state.registry.filter(x=>isDefInArea(x,state.platformFilter)&&x.available!==false).length;
   const availableTypes=$("#wsAvailableTypes");if(availableTypes)availableTypes.textContent=`${registry.length} angezeigt · ${available} ${platform.label}-Typ${available===1?"":"en"} verfügbar · ${CFS.planLabel(state.me?.account?.plan||"free")} Plan`;
+  const createButton=$("#wsCreateWidget");
+  if(createButton){createButton.disabled=d?.available===false;createButton.textContent=d?.available===false?`${String(d.minimum_plan||"creator").toUpperCase()} PLAN BENÖTIGT`:"IM STUDIO WEITER";createButton.onclick=()=>createWidget()}
   // The current create surface is the widget finder and live selection preview.
   // The former template-grid modal is no longer part of pages/widget-studio.html.
   // Keep the legacy renderer dormant when its host is absent instead of writing

@@ -737,6 +737,7 @@ try {
 
   await browserNavigate("/pages/widget-studio.html?platform=obs&open=create&quick=manual");
   await browserWait("document.querySelector('#wsWidgetTypeGrid [data-widget-type=manual_counter]') && document.querySelector('#wsCreateWidget')", "Widget Studio manual create view renders without missing-container errors", 120, "(() => ({ href: location.href, view: document.body.dataset.wsView, createHidden: [...document.querySelectorAll('[data-view]')].find(node => node.dataset.view === 'create')?.hidden, typeGrid: document.querySelector('#wsWidgetTypeGrid')?.innerText?.slice(0, 500), manualType: !!document.querySelector('#wsWidgetTypeGrid [data-widget-type=manual_counter]'), createButton: !!document.querySelector('#wsCreateWidget'), message: document.querySelector('#wsMessage')?.textContent }))()");
+  await browserWait("document.querySelector('#wsCreateWidget')?.disabled === false", "Widget Studio enables creation for an available manual counter");
   await browserClick("#wsCreateWidget");
   await browserWait("document.querySelector('#wsManualCounterControl')?.hidden === false && document.querySelector('[data-manual-counter=5]')", "manual counter editor opens");
   await browserClick('[data-manual-counter="5"]');
