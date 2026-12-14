@@ -18,14 +18,13 @@ const pgBin = process.env.PG18_BIN || "C:\\Program Files\\PostgreSQL\\18\\bin";
 const pgPort = 64549;
 const webPort = 10001;
 for (const binary of ["initdb.exe", "pg_ctl.exe", "pg_isready.exe"]) await access(join(pgBin, binary)).catch(() => { throw new Error(`REFUSED: PostgreSQL 18 binary is missing: ${binary}`); });
-const diagnosticsDir = await mkdtemp(join(tmpdir(), "cfs-codex-session-diagnostics-"));
-const diagnosticsPath = join(diagnosticsDir, "session-start-failure.json");
 const pgPortWasFree = await portIsFree(pgPort);
 const webPortWasFree = await portIsFree(webPort);
 if (!pgPortWasFree || !webPortWasFree) {
-  await writeFile(diagnosticsPath, `${JSON.stringify({ generated_at: new Date().toISOString(), target: { host: "127.0.0.1", website_port: webPort, postgres_port: pgPort }, failure_reason: "Startup refused because a loopback port was already occupied; no process was stopped.", initial_port_state: { postgres_port_free: pgPortWasFree, website_port_free: webPortWasFree }, credentials_or_tokens_included: false }, null, 2)}\n`, "utf8");
-  throw new Error(`REFUSED: local port occupied; no existing process was stopped. Diagnostic: ${diagnosticsPath}`);
+  throw new Error(`REFUSED: local port occupied (postgres=${pgPortWasFree ? "free" : "busy"}, website=${webPortWasFree ? "free" : "busy"}); no process was stopped and no temporary session directory was created.`);
 }
+const diagnosticsDir = await mkdtemp(join(tmpdir(), "cfs-codex-session-diagnostics-"));
+const diagnosticsPath = join(diagnosticsDir, "session-start-failure.json");
 const sessionDir = await mkdtemp(join(tmpdir(), "cfs-codex-interactive-"));
 const dataDir = join(sessionDir, "postgres-data");
 const uploadRoot = join(sessionDir, "uploads");
@@ -57,6 +56,7 @@ let failureProbeSnapshot = null;
 let websiteStartAllowedPortFree = webPortWasFree;
 let passwordRemovedForDiagnostics = false;
 let websiteStoppedForDiagnostics = true;
+let sessionDirectoryRemovedForDiagnostics = false;
 
 function appendTail(current, value, maxChars = 16000) {
   return (current + String(value)).slice(-maxChars);
@@ -155,7 +155,7 @@ async function persistFailureDiagnostics() {
     probes_after_cleanup: { port_listening_on_loopback: await websitePortListening() },
     stdout_tail: scrubDiagnosticText(websiteStdout),
     stderr_tail: scrubDiagnosticText(websiteStderr),
-    cleanup: { website_stopped_and_verified: websiteStoppedForDiagnostics, postgres_start_attempted: postgresStartAttempted, postgres_stopped_and_verified: clusterSafeToRemove, bootstrap_password_removed: passwordRemovedForDiagnostics },
+    cleanup: { website_stopped_and_verified: websiteStoppedForDiagnostics, postgres_start_attempted: postgresStartAttempted, postgres_stopped_and_verified: clusterSafeToRemove, bootstrap_password_removed: passwordRemovedForDiagnostics, session_directory_removed: sessionDirectoryRemovedForDiagnostics },
     credentials_or_tokens_included: false
   };
   await writeFile(diagnosticsPath, `${JSON.stringify(payload, null, 2)}\n`, { encoding: "utf8", flag: "wx" });
@@ -197,6 +197,9 @@ try {
   await writeFile(passwordFile, pgPassword, { encoding: "utf8", flag: "wx" });
   const init = await runOwnedProcess(join(pgBin, "initdb.exe"), ["-D", dataDir, "-U", pgUser, `--pwfile=${passwordFile}`, "--auth-host=scram-sha-256", "--auth-local=scram-sha-256", "--encoding=UTF8", "--no-locale"], { cwd: root, env: baseEnv, timeoutMs: 120_000 });
   if (init.code !== 0 || init.timedOut) throw new Error("REFUSED: isolated PostgreSQL initialization failed.");
+  await rm(passwordFile, { force: true });
+  await assertPathAbsent(passwordFile, "bootstrap password file");
+  passwordRemovedForDiagnostics = true;
 
   clusterSafeToRemove = false;
   postgresStartAttempted = true;
@@ -211,6 +214,7 @@ try {
   const localEnv = {
     ...baseEnv, HOST: "127.0.0.1", PORT: String(webPort), APP_BASE_URL: `http://127.0.0.1:${webPort}`,
     DATABASE_URL: databaseUrl.toString(), DATABASE_SSL: "false", NODE_ENV: "test", SESSION_SECRET: randomBytes(48).toString("base64url"),
+    LAUNCHER_DEVICE_SIGNING_SECRET: randomBytes(48).toString("base64url"),
     MIGRATION_BASELINE_ON_START: "no", CFS_CI_DATABASE_ACCEPTANCE: "yes", CFS_CI_ADMIN_EMAILS: adminEmail,
     ASSET_UPLOAD_ROOT: uploadRoot, PAYPAL_MODE: "disabled"
   };
@@ -229,6 +233,48 @@ try {
   const admin = await createAccount(adminEmail, adminPassword, "Lokaler Test-Admin");
   await adminClient.query("update accounts set role='admin' where id=$1", [admin.id]);
   const creator = await createAccount(creatorEmail, creatorPassword, "Lokaler Test-Creator");
+
+  const registration = await api("/api/launcher/devices/register", {
+    method: "POST",
+    body: { machine_name: "Synthetisches lokales Testgerät", client_version: "local-acceptance" }
+  });
+  assert.equal(registration.status, 201, `Synthetic launcher registration failed (${registration.status}); no credential is printed.`);
+  const deviceId = registration.data?.device?.id;
+  const deviceToken = registration.data?.device_token;
+  const userCode = registration.data?.device?.user_code;
+  assert.match(deviceId || "", /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i, "Launcher registration did not return a valid synthetic device ID.");
+  assert.equal(registration.data?.device?.status, "pending", "New launcher devices must remain unpaired until explicit creator confirmation.");
+  assert.match(deviceToken || "", /^cfsd_[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/, "Launcher registration did not issue an opaque signed local credential.");
+  assert.match(userCode || "", /^[A-F0-9]{10}$/, "Launcher registration did not issue a bounded one-time pairing code.");
+  const creatorConfirmation = await api("/api/creator/launcher/device-link/confirm", {
+    method: "POST", cookie: creator.cookie, body: { user_code: userCode }
+  });
+  assert.equal(creatorConfirmation.status, 200, "Creator could not explicitly pair the synthetic device.");
+  assert.equal(creatorConfirmation.data?.device?.id, deviceId);
+  const creatorDevices = await api("/api/creator/launcher/devices", { cookie: creator.cookie });
+  assert.equal(creatorDevices.status, 200);
+  assert(creatorDevices.data?.devices?.some(device => device.id === deviceId), "Paired device is missing from its owner's list.");
+  assert(!JSON.stringify(creatorDevices.data).includes(deviceToken), "Device credentials must never be exposed in account device lists.");
+  const adminDevices = await api("/api/creator/launcher/devices", { cookie: admin.cookie });
+  assert.equal(adminDevices.status, 200);
+  assert(!adminDevices.data?.devices?.some(device => device.id === deviceId), "Another account must not see the creator's launcher device.");
+  const heartbeat = await api("/api/launcher/heartbeat", {
+    method: "POST",
+    body: { obs: { connected: false, version: "synthetic-check-only" } },
+    headers: { "x-cfs-device-id": deviceId, "x-cfs-device-token": deviceToken }
+  });
+  assert.equal(heartbeat.status, 200, "Paired synthetic device could not send a signed heartbeat.");
+  const revocation = await api(`/api/creator/launcher/devices/${encodeURIComponent(deviceId)}`, { method: "DELETE", cookie: creator.cookie });
+  assert.equal(revocation.status, 200);
+  assert.equal(revocation.data?.revoked, true);
+  const revokedHeartbeat = await api("/api/launcher/heartbeat", {
+    method: "POST",
+    body: {},
+    headers: { "x-cfs-device-id": deviceId, "x-cfs-device-token": deviceToken }
+  });
+  assert.equal(revokedHeartbeat.status, 403, "Revoked synthetic device credentials must stop authorizing requests.");
+  assert.equal(revokedHeartbeat.data?.error, "DEVICE_REVOKED");
+
   const project = await api("/api/creator/projects", { method: "POST", cookie: creator.cookie, body: { kind: "widget", name: "Lokales Testprojekt", data: { synthetic: true, source: "local-codex-session" } } });
   assert.equal(project.status, 201, "Synthetic creator project was not created.");
 
@@ -277,12 +323,16 @@ try {
     } else clusterSafeToRemove = beforeStop.code === 3 && !beforeStop.timedOut;
   }
   await rm(passwordFile, { force: true }).catch(() => {});
-  let passwordRemoved = false;
-  try { await access(passwordFile); } catch (error) { passwordRemoved = error?.code === "ENOENT"; }
+  const passwordRemoved = await pathIsAbsent(passwordFile);
   passwordRemovedForDiagnostics = passwordRemoved;
   if (websiteStoppedForDiagnostics && clusterSafeToRemove && passwordRemoved) {
     await rm(sessionDir, { recursive: true, force: true }).catch(() => {});
-    try { await access(sessionDir); } catch (error) { if (error?.code === "ENOENT") console.log("LOCAL SESSION CLEANUP: PostgreSQL stopped, private temporary data and credentials removed."); }
+    sessionDirectoryRemovedForDiagnostics = await pathIsAbsent(sessionDir);
+    if (!sessionDirectoryRemovedForDiagnostics) {
+      exitCode = 1;
+      failureReason ||= "Cleanup verification failed; the owned temporary session directory still exists.";
+      console.error(`CLEANUP BLOCKED: temporary session directory could not be verified as removed: ${sessionDir}`);
+    } else console.log("LOCAL SESSION CLEANUP: PostgreSQL stopped, private temporary data and credentials removed.");
   } else {
     exitCode = 1;
     failureReason ||= "Cleanup verification failed; owned database artifacts were preserved.";
@@ -291,6 +341,21 @@ try {
   if (exitCode !== 0) {
     failureProbeSnapshot ||= await captureFailureProbes();
     await persistFailureDiagnostics().catch(error => console.error(`DIAGNOSTICS WRITE FAILED: ${scrubDiagnosticText(error?.message || error)}`));
+  } else {
+    await rm(diagnosticsDir, { recursive: true, force: true }).catch(() => {});
+    if (!(await pathIsAbsent(diagnosticsDir))) {
+      exitCode = 1;
+      console.error(`CLEANUP BLOCKED: diagnostics temporary directory could not be verified as removed: ${diagnosticsDir}`);
+      process.exitCode = exitCode;
+    }
   }
   if (exitCode !== 0) process.exitCode = exitCode;
+}
+
+async function pathIsAbsent(path) {
+  try { await access(path); return false; } catch (error) { return error?.code === "ENOENT"; }
+}
+
+async function assertPathAbsent(path, label) {
+  if (!(await pathIsAbsent(path))) throw new Error(`REFUSED: ${label} could not be removed from the temporary session.`);
 }

@@ -109,6 +109,12 @@ body.cfs-website-studio .studio-brand-wordmark{display:inline!important;color:va
   --cfs-font-size-sm:.875rem;
   --cfs-font-size-md:1rem;
   --cfs-font-size-lg:1.125rem;
+  --cfs-font-size-h3:1.25rem;
+  --cfs-font-size-h2:clamp(1.35rem,2vw,1.75rem);
+  --cfs-font-size-h1:clamp(1.8rem,3vw,2.45rem);
+  --cfs-font-weight-body:400;
+  --cfs-font-weight-heading:750;
+  --cfs-letter-spacing-heading:-.025em;
   --cfs-line-height-tight:1.2;
   --cfs-line-height-body:1.55;
   --cfs-space-1:.25rem;
@@ -127,6 +133,14 @@ body.cfs-website-studio .studio-brand-wordmark{display:inline!important;color:va
   --cfs-focus-ring:3px solid rgba(25,216,242,.32);
 }
 :where(body.cfs-r6-ui,body.creator-workspace,body.cfs-shop-admin,body.sm-app,body.cfs-website-studio){color:var(--cfs-color-text);font-family:var(--cfs-font-family-ui);line-height:var(--cfs-line-height-body)}
+:where(body.cfs-r6-ui,body.creator-workspace,body.cfs-shop-admin,body.sm-app,body.cfs-website-studio) :where(h1,h2,h3,h4){font-family:var(--cfs-font-family-ui);font-weight:var(--cfs-font-weight-heading);letter-spacing:var(--cfs-letter-spacing-heading);line-height:var(--cfs-line-height-tight);text-wrap:balance}
+:where(body.cfs-r6-ui,body.creator-workspace,body.cfs-shop-admin,body.sm-app,body.cfs-website-studio) :where(h1){font-size:var(--cfs-font-size-h1)}
+:where(body.cfs-r6-ui,body.creator-workspace,body.cfs-shop-admin,body.sm-app,body.cfs-website-studio) :where(h2){font-size:var(--cfs-font-size-h2)}
+:where(body.cfs-r6-ui,body.creator-workspace,body.cfs-shop-admin,body.sm-app,body.cfs-website-studio) :where(h3,h4){font-size:var(--cfs-font-size-h3)}
+:where(body.cfs-r6-ui,body.creator-workspace,body.cfs-shop-admin,body.sm-app,body.cfs-website-studio) :where(p,li,label,th,td,small){font-family:var(--cfs-font-family-ui);line-height:var(--cfs-line-height-body)}
+:where(body.cfs-r6-ui,body.creator-workspace,body.cfs-shop-admin,body.sm-app,body.cfs-website-studio) :where(table){border-collapse:separate;border-spacing:0;max-width:100%}
+:where(body.cfs-r6-ui,body.creator-workspace,body.cfs-shop-admin,body.sm-app,body.cfs-website-studio) :where(th){font-weight:700;color:var(--cfs-color-text)}
+:where(body.cfs-r6-ui,body.creator-workspace,body.cfs-shop-admin,body.sm-app,body.cfs-website-studio) :where(label){font-size:var(--cfs-font-size-sm);font-weight:650;color:var(--cfs-color-muted)}
 :where(body.cfs-r6-ui,body.creator-workspace,body.cfs-shop-admin,body.sm-app,body.cfs-website-studio) :where(.btn,.sm-btn,.gaming-btn,.creator-logout,.cfs-nav-register,.tone-action){min-height:var(--cfs-control-height);border-radius:var(--cfs-radius-control);transition-duration:var(--cfs-motion-fast)}
 :where(body.cfs-r6-ui,body.creator-workspace,body.cfs-shop-admin,body.sm-app,body.cfs-website-studio) :where(.panel,.card,.tool-card,.feature-card,.product-card,.management-summary-card,.r106-panel,.r14-ops-line,.studio-panel,.workspace-panel,.section-card,.shop-card,.media-card,.project-card){border-radius:var(--cfs-radius-card);box-shadow:var(--cfs-shadow-card)}
 :where(body.cfs-r6-ui,body.creator-workspace,body.cfs-shop-admin,body.sm-app,body.cfs-website-studio) :where(.badge,.access-badge,.status-chip){border-radius:999px;font-family:var(--cfs-font-family-ui)}
