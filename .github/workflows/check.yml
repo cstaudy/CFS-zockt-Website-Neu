@@ -30,6 +30,8 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
+      - name: Install Chromium for browser regression checks
+        run: npx playwright install --with-deps chromium
       - run: npm run check
       - name: Beta session schema draft contract
         run: node scripts/test-beta-session-contract.mjs
@@ -79,8 +81,6 @@ jobs:
           DATABASE_URL: postgresql://cfs_ci:ci_test_only_password@127.0.0.1:5432/cfs_ci
           CFS_CI_DATABASE_ACCEPTANCE: 'yes'
         run: bash scripts/test-pg18-backup-restore.sh
-      - name: Install Chromium for isolated Website Studio acceptance
-        run: npx playwright install --with-deps chromium
       - name: Audio Studio local multi-track mixdown in Chromium
         env:
           CFS_AUDIO_MIXER_CAPTURE_ROOT: ${{ runner.temp }}/cfs-audio-mixer-captures
