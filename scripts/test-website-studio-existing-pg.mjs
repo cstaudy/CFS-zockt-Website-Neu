@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { readFile, rm } from "node:fs/promises";
-import { spawn } from "node:child_process";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
 import { applyMigrations } from "../src/migration-runner.js";
 import { loadMigrationSql, migrationFiles } from "../src/migrations.js";
+import { runOwnedProcess } from "./lib/owned-process.mjs";
 
 const { Client } = pg;
 const root = resolve(fileURLToPath(new URL("../", import.meta.url)));
@@ -32,34 +32,9 @@ const browserTestScript = process.env.CFS_BROWSER_TEST_SCRIPT || "scripts/test-w
 if (!["scripts/test-website-studio-playwright.mjs", "scripts/test-authenticated-browser.mjs"].includes(browserTestScript)) throw new Error("REFUSED: unsupported disposable browser test script.");
 const captureRoot = resolve(process.env.CFS_BROWSER_CAPTURE_ROOT || join(root, "docs", "operations", "browser-captures", "20261203-isolated"));
 const uploadRoot = resolve(tmpdir(), `cfs-zockt-studio-browser-${randomUUID()}`);
-const sourceClient = new Client({ connectionString: sourceUrl, ssl: false, connectionTimeoutMillis: 5000 });
-let browser = null;
+const sourceClient = new Client({ connectionString: sourceUrl, ssl: false, connectionTimeoutMillis: 5000, query_timeout: 60_000, statement_timeout: 60_000 });
 let databaseCreated = false;
 let databaseDropped = false;
-
-async function runBrowser() {
-  return await new Promise((resolveRun, rejectRun) => {
-    browser = spawn(process.execPath, [browserTestScript], {
-      cwd: root,
-      env: {
-        ...process.env,
-        DATABASE_URL: isolatedUrl.toString(),
-        DATABASE_SSL: "false",
-        NODE_ENV: "test",
-        CFS_CI_DATABASE_ACCEPTANCE: "yes",
-        CFS_BROWSER_ACCEPTANCE: "yes",
-        CFS_BROWSER_CAPTURE_ROOT: captureRoot,
-        ASSET_UPLOAD_ROOT: uploadRoot,
-        MIGRATION_BASELINE_ON_START: "no"
-      },
-      stdio: ["ignore", "pipe", "pipe"]
-    });
-    browser.stdout.on("data", chunk => process.stdout.write(chunk));
-    browser.stderr.on("data", chunk => process.stderr.write(chunk));
-    browser.once("error", rejectRun);
-    browser.once("close", (code, signal) => resolveRun({ code, signal }));
-  });
-}
 
 let testError = null;
 let cleanupError = null;
@@ -67,7 +42,7 @@ try {
   await sourceClient.connect();
   await sourceClient.query(`create database ${identifier(dbName)}`);
   databaseCreated = true;
-  const isolated = new Client({ connectionString: isolatedUrl.toString(), ssl: false, connectionTimeoutMillis: 5000 });
+  const isolated = new Client({ connectionString: isolatedUrl.toString(), ssl: false, connectionTimeoutMillis: 5000, query_timeout: 60_000, statement_timeout: 60_000 });
   try {
     await isolated.connect();
     await applyMigrations(isolated, migrationFiles, loadMigrationSql);
@@ -85,12 +60,26 @@ try {
     await isolated.end();
   }
 
-  const result = await runBrowser();
+  const result = await runOwnedProcess(process.execPath, [browserTestScript], {
+    cwd: root,
+    env: {
+      ...process.env,
+      DATABASE_URL: isolatedUrl.toString(),
+      DATABASE_SSL: "false",
+      NODE_ENV: "test",
+      CFS_CI_DATABASE_ACCEPTANCE: "yes",
+      CFS_BROWSER_ACCEPTANCE: "yes",
+      CFS_BROWSER_CAPTURE_ROOT: captureRoot,
+      ASSET_UPLOAD_ROOT: uploadRoot,
+      MIGRATION_BASELINE_ON_START: "no"
+    },
+    timeoutMs: 30 * 60_000
+  });
+  if (result.timedOut) throw new Error(`${browserTestScript} exceeded 30 minutes and its owned child process tree was stopped.`);
   if (result.code !== 0) throw new Error(`${browserTestScript} failed: exit=${result.code ?? "null"}, signal=${result.signal || "none"}`);
 } catch (error) {
   testError = error;
 } finally {
-  if (browser && browser.exitCode === null) browser.kill("SIGTERM");
   if (databaseCreated) {
     try {
       await sourceClient.query(`drop database if exists ${identifier(dbName)} with (force)`);

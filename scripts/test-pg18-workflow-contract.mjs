@@ -4,6 +4,8 @@ import { fileURLToPath } from "node:url";
 
 const workflow = fileURLToPath(new URL("../.github/workflows/check.yml", import.meta.url));
 const source = await readFile(workflow, "utf8");
+const localRunner = await readFile(fileURLToPath(new URL("./run-local-website-studio-pg18.mjs", import.meta.url)), "utf8");
+const ownedProcess = await readFile(fileURLToPath(new URL("./lib/owned-process.mjs", import.meta.url)), "utf8");
 
 assert.match(source, /image:\s*postgres:18\b/, "CI must use disposable PostgreSQL 18");
 for (const contract of [
@@ -35,4 +37,16 @@ for (const step of [
 assert.doesNotMatch(source, /render\.com|neon\.tech|production/i,
   "PG18 acceptance workflow must not point at a production target");
 
-console.log("PG18 workflow contract: disposable postgres:18 service, explicit CI opt-in, ordered acceptance checks and no production target passed.");
+assert.match(localRunner, /runOwnedProcess\(executable, args/);
+assert.match(localRunner, /`-h 127\.0\.0\.1 -p \$\{port\}`/);
+assert.match(localRunner, /-l", logFile/);
+assert.match(localRunner, /statusAfterStart\.code === 3/);
+assert.match(localRunner, /afterStop\.code === 3/);
+assert.match(localRunner, /if \(!passwordRemoved\)/);
+assert.match(localRunner, /if \(safeToRemoveCluster && passwordRemoved\)/);
+assert.match(ownedProcess, /stdio = "inherit"/);
+assert.match(ownedProcess, /taskkill\.exe/);
+assert.match(ownedProcess, /detached: platform !== "win32"/);
+assert.doesNotMatch(localRunner, /child\.stdout\.on|child\.stderr\.on|child\.kill\("SIGTERM"\)/);
+
+console.log("PG18 workflow contract: disposable postgres:18 service, bounded owned processes, verified cluster/password cleanup, ordered checks and no production target passed.");
