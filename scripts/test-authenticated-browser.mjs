@@ -160,13 +160,14 @@ async function observeStablePage(cdp, expression, description) {
   throw new Error(`Unstable browser document during ${description}: ${lastError?.message || "navigation did not settle"}`);
 }
 
-async function browserWait(expression, description, attempts = 40) {
+async function browserWait(expression, description, attempts = 40, diagnosticExpression = null) {
   for (let attempt = 0; attempt < attempts; attempt++) {
     const result = await evaluate(cdp, expression).catch(() => false);
     if (result) return result;
     await delay(150);
   }
-  throw new Error(`Browser flow timeout: ${description}`);
+  const diagnostic = diagnosticExpression ? await evaluate(cdp, diagnosticExpression).catch(error => ({ diagnosticError: error.message })) : null;
+  throw new Error(`Browser flow timeout: ${description}${diagnostic ? `; state=${JSON.stringify(diagnostic)}` : ""}`);
 }
 
 async function browserClick(selector) {
@@ -735,7 +736,7 @@ try {
   assert.equal(publicWidget.status, 200);
 
   await browserNavigate("/pages/widget-studio.html?platform=obs&open=create&quick=manual");
-  await browserWait("document.querySelector('#wsWidgetTypeGrid [data-widget-type=manual_counter]') && document.querySelector('#wsCreateWidget')", "Widget Studio manual create view renders without missing-container errors");
+  await browserWait("document.querySelector('#wsWidgetTypeGrid [data-widget-type=manual_counter]') && document.querySelector('#wsCreateWidget')", "Widget Studio manual create view renders without missing-container errors", 120, "(() => ({ href: location.href, view: document.body.dataset.wsView, createHidden: [...document.querySelectorAll('[data-view]')].find(node => node.dataset.view === 'create')?.hidden, typeGrid: document.querySelector('#wsWidgetTypeGrid')?.innerText?.slice(0, 500), manualType: !!document.querySelector('#wsWidgetTypeGrid [data-widget-type=manual_counter]'), createButton: !!document.querySelector('#wsCreateWidget'), message: document.querySelector('#wsMessage')?.textContent }))()");
   await browserClick("#wsCreateWidget");
   await browserWait("document.querySelector('#wsManualCounterControl')?.hidden === false && document.querySelector('[data-manual-counter=5]')", "manual counter editor opens");
   await browserClick('[data-manual-counter="5"]');

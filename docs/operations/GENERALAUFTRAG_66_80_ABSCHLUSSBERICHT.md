@@ -1151,3 +1151,11 @@ Freigaben.
 - `scripts/test-website-studio-playwright.mjs` prüft jetzt ausdrücklich, dass nach erfolgreichem Speichern und ohne neuere Bearbeitung die Veröffentlichen-Schaltfläche aktiv ist, bevor der Test die Veröffentlichung ausführt.
 - CI 861 endete dadurch beim gezielten Website-Studio-Veröffentlichungsablauf mit Timeout; die nachfolgenden Migrations- und Gesamtbrowserprüfungen liefen nicht. Lokale vollständige Regression war vor dieser neuen Produktkorrektur PASS; erneute Regression und vollständiger PG18-CI-Lauf folgen.
 - Nach dieser Produktkorrektur lief `npm.cmd run check` erneut lokal vollständig mit Exitcode 0 durch. Der echte PG18-/Playwright-Veröffentlichungsablauf wird im nächsten GitHub-Lauf ausgeführt; er benötigt die isolierte PostgreSQL-Datenbank aus dem CI-Dienst.
+
+#### Phase 11 – authentifizierte Browsermatrix
+
+- GitHub Actions-Lauf 862 bestand `npm run check`, Beta-Schema-Vertrag, Launcher/OBS-Simulationen, isolierte PG18-Registrierung/Recovery/Readiness, Legacy-/Backup-Restore, Migration-040-Rehearsal, Audio Studio und den kompletten Website-Studio-Veröffentlichungs-/Medienisolationstest.
+- Die authentifizierte Browsermatrix erreichte 440 von 456 Fällen. Der letzte Fehler war ein Timeout im Widget-Studio-Startpfad `?platform=obs&open=create&quick=manual`, bevor der manuelle Zähler-Katalog erschien. Der Test meldete bisher zu wenig Seitenzustand für eine sichere Ursachenbestimmung.
+- `scripts/test-authenticated-browser.mjs` wartet an diesem konkreten Kaltstart nun bis zu 18 Sekunden und gibt bei weiterem Timeout URL, aktiven View, Typenkatalog, Buttonzustand und UI-Meldung aus. Das ändert keine Berechtigungen oder Produktdaten und schwächt keine fachliche Assertion.
+- Der gezielte Syntaxcheck des geänderten Testskripts und `git diff --check` bestanden. Erneute vollständige Regression sowie erneuter PG18-/Browser-CI-Lauf folgen.
+- Nach Ergänzung der Timeout-Diagnose bestanden `node --check scripts/test-authenticated-browser.mjs`, `git diff --check` und die vollständige lokale `npm.cmd run check`-Kette erneut mit Exitcode 0. Die PG18-abhängige authentifizierte Browsermatrix ist lokal nicht wiederholbar; der nächste Push führt sie erneut in der isolierten CI-Datenbank aus.
