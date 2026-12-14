@@ -1171,3 +1171,101 @@ Freigaben.
 - CI 864 bestätigte, dass der neue Erstellen-Button vorhanden und aktiviert ist; der Browser klickte ihn, erreichte aber den manuellen Editor nicht. Die konkrete Ursache des folgenden Schritts ist noch nicht sicher aus dem bisherigen Log erkennbar. Die Playwright-Prüfung wurde deshalb an genau dieser Stelle um einen begrenzten Wait und UI-Fehlerdiagnose ergänzt (Meldung, aktueller View, Widgetname, Save-State und Sichtbarkeit des Manual-Controls).
 - Die angepasste Timeoutdiagnose bestand lokal mit `node --check`, `git diff --check` und vollständigem `npm.cmd run check` (Exitcode 0; PowerShell 5.1: 13 Skripte). Die nächste CI-Ausführung soll die konkrete Antwort des Widget-Erstellungsvorgangs und den daraus resultierenden Editorzustand protokollieren.
 - CI 865 bestätigte auch den Widget-Erstellungsablauf: Die Anwendung wechselte in den Editor, speicherte „Manueller Zähler · Entwurf“ und zeigte `#wsManualCounterControl` sichtbar. Der verbleibende Timeout war ausschließlich der unzitierte numerische CSS-Attributselektor im Test (`[data-manual-counter=5]`), der im Browser einen Selektorfehler auslöst. Der Selektor ist jetzt korrekt als `[data-manual-counter="5"]` geschrieben; die +5-Wertänderung bleibt danach weiterhin ausdrücklich geprüft.
+
+#### Phase 11 – abschließender GitHub-CI-Nachweis
+
+- GitHub Actions-Lauf 866 für Commit `efbfef776fe6e5d06f5c9f862a1149d17976542e`: **SUCCESS**. Erfolgreich waren `npm run check`, Beta-Schema-Vertrag, Launcher/OBS-Read-only-Simulationen, sämtliche isolierten PostgreSQL-18-Registrierungs-, Recovery-, Backup/Restore- und Schema-Rehearsals (einschließlich Entwürfe 037–040), Audio Studio, Website Studio, die authentifizierte Browsermatrix sowie Desktop-/Mobile-Lighthouse.
+- Damit ist der zuvor fehlende Website-Studio-Publish-Aktivierungsfehler behoben; manuelles Widget-Anlegen, Editoröffnung und +5-UI-Prüfung liefen in der authentifizierten Browsermatrix erfolgreich. Der Browser-Testselektor für den Zahlenwert ist jetzt gültig zitiert.
+- Gepushter Stand: Branch `codex/platform-design-20261212`, HEAD `efbfef776fe6e5d06f5c9f862a1149d17976542e`, lokal `0 ahead / 0 behind`. Es wurden weder PR, Merge, Staging-Deployment, Datenbankmigration noch Provider-/Production-Aktion ausgelöst.
+- Weiterhin bewusst lokal und ungestaged: vier separate TikTok-/Rechtstextdateien, `work/`-Nachweise und `docs/operations/DESIGN_SYSTEM_REVIEW_2026-12-12.md`. Sie wurden durch die Phase-11-Commits nicht übernommen.
+
+## Phase 12 – Launcher-Paketierung, OAuth-Reviewhost und Staging-Vorbereitung (14.12.2026)
+
+### Tatsächliche Codeänderungen
+
+- `launcher/src/package-assets.js` ergänzt die Paketierungsprüfung. Der freigegebene Markenmaster `codex_handover/brand/cfs-zockt-mark-clean.png` wird bytegleich unter `resources/codex_handover/brand/` abgelegt, wie es der relative Pfad des vorhandenen Launcher-HTML verlangt. Lokale HTML- und CSS-Referenzen werden vor Manifest-Erstellung auf vorhandene Dateien und Paketgrenzen geprüft; fehlende oder aus dem Paket ausbrechende Referenzen lassen den Build fehlschlagen.
+- `launcher/scripts/build-local-test.cjs` verwendet diese Prüfung vor dem Erstellen des SHA-256-Manifests und gibt Startdatei, Manifestpfad und Anzahl geprüfter Renderer-Referenzen aus.
+- `launcher/test/package-assets.test.mjs` prüft das tatsächliche Renderer-HTML, die Byteidentität des Logos und dass ein fehlendes Logo erkannt wird.
+- `launcher/test/electron-smoke.mjs` kann mit `CFS_LAUNCHER_TEST_BUILD_DIR` den gepackten Build selbst starten, prüft vorher alle Manifest-Hashes und verwendet ausschließlich einen synthetischen Loopback-HTTP-Dienst. Das Standard-Smoke-Verhalten bleibt erhalten.
+- `src/provider-oauth.js` unterstützt optional eine exakte, kommaseparierte `TWITCH_REDIRECT_URIS`-Liste analog zum bestehenden TikTok-Reviewhost. Der Wert ist standardmäßig leer; HTTPS, der festgelegte Twitch-Callback-Pfad und die passende Anfrage-Origin bleiben Pflicht. `.env.example` und `scripts/test-provider-architecture.mjs` dokumentieren und testen den Zusatzhost sowie Ablehnungen fremder Origins und falscher Pfade.
+- Keine Website-/Widget-Speicherlogik, OAuth-Zugangsdaten, Produktion, Datenbanken, DNS, Render- oder Providerkonfiguration geändert.
+
+### Testergebnisse und Launcher-Testbuild
+
+- Baseline vor den Änderungen: `npm.cmd run check` PASS.
+- Nach den Änderungen: vollständiges `npm.cmd run check` PASS, Exitcode 0; darin auch OAuth-Origin-/Redirect-Verträge, Sicherheits- und Funktionsregressionen sowie PowerShell 5.1 (13 Skripte).
+- `launcher`: `npm.cmd test` PASS, 26/26; `npm.cmd run check` PASS, 5/5. Der neue Paketressourcentest besteht.
+- Lokaler reproduzierbarer Testbuild für den Quellstand aus Phase 11 plus den vorstehend beschriebenen Phase-12-Änderungen:
+  - Start: `C:\Users\cstau\AppData\Local\Temp\CFS-Zockt-Launcher-Testbuild-efbfef77-phase12\electron.exe`
+  - Manifest: `C:\Users\cstau\AppData\Local\Temp\CFS-Zockt-Launcher-Testbuild-efbfef77-phase12\SHA256_MANIFEST.txt` (88 Dateieinträge)
+  - SHA-256 Manifestdatei: `F014A7F74C2AECEDB380D3D95D03D25DEA00CF3F33A77C1F185F33CC9F60DC48`
+  - SHA-256 `electron.exe`: `231AB12BB3B6DBE647855F969D282920A8544968510F6274311BA06DA406A63D`
+  - SHA-256 gepacktes CFS-Logo: `7C504781B2FDA4F9FC66D1C5D596FF013F13CF8DF9C3F2A502823877F8B06509`
+  - Der Smoke-Lauf hat alle 88 Manifestdateien erfolgreich verifiziert. Der anschließende Electron-Prozess wurde durch den Windows-Restricted-Token/AppContainer-Zugriff blockiert (fehlender Zugriff des AppContainer auf die Electron-Runtime). Es wurden keine ACLs verändert und keine Sandbox-/Sicherheitsgrenzen umgangen. Der sichtbare Start dieses Builds ist daher **nicht** abgenommen.
+- Normaler Windows-Benutzer-Testbefehl, aus der Repositorywurzel; er prüft zuerst alle Manifestdateien und startet dann genau diesen Build gegen einen nur an Loopback gebundenen synthetischen Testdienst:
+  ```powershell
+  $env:CFS_LAUNCHER_TEST_BUILD_DIR = 'C:\Users\cstau\AppData\Local\Temp\CFS-Zockt-Launcher-Testbuild-efbfef77-phase12'
+  npm.cmd --prefix launcher run smoke:build
+  if ($LASTEXITCODE -ne 0) { throw 'Launcher-Paket-Smoke fehlgeschlagen' }
+  ```
+
+### Render-/Reviewhost-Prüfung (nur lesend)
+
+- Render-Verbindung zeigt `cfs-zockt-staging` (`srv-dbqn7gon74is73cn7umg`), Repository `cstaudy/CFS-zockt-Website-Neu`, Branch `codex/platform-design-20261212`, Frankfurt, Free-Tarif, eine Instanz, `autoDeploy=no`, Render-URL `https://cfs-zockt-staging.onrender.com`; Build- und Startbefehle sind `npm ci --omit=dev --ignore-scripts --no-audit --no-fund` und `npm start`.
+- Der aktuelle Live-Deploy ist `dep-dcejkrd9el5s73avs4s0` auf `39dcf5e20d153e489062a5560cbf1f9cabdc351c`. Das bestätigt die gemeldete Abweichung zum gesicherten Quellcommit `efbfef776fe6e5d06f5c9f862a1149d17976542e`. Ein Push allein deployt wegen `autoDeploy=no` nicht automatisch.
+- Variablen wurden nur als Namen gelesen. `DATABASE_URL`, `APP_BASE_URL`, `TIKTOK_REDIRECT_URI`, `TWITCH_REDIRECT_URI`, Token-/Session-Schlüssel und weitere Konfigurationsnamen sind im Serviceinventar aufgeführt; Werte, verknüpfte Environment Groups, tatsächlicher Neon-Zielhost, Datenbankisolation und registrierte OAuth-Callbackwerte sind damit **nicht verifiziert**. Keine Secrets ausgelesen.
+- Für `review.cfs-zockt.de` unterstützt die Anwendung jetzt die notwendige exakte Zusatz-Origin- und Twitch-Callback-Auswahl; TikTok-Zusatzcallbacks existierten bereits. Vor Nutzung müssen Betreiber die Origin `https://review.cfs-zockt.de`, Twitch-Callback `https://review.cfs-zockt.de/auth/twitch/callback` und TikTok-Callback `https://review.cfs-zockt.de/api/auth/tiktok/callback` ausdrücklich in der ausschließlich dafür vorgesehenen Staging-Konfiguration und den jeweiligen Providerportalen freigeben. TikTok-Akzeptanz bleibt offen. DNS-/Render-Domain, Cookie-Verhalten, CSRF/Origin, OAuth-Rückweg und Datenbankisolation müssen anschließend praktisch geprüft werden. `Secure; SameSite=Lax` ist für die vorhandenen Sessions gesetzt; Sessioncookies haben kein Domainattribut und bleiben daher hostgebunden.
+- Deploymentplan: vorab Staging-Datenbankhost/Isolation und Backup-/Restore-Nachweis bestätigen, den genauen Quellcommit samt CI und Konfigurationsfreigabe festhalten, dann nur nach Betreiberfreigabe manuell auf den bestehenden Service deployen. Rollback-Ziel ist der noch aktive Deploy `dep-dcejkrd9el5s73avs4s0` / Commit `39dcf5e…`; danach Readiness, Health und Browser-Kernwege prüfen. Dieser Plan wurde nicht ausgeführt; kein Deployment, keine Migration, DNS- oder Provideraktion fand statt.
+
+### Widget Studio und nächste persönliche Prüfung
+
+- Die Phase-11-Korrektur des manuellen Widget-Erstellungsbuttons bleibt erhalten. CI 866 hatte die authentifizierte Browsermatrix bereits bestanden; diese Phase hat Widget-Produktlogik nicht geändert und behauptet keine neue praktische Widget-Abnahme.
+- PC-Codex kann nach Start der isolierten lokalen Website mit dem synthetischen Creator `http://127.0.0.1:10001/pages/widget-studio.html` öffnen: manuellen Zähler als privaten Entwurf erstellen, Titel/Farbe/Animation ändern, speichern, Seite neu laden und Konfiguration kontrollieren, Vorschau öffnen, erst danach ausdrücklich veröffentlichen; mit zweitem Testkonto prüfen, dass der Entwurf verborgen ist; veröffentlichten Zähler erhöhen/zurücksetzen und die UI nach Neuladen gegen den gespeicherten Wert prüfen. Timer separat erstellen und Start/Pause/Reset samt Reloadverhalten kontrollieren. Für Browserquellen nur die im Editor erzeugte URL verwenden und sie vor Veröffentlichung nicht öffentlich teilen.
+
+### Git-/Freigabestand
+
+- Phase-12-Ausgangs-HEAD war `efbfef776fe6e5d06f5c9f862a1149d17976542e`. Die Phase-12-Codeänderungen sind ein getrenntes, gezielt geprüftes Paket; der konkrete GitHub-/CI-Stand wird bei der Übergabe anhand des tatsächlich erreichten Zustands ausgewiesen.
+- Das gezielte `git add` der zehn geprüften Phase-12-Dateien wurde von der Workspace-Berechtigung mit `fatal: Unable to create '.git/index.lock': Permission denied` abgewiesen. Es wurde keine Lockdatei entfernt und keine ACL-/Sandboxänderung versucht. Phase-12-Dateien und dieser Nachtrag bleiben uncommitted; Push, PR und CI für diese Änderungen fanden nicht statt.
+- Die vier zurückgehaltenen TikTok-/Rechtstextdateien, `work/` und die bestehende Designreview-Datei blieben unangetastet. Dieses Kapitel ergänzt ausschließlich den zentralen Abschlussbericht.
+
+## Phase 13 – Sicherung, gezielte Git-Übernahme und nächste Abnahme (14.12.2026)
+
+### Phase-12-Dateisicherung
+
+- Vor der Git-Übernahme wurden genau die zehn vorgesehenen Dateien einzeln nach `C:\Users\cstau\AppData\Local\CFS-Zockt\phase13-backup-efbfef77-20261214\source\` kopiert und jede Kopie per SHA-256 mit der Arbeitskopie verglichen. Das separate Manifest liegt unter `phase12-source.sha256` im Sicherungsordner.
+- Der lokale Launcher-Testbuild wurde zusätzlich von `%TEMP%` in `C:\Users\cstau\AppData\Local\CFS-Zockt\phase13-backup-efbfef77-20261214\launcher-build\` kopiert. Alle 88 Manifestdateien bestanden erneut den Hashvergleich; Manifest-SHA-256 bleibt `F014A7F74C2AECEDB380D3D95D03D25DEA00CF3F33A77C1F185F33CC9F60DC48`. Der Build umfasst 375.932.579 Bytes. Quelle wurde erhalten.
+
+### Commits und Synchronisierung
+
+- `73de26295b5710326d8982d922bef258edc71bd0` – `fix(launcher): package and verify local brand assets` (sechs gezielte Launcher-Dateien).
+- `51942e98382b1a467944214356c1c1c2dd220041` – `feat(oauth): allow explicit Twitch review callback` (`.env.example`, Vertragstest und OAuth-Resolver).
+- Beide Commits wurden ohne Force-Push auf `codex/platform-design-20261212` übertragen. Lokaler und entfernter HEAD sind `51942e98382b1a467944214356c1c1c2dd220041`, 0 voraus / 0 zurück. GitHub Actions-Lauf 867 für diesen Push ist **SUCCESS**.
+- Noch lokal und nicht aufgenommen: `docs/operations/TIKTOK_APP_REVIEW_VIDEO_SCRIPT.md`, `pages/datenschutz.html`, `pages/nutzungsbedingungen.html`, `pages/tiktok.html`, `docs/operations/DESIGN_SYSTEM_REVIEW_2026-12-12.md` und `work/`. Keine Secrets, privaten Testdaten oder Buildartefakte wurden dem Branch hinzugefügt.
+
+### Launcher-Build für PC-Codex
+
+- Dauerhafter Startpfad: `C:\Users\cstau\AppData\Local\CFS-Zockt\phase13-backup-efbfef77-20261214\launcher-build\electron.exe`.
+- Manifest: `C:\Users\cstau\AppData\Local\CFS-Zockt\phase13-backup-efbfef77-20261214\launcher-build\SHA256_MANIFEST.txt`; SHA-256 wie oben.
+- Smoke-Aufruf aus der Repositorywurzel im normalen Windows-Benutzerkontext:
+  ```powershell
+  $env:CFS_LAUNCHER_TEST_BUILD_DIR = 'C:\Users\cstau\AppData\Local\CFS-Zockt\phase13-backup-efbfef77-20261214\launcher-build'
+  npm.cmd --prefix launcher run smoke:build
+  if ($LASTEXITCODE -ne 0) { throw 'Launcher-Paket-Smoke fehlgeschlagen' }
+  ```
+- Erwartung: Meldung `Packaged launcher manifest PASS: 88 files verified.` gefolgt von `Electron smoke PASS` mit Electron 45.5.0 und erfüllten safeStorage/IPC/Renderer-Prüfungen. Das Testprogramm verwendet ein temporäres Profil und einen Loopback-Simulationsdienst; es fordert keine persönlichen Zugangsdaten, Providerverbindungen oder OBS-Schreibaktionen an. Direktstart ohne Smoke-Test öffnet den Launcher im nicht konfigurierten Zustand. Die verwaltete Restricted-Token-Umgebung konnte das AppContainer-Electron nicht starten; persönliche sichtbare Windows-Abnahme bleibt deshalb offen.
+
+### Qualität und offene Phase-13-Arbeit
+
+- Die lokale vollständige `npm.cmd run check`-Regression, Launcher-Tests (26/26) und Launcher-Check (5/5) waren nach den Phase-12-Codeänderungen erfolgreich; GitHub-CI 867 ist ebenfalls erfolgreich.
+- Die nachfolgende vollständige UI-/Designharmonisierung, Dashboard-/Admin-Ausbau und praktische lokale Widget-/Launcher-/OBS-Abnahme sind in dieser Phase noch nicht abgeschlossen. Externe Callbackwerte, Environment Groups und Staging-Datenbankziel bleiben unbestätigt. Es gab kein Render-Deployment, keine DNS-/Provideränderung, keine Migration und keine Produktionsaktion.
+
+### Launcher UI-Fertigstellung – Projektkontext und kleine Fenster
+
+- `launcher/main.js` begrenzt die bereits vorhandenen Projekt-ID- und Projekttitel-Felder aus dem Exportmanifest auf 120 bzw. 160 Zeichen, bevor der Jobzustand an den Renderer geht.
+- `launcher/renderer/index.html` und `renderer.js` zeigen Job-ID, Typ, Projekttitel und Projekt-ID an. Nicht zugeordnete Jobs zeigen „Kein Projekt zugeordnet“. Der Projekttitel wird ausschließlich über `textContent` ausgegeben; ein synthetischer HTML-Payload erzeugte keine DOM-Elemente oder Eventhandler.
+- `launcher/renderer/styles.css` beseitigt die 760-px-Mindestbreite, ergänzt responsive Fakten-/Projektfelder und stapelt die Marken-Kopfzeile unter 480 px in einem lesbaren Raster. Browseransicht bei 1280 px und 390 px geprüft; letzterer Screenshot wurde nach einer Sichtkontrolle der Titelumbrüche neu erstellt.
+- Neue praktische Renderer-Prüfung `scripts/test-launcher-renderer-ui.mjs` lädt die echte lokale Launcher-HTML-/CSS-/JS-Oberfläche in Chromium mit ausschließlich synthetischen Testzuständen. Sie prüft Projektbezug, Textausgabe gegen XSS, Projekt-ID, Konsolenfehler und horizontalen Überlauf und erstellt nur lokale Temp-Screenshots unter `%TEMP%\cfs-launcher-renderer-phase13\`.
+- Ergebnisse: `node scripts/test-launcher-renderer-ui.mjs` PASS für Desktop und Smartphone; `npm.cmd --prefix launcher test` PASS, 26/26; `npm.cmd --prefix launcher run check` PASS, 5/5; vollständiges `npm.cmd run check` PASS einschließlich des neuen Renderer-Browserlaufs, 13 PowerShell-Skripte sowie bestehender Projektregressionen. `git diff --check` PASS. Die Anzeige prüft synthetische Daten, nicht den echten sichtbaren Electron-Prozess oder die Website-3-Serververbindung.
+- Launcher-Änderung wurde als `4aad7d11547fd0482a2cb2fe6a945927420ad822` (`feat(launcher): surface project context responsively`) auf `codex/platform-design-20261212` gepusht. GitHub Actions-Lauf 868 für diesen Commit: **SUCCESS**; vollständiger Job einschließlich `npm run check`, Launcher-/OBS-Simulation, isolierter PostgreSQL-18-Prüfungen, authentifizierter Browsermatrix und Desktop-/Mobile-Lighthouse erfolgreich. Dies ist ein Feature-Branch-Push, kein PR, Merge oder Deployment.
+- Lokale Renderer-Screenshots liegen unter `%TEMP%\cfs-launcher-renderer-phase13\1280x900.png` und `390x844.png`; sie zeigen nur synthetische Testzustände und wurden nicht committed.
+- Weiter offen: sichtbarer Windows-Electron-Smoke im normalen Benutzerkontext (die verwaltete Restricted-Token-Umgebung blockierte Electron), reale isolierte Website-/PostgreSQL-Kopplung, OBS-Lesehandshake und Widget-Erstellung/Speicherung/Wiederöffnen/Counter/Timer/Browserquelle. Diese Funktionen sind nicht durch den synthetischen Renderer-Test abgenommen. Die breite individuelle Design- und Funktionsharmonisierung der übrigen Studios sowie Creator Dashboard und Admin Center ist noch nicht abgeschlossen. Externe Callbackwerte, Environment Groups und Staging-Datenbankziel bleiben unbestätigt; kein Deployment, keine DNS-/Provideränderung, Migration oder Produktionsaktion wurde ausgelöst.
