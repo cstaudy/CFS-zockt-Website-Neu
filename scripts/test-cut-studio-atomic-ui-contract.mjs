@@ -13,6 +13,12 @@ assert.match(ui, /readVisibleClips\(\)/,
   "Main Save action must collect visible clip rows, not only project settings");
 assert.match(ui, /method:"PUT",body:JSON\.stringify\(\{project,clips\}\)/,
   "Project and clips must be sent in one atomic PUT");
+assert.match(ui, /changedDuringSave=cutProjectSnapshot\(\)!==submittedProjectSnapshot\|\|cutClipsSnapshot\(\)!==submittedClipsSnapshot/,
+  "Edits made during the request must remain visible and unsaved rather than being replaced by the response");
+assert.match(ui, /Weitere Änderungen sind noch nicht gespeichert/,
+  "A Cut export must wait until edits made during save are persisted");
+assert.match(await readFile(new URL("../scripts/test-authenticated-browser.mjs", import.meta.url), "utf8"), /Cut Studio keeps later edits visible after the first commit/,
+  "Authenticated browser flow must exercise a delayed-save race");
 const updates = ui.match(/if\(Number\.isSafeInteger\(d\.project_version\)\)state\.project\.version=d\.project_version;/g) || [];
 assert.equal(updates.length, 3,
   "Create, reorder and delete actions must update the editor project version");

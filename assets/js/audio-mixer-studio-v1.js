@@ -14,7 +14,7 @@
     const status = root.querySelector('#mixStatus'), play = root.querySelector('#mixPlay'), stop = root.querySelector('#mixStop'), download = root.querySelector('#mixDownload');
     const saveToLibrary = root.querySelector('#mixSaveToLibrary'), openCut = root.querySelector('#mixOpenCut');
     const master = root.querySelector('#mixMasterGain'), peakLimit = root.querySelector('#mixPeakLimit');
-    let audioContext = null, activeSource = null, loading = 0, saving = false, savedAsset = null;
+    let audioContext = null, activeSource = null, loading = 0, saving = false, savedAsset = null, mixRevision = 0;
     const setStatus = (message, isError = false) => { status.textContent = message; status.classList.toggle('danger', isError); };
     const updateButtons = () => {
       const usable = tracks.some(track => track.buffer && !track.mute.checked);
@@ -23,6 +23,7 @@
       saveToLibrary.disabled = !usable || loading > 0 || saving;
     };
     const clearSavedMix = () => {
+      mixRevision++;
       savedAsset = null;
       openCut.hidden = true;
       openCut.href = '/pages/cut-studio.html';
@@ -124,7 +125,7 @@
       if (saving || saveToLibrary.disabled) return;
       saving = true; updateButtons(); clearSavedMix();
       try {
-        const mix = readMix(), wav = core.encodeWav(mix);
+        const mix = readMix(), revision = mixRevision, wav = core.encodeWav(mix);
         const response = await fetch('/api/creator/widget-studio/assets', {
           method: 'POST', credentials: 'same-origin',
           headers: {'content-type': 'audio/wav', 'x-cfs-file-name': encodeURIComponent('cfs_zockt-audio-mix.wav')},
@@ -134,6 +135,10 @@
         if (!response.ok) throw new Error(payload.error === 'AUTHENTICATION_REQUIRED' || response.status === 401 ? 'Melde dich an, um den Mix in deiner Medienbibliothek zu speichern.' : payload.error || 'Der Mix konnte nicht gespeichert werden.');
         const asset = payload.asset;
         if (!asset || asset.media_type !== 'audio' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(asset.id || ''))) throw new Error('Die Medienbibliothek hat keine gültige Audio-Referenz zurückgegeben.');
+        if (revision !== mixRevision) {
+          setStatus('Der Upload enthält den vorherigen Mix. Deine neueren Änderungen sind nicht verknüpft; speichere den aktuellen Mix erneut.', true);
+          return;
+        }
         savedAsset = asset;
         openCut.href = '/pages/cut-studio.html?audio_asset=' + encodeURIComponent(asset.id);
         openCut.hidden = false;

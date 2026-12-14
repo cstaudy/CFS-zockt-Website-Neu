@@ -77,6 +77,83 @@ export async function getWidget(req, id) {
   return result.rows[0] ? { widget: widget(result.rows[0]), registry, tiktok: { connected: false }, live: { connected: false } } : { error: "WIDGET_NOT_FOUND", status: 404 };
 }
 
+export async function controlManualWidget(req, id, body) {
+  const account = await requireAccount(req);
+  if (!account) return { error: "AUTHENTICATION_REQUIRED", status: 401 };
+  if (!UUID.test(String(id))) return { error: "WIDGET_NOT_FOUND", status: 404 };
+  if (!body || typeof body !== "object" || Array.isArray(body) ||
+      !["increment", "reset"].includes(body.action) ||
+      !Number.isSafeInteger(body.expected_version) || body.expected_version < 1) {
+    return { error: "INVALID_WIDGET_CONTROL", status: 400 };
+  }
+  if (body.action === "increment" && (!Number.isSafeInteger(body.amount) || body.amount === 0 || Math.abs(body.amount) > 1000)) {
+    return { error: "INVALID_WIDGET_CONTROL_AMOUNT", status: 400 };
+  }
+
+  const client = await getPool().connect();
+  try {
+    await client.query("BEGIN");
+    const found = await client.query(
+      "select id, name, data, status, version, created_at, updated_at from creator_projects where id=$1 and account_id=$2 and kind='widget' and status <> 'archived' for update",
+      [id, account.id]
+    );
+    const row = found.rows[0];
+    if (!row) {
+      await client.query("ROLLBACK");
+      return { error: "WIDGET_NOT_FOUND", status: 404 };
+    }
+    if (Number(row.version) !== body.expected_version) {
+      await client.query("ROLLBACK");
+      return { error: "WIDGET_VERSION_CONFLICT", status: 409 };
+    }
+
+    const data = row.data || {};
+    const snapshots = widgetConfigs(data, row.status);
+    const type = data.widget_type || snapshots.draft?.widgetType;
+    const mode = registry.find(item => item.key === type)?.mode;
+    const manualGoal = snapshots.draft?.source_kind === "manual" && snapshots.draft?.mode === "goal";
+    if (mode !== "manual_counter" && !manualGoal) {
+      await client.query("ROLLBACK");
+      return { error: "WIDGET_CONTROL_UNSUPPORTED", status: 409 };
+    }
+
+    const current = Number(snapshots.draft?.settings?.manualValue || 0);
+    if (!Number.isSafeInteger(current) || current < 0 || current > 1_000_000_000) {
+      await client.query("ROLLBACK");
+      return { error: "INVALID_WIDGET_CONTROL_STATE", status: 409 };
+    }
+    const nextValue = body.action === "reset" ? 0 : current + body.amount;
+    if (!Number.isSafeInteger(nextValue) || nextValue < 0 || nextValue > 1_000_000_000) {
+      await client.query("ROLLBACK");
+      return { error: "WIDGET_CONTROL_VALUE_OUT_OF_RANGE", status: 400 };
+    }
+
+    const draft = { ...snapshots.draft, settings: { ...(snapshots.draft.settings || {}), manualValue: nextValue } };
+    const nextData = { ...data, config: draft, draft_config: draft };
+    if (row.status === "published" && snapshots.published) {
+      nextData.published_config = {
+        ...snapshots.published,
+        settings: { ...(snapshots.published.settings || {}), manualValue: nextValue }
+      };
+    }
+    const updated = await client.query(
+      "update creator_projects set data=$3::jsonb, version=version+1, updated_at=now() where id=$1 and account_id=$2 and version=$4 returning id, name, data, status, version, created_at, updated_at",
+      [id, account.id, JSON.stringify(nextData), body.expected_version]
+    );
+    if (!updated.rows[0]) {
+      await client.query("ROLLBACK");
+      return { error: "WIDGET_VERSION_CONFLICT", status: 409 };
+    }
+    await client.query("COMMIT");
+    return { widget: widget(updated.rows[0]), registry, tiktok: { connected: false }, live: { connected: false } };
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 export async function updateWidget(req, id, body, publish = false) {
   const account = await requireAccount(req);
   if (!account) return { error: "AUTHENTICATION_REQUIRED", status: 401 };

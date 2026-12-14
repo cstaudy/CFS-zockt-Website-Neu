@@ -26,7 +26,7 @@ import { publicReviews } from "./src/reviews.js";
 import { createProject, deleteProject, listProjects, updateProject, requireAdmin, requireAccount } from "./src/projects.js";
 import { createScene, listScenes, updateScene } from "./src/studio-adapter.js";
 import { getPublicScene } from "./src/scene-output.js";
-import { createWidget, getWidget, listWidgets, updateWidget } from "./src/widget-adapter.js";
+import { controlManualWidget, createWidget, getWidget, listWidgets, updateWidget } from "./src/widget-adapter.js";
 import { getPublicWidget } from "./src/widget-output.js";
 import { listAssets, uploadAsset, updateAsset, deleteAsset } from "./src/assets.js";
 import { createPackage, listPackages, listShopCatalog, listPublicShopCatalog, getTechnicalShopProduct, convertBundle } from "./src/packages.js";
@@ -1034,6 +1034,11 @@ async function handle(req, res) {
   if (url.pathname === "/api/creator/widget-studio/widgets" && method === "POST") {
     const result = await createWidget(req, await readJson(req));
     return result.error ? json(res, result.status, { error: result.error }) : json(res, 201, result);
+  }
+  const widgetControlMatch = url.pathname.match(/^\/api\/creator\/widget-studio\/widgets\/([^/]+)\/control$/);
+  if (widgetControlMatch && method === "POST") {
+    const result = await controlManualWidget(req, decodeURIComponent(widgetControlMatch[1]), await readJson(req));
+    return result.error ? json(res, result.status, result) : json(res, 200, result);
   }
   const widgetMatch = url.pathname.match(/^\/api\/creator\/widget-studio\/widgets\/([^/]+)(?:\/(draft|publish))?$/);
   if (widgetMatch && method === "GET") {

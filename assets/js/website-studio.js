@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const $ = selector => document.querySelector(selector);
-  const state = { pages: [], availablePages: [], selected: null, version: null, history: [], historyIndex: -1, selectedPath: null, workspace: null, previewMode: "desktop", available: false };
+  const state = { pages: [], availablePages: [], selected: null, version: null, history: [], historyIndex: -1, selectedPath: null, workspace: null, previewMode: "desktop", available: false, saving: false, lastSavedDocument: "" };
   let workspaceReady = Promise.resolve();
   const originalDesign = { background: "/assets/img/brand/cfs-site-background-r110.webp", logo: "/assets/img/brand/cfs-zockt-mark-clean-lossless.webp", font_family: "Inter, system-ui, sans-serif", colors: { accent: "#18d7f0", surface: "#071a2a", text: "#f4fbff", muted: "#a7bfd2" }, header: { title: "cfs_zockt", show_logo: "true" }, footer: { text: "Gaming. Streams. Designs." } };
   const components = ["section", "container", "heading", "text", "image", "button", "card", "hero", "divider", "notice", "product_grid", "community", "platform_stats", "creator_tool_link"];
@@ -52,8 +52,8 @@
     });
     if (!state.available) return;
     const setDisabled = (selector, disabled) => { const control = $(selector); if (control) control.disabled = Boolean(disabled); };
-    setDisabled("#studioSave", !hasPage);
-    setDisabled("#studioPublish", !hasPage);
+    setDisabled("#studioSave", !hasPage || state.saving);
+    setDisabled("#studioPublish", !hasPage || state.saving || hasUnsavedPageChanges());
     setDisabled("#studioVersions", !state.selected);
     setDisabled("#studioUndo", state.historyIndex <= 0);
     setDisabled("#studioRedo", state.historyIndex < 0 || state.historyIndex >= state.history.length - 1);
@@ -71,6 +71,14 @@
   }
 
   function emptyDocument() { return { version: 1, children: [{ type: "hero", title: "Neue Website-Seite", text: "Sicherer Entwurf im Website Studio." }] }; }
+
+  function hasUnsavedPageChanges() {
+    return Boolean(state.saving || (state.version?.document && JSON.stringify(state.version.document) !== state.lastSavedDocument));
+  }
+  window.addEventListener("beforeunload", event => {
+    if (!hasUnsavedPageChanges()) return;
+    event.preventDefault(); event.returnValue = "";
+  });
 
   function selectedNode() {
     let node = state.version?.document;
@@ -200,9 +208,12 @@
 
   async function selectPage(id) {
     await workspaceReady;
+    if (state.saving) { notice("Der aktuelle Entwurf wird noch gespeichert. Bitte warte vor dem Seitenwechsel.", true); return; }
+    if (String(state.selected?.id || "") !== String(id) && hasUnsavedPageChanges() && !window.confirm("Der aktuelle Seitenentwurf enthält ungespeicherte Änderungen. Seite trotzdem wechseln und Änderungen verwerfen?")) return;
     const data = await api(`/api/admin/website-studio/pages/${encodeURIComponent(id)}`);
     state.selected = data.page;
     state.version = data.version || { revision: data.page.revision, document: emptyDocument() };
+    state.lastSavedDocument = JSON.stringify(state.version.document);
     state.history = [JSON.stringify(state.version.document)];
     state.historyIndex = 0;
     state.selectedPath = null;
@@ -236,25 +247,40 @@
   function redo() { if (state.historyIndex >= state.history.length - 1) return; state.historyIndex++; state.version.document = JSON.parse(state.history[state.historyIndex]); render(); }
 
   async function save() {
-    if (!state.selected || !state.version) return;
-    const data = await api(`/api/admin/website-studio/pages/${encodeURIComponent(state.selected.id)}`, { method: "PUT", body: JSON.stringify({ expected_revision: state.selected.revision, document: state.version.document }) });
-    state.selected = data.page; state.version = data.version; state.history = [JSON.stringify(state.version.document)]; state.historyIndex = 0; state.pages = state.pages.map(page => page.id === data.page.id ? data.page : page);
-    notice("Entwurf gespeichert. Veröffentlichung bleibt ein separater Schritt."); render();
+    if (!state.selected || !state.version || state.saving) return false;
+    const pageId = state.selected.id, expectedRevision = state.selected.revision;
+    const submittedDocument = clone(state.version.document), submittedJson = JSON.stringify(submittedDocument);
+    state.saving = true; applyControlState();
+    try {
+      const data = await api(`/api/admin/website-studio/pages/${encodeURIComponent(pageId)}`, { method: "PUT", body: JSON.stringify({ expected_revision: expectedRevision, document: submittedDocument }) });
+      const changedDuringSave = JSON.stringify(state.version?.document) !== submittedJson;
+      state.selected = data.page;
+      state.version = changedDuringSave ? { ...data.version, document: state.version.document } : data.version;
+      state.lastSavedDocument = submittedJson;
+      state.pages = state.pages.map(page => page.id === data.page.id ? data.page : page);
+      if (!changedDuringSave) { state.history = [JSON.stringify(state.version.document)]; state.historyIndex = 0; }
+      notice(changedDuringSave ? "Stand gespeichert. Weitere Änderungen bleiben als Entwurf offen; bitte erneut speichern." : "Entwurf gespeichert. Veröffentlichung bleibt ein separater Schritt.");
+      render();
+      return true;
+    } finally { state.saving = false; applyControlState(); }
   }
 
   async function publish() {
     if (!state.selected || !window.confirm("Diesen aktuellen Entwurf lokal veröffentlichen?")) return;
+    if (hasUnsavedPageChanges()) { notice("Bitte zuerst den aktuellen Entwurf speichern. Veröffentlicht wird nur der bestätigte Stand.", true); return; }
     const data = await api(`/api/admin/website-studio/pages/${encodeURIComponent(state.selected.id)}/publish`, { method: "POST", body: JSON.stringify({ expected_revision: state.selected.revision }) });
     state.selected = data.page; state.pages = state.pages.map(page => page.id === data.page.id ? data.page : page); notice("Entwurf veröffentlicht; externe Plattformaktionen wurden nicht ausgelöst."); render();
   }
 
   async function restoreVersion() {
     if (!state.selected) return;
+    if (state.saving) { notice("Der aktuelle Entwurf wird noch gespeichert. Bitte warte vor dem Wiederherstellen.", true); return; }
+    if (hasUnsavedPageChanges() && !window.confirm("Die ungespeicherten Änderungen verwerfen und eine frühere Revision wiederherstellen?")) return;
     const data = await api(`/api/admin/website-studio/pages/${encodeURIComponent(state.selected.id)}/versions`);
     const revision = window.prompt(`Welche Revision wiederherstellen? Verfügbar: ${(data.versions || []).map(item => item.revision).join(", ")}`);
     if (!revision) return;
     const result = await api(`/api/admin/website-studio/pages/${encodeURIComponent(state.selected.id)}/versions`, { method: "POST", body: JSON.stringify({ expected_revision: state.selected.revision, target_revision: Number(revision) }) });
-    state.selected = result.page; state.version = result.version; state.history = [JSON.stringify(state.version.document)]; state.historyIndex = 0; state.selectedPath = null; notice(`Revision ${revision} als neuer Entwurf wiederhergestellt.`); render();
+    state.selected = result.page; state.version = result.version; state.lastSavedDocument = JSON.stringify(state.version.document); state.history = [state.lastSavedDocument]; state.historyIndex = 0; state.selectedPath = null; notice(`Revision ${revision} als neuer Entwurf wiederhergestellt.`); render();
   }
 
   function openNew() { $("#studioDialog").hidden = false; document.querySelector("#studioNewForm input")?.focus(); }

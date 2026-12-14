@@ -1,7 +1,7 @@
 (()=>{"use strict";
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const state={scenes:[],widgets:[],scene:null,sceneOriginalName:null,config:null,selected:null,selectedIds:[],zoom:.38,dirty:false,drag:null,maxScenes:0,entitlements:{},snap:true};
+const state={scenes:[],widgets:[],scene:null,sceneOriginalName:null,config:null,selected:null,selectedIds:[],zoom:.38,dirty:false,savingPromise:null,drag:null,maxScenes:0,entitlements:{},snap:true};
 const clone=v=>JSON.parse(JSON.stringify(v));
 const history=window.CFSR50History.create(sceneDefaults(),60);
 function syncHistoryButtons(){
@@ -151,8 +151,8 @@ function scheduleSceneQualityRefresh(){
 function syncSceneSaveStatus(){
   const indicator=$("#sceneUnsavedStatus");
   if(!indicator)return;
-  indicator.hidden=!state.dirty;
-  indicator.textContent=state.dirty?"Änderungen nicht gespeichert":"";
+  indicator.hidden=!state.dirty&&!state.savingPromise;
+  indicator.textContent=state.savingPromise?"Speichert …":state.dirty?"Änderungen nicht gespeichert":"";
 }
 function confirmDiscardSceneChanges(){
   return !state.dirty||window.confirm("Diese Scene hat ungespeicherte Änderungen. Änderungen verwerfen und fortfahren?")===true;
@@ -346,7 +346,7 @@ async function create(key){
 async function duplicateScene(){
   if(!state.scene||!state.config)return false;
   if(state.maxScenes>0&&state.scenes.length>=state.maxScenes){toast(`Dein Zugriff erlaubt maximal ${state.maxScenes} Scenes.`,true);return false}
-  if(state.dirty)await save();
+  if(state.dirty&&!await save())return false;
   const source=state.scene;
   const sourceName=$("#sceneName")?.value||source.name;
   const config=window.CFSSceneCopy.duplicateConfig(state.config);
@@ -366,13 +366,39 @@ function open(id){
   const p=profile();state.zoom=Math.min(Math.min(900,Math.max(320,innerWidth-560))/p.width,610/p.height);render();
 }
 async function save(){
-  const d=await CFS.json(`/api/creator/widget-studio/scenes/${encodeURIComponent(state.scene.id)}`,{method:"PUT",body:JSON.stringify({name:$("#sceneName").value,config:state.config,expected_version:state.scene.version})});
-  state.scene=d.scene;state.config=clone(d.scene.draft_config);state.config.transition=normalizeTransition(state.config.transition);state.dirty=false;syncSceneSaveStatus();await load();toast("Scene gespeichert.");
+  if(state.savingPromise)return state.savingPromise;
+  if(!state.scene||!state.config)return false;
+  const sceneId=String(state.scene.id),expectedVersion=state.scene.version;
+  const configSnapshot=clone(state.config),nameSnapshot=String($("#sceneName")?.value??state.scene.name??"");
+  const savePromise=(async()=>{
+    try{
+      const d=await CFS.json(`/api/creator/widget-studio/scenes/${encodeURIComponent(sceneId)}`,{method:"PUT",body:JSON.stringify({name:nameSnapshot,config:configSnapshot,expected_version:expectedVersion})});
+      const changedDuringSave=String(state.scene?.id)!==sceneId||JSON.stringify(state.config)!==JSON.stringify(configSnapshot)||String($("#sceneName")?.value??state.scene?.name??"")!==nameSnapshot;
+      if(String(state.scene?.id)!==sceneId)return false;
+      state.scene=d.scene;
+      state.sceneOriginalName=d.scene.name;
+      state.scenes=state.scenes.map(scene=>String(scene.id)===sceneId?d.scene:scene);
+      if(changedDuringSave){
+        state.config=clone(state.config);state.config.transition=normalizeTransition(state.config.transition);
+        state.scene.name=String($("#sceneName")?.value??state.scene.name);
+        state.dirty=true;syncSceneSaveStatus();renderScenes();
+        toast("Der gespeicherte Stand ist sicher. Neuere Änderungen sind noch offen.",true);
+        return false;
+      }
+      state.config=clone(d.scene.draft_config);state.config.transition=normalizeTransition(state.config.transition);
+      state.dirty=false;resetHistory();syncSceneSaveStatus();renderScenes();editor();
+      toast("Scene gespeichert.");return true;
+    }finally{
+      state.savingPromise=null;syncSceneSaveStatus();
+    }
+  })();
+  state.savingPromise=savePromise;syncSceneSaveStatus();
+  return savePromise;
 }
 async function publish(){
   const quality=sceneQualityReport();
   if(quality&&quality.errors.length){sceneQualityReport({openPanel:true});throw new Error(`Scene noch nicht bereit: ${quality.errors.length} Fehler im Qualitätscheck.`);}
-  if(state.dirty)await save();
+  if(state.dirty&&!await save())return;
   const d=await CFS.json(`/api/creator/widget-studio/scenes/${encodeURIComponent(state.scene.id)}/publish`,{method:"POST",body:JSON.stringify({expected_version:state.scene.version})});
   state.scene=d.scene;await load();toast("Scene veröffentlicht.");
 }

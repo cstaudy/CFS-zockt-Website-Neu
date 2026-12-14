@@ -98,7 +98,7 @@ async function cdpConnect() {
 }
 
 async function nativePlaywrightConnect() {
-  const browser = await chromium.launch({ headless: true, args: ["--disable-gpu"] });
+  const browser = await chromium.launch({ headless: process.env.CFS_BROWSER_HEADLESS !== "no", args: ["--disable-gpu"] });
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();
   const call = async (method, params = {}) => {
@@ -447,6 +447,18 @@ try {
         const record = { ...snapshot, account: account.display_name, requested_path: targetPath, viewport_name: viewport.name };
         results.push(record);
         if (record.overflow || record.missingAlt || record.unlabeledInputs) errors.push(record);
+        if (account === accounts.creator && targetPath === "/pages/dashboard.html" && viewport.width <= 760) {
+          const dashboardMobile = await evaluate(cdp, `(() => { const sidebar=document.querySelector('.cfs-global-sidebar'); const onboarding=document.querySelector('.cfs-onboarding-v4'); return { sidebarDisplay:sidebar?getComputedStyle(sidebar).display:'missing', onboardingClient:onboarding?.clientWidth||0, onboardingScroll:onboarding?.scrollWidth||0, viewport:innerWidth }; })()`);
+          assert(dashboardMobile.sidebarDisplay === "none" || dashboardMobile.sidebarDisplay === "missing",
+            `Mobile dashboard must not render a second horizontally scrolling navigation bar: ${JSON.stringify(dashboardMobile)}`);
+          assert(dashboardMobile.onboardingScroll <= dashboardMobile.onboardingClient + 1,
+            `Mobile onboarding content must fit its card: ${JSON.stringify(dashboardMobile)}`);
+        }
+        if (account === accounts.creator && viewport.width === 768 && ["/pages/widget-studio.html", "/pages/stream-maker.html"].includes(targetPath)) {
+          const helpLayout = await evaluate(cdp, `(() => { const strip=document.querySelector('.cfs-help-strip'); if(!strip)return null; const copy=strip.querySelector('.cfs-help-strip-copy')?.getBoundingClientRect(); const actions=strip.querySelector('.cfs-help-strip-actions')?.getBoundingClientRect(); return {copyBottom:copy?.bottom||0,actionsTop:actions?.top||0,actionsWidth:actions?.width||0,stripWidth:strip.clientWidth}; })()`);
+          if (helpLayout?.actionsWidth) assert(helpLayout.actionsTop >= helpLayout.copyBottom - 1,
+            `Tablet help actions must wrap below readable help text: ${JSON.stringify(helpLayout)}`);
+        }
         if (targetPath === "/pages/creator-suite.html") {
           const shell = await evaluate(cdp, `(() => { const visible = node => { if (!node) return false; const style = getComputedStyle(node); const rect = node.getBoundingClientRect(); return style.display !== "none" && style.visibility !== "hidden" && rect.width > 0 && rect.height > 0; }; const nav = document.querySelector(".cfs-r23-top .cfs-r14-links"); const menuTrigger = document.querySelector(".cfs-r23-menu > summary"); return { width: innerWidth, visibleTopHeaders: [...document.querySelectorAll("body > header")].filter(visible).length, visiblePrimaryNav: visible(nav), primaryNavLinks: nav?.querySelectorAll("a[href]").length || 0, visibleMenuTrigger: visible(menuTrigger), visibleFooters: [...document.querySelectorAll("body > footer")].filter(visible).length, contentWidth: document.documentElement.scrollWidth }; })()`);
           assert.equal(shell.width, viewport.width, `Creator Suite viewport width must be ${viewport.width}px.`);
@@ -573,6 +585,7 @@ try {
   const studioTitle = `Browser Studio ${randomUUID().slice(0, 8)}`;
   const studioTextV1 = `Browser-Text ${randomUUID().slice(0, 8)}`;
   const studioTextV2 = `Browser-Text-Revision ${randomUUID().slice(0, 8)}`;
+  const studioTextV3 = `Browser-Text-Während-Speichern ${randomUUID().slice(0, 8)}`;
   await browserNavigate("/pages/website-studio.html");
   await browserWait("Boolean(document.querySelector('#studioNew') && !document.querySelector('#studioNew').disabled && document.querySelector('#studioDesignSave') && document.querySelector('#studioPageList'))", "Website Studio controls enabled");
   await browserClick("#studioNew");
@@ -588,17 +601,28 @@ try {
   await browserWait(`document.querySelector('#studioRevision')?.textContent.startsWith('Revision 2 ·') && document.querySelector('#studioNotice')?.textContent.includes('Entwurf gespeichert') && document.querySelector('#studioCanvas')?.innerText.includes(${JSON.stringify(studioTextV1)})`, "Website Studio draft revision 2 committed");
   await browserClick("#studioCanvas [data-node-path]");
   await browserSetValue("#studioProperties textarea[data-prop=text]", studioTextV2);
+  const studioPageId = await evaluate(cdp, `(() => [...document.querySelectorAll('#studioPageList button[data-page-id]')].find(button => button.innerText.includes(${JSON.stringify(studioTitle)}))?.dataset.pageId || '')()`);
+  assert(studioPageId, "Website Studio test page remains selected");
+  await evaluate(cdp, `(() => { const original=window.fetch.bind(window);let delayed=false;window.__cfsRestoreFetch=()=>{window.fetch=original;delete window.__cfsRestoreFetch};window.fetch=async(input,init={})=>{const url=String(typeof input==='string'?input:input.url||'');if(!delayed&&url.includes(${JSON.stringify(`/api/admin/website-studio/pages/${studioPageId}`)})&&String(init.method||'GET').toUpperCase()==='PUT'){delayed=true;await new Promise(resolve=>setTimeout(resolve,900));}return original(input,init)};return true})()`);
+  try {
+    await browserClick("#studioSave");
+    await browserWait("document.querySelector('#studioSave')?.disabled === true", "Website Studio draft save starts");
+    await browserSetValue("#studioProperties textarea[data-prop=text]", studioTextV3);
+    await browserWait("document.querySelector('#studioSave')?.disabled === false && document.querySelector('#studioNotice')?.textContent.includes('Weitere Änderungen bleiben als Entwurf offen') && document.querySelector('#studioCanvas')?.innerText.includes(" + JSON.stringify(studioTextV3) + ")", "Website Studio preserves edits made during an in-flight save", 100);
+  } finally {
+    await evaluate(cdp, "window.__cfsRestoreFetch?.()");
+  }
   await browserClick("#studioSave");
-  await browserWait(`document.querySelector('#studioRevision')?.textContent.startsWith('Revision 3 ·') && document.querySelector('#studioNotice')?.textContent.includes('Entwurf gespeichert') && document.querySelector('#studioCanvas')?.innerText.includes(${JSON.stringify(studioTextV2)})`, "Website Studio draft revision 3 committed");
+  await browserWait(`document.querySelector('#studioRevision')?.textContent.startsWith('Revision 4 ·') && document.querySelector('#studioNotice')?.textContent.includes('Entwurf gespeichert') && document.querySelector('#studioCanvas')?.innerText.includes(${JSON.stringify(studioTextV3)})`, "Website Studio resaves edits preserved during the prior request");
   await evaluate(cdp, "window.prompt = () => '2'; true");
   await browserClick("#studioVersions");
-  await browserWait(`document.querySelector('#studioRevision')?.textContent.startsWith('Revision 4 ·') && document.querySelector('#studioNotice')?.textContent.includes('Revision 2') && document.querySelector('#studioCanvas')?.innerText.includes(${JSON.stringify(studioTextV1)})`, "Website Studio version 2 restored as revision 4");
+  await browserWait(`document.querySelector('#studioRevision')?.textContent.startsWith('Revision 5 ·') && document.querySelector('#studioNotice')?.textContent.includes('Revision 2') && document.querySelector('#studioCanvas')?.innerText.includes(${JSON.stringify(studioTextV1)})`, "Website Studio version 2 restored as revision 5");
   const restoredText = await evaluate(cdp, "document.querySelector('#studioCanvas')?.innerText || ''");
   assert(restoredText.includes(studioTextV1), "Website Studio version restore did not restore the earlier text");
   await browserNavigate("/pages/website-studio.html");
   await browserWait(`document.querySelector('#studioPageList')?.innerText.includes(${JSON.stringify(studioTitle)})`, "Website Studio persisted page after reload");
   await evaluate(cdp, `(() => { const button = [...document.querySelectorAll('#studioPageList button[data-page-id]')].find(item => item.innerText.includes(${JSON.stringify(studioTitle)})); if (!button) throw new Error('Persisted Website Studio page was not selectable'); button.click(); return true; })()`);
-  await browserWait(`document.querySelector('#studioRevision')?.textContent.startsWith('Revision 4 ·') && document.querySelector('#studioCanvas')?.innerText.includes(${JSON.stringify(studioTextV1)})`, "Website Studio persisted revision 4 after reload");
+  await browserWait(`document.querySelector('#studioRevision')?.textContent.startsWith('Revision 5 ·') && document.querySelector('#studioCanvas')?.innerText.includes(${JSON.stringify(studioTextV1)})`, "Website Studio persisted revision 5 after reload");
   const persistedStudioText = await evaluate(cdp, "document.querySelector('#studioCanvas')?.innerText || ''");
   assert(persistedStudioText.includes(studioTextV1), "Website Studio text was not persisted after reload");
   const designTitle = `Browser Design ${randomUUID().slice(0, 8)}`;
@@ -609,7 +633,7 @@ try {
   await browserWait(`document.querySelector('#studioHeaderTitle')?.value === ${JSON.stringify(designTitle)}`, "Website Studio global design persistence");
   await browserClick("#studioDesignRestore");
   await browserWait("document.querySelector('#studioHeaderTitle')?.value === 'cfs_zockt' && document.querySelector('#studioNotice')?.textContent.includes('Ursprüngliches CFS-Design als neuer lokaler Entwurf gespeichert')", "Website Studio original design restore committed");
-  functionalFlows.website_studio = { created_page: true, edited_text: true, saved_after_reload: true, restored_version: true, saved_global_design: true, restored_original_design: true, published: false };
+  functionalFlows.website_studio = { created_page: true, edited_text: true, autosave_race_preserves_latest_edit: true, saved_after_reload: true, restored_version: true, saved_global_design: true, restored_original_design: true, published: false };
 
   const productKey = `browser-shop-${randomUUID().slice(0, 8)}`;
   const productTitle = `Browser Shop Draft ${randomUUID().slice(0, 8)}`;
@@ -679,6 +703,26 @@ try {
   const cutReloaded = await request("GET", `/api/creator/cut-studio/projects/${cutId}`, { cookie: accounts.creator.cookie });
   assert.equal(cutReloaded.status, 200);
   assert.equal(cutReloaded.data.clips.length, 1);
+  const cutRaceTitle = `Cut Save Race ${randomUUID().slice(0, 8)}`;
+  const cutRaceFinalTitle = `${cutRaceTitle} latest`;
+  await browserNavigate(`/pages/cut-studio.html?project=${encodeURIComponent(cutId)}`);
+  await browserWait(`document.querySelector('#cutTitle')?.value === ${JSON.stringify(cutReloaded.data.project.title)} && document.querySelector('#cutClipList [data-field="label"]')`, "Cut Studio project and handoff clip open in the editor");
+  await browserSetValue("#cutTitle", cutRaceTitle);
+  await evaluate(cdp, `(() => { const original=window.fetch.bind(window);let delayed=false;window.__cfsRestoreFetch=()=>{window.fetch=original;delete window.__cfsRestoreFetch};window.fetch=async(input,init={})=>{const url=String(typeof input==='string'?input:input.url||'');if(!delayed&&url.includes(${JSON.stringify(`/api/creator/cut-studio/projects/${cutId}/save`)})){delayed=true;await new Promise(resolve=>setTimeout(resolve,900));}return original(input,init)};return true})()`);
+  try {
+    await browserClick("#saveCutProject");
+    await browserWait("document.querySelector('#cutSaveState')?.textContent === 'Wird gespeichert …'", "Cut Studio combined project/clip save starts");
+    await browserSetValue("#cutTitle", cutRaceFinalTitle);
+    await browserWait("document.querySelector('#cutSaveState')?.textContent.includes('Änderungen nicht gespeichert') && document.querySelector('#cutTitle')?.value === " + JSON.stringify(cutRaceFinalTitle), "Cut Studio keeps later edits visible after the first commit", 100);
+  } finally {
+    await evaluate(cdp, "window.__cfsRestoreFetch?.()");
+  }
+  await browserClick("#saveCutProject");
+  await browserWait("document.querySelector('#cutSaveState')?.hidden === true", "Cut Studio saves the later project edits on the next explicit save");
+  const cutRacePersisted = await request("GET", `/api/creator/cut-studio/projects/${cutId}`, { cookie: accounts.creator.cookie });
+  assert.equal(cutRacePersisted.status, 200);
+  assert.equal(cutRacePersisted.data.project.title, cutRaceFinalTitle, "Cut Studio must persist the latest edit rather than the in-flight response snapshot");
+  functionalFlows.cut_studio_save_race = { keeps_later_edits_visible: true, explicit_resave_persists_latest: true };
 
   const widgetCreated = await request("POST", "/api/creator/widget-studio/widgets", { cookie: accounts.creator.cookie, body: { widget_type: "obs_overlay", template_key: "blank", name: `Browser Widget ${randomUUID().slice(0, 8)}` } });
   assert.equal(widgetCreated.status, 201, JSON.stringify(widgetCreated.data));
@@ -689,6 +733,62 @@ try {
   assert.equal(widgetPublished.status, 200, JSON.stringify(widgetPublished.data));
   const publicWidget = await request("GET", `/api/public/widgets/${widget.id}`);
   assert.equal(publicWidget.status, 200);
+
+  await browserNavigate("/pages/widget-studio.html?platform=obs&open=create&quick=manual");
+  await browserWait("document.querySelector('#wsWidgetTypeGrid [data-widget-type=manual_counter]') && document.querySelector('#wsCreateWidget')", "Widget Studio manual create view renders without missing-container errors");
+  await browserClick("#wsCreateWidget");
+  await browserWait("document.querySelector('#wsManualCounterControl')?.hidden === false && document.querySelector('[data-manual-counter=5]')", "manual counter editor opens");
+  await browserClick('[data-manual-counter="5"]');
+  await browserWait("document.querySelector('#wsManualCounterValue')?.textContent === '5'", "manual counter UI persists +5 action");
+  const initialManualWidgetName = await evaluate(cdp, "document.querySelector('#wsWidgetName')?.value || ''");
+  let manualWidgetList = await request("GET", "/api/creator/widget-studio/widgets", { cookie: accounts.creator.cookie });
+  assert.equal(manualWidgetList.status, 200);
+  let manualWidget = manualWidgetList.data.widgets.find(item => item.name === initialManualWidgetName);
+  assert(manualWidget, "The widget created from its actual editor is stored under the signed-in creator");
+  assert.equal(manualWidget.draft_config.settings.manualValue, 5);
+  const queuedSaveName = `Queued autosave ${randomUUID().slice(0, 8)}`;
+  const finalQueuedSaveName = `${queuedSaveName} final`;
+  await evaluate(cdp, `(() => { const original=window.fetch.bind(window); let delayed=false; window.__cfsRestoreFetch=()=>{window.fetch=original;delete window.__cfsRestoreFetch}; window.fetch=async (input,init={})=>{const url=String(typeof input==='string'?input:input.url||'');if(!delayed&&url.includes(${JSON.stringify(`/api/creator/widget-studio/widgets/${manualWidget.id}/draft`)})){delayed=true;await new Promise(resolve=>setTimeout(resolve,1000));}return original(input,init)};return true})()`);
+  try {
+    await browserSetValue("#wsWidgetName", queuedSaveName);
+    await browserWait("document.querySelector('#wsSaveState')?.textContent === 'Speichert…'", "Widget Studio autosave request starts");
+    await browserSetValue("#wsWidgetName", finalQueuedSaveName);
+    await browserWait("document.querySelector('#wsSaveState')?.textContent === 'Gespeichert' && document.querySelector('#wsWidgetName')?.value === " + JSON.stringify(finalQueuedSaveName), "Widget Studio queues edits made during an in-flight save", 100);
+  } finally {
+    await evaluate(cdp, "window.__cfsRestoreFetch?.()");
+  }
+  manualWidgetList = await request("GET", "/api/creator/widget-studio/widgets", { cookie: accounts.creator.cookie });
+  assert.equal(manualWidgetList.status, 200);
+  const persistedQueuedWidget = manualWidgetList.data.widgets.find(item => item.id === manualWidget.id);
+  assert.equal(persistedQueuedWidget.name, finalQueuedSaveName, "Edits made during an in-flight autosave are serialized and persist as the latest revision");
+  manualWidget = persistedQueuedWidget;
+  const manualWidgetPublished = await request("POST", `/api/creator/widget-studio/widgets/${manualWidget.id}/publish`, {
+    cookie: accounts.creator.cookie, body: { expected_version: manualWidget.version }
+  });
+  assert.equal(manualWidgetPublished.status, 200, JSON.stringify(manualWidgetPublished.data));
+  const manualWidgetAdjusted = await request("POST", `/api/creator/widget-studio/widgets/${manualWidget.id}/control`, {
+    cookie: accounts.creator.cookie, body: { action: "increment", amount: 1, expected_version: manualWidgetPublished.data.widget.version }
+  });
+  assert.equal(manualWidgetAdjusted.status, 200, JSON.stringify(manualWidgetAdjusted.data));
+  assert.equal(manualWidgetAdjusted.data.widget.published_config.settings.manualValue, 6);
+  assert.equal((await request("GET", `/api/public/widgets/${manualWidget.id}`)).data.widget.config.settings.manualValue, 6);
+  assert.equal((await request("POST", `/api/creator/widget-studio/widgets/${manualWidget.id}/control`, {
+    cookie: accounts.secondCreator.cookie, body: { action: "increment", amount: 1, expected_version: manualWidgetAdjusted.data.widget.version }
+  })).status, 404, "Counter controls remain scoped to their creator account");
+  assert.equal((await request("POST", `/api/creator/widget-studio/widgets/${manualWidget.id}/control`, {
+    cookie: accounts.creator.cookie, body: { action: "increment", amount: 1, expected_version: manualWidgetPublished.data.widget.version }
+  })).status, 409, "Counter controls reject an outdated revision");
+  const manualWidgetReset = await request("POST", `/api/creator/widget-studio/widgets/${manualWidget.id}/control`, {
+    cookie: accounts.creator.cookie, body: { action: "reset", expected_version: manualWidgetAdjusted.data.widget.version }
+  });
+  assert.equal(manualWidgetReset.status, 200);
+  assert.equal(manualWidgetReset.data.widget.published_config.settings.manualValue, 0);
+  assert.equal((await request("POST", `/api/creator/widget-studio/widgets/${manualWidget.id}/control`, {
+    cookie: accounts.creator.cookie, body: { action: "increment", amount: -1, expected_version: manualWidgetReset.data.widget.version }
+  })).status, 400, "Manual counter cannot decrease below zero");
+  await browserNavigate(`/pages/widget-studio.html?widget=${encodeURIComponent(manualWidget.id)}`);
+  await browserWait("document.querySelector('#wsManualCounterValue')?.textContent === '0'", "manual counter reset survives page reload and matches published state");
+  functionalFlows.widget_studio_manual_counter = { create_view: true, autosave_race_preserves_latest_edit: true, authenticated_persisted_control: true, published_value_update: true, reset: true, lower_bound: true, revision_conflict: true, account_isolation: true, reload_preserves_value: true };
   const sceneCreated = await request("POST", "/api/creator/widget-studio/scenes", { cookie: accounts.creator.cookie, body: { name: `Browser Scene ${randomUUID().slice(0, 8)}`, profile: "landscape", config: { profile: "landscape", canvas: { width: 1920, height: 1080, background: "#020711" }, items: [{ id: "browser-widget", widget_id: widget.id, x: 0, y: 0, scale: 1, visible: true }] } } });
   assert.equal(sceneCreated.status, 201, JSON.stringify(sceneCreated.data));
   const scene = sceneCreated.data.scene;
@@ -772,6 +872,29 @@ try {
   assert(persistedGroupScene.draft_config.items.every(item => !item.group_id), "Ungrouping persists for all group members");
   assert.equal((await request("GET", "/api/public/scenes/" + groupScene.id)).status, 404, "Group editor keeps the draft private");
   functionalFlows.scene_groups = { ui_multi_select: true, grouping: true, align: true, joint_move: true, lock_unlock: true, save_reopen: true, ungroup: true, draft_private: true };
+
+  const uiMakerName = `Browser Maker UI ${randomUUID().slice(0, 8)}`;
+  await browserNavigate("/pages/stream-maker.html");
+  await browserWait("document.querySelector('#name') && document.querySelector('#save')", "Stream Maker editor and save action load");
+  await browserSetValue("#name", uiMakerName);
+  await browserClick("#save");
+  await browserWait("document.querySelector('#saveState')?.textContent === 'Gespeichert'", "Stream Maker first bundle save reports success");
+  let uiMakerList = await request("GET", "/api/creator/stream-maker", { cookie: accounts.creator.cookie });
+  assert.equal(uiMakerList.status, 200);
+  const uiMakerBundle = uiMakerList.data.bundles.find(bundle => bundle.config.name === uiMakerName);
+  assert(uiMakerBundle, "Stream Maker first-save flow created a persistent account bundle");
+  await browserNavigate("/pages/stream-maker.html");
+  await browserWait(`Boolean(document.querySelector('[data-open="${uiMakerBundle.id}"]'))`, "first saved Stream Maker bundle appears after reload");
+  await browserClick(`[data-open="${uiMakerBundle.id}"]`);
+  await browserWait(`document.querySelector('#name')?.value === ${JSON.stringify(uiMakerName)}`, "first saved Stream Maker bundle reopens");
+  await browserSetValue("#subtitle", "Nach dem Reload weiterbearbeitet");
+  await browserClick("#save");
+  await browserWait("document.querySelector('#saveState')?.textContent === 'Gespeichert'", "reopened Stream Maker bundle saves a second revision");
+  uiMakerList = await request("GET", "/api/creator/stream-maker", { cookie: accounts.creator.cookie });
+  const updatedUiMaker = uiMakerList.data.bundles.find(bundle => bundle.id === uiMakerBundle.id);
+  assert(updatedUiMaker.config.elements.some(element => element.subtitle === "Nach dem Reload weiterbearbeitet"),
+    "A reopened Stream Maker bundle persists subsequent edits");
+  functionalFlows.stream_maker_first_save = { create: true, saved_server_side: true, reload_reopen: true, edit_and_resave: true };
 
   const makerConfig = { name: `Browser Maker ${randomUUID().slice(0, 8)}`, design: "aurora", elements: [{ id: "browser-countdown", template: "countdown", label: "Browser Countdown", text: "Browser Countdown", subtitle: "Isolierter Test", width: 960, height: 320, box: { x: 10, y: 28, w: 80, h: 48 }, cutout: { x: 3, y: 4, w: 94, h: 87 }, runtime: { running: false, anchor: 0, elapsed: 0, alertUntil: 0 } }] };
   const makerSaved = await request("POST", "/api/creator/stream-maker", { cookie: accounts.creator.cookie, body: { config: makerConfig } });

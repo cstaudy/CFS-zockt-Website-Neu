@@ -73,8 +73,28 @@ try {
   assert(result.length > 44);
   assert.match(await page.locator('#mixStatus').textContent(), /Spitzen bei −1 dBFS begrenzt/);
   assert.deepEqual(network, [], 'file mixdown must make no HTTP requests');
+  await page.evaluate(() => {
+    window.__mixUploadCalls = [];
+    window.fetch = (url, options) => {
+      window.__mixUploadCalls.push({url, options});
+      if (window.__mixUploadCalls.length === 1) return new Promise(resolve => { window.__resolveMixUpload = resolve; });
+      return Promise.resolve({ok: true, status: 201, json: async () => ({asset: {id: '11111111-1111-4111-8111-111111111111', media_type: 'audio'}})});
+    };
+  });
+  await page.locator('#mixSaveToLibrary').click();
+  await page.waitForFunction(() => window.__mixUploadCalls?.length === 1);
+  await page.locator('#mixVoiceGain').evaluate(element => { element.value = '9'; element.dispatchEvent(new Event('input', {bubbles: true})); });
+  await page.evaluate(() => window.__resolveMixUpload({ok: true, status: 201, json: async () => ({asset: {id: '22222222-2222-4222-8222-222222222222', media_type: 'audio'}})}));
+  await page.getByText(/vorherigen Mix/).waitFor();
+  assert.equal(await page.locator('#mixOpenCut').isHidden(), true, 'An upload response for an older mix must not create a Cut handoff');
+  assert.equal(await page.locator('#mixOpenCut').getAttribute('aria-disabled'), 'true');
+  await page.locator('#mixSaveToLibrary').click();
+  await page.locator('#mixOpenCut').waitFor({state: 'visible'});
+  assert.match(await page.locator('#mixOpenCut').getAttribute('href'), /audio_asset=11111111-1111-4111-8111-111111111111/);
+  assert.equal(await page.evaluate(() => window.__mixUploadCalls.length), 2);
+  assert.match(await page.evaluate(() => window.__mixUploadCalls[0].url), /\/api\/creator\/widget-studio\/assets/);
   await context.close();
-  console.log('Audio Studio browser mixdown: actual section, file decode, pan control, preview/stop, stereo PCM WAV download, desktop/tablet/mobile layouts and no-network boundary PASS. Screenshots: ' + captureRoot);
+  console.log('Audio Studio browser mixdown: actual section, file decode, pan control, preview/stop, stereo PCM WAV download, desktop/tablet/mobile layouts, no upload before explicit action and stale-upload handoff protection PASS. Screenshots: ' + captureRoot);
 } finally {
   await browser.close();
 }
