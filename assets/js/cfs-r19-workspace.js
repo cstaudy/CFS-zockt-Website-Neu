@@ -39,10 +39,17 @@
     if (pathname === '/pages/admin.html') document.documentElement.classList.add('cfs-r19-admin');
     if (pathname === '/pages/dashboard.html') document.documentElement.classList.add('cfs-r19-dashboard');
     const main = $('main');
+    if (main) {
+      main.id ||= 'cfsR19Main';
+      main.tabIndex = -1;
+      const skipLink = $('#cfsR19Skip');
+      if (skipLink && !document.getElementById(skipLink.hash.slice(1))) {
+        skipLink.href = `#${main.id}`;
+      }
+    }
     if (main && !$('#cfsR19Skip')) {
       const skip = el('a', 'cfs-r19-skip', 'Direkt zum Inhalt');
-      skip.id = 'cfsR19Skip'; skip.href = '#cfsR19Main';
-      main.id ||= 'cfsR19Main'; main.tabIndex = -1;
+      skip.id = 'cfsR19Skip'; skip.href = `#${main.id}`;
       (document.querySelector('header') || document.body).prepend(skip);
     }
     // Nur wirkliche Anwendungssseiten erhalten einen schnellen Werkzeugwechsel.
@@ -97,7 +104,6 @@
     button.type = 'button'; button.id = 'cfsR19Switch';
     button.setAttribute('aria-haspopup', 'dialog');
     button.setAttribute('aria-controls', 'cfsR19Dialog');
-    button.setAttribute('aria-label', 'Studios und Werkzeuge wechseln, Strg oder Command plus K');
     const kbd = el('kbd', '', '⌘ K'); kbd.setAttribute('aria-hidden', 'true'); button.append(kbd);
     const account = $('.cfs-r14-account', header);
     if (account) header.insertBefore(button, account);

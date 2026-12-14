@@ -44,7 +44,7 @@
   const inner = node('div', 'cfs-r14-top-inner');
   // R83 logo correction: the genuine CFS symbol is the only visible header brand.
   // Accessible naming stays on the link, not as extra visual text.
-  const brand = node('a', 'r14-mark cfs-r83-logo-only');
+  const brand = node('a', 'r14-mark');
   brand.href = '/';
   brand.setAttribute('aria-label', 'CFS Zockt – Startseite');
   const logo = document.createElement('img');
@@ -53,6 +53,7 @@
   logo.width = 48;
   logo.height = 48;
   brand.append(logo);
+  brand.append(node('span', 'r14-wordmark', 'cfs_zockt'));
 
   const menu = node('details', 'cfs-r23-menu');
   const summary = node('summary', '', 'Menü');

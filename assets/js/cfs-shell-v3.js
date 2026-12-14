@@ -42,7 +42,7 @@
     return `
       <span class="cfs-brand-wordmark"><img src="${BRAND_WORDMARK}" alt="" aria-hidden="true"></span>
       <span class="cfs-brand-copy">
-        <strong>CFS ZOCKT</strong>
+        <strong>cfs_zockt</strong>
         <small>${brandContextLabel(creator)}</small>
       </span>`;
   }

@@ -200,14 +200,29 @@
     input.addEventListener("change", () => { writePrefs({ disabled: !input.checked }); if (input.checked) location.reload(); });
   }
 
+  function syncVisualViewport() {
+    const viewport = window.visualViewport;
+    const height = Math.max(1, Math.round(viewport?.height || window.innerHeight));
+    const top = Math.max(0, Math.round(viewport?.offsetTop || 0));
+    document.documentElement.style.setProperty("--cfs-guide-visual-height", `${height}px`);
+    document.documentElement.style.setProperty("--cfs-guide-visual-top", `${top}px`);
+  }
+
   function init() {
     mountSettingsControl();
+    syncVisualViewport();
+    window.addEventListener("resize", syncVisualViewport, { passive: true });
+    window.visualViewport?.addEventListener("resize", syncVisualViewport, { passive: true });
+    window.visualViewport?.addEventListener("scroll", syncVisualViewport, { passive: true });
     if (EXCLUDED_PATHS.has(path) || document.body.dataset.cfsGuide === "off" || readPrefs().disabled) return;
     if (document.getElementById("cfsGuideRoot")) return;
     createRoot();
     const launcher = document.getElementById("cfsGuideLauncher");
     const panel = document.getElementById("cfsGuidePanel");
-    launcher?.addEventListener("click", () => setOpen(Boolean(panel?.hidden)));
+    if (launcher && launcher.dataset.cfsGuideClickBound !== "1") {
+      launcher.dataset.cfsGuideClickBound = "1";
+      launcher.addEventListener("click", () => setOpen(Boolean(panel?.hidden)));
+    }
     document.getElementById("cfsGuideClose")?.addEventListener("click", () => setOpen(false));
     document.getElementById("cfsGuideForm")?.addEventListener("submit", event => { event.preventDefault(); const input = document.getElementById("cfsGuideInput"); const value = input?.value || ""; if (!value.trim()) return; if (input) input.value = ""; respond(value); });
     document.getElementById("cfsGuidePreferencesToggle")?.addEventListener("click", event => { const button = event.currentTarget; const target = document.getElementById("cfsGuidePreferencesPanel"); const expanded = target.hidden; target.hidden = !expanded; button.setAttribute("aria-expanded", String(expanded)); });

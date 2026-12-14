@@ -97,12 +97,19 @@
   box-shadow:0 20px 55px rgba(0,40,78,.17);
 }
 
+.cfs-onboarding-v4,
+.cfs-onboarding-v4 *{box-sizing:border-box;min-width:0}
+
+.cfs-onboarding-v4{width:100%;max-width:100%}
+.cfs-onboarding-v4 :where(h2,p,strong,small,span,a,button){max-width:100%;overflow-wrap:anywhere}
+.cfs-onboarding-progressbar{max-width:100%}
+
 .cfs-onboarding-v4:before{
   content:"";
   position:absolute;
-  width:260px;
+  width:170px;
   height:260px;
-  right:-90px;
+  right:0;
   top:-140px;
   border-radius:50%;
   background:radial-gradient(circle,rgba(33,144,255,.18),transparent 68%);
@@ -325,6 +332,11 @@
 }
 
 @media(max-width:620px){
+  .cfs-onboarding-v4{width:100%;max-width:100%;min-width:0;padding:16px;}
+  .cfs-onboarding-head,.cfs-onboarding-head>*,.cfs-onboarding-steps,.cfs-onboarding-step{min-width:0;}
+  .cfs-onboarding-head h2,.cfs-onboarding-head p,.cfs-onboarding-step strong,.cfs-onboarding-step p,
+  .cfs-onboarding-next-copy,.cfs-onboarding-next-copy strong,.cfs-onboarding-next-copy p{overflow-wrap:anywhere;}
+  .cfs-onboarding-progress{min-width:0;width:100%;}
   .cfs-auth-flow{grid-template-columns:1fr}
   .cfs-onboarding-steps{grid-template-columns:1fr}
   .cfs-onboarding-next{align-items:flex-start;flex-direction:column}

@@ -30,6 +30,7 @@
   <link rel="stylesheet" href="/assets/css/cfs-r138-navigation.css?v=R138" data-cfs-r138>
   <link rel="stylesheet" href="/assets/css/cfs-r168-product.css?v=R168" data-cfs-product-brand="R168">
   <link rel="stylesheet" href="/assets/css/cfs-reference-system.css?v=5">
+  <link rel="stylesheet" href="/assets/css/cfs-studio-workbench.css?v=3">
 </head>
 <body data-cfs-r108-view="integrations" data-cfs-product-v199="1" data-cfs-brand-v192="1" class="cfs-r6-ui creator-workspace cfs-r111-atmosphere" data-cfs-brand-v198="1">
 <header class="site-header creator-site-header">
@@ -60,13 +61,19 @@
     <p>Hier verbindest du Streaming-Plattformen und deinen Creator-PC. CFS Studio ist die Produktionsoberfläche; Capture, Encoding und Stream-Credentials laufen lokal über den Launcher. OBS bleibt optional.</p>
   </section>
 
-  <section class="integration-group" aria-labelledby="integrationProvidersTitle">
+  <section class="cfs-integration-filter" aria-label="Integrationen filtern">
+    <label for="integrationProviderSearch">Plattform oder Verbindung suchen</label>
+    <input id="integrationProviderSearch" type="search" autocomplete="off" placeholder="Zum Beispiel Twitch, YouTube oder Launcher" aria-describedby="integrationProviderSearchStatus">
+    <p id="integrationProviderSearchStatus" role="status" aria-live="polite" aria-atomic="true">Alle verfügbaren Verbindungen werden angezeigt.</p>
+  </section>
+
+  <section class="integration-group" data-provider-filter-group aria-labelledby="integrationProvidersTitle">
     <div class="integration-group-head">
       <div><span>04 · VERBINDEN</span><h2 id="integrationProvidersTitle">Streaming-Plattformen</h2><p>Jeder Provider bleibt technisch getrennt. Verbinde nur die Plattformen, die du wirklich verwendest.</p></div>
       <a class="btn ghost" href="/pages/stream-studio.html#stream-live-operations">ZUM STREAM STUDIO</a>
     </div>
     <div class="management-summary-grid integrations-management-grid integrations-provider-grid">
-      <article class="management-summary-card integration-live-card">
+      <article class="management-summary-card integration-live-card" data-provider-filter-card>
         <div class="management-card-kicker">TIKTOK</div>
         <div class="kpi" id="ttStatus">PRÜFE…</div>
         <p id="ttText">Status wird geladen.</p>
@@ -75,7 +82,7 @@
         <details class="r117-details r117-tech-note"><summary>Technische Hinweise</summary><p class="muted small">Profil-Verbindung und LIVE-Zugang bleiben getrennt. Encoder-Zugang wird nur genutzt, wenn TikTok ihn dem Creator offiziell bereitstellt.</p></details>
       </article>
 
-      <article class="management-summary-card" id="twitchIntegrationCard">
+      <article class="management-summary-card" id="twitchIntegrationCard" data-provider-filter-card>
         <span class="badge" id="twitchIntegrationBadge">PRÜFE…</span>
         <h2>Twitch</h2>
         <p id="twitchIntegrationStatus" role="status" aria-live="polite" aria-atomic="true">Twitch-Verbindung wird geprüft.</p>
@@ -96,7 +103,7 @@
         <details class="r117-details r117-tech-note"><summary>Technische Hinweise</summary><p class="muted small">OAuth, Token-Validierung, Refresh, Kanal-/LIVE-/VOD-/Clip-Lesewege und Provider-Revoke sind vorbereitet. Der signaturgeprüfte EventSub-Empfang ist als opt-in Ledger-Projektion vorbereitet; reale Subscriptions werden niemals automatisch angelegt. Chat bleibt read-only, befristet und ohne Senden, Löschen oder Moderation. Es werden keine Stream-Keys bezogen.</p></details>
       </article>
 
-      <article class="management-summary-card" id="youtubeIntegrationCard">
+      <article class="management-summary-card" id="youtubeIntegrationCard" data-provider-filter-card>
         <span class="badge" id="youtubeIntegrationBadge">PRÜFE…</span>
         <h2>YouTube</h2>
         <p id="youtubeIntegrationStatus" role="status" aria-live="polite" aria-atomic="true">YouTube-Verbindung wird geprüft.</p>
@@ -110,7 +117,7 @@
         <details class="r117-details r117-tech-note"><summary>Technische Hinweise</summary><p class="muted small">Nur YouTube-Lesezugriff über OAuth. Upload, Veröffentlichung und Streamstart bleiben deaktiviert; die öffentliche Anzeige erfordert eine ausdrückliche Freigabe.</p></details>
       </article>
 
-      <article class="management-summary-card" id="instagramIntegrationCard">
+      <article class="management-summary-card" id="instagramIntegrationCard" data-provider-filter-card>
         <span class="badge" id="instagramIntegrationBadge">PRÜFE…</span>
         <h2>Instagram</h2>
         <p id="instagramIntegrationStatus" role="status" aria-live="polite" aria-atomic="true">Instagram-Verbindung wird geprüft.</p>
@@ -126,10 +133,10 @@
       </div>
   </section>
 
-  <section class="integration-group" aria-labelledby="facebookIntegrationTitle">
+  <section class="integration-group" data-provider-filter-group aria-labelledby="facebookIntegrationTitle">
     <div class="integration-group-head"><div><span>04 Â· VERBINDEN</span><h2 id="facebookIntegrationTitle">Facebook Page und Analytics</h2><p>Lesende Page-Daten werden getrennt von Reels-Publishing und Live-Rechten behandelt.</p></div></div>
     <div class="management-summary-grid integrations-management-grid integrations-provider-grid">
-      <article class="management-summary-card" id="facebookIntegrationCard">
+      <article class="management-summary-card" id="facebookIntegrationCard" data-provider-filter-card>
         <span class="badge" id="facebookIntegrationBadge">PRÜFE…</span>
         <h2>Facebook Page</h2>
         <p id="facebookIntegrationStatus" role="status" aria-live="polite" aria-atomic="true">Facebook-Status wird geprüft.</p>
@@ -146,7 +153,7 @@
       </div>
   </section>
 
-  <section class="integration-group" aria-labelledby="integrationCapabilitiesTitle">
+  <section class="integration-group" data-provider-filter-group aria-labelledby="integrationCapabilitiesTitle">
     <div class="integration-group-head">
       <div><span>05 · PLATTFORMEN</span><h2 id="integrationCapabilitiesTitle">Live &amp; Veröffentlichung</h2><p>Kontoverbindung, Berechtigungen und tatsächliche Funktionsfreigaben sind getrennt. Multi-Publisher ist in Vorbereitung; hier werden keine Videos veröffentlicht.</p></div>
     </div>
@@ -213,6 +220,7 @@
 
 <script src="/assets/js/app.js"></script>
 <script src="/assets/js/page-integrations.js"></script>
+<script src="/assets/js/cfs-integration-filter.js?v=1" defer></script>
 <script src="/assets/js/cfs-creator-ux-v189.js"></script>
 <script src="/assets/js/cfs-product-v199.js" defer></script>
 <script src="/assets/js/cfs-help-v6.js" defer></script><script src="/assets/js/cfs-guide-v5.js" defer></script><script src="/assets/js/cfs-guide-journeys.js" defer></script><script src="/assets/js/cfs-workspace-v205.js" defer></script>

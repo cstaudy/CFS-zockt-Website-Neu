@@ -154,65 +154,111 @@ document.addEventListener("DOMContentLoaded", async () => {
       return;
     }
     const names = {tiktok:"TikTok",twitch:"Twitch",youtube:"YouTube / Shorts",playstation:"PlayStation",discord:"Discord",obs:"OBS Studio",instagram:"Instagram",facebook:"Facebook",kick:"Kick",custom_rtmp:"Custom RTMP"};
-    const liveLabels = {official_access_required:"Offizieller LIVE-Zugang erforderlich",runtime_acceptance_required:"Reale Launcher-Abnahme offen",planned:"Geplant",manual_setup:"Manuelle Einrichtung vorgesehen",not_supported:"Nicht in CFS unterstützt"};
-    const publishLabels = {planned:"Geplant · keine Freigabe",not_supported:"Kein Datei-Direktupload in CFS"};
     const connectionLabels = {record_present:"Verbindung gespeichert",not_connected:"Nicht verbunden",not_configured:"Serverquelle nicht konfiguriert",not_implemented:"Noch nicht implementiert"};
-    const tokenLabels = {not_expired_unverified:"Gültigkeitsdatum vorhanden, Token nicht geprüft",expired:"Token abgelaufen",expiry_unknown:"Ablauf unbekannt"};
+    const connectionTypeLabels = {oauth_user:"OAuth-Konto",public_authorized_read:"Öffentlicher Lesezugriff",server_service:"Serverdienst",launcher_device:"Launcher-Gerät",authorized_import:"Autorisierter Import",local_obs:"Lokales OBS"};
+    const syncLabels = {not_implemented:"Noch nicht implementiert",not_configured:"Serverkonfiguration fehlt",not_connected:"Konto nicht verbunden",authorization_required:"Erneute Autorisierung erforderlich",connection_saved:"Verbindung gespeichert; noch nicht verifiziert",verified:"Provider-Identität bestätigt",sync_success:"Letzter Abruf erfolgreich",stale:"Letzter Abruf ist veraltet",temporarily_unavailable:"Vorübergehend nicht erreichbar",rate_limited:"Provider begrenzt Abrufe",sync_error:"Letzter Abruf fehlgeschlagen"};
+    const syncBadgeLabels = {authorization_required:"Erneute Autorisierung nötig",sync_error:"Synchronisierung fehlgeschlagen",temporarily_unavailable:"Vorübergehend nicht erreichbar",rate_limited:"Abruf begrenzt",stale:"Status veraltet",sync_success:"Abruf erfolgreich",verified:"Identität bestätigt",connection_saved:"Verbindung gespeichert; nicht bestätigt"};
+    const tokenLabels = {not_connected:"Kein verbundenes Konto",not_applicable:"Kein OAuth-Token erforderlich",not_expired_unverified:"Ablaufdatum vorhanden; Token nicht extern geprüft",expired:"Token abgelaufen",expiry_unknown:"Token-Ablauf unbekannt"};
+    const liveLabels = {official_access_required:"Offizieller LIVE-Zugriff erfordert zusätzliche Freigabe",runtime_acceptance_required:"Praktische Geräteabnahme offen",launcher_acceptance_required:"Launcher-Abnahme offen",public_read_only:"Öffentlicher Lesezugriff",public_presence_read:"Öffentliche Präsenzdaten",read_only_local:"Lokaler Read-only-Zugriff",planned:"Geplant",manual_setup:"Manuelle Einrichtung vorgesehen",not_available:"Über diese API nicht verfügbar",not_supported:"Nicht unterstützt"};
+    const publishLabels = {planned:"Geplant; nicht freigegeben",prepare_only:"Nur Vorbereitung; externe Freigabe offen",not_supported:"Nicht unterstützt",manual_setup:"Manuelle Einrichtung erforderlich"};
+    const functionLabels = {profile_read:"Profil lesen",channel_read:"Kanal lesen",live_read:"Live-Status lesen",follower_read:"Followerdaten lesen",video_read:"Videos lesen",clip_read:"Clips lesen",stats_read:"Statistiken lesen",cover_refresh:"Vorschaubilder aktualisieren",playlist_read:"Playlists lesen",video_stats_read:"Videostatistiken lesen",authorized_import:"Autorisierter Import",catalog_read:"Katalog lesen",public_server_read:"Öffentliche Serverdaten lesen",presence_count_read:"Online-Präsenz lesen",version_read:"OBS-Version lesen",scenes_read:"Szenen lesen",sources_read:"Quellen lesen",media_read:"Medien lesen",media_metrics_read:"Medienkennzahlen lesen",page_read:"Facebook-Seite lesen",feed_read:"Feed lesen",analytics_read:"Analytics lesen",reels_publish_prepare:"Reels-Veröffentlichung vorbereiten"};
+    const formatDate = value => {
+      const date = value ? new Date(value) : null;
+      return date && Number.isFinite(date.getTime()) ? new Intl.DateTimeFormat("de-DE", {dateStyle:"medium",timeStyle:"short"}).format(date) : "Kein erfolgreicher Abruf gespeichert";
+    };
     for (const p of caps.integrations.platforms) {
       if (!p || !Object.hasOwn(names,p.provider)) continue;
       const card = document.createElement("article");
-      card.className = "management-summary-card";
+      card.className = "management-summary-card provider-capability-card";
+      card.dataset.providerFilterCard = "";
+      card.dataset.provider = p.provider;
+      const heading = document.createElement("div");
+      heading.className = "provider-capability-heading";
       const title = document.createElement("h3");
       title.textContent = names[p.provider];
-      card.append(title);
-      const add = text => { const line = document.createElement("p"); line.textContent = text; card.append(line); };
-      add("Konto: " + (connectionLabels[p.connection] || "Unbekannt"));
-      if (p.connection_type) add("Verbindungstyp: " + p.connection_type.replaceAll("_", " "));
-      if (Object.hasOwn(tokenLabels,p.token_status)) add(tokenLabels[p.token_status]);
-      if (p.sync?.state) add("Synchronisierung: " + p.sync.state.replaceAll("_", " "));
-      add("Live: " + (liveLabels[p.live?.status] || "Nicht geprüft"));
-      add("Upload: " + (publishLabels[p.publishing?.status] || "Nicht freigegeben"));
+      const badge = document.createElement("span");
+      badge.className = "provider-state-chip";
+      badge.textContent = syncBadgeLabels[p.sync?.state] || connectionLabels[p.connection] || "Status unbekannt";
+      heading.append(title, badge);
+      card.append(heading);
+      const details = document.createElement("dl");
+      details.className = "provider-capability-metadata";
+      const addDetail = (label, value) => {
+        const row = document.createElement("div");
+        const term = document.createElement("dt");
+        const description = document.createElement("dd");
+        term.textContent = label;
+        description.textContent = value;
+        row.append(term, description);
+        details.append(row);
+      };
+      addDetail("Verbindungstyp", connectionTypeLabels[p.connection_type] || "Nicht angegeben");
+      addDetail("Synchronisierung", syncLabels[p.sync?.state] || "Nicht geprüft");
+      addDetail("Letzter erfolgreicher Abruf", formatDate(p.sync?.last_success_at));
+      const readScope = p.read?.scope_recorded === true ? "Erforderliche Lese-Berechtigungen sind gespeichert" : p.read?.scope_recorded === false ? "Erforderliche Lese-Berechtigungen fehlen" : "Keine Kontoberechtigung dokumentiert";
+      addDetail("Lesezugriff", readScope);
+      addDetail("Token", tokenLabels[p.token_status] || "Tokenstatus nicht verfügbar");
+      addDetail("LIVE", `${liveLabels[p.live?.status] || "Nicht geprüft"}${p.live?.ready === true ? " · freigegeben" : " · nicht freigegeben"}`);
+      addDetail("Veröffentlichung", `${publishLabels[p.publishing?.status] || "Nicht freigegeben"}${p.publishing?.ready === true ? " · freigegeben" : " · nicht freigegeben"}`);
+      card.append(details);
+      const functions = Array.isArray(p.sync?.available_functions) ? p.sync.available_functions.filter(key => functionLabels[key]) : [];
+      if (functions.length) {
+        const featureNote = document.createElement("p");
+        featureNote.className = "provider-capability-note";
+        featureNote.textContent = "Im Code vorgesehene Funktionen; Verbindung und externe Freigabe werden separat geprüft.";
+        const featureList = document.createElement("ul");
+        featureList.className = "provider-capability-functions";
+        for (const key of functions) {
+          const item = document.createElement("li");
+          item.textContent = functionLabels[key];
+          featureList.append(item);
+        }
+        card.append(featureNote, featureList);
+      }
       grid.append(card);
     }
     status.textContent = "Status aus gespeicherten Kontodaten; keine Live- oder Publishing-Freigabe bestätigt.";
   }
 
-  try {
-    const tt = await initialStatus.tiktok;
-    const ttDetails = document.getElementById("tiktokIntegrationDetails");
-    const betaBlocked = tt?.beta_access?.required === true && tt?.beta_access?.allowed !== true;
-    ttStatus.textContent = betaBlocked ? "BETA AUSSTEHEND" : tt?.authorization_required ? "NEUAUTORISIERUNG" : tt.verified ? "BESTÄTIGT" : tt.connected ? "GESPEICHERT" : "OFFLINE";
-    ttText.textContent = betaBlocked
-      ? (tt?.beta_access?.email_verified === false ? "E-Mail zuerst bestätigen; danach kann der Admin TikTok freigeben." : "TikTok wartet auf deine Beta-Freigabe im Admin Control.")
-      : tt.connected
-        ? `${tt.profile?.display_name || tt.profile?.username || "TikTok"} · ${tt.verified ? "Provider-Identität bestätigt" : "Provider-Identität noch nicht bestätigt"}`
-        : "TikTok ist aktuell nicht verbunden.";
-    if (ttDetails) {
-      const missing = Array.isArray(tt?.scopes?.missing) && tt.scopes.missing.length ? `Fehlende Scopes: ${tt.scopes.missing.join(", ")}.` : "Alle angeforderten Lese-Scopes vorhanden.";
-      const followers = Number.isSafeInteger(Number(tt?.stats?.follower_count)) ? `${Number(tt.stats.follower_count).toLocaleString("de-DE")} Follower bestätigt.` : "Followerzahl unbekannt.";
-      const live = tt?.live?.status === "not_available" ? "Offizieller LIVE-Status über die Display API nicht verfügbar." : "LIVE nicht bestätigt.";
-      ttDetails.textContent = `${missing} ${followers} ${live}`;
+  async function checkTikTokStatus() {
+    try {
+      const tt = await initialStatus.tiktok;
+      const ttDetails = document.getElementById("tiktokIntegrationDetails");
+      const betaBlocked = tt?.beta_access?.required === true && tt?.beta_access?.allowed !== true;
+      ttStatus.textContent = betaBlocked ? "BETA AUSSTEHEND" : tt?.authorization_required ? "NEUAUTORISIERUNG" : tt.verified ? "BESTÄTIGT" : tt.connected ? "GESPEICHERT" : "OFFLINE";
+      ttText.textContent = betaBlocked
+        ? (tt?.beta_access?.email_verified === false ? "E-Mail zuerst bestätigen; danach kann der Admin TikTok freigeben." : "TikTok wartet auf deine Beta-Freigabe im Admin Control.")
+        : tt.connected
+          ? `${tt.profile?.display_name || tt.profile?.username || "TikTok"} · ${tt.verified ? "Provider-Identität bestätigt" : "Provider-Identität noch nicht bestätigt"}`
+          : "TikTok ist aktuell nicht verbunden.";
+      if (ttDetails) {
+        const missing = Array.isArray(tt?.scopes?.missing) && tt.scopes.missing.length ? `Fehlende Scopes: ${tt.scopes.missing.join(", ")}.` : "Alle angeforderten Lese-Scopes vorhanden.";
+        const followers = Number.isSafeInteger(Number(tt?.stats?.follower_count)) ? `${Number(tt.stats.follower_count).toLocaleString("de-DE")} Follower bestätigt.` : "Followerzahl unbekannt.";
+        const live = tt?.live?.status === "not_available" ? "Offizieller LIVE-Status über die Display API nicht verfügbar." : "LIVE nicht bestätigt.";
+        ttDetails.textContent = `${missing} ${followers} ${live}`;
+      }
+    } catch(error) {
+      if (ttStatus) ttStatus.textContent = error?.message === "TIKTOK_SCHEMA_REQUIRED" ? "SCHEMA OFFEN" : "NICHT ERREICHBAR";
+      if (ttText) ttText.textContent = error?.message === "TIKTOK_SCHEMA_REQUIRED" ? "TikTok benötigt die freigegebene additive Schemaänderung." : "TikTok-Status derzeit nicht prüfbar; keine Verbindung wurde geändert.";
     }
-  } catch(error) {
-    ttStatus.textContent = "FEHLER";
-    ttText.textContent = error.message;
   }
 
-
-  try {
-    const caps = await initialStatus.capabilities;
-    renderPlatformCapabilities(caps);
-    const oauth = Array.isArray(caps?.integrations?.oauth) ? caps.integrations.oauth : [];
-    const twitch = oauth.find(item => item.provider === "twitch");
-    if (twitch && twitchIntegrationStatus && !twitchIntegrationStatus.dataset.liveStatus) {
-      const cfg = twitch.configuration || {};
-      const configured = cfg.client_id && cfg.client_secret && cfg.redirect_uri;
-      twitchIntegrationStatus.textContent = `${twitch.oauth_implemented ? "OAuth implementiert" : "OAuth-Grundlage vorbereitet"} · ${configured ? "Server-Konfiguration vorhanden" : "Server-Konfiguration noch offen"} · EventSub-Verträge und Chat-Berechtigung sind vorbereitet; reale Subscriptions und Chat-Ingestion bleiben deaktiviert.`;
-    }
-    if (obsIntegrationStatus && caps?.integrations?.obs_websocket) {
-      obsIntegrationStatus.textContent = "OBS WebSocket ist code-seitig als lokaler Read-only-Leser vorbereitet: Version, Szenen und Quellen. Schreibende Szenen- oder Browser-Source-Änderungen bleiben gesperrt; reale OBS-Abnahme bleibt offen.";
-    }
-  } catch (_) { renderPlatformCapabilities(null); }
+  async function checkCapabilitiesStatus() {
+    try {
+      const caps = await initialStatus.capabilities;
+      renderPlatformCapabilities(caps);
+      const oauth = Array.isArray(caps?.integrations?.oauth) ? caps.integrations.oauth : [];
+      const twitch = oauth.find(item => item.provider === "twitch");
+      if (twitch && twitchIntegrationStatus && !twitchIntegrationStatus.dataset.liveStatus) {
+        const cfg = twitch.configuration || {};
+        const configured = cfg.client_id && cfg.client_secret && cfg.redirect_uri;
+        twitchIntegrationStatus.textContent = `${twitch.oauth_implemented ? "OAuth implementiert" : "OAuth-Grundlage vorbereitet"} · ${configured ? "Server-Konfiguration vorhanden" : "Server-Konfiguration noch offen"} · EventSub-Verträge und Chat-Berechtigung sind vorbereitet; reale Subscriptions und Chat-Ingestion bleiben deaktiviert.`;
+      }
+      if (obsIntegrationStatus && caps?.integrations?.obs_websocket) {
+        obsIntegrationStatus.textContent = "OBS WebSocket ist code-seitig als lokaler Read-only-Leser vorbereitet: Version, Szenen und Quellen. Schreibende Szenen- oder Browser-Source-Änderungen bleiben gesperrt; reale OBS-Abnahme bleibt offen.";
+      }
+    } catch (_) { renderPlatformCapabilities(null); }
+  }
 
   const twitchRetryButton = document.getElementById("twitchRetry");
   let checkingTwitch = false;
@@ -263,7 +309,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   }
   if (twitchRetryButton) twitchRetryButton.addEventListener("click", checkTwitchStatus);
-  await checkTwitchStatus();
 
   async function setupPublisherPreview() {
     const form = document.getElementById("publisherPreviewForm");
@@ -317,7 +362,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     await loadDrafts();
     await loadQueue();
   }
-  await setupPublisherPreview();
 
   async function loadYouTubeVisibility() {
     if (!youtubePublicVisibility || !youtubeVisibilityStatus) return;
@@ -375,7 +419,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (youtubeIntegrationStatus) youtubeIntegrationStatus.textContent = error?.message === "YOUTUBE_SCHEMA_REQUIRED" ? "YouTube benötigt die geprüfte additive Migration 028/033." : "YouTube-Status derzeit nicht prüfbar; keine Verbindung wurde geändert.";
     }
   }
-  await checkYouTubeStatus();
 
   async function loadInstagramVisibility() {
     if (!instagramPublicVisibility || !instagramVisibilityStatus) return;
@@ -438,7 +481,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (instagramIntegrationStatus) instagramIntegrationStatus.textContent = error?.message === "INSTAGRAM_SCHEMA_REQUIRED" ? "Instagram benötigt die gesonderte additive Migration 036." : "Instagram-Status derzeit nicht prüfbar; keine Verbindung wurde geändert.";
     }
   }
-  await checkInstagramStatus();
 
   async function loadFacebookVisibility() {
     if (!facebookPublicVisibility || !facebookVisibilityStatus) return;
@@ -484,9 +526,13 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (facebookAnalyticsSummary) facebookAnalyticsSummary.textContent = "Keine bestätigten Facebook-Statistiken verfügbar.";
     }
   }
-  await checkFacebookStatus();
-
-
-
-
+  await Promise.allSettled([
+    checkTikTokStatus(),
+    checkCapabilitiesStatus(),
+    checkTwitchStatus(),
+    setupPublisherPreview(),
+    checkYouTubeStatus(),
+    checkInstagramStatus(),
+    checkFacebookStatus()
+  ]);
 });

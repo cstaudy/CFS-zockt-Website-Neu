@@ -403,10 +403,14 @@
 
     root();
 
-    document.getElementById("cfsGuideLauncher")?.addEventListener("click", () => {
-      const panel = document.getElementById("cfsGuidePanel");
-      setOpen(Boolean(panel?.hidden));
-    });
+    const guideLauncher = document.getElementById("cfsGuideLauncher");
+    if (guideLauncher && guideLauncher.dataset.cfsGuideClickBound !== "1") {
+      guideLauncher.dataset.cfsGuideClickBound = "1";
+      guideLauncher.addEventListener("click", () => {
+        const panel = document.getElementById("cfsGuidePanel");
+        setOpen(Boolean(panel?.hidden));
+      });
+    }
 
     document.getElementById("cfsGuideClose")?.addEventListener("click", () => setOpen(false));
 
@@ -2825,7 +2829,7 @@
   ]);
 
   function creatorPage() {
-    return document.body.classList.contains("creator-workspace");
+    return document.body.classList.contains("creator-workspace") && !document.body.classList.contains("public-suite-page");
   }
 
   function dockLink(href,label,icon) {
@@ -2869,7 +2873,7 @@
   }
 
   function removeDockStateWhenDesktop() {
-    if (MOBILE.matches) {
+    if (MOBILE.matches && creatorPage()) {
       document.body.classList.add("cfs-mobile-dock-ready");
     } else {
       document.body.classList.remove("cfs-mobile-dock-ready");

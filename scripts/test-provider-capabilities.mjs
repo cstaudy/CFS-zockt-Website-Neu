@@ -101,7 +101,9 @@ const ui = await readFile(new URL("../assets/js/page-integrations.js", import.me
 assert.equal((html.match(/id="platformCapabilitiesGrid"/g)||[]).length, 1);
 assert(html.includes("hier werden keine Videos veröffentlicht"));
 assert(ui.includes('renderPlatformCapabilities(null)'));
-assert(ui.includes('line.textContent = text'));
+assert(ui.includes('description.textContent = value'));
+assert(ui.includes('item.textContent = functionLabels[key]'));
+assert.doesNotMatch(ui, /innerHTML\s*=/);
 assert(ui.includes('const boundedStatus = url =>'));
 assert(ui.includes('AbortController'));
 for (const endpoint of ['tiktok/status', 'integration-capabilities', 'twitch/status', 'youtube/status', 'instagram/status', 'facebook/status']) {

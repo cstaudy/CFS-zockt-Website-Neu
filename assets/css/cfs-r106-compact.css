@@ -181,7 +181,8 @@ body.cfs-r20-suite .cfs-r20-studio-card {min-height:100px!important;padding:13px
  body.creator-workspace .cfs-r106-dashboard .r106-main-grid {grid-template-columns:minmax(0,1fr);}
 }
 @media (max-width:760px){
- body.creator-workspace .cfs-global-sidebar {display:none!important;}
+ body.creator-workspace .cfs-global-sidebar,
+ body[data-cfs-brand-v198].creator-workspace .cfs-global-sidebar {display:none!important;}
  body.creator-workspace .creator-site-header .header-inner {padding-inline:12px!important;}
  body.creator-workspace .creator-nav.cfs-r106-nav {display:none!important;flex-wrap:nowrap!important;}
  body.creator-workspace .creator-nav.cfs-r106-nav.open {display:flex!important;flex-direction:column!important;align-items:stretch!important;}

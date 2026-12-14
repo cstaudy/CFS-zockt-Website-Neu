@@ -4,6 +4,22 @@ document.addEventListener("DOMContentLoaded", async () => {
   const a = me.account;
   if (me.admin && window.adminCreatorNav) adminCreatorNav.hidden = false;
 
+  const dashboardStatusPaths = [
+    "/api/creator/modules",
+    "/api/creator/stream-ready",
+    "/api/creator/tiktok/status",
+    "/api/creator/launcher/devices",
+    "/api/creator/widget-studio/widgets",
+    "/api/creator/widget-studio/scenes",
+    "/api/creator/modules/launcher/state",
+    "/api/creator/stream-preflight",
+    "/api/creator/games/runtime",
+    "/api/creator/stream-studio/runtime",
+    "/api/creator/cut-studio/projects",
+    "/api/creator/launcher/releases?channel=stable"
+  ];
+  const dashboardStatus = window.CFSDashboardStatusBatch(CFS, dashboardStatusPaths, { concurrency: 4, timeoutMs: 8000 });
+
   const creatorName = String(a.display_name || "").trim();
   const greeting = document.getElementById("dashboardGreeting");
   if (greeting) greeting.textContent = creatorName ? `Willkommen zurück, ${creatorName}.` : "Willkommen zurück in deiner Creator Suite.";
@@ -107,13 +123,13 @@ document.addEventListener("DOMContentLoaded", async () => {
   statusAccountMeta.textContent = a.display_name || a.email || "Creator";
 
   let moduleData = {modules: [], access: {}};
-  try { moduleData = await CFS.json("/api/creator/modules"); } catch {}
+  try { moduleData = await dashboardStatus.get("/api/creator/modules"); } catch {}
 
   const renderStreamReady = async () => {
     const host=document.getElementById("streamReadySteps"),headline=document.getElementById("streamReadyHeadline"),nextTitle=document.getElementById("streamReadyNextTitle"),nextText=document.getElementById("streamReadyNextText"),nextAction=document.getElementById("streamReadyNextAction");
     if(!host||!headline||!nextTitle||!nextText||!nextAction)return;
     try{
-      const data=await CFS.json("/api/creator/stream-ready");
+      const data=await dashboardStatus.get("/api/creator/stream-ready");
       host.innerHTML=(data.steps||[]).map((step,index)=>`<article class="creator-stream-ready-step ${step.ready?"ready":"wait"}"><span>${String(index+1).padStart(2,"0")}</span><div><strong>${CFS.escape(step.label||step.key||"Schritt")}</strong><small>${CFS.escape(step.detail||"")}</small></div><b>${step.ready?"✓ BEREIT":"OFFEN"}</b></article>`).join("");
       if(data.ready){
         headline.textContent="Dein Basis-Stream ist startklar";
@@ -152,7 +168,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   );
 
   try {
-    const tt = await CFS.json("/api/creator/tiktok/status");
+    const tt = await dashboardStatus.get("/api/creator/tiktok/status");
     connection.tiktok = false;
     journey.tiktok = !!tt.connected;
     setJourneyStep("progressTikTok", journey.tiktok, tt.connected ? "Verbunden" : "Optional verbinden");
@@ -168,7 +184,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   try {
-    const devices = await CFS.json("/api/creator/launcher/devices");
+    const devices = await dashboardStatus.get("/api/creator/launcher/devices");
     const active = (devices.devices || []).filter(d => d.status === "active");
     const online = active.find(d => d.online);
     connection.launcher = Boolean(online);
@@ -187,7 +203,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   try {
-    const widgets = await CFS.json("/api/creator/widget-studio/widgets");
+    const widgets = await dashboardStatus.get("/api/creator/widget-studio/widgets");
     const liveWidgets = (widgets.widgets || []).filter(w => w.status === "live");
     // Widget publication is not an OBS heartbeat.
     journey.widget = (widgets.widgets || []).length > 0;
@@ -207,7 +223,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   // R197: Read-only status for the local OBS scene workflow (not a live release gate).
   try {
-    const scenesData = await CFS.json("/api/creator/widget-studio/scenes");
+    const scenesData = await dashboardStatus.get("/api/creator/widget-studio/scenes");
     const scenes = Array.isArray(scenesData.scenes) ? scenesData.scenes : [];
     journey.scene = scenes.length > 0;
     journey.scenePublished = scenes.some(scene => scene.status === "live" && scene.published_config);
@@ -218,7 +234,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   renderNextStep();
 
   try {
-    const stateData = await CFS.json("/api/creator/modules/launcher/state");
+    const stateData = await dashboardStatus.get("/api/creator/modules/launcher/state");
     journey.setup = stateData.setup_status==="saved" ? true : stateData.setup_status==="not_saved" ? false : "unknown";
     setJourneyStep("progressSetup", journey.setup, journey.setup===true ? "Gespeichert" : journey.setup===false ? "Noch offen" : "Status nicht verfügbar");
     if (journey.setup!==true) setupWarning.classList.remove("hidden");
@@ -256,14 +272,14 @@ document.addEventListener("DOMContentLoaded", async () => {
   };
 
   try {
-    const preflight = await CFS.json("/api/creator/stream-preflight");
+    const preflight = await dashboardStatus.get("/api/creator/stream-preflight");
     operationCard("Preflight", preflight.ready ? "ready" : "warn", preflight.ready ? "PREFLIGHT BEREIT" : "PREFLIGHT OFFEN", `${Number(preflight.passed || 0)} / ${Number(preflight.total || 0)} Prüfungen bestanden`);
   } catch (error) {
     operationCard("Preflight", "warn", "PREFLIGHT NICHT VERFÜGBAR", error.message === "STREAM_PREFLIGHT_UNAVAILABLE" ? "Stream-Status separat prüfen" : "Stream Studio öffnen und erneut prüfen");
   }
 
   try {
-    const gameData = await CFS.json("/api/creator/games/runtime");
+    const gameData = await dashboardStatus.get("/api/creator/games/runtime");
     const gameRuntime = gameData.runtime || {};
     const local = gameData.local_engine || {};
     const selected = (gameData.catalog || []).find(game => game.key === gameData.profile?.game_type);
@@ -276,7 +292,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   try {
-    const streamData = await CFS.json("/api/creator/stream-studio/runtime");
+    const streamData = await dashboardStatus.get("/api/creator/stream-studio/runtime");
     const r = streamData.runtime || {};
     const live = Boolean(r.live || r.output?.live || r.session?.live);
     const launcherOnline = Boolean(r.launcher?.online || r.bridge?.online || r.interactive_game_engine?.launcher_online);
@@ -297,7 +313,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   try {
-    const cutData = await CFS.json("/api/creator/cut-studio/projects");
+    const cutData = await dashboardStatus.get("/api/creator/cut-studio/projects");
     const projects = Array.isArray(cutData.projects) ? cutData.projects : [];
     const newest = projects[0];
     operationCard("Cut", projects.length ? "ready" : "wait", projects.length ? `${projects.length} Cut-Projekt${projects.length === 1 ? "" : "e"}` : "Noch kein Cut-Projekt",
@@ -311,7 +327,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   } else {
     operationCard("Launcher", "ready", "Creator-PC verbunden", "Release-Policy wird geprüft …");
     try {
-      const releaseData = await CFS.json("/api/creator/launcher/releases?channel=stable");
+      const releaseData = await dashboardStatus.get("/api/creator/launcher/releases?channel=stable");
       const policy = releaseData.policy || {};
       const current = policy.current_version || releaseData.bridge?.client_version || "Launcher";
       const target = policy.build_target_version || policy.recommended_version || "";

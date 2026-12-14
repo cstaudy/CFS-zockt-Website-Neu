@@ -532,6 +532,12 @@ body[data-cfs-brand-v198] .table-wrap{overflow-x:auto}
   body[data-cfs-brand-v198] *,body[data-cfs-brand-v198] *::before,body[data-cfs-brand-v198] *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
 }
 
+/* Keep the product wordmark visible on the public Creator Suite landing page. */
+body[data-cfs-brand-v198].public-suite-page .cfs-brand-lockup .cfs-brand-copy{display:grid!important;min-width:0!important}
+body[data-cfs-brand-v198].public-suite-page .site-header .cfs-public-brand{display:flex!important;flex:0 0 auto!important;width:auto!important;min-width:max-content!important}
+body[data-cfs-brand-v198].public-suite-page .cfs-brand-lockup .cfs-brand-copy strong{display:block!important;color:#28d8ee!important;font-size:14px!important;font-weight:850!important;letter-spacing:.07em!important;text-transform:none!important;white-space:nowrap!important}
+body[data-cfs-brand-v198].public-suite-page .cfs-brand-lockup .cfs-brand-copy small{display:none!important}
+
 /* ---------- Public marketing/legal pages: same scale as the creator product ---------- */
 body[data-cfs-brand-v198].public-marketing main :is(h1,.marketing-heading h2,.marketing-split h2,.marketing-final-card h2),
 body[data-cfs-brand-v198] :is(.support-hero h1,.roadmap-hero h1,.security-hero h1,.launcher-download-hero h1,.merch-hero h1){

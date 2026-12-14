@@ -35,5 +35,7 @@ assert.match(css, /html body\.public-auth-page \.cfs-help-strip-copy\{grid-colum
 assert.match(css, /html body\.public-auth-page \.cfs-help-strip-actions\{grid-column:2;display:grid!important/, "Login help actions must wrap into responsive columns");
 const homeCss = await readFile(join(root, "assets", "css", "cfs-reference-home-v1.css"), "utf8");
 assert.match(homeCss, /body\.public-home \.ref-tiktok \.ref-video-grid>:only-child\{grid-column:1\/-1\}/, "A single TikTok empty state must span the full content grid");
+assert.match(homeCss, /body\.public-home \.ref-twitch-columns\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/, "The three Twitch content categories must share one aligned desktop row");
+assert.match(homeCss, /@media\(min-width:761px\) and \(max-width:1000px\)\{body\.public-home \.ref-twitch-columns\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}\}/, "Twitch content cards must use a two-column tablet layout");
 assert.match(homeCss, /@media\(max-width:760px\).*body\.public-home \.ref-ps-grid,body\.public-home \.ref-video-grid,body\.public-home \.ref-twitch-columns\{grid-template-columns:1fr\}/s, "Public home content grids must collapse at mobile widths");
 console.log("CFS design system contract: " + htmlPages.length + " website pages use the shared stylesheet; " + requiredTokens.length + " canonical tokens, responsive account help, public-home grids, focus visibility and reduced motion verified.");
