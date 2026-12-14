@@ -53,6 +53,18 @@ function renderState(result) {
   $("sourceCount").textContent = String(Array.isArray(obs.sources) ? obs.sources.length : 0);
   $("jobId").textContent = job?.id || "—";
   $("jobKind").textContent = job?.kind || "—";
+  const project = job?.payload?.manifest;
+  $("jobProject").textContent = typeof project?.project_title === "string" && project.project_title.trim()
+    ? project.project_title.trim()
+    : "Kein Projekt zugeordnet";
+  const projectId = $("jobProjectId");
+  if (typeof project?.project_id === "string" && project.project_id.trim()) {
+    projectId.textContent = "Projekt-ID: " + project.project_id.trim();
+    projectId.hidden = false;
+  } else {
+    projectId.textContent = "";
+    projectId.hidden = true;
+  }
   const outputs = $("renderOutputs");
   if (outputs) {
     outputs.replaceChildren();

@@ -131,8 +131,8 @@ function sanitizeJob(job) {
     resumed: job.resumed === true,
     payload: job.payload && typeof job.payload === "object" ? {
       manifest: job.payload.manifest && typeof job.payload.manifest === "object" ? {
-        project_id: typeof job.payload.manifest.project_id === "string" ? job.payload.manifest.project_id : null,
-        project_title: typeof job.payload.manifest.project_title === "string" ? job.payload.manifest.project_title : null,
+        project_id: typeof job.payload.manifest.project_id === "string" ? job.payload.manifest.project_id.slice(0, 120) : null,
+        project_title: typeof job.payload.manifest.project_title === "string" ? job.payload.manifest.project_title.slice(0, 160) : null,
         format: typeof job.payload.manifest.format === "string" ? job.payload.manifest.format : null,
         source_name: typeof job.payload.manifest.source_name === "string" ? job.payload.manifest.source_name : null,
         export_preset: safePreset,
