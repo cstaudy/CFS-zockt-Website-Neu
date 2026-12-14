@@ -1,16 +1,19 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { cp, mkdtemp, rm } from "node:fs/promises";
+import { access, cp, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { createHash } from "node:crypto";
 
 const require = createRequire(import.meta.url);
 const launcherRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const mainPath = path.join(launcherRoot, "main.js");
 const electronPackageRoot = path.dirname(require.resolve("electron/package.json"));
+const packagedBuildInput = process.env.CFS_LAUNCHER_TEST_BUILD_DIR || "";
+const packagedBuild = packagedBuildInput ? path.resolve(packagedBuildInput) : null;
 const deviceId = "123e4567-e89b-42d3-a456-426614174000";
 const deviceToken = "cfsd_synthetic-device-token.synthetic-signature";
 
@@ -26,6 +29,26 @@ function cleanDiagnostic(value) {
     .replace(/C:[\\/]Users[\\/][^\\/\s]+/gi, "[USER_PATH]")
     .replace(/[\r\n\t]+/g, " ")
     .slice(0, 12000);
+}
+
+async function verifyBuildManifest(buildDirectory) {
+  const manifestPath = path.join(buildDirectory, "SHA256_MANIFEST.txt");
+  const entries = (await readFile(manifestPath, "utf8")).split(/\r?\n/).filter(Boolean);
+  assert.ok(entries.length > 0, "Packaged test build manifest must not be empty");
+  const verified = new Set();
+  for (const entry of entries) {
+    const match = entry.match(/^([a-f0-9]{64})  (.+)$/i);
+    assert.ok(match, "Manifest entry must have SHA-256 and a relative file path");
+    const file = path.resolve(buildDirectory, ...match[2].split(/[\\/]/));
+    const relative = path.relative(buildDirectory, file);
+    assert.ok(relative && relative !== ".." && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative), "Manifest path must stay inside the test build");
+    const actual = createHash("sha256").update(await readFile(file)).digest("hex");
+    assert.equal(actual, match[1].toLowerCase(), `Manifest hash mismatch: ${match[2]}`);
+    verified.add(match[2].replaceAll("\\", "/"));
+  }
+  assert(verified.has("electron.exe"), "Manifest must cover the executable");
+  assert(verified.has("resources/codex_handover/brand/cfs-zockt-mark-clean.png"), "Manifest must cover the approved launcher logo");
+  return entries.length;
 }
 
 const server = createServer((req, res) => {
@@ -52,12 +75,20 @@ const server = createServer((req, res) => {
 });
 
 const profile = await mkdtemp(path.join(tmpdir(), "cfs-zockt-electron-profile-"));
-const stagedRoot = await mkdtemp(path.join(tmpdir(), "cfs-zockt-electron-dist-"));
-const stagedDist = path.join(stagedRoot, "dist");
+const stagedRoot = packagedBuild ? null : await mkdtemp(path.join(tmpdir(), "cfs-zockt-electron-dist-"));
+const stagedDist = stagedRoot ? path.join(stagedRoot, "dist") : null;
 let child;
 try {
-  await cp(path.join(electronPackageRoot, "dist"), stagedDist, { recursive: true });
-  const electronPath = path.join(stagedDist, "electron.exe");
+  if (packagedBuild) {
+    assert.ok(path.isAbsolute(packagedBuild), "Packaged test build path must be absolute");
+    const manifestFiles = await verifyBuildManifest(packagedBuild);
+    await access(path.join(packagedBuild, "resources", "app", "renderer", "index.html"));
+    await access(path.join(packagedBuild, "resources", "codex_handover", "brand", "cfs-zockt-mark-clean.png"));
+    console.log(`Packaged launcher manifest PASS: ${manifestFiles} files verified.`);
+  } else {
+    await cp(path.join(electronPackageRoot, "dist"), stagedDist, { recursive: true });
+  }
+  const electronPath = path.join(packagedBuild || stagedDist, "electron.exe");
   await new Promise((resolve, reject) => {
     server.once("error", reject);
     server.listen(0, "127.0.0.1", resolve);
@@ -71,8 +102,8 @@ try {
     CFS_LAUNCHER_TEST_USER_DATA: profile
   };
   delete environment.ELECTRON_RUN_AS_NODE;
-  child = spawn(electronPath, [mainPath, "--cfs-smoke-test"], {
-    cwd: launcherRoot,
+  child = spawn(electronPath, packagedBuild ? [] : [mainPath, "--cfs-smoke-test"], {
+    cwd: packagedBuild || launcherRoot,
     env: environment,
     stdio: ["ignore", "pipe", "pipe"],
     windowsHide: true
@@ -112,5 +143,5 @@ try {
   if (child && child.exitCode === null) child.kill();
   await new Promise(resolve => server.close(() => resolve()));
   await rm(profile, { recursive: true, force: true });
-  await rm(stagedRoot, { recursive: true, force: true });
+  if (stagedRoot) await rm(stagedRoot, { recursive: true, force: true });
 }

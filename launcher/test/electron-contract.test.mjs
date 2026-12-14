@@ -16,6 +16,7 @@ const packageJson = require("../package.json");
 assert.equal(packageJson.devDependencies.electron, "45.5.0");
 assert.match(packageJson.scripts.start, /run-electron\.cjs/);
 assert.match(packageJson.scripts.smoke, /electron-smoke\.mjs/);
+assert.match(packageJson.scripts["smoke:build"], /electron-smoke\.mjs/);
 assert.match(packageJson.scripts.postinstall, /install-electron\.cjs/);
 assert.match(main, /contextIsolation: true/);
 assert.match(main, /nodeIntegration: false/);

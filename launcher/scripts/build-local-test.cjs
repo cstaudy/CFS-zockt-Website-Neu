@@ -4,6 +4,7 @@ const { cp, mkdir, readFile, readdir, writeFile } = require("node:fs/promises");
 const path = require("node:path");
 const { createHash } = require("node:crypto");
 const { createRequire } = require("node:module");
+const { stageLauncherBrandAsset, verifyRendererAssets } = require("../src/package-assets.js");
 
 const launcherRoot = path.resolve(__dirname, "..");
 const repoRoot = path.resolve(launcherRoot, "..");
@@ -59,6 +60,9 @@ async function build() {
     for (const file of appFiles) {
       await cp(path.join(launcherRoot, file), path.join(appDirectory, file), { recursive: true, errorOnExist: true, force: false });
     }
+    const packageResourcesDirectory = path.dirname(appDirectory);
+    await stageLauncherBrandAsset(repoRoot, packageResourcesDirectory);
+    const verifiedRendererAssets = await verifyRendererAssets(appDirectory, packageResourcesDirectory);
     await writeFile(path.join(appDirectory, "package.json"), `${JSON.stringify({ name: "cfs-zockt-launcher-local-test", version: "0.1.0", private: true, main: "main.js" }, null, 2)}\n`, { flag: "wx" });
     await writeFile(path.join(output, "CFS-LOCAL-TEST.txt"), [
       "CFS_ZOCKT LAUNCHER · LOKALER TESTBUILD",
@@ -78,7 +82,7 @@ async function build() {
     await access(path.join(output, "electron.exe"));
     await access(path.join(appDirectory, "main.js"));
     await access(path.join(appDirectory, "renderer", "index.html"));
-    console.log(JSON.stringify({ ok: true, target: output, electron: electronVersion, packagedFiles: files.length, launch: path.join(output, "electron.exe"), publicRelease: false }, null, 2));
+    console.log(JSON.stringify({ ok: true, target: output, electron: electronVersion, packagedFiles: files.length, verifiedRendererAssets: verifiedRendererAssets.length, launch: path.join(output, "electron.exe"), manifest: path.join(output, "SHA256_MANIFEST.txt"), publicRelease: false }, null, 2));
   } catch (error) {
     // Keep partial output for inspection rather than deleting a directory that may
     // have been replaced or modified by the user after a failed build.
