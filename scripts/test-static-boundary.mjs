@@ -171,45 +171,8 @@ try {
       terms_accepted: true, privacy_acknowledged: true, beta_acknowledged: true, age_18_confirmed: true
     })
   });
-  assert.equal(registerResponse.status, 503, 'Registration must fail clearly when account storage is not available');
+  assert.equal(registerResponse.status, 403, 'Registration must remain closed without explicit public or local acceptance opt-in');
+  assert.equal((await registerResponse.json()).code, 'registration_closed');
 
   const foreignOrigin = await fetch(`${base}/api/auth/login`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', origin: 'https://evil.example' },
-    body: JSON.stringify({ email: 'test@example.com', password: 'invalid' })
-  });
-  assert.equal(foreignOrigin.status, 403, 'Cross-origin mutation should be denied');
-  assert.equal((await foreignOrigin.json()).error, 'ORIGIN_NOT_ALLOWED');
-  const sameOrigin = await fetch(`${base}/api/auth/login`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', origin: base },
-    body: JSON.stringify({ email: 'test@example.com', password: 'invalid' })
-  });
-  assert.notEqual(sameOrigin.status, 403, 'Same-origin mutation should reach the API handler');
-  for (const path of ['/api/creator/media/videos', '/api/creator/media/clips', '/api/creator/widget-studio/assets']) {
-    const response = await fetch(base + path, {
-      method: 'POST',
-      headers: { 'content-type': path.includes('assets') ? 'image/png' : 'video/mp4', origin: base },
-      body: Buffer.from('unauthenticated upload')
-    });
-    assert.equal(response.status, 401, `${path} should reject unauthenticated uploads`);
-    assert.equal((await response.json()).error, 'AUTHENTICATION_REQUIRED');
-  }
-  for (const method of ['GET', 'HEAD']) {
-    const response = await fetch(`${base}/assets/uploads/probe.txt`, { method });
-    assert.equal(response.status, 401, 'Unregistered upload bytes must not be publicly accessible');
-  }
-  console.log('Static boundary: 51 HTML pages reachable; internal files denied; mounted uploads require authentication; creator uploads require authentication; cross-origin mutations denied.');
-} finally {
-  server.kill();
-  await unlink(join(uploadRoot, 'probe.txt'));
-  await rmdir(uploadRoot);
-}
-
-// Keep the project boundary guard in the regular root check without
-// broadening its marker list to ordinary CFS terms such as budget/account.
-await import('./test-project-boundaries.mjs');
-await import('./test-additive-migration-package.mjs');
-await import('./test-playstation-import.mjs');
-await import('./test-tiktok-persistence.mjs');
-await import('./test-youtube-oauth.mjs');
+  

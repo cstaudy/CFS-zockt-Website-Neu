@@ -80,6 +80,7 @@
     <button type="button" role="tab" id="cfsLoginTab" aria-controls="loginPanel" aria-selected="true">Anmelden</button>
     <button type="button" role="tab" id="cfsRegisterTab" aria-controls="registerPanel" aria-selected="false">Registrieren</button>
   </div>
+  <p id="registrationClosedNotice" class="notice" role="status" hidden>Die Kontoerstellung ist derzeit geschlossen. Bestehende Konten können sich weiterhin anmelden.</p>
   <section class="auth-entry-grid" aria-label="Anmelden oder registrieren">
     <article class="auth-entry-panel" id="loginPanel">
       <div class="auth-panel-head">
@@ -122,37 +123,4 @@
             <li>Lange Passphrasen mit Leerzeichen sind erlaubt; keine künstliche Sonderzeichenpflicht.</li>
           </ul>
         </div>
-        <div class="field full legal-consent-list" aria-label="Rechtliche Bestätigungen zur Registrierung">
-          <label class="legal-consent"><input id="termsAccepted" name="terms_accepted" type="checkbox" required value="true"><span>Ich akzeptiere die <a href="/pages/nutzungsbedingungen.html" target="_blank" rel="noopener">Nutzungsbedingungen</a> (Beta-Fassung vom 30.09.2026).</span></label>
-          <label class="legal-consent"><input id="privacyAcknowledged" name="privacy_acknowledged" type="checkbox" required value="true"><span>Ich habe die <a href="/pages/datenschutz.html" target="_blank" rel="noopener">Datenschutzhinweise</a> zur Kenntnis genommen. Das ist keine pauschale Werbe- oder Tracking-Einwilligung.</span></label>
-          <label class="legal-consent"><input id="betaAcknowledged" name="beta_acknowledged" type="checkbox" required value="true"><span>Ich nehme an einer kostenlosen Beta teil und weiß, dass Funktionen sich ändern, vorübergehend ausfallen oder zurückgesetzt werden können.</span></label>
-          <label class="legal-consent"><input id="ageConfirmed" name="age_18_confirmed" type="checkbox" required value="true"><span>Ich bestätige, dass ich mindestens 18 Jahre alt bin.</span></label>
-        </div>
-        <div class="field full submit-row"><button id="regButton" class="btn primary" type="submit">KONTO ERSTELLEN</button><span id="regBusy" class="small-status" aria-live="polite"></span></div>
-      </form>
-      <div id="regMsg" class="notice hidden" role="status" aria-live="polite"></div>
-      <div class="auth-entry-links"><a href="/pages/security.html">SICHERHEIT</a><a href="/pages/datenschutz.html">DATENSCHUTZ</a><a href="/pages/nutzungsbedingungen.html">NUTZUNGSBEDINGUNGEN</a></div>
-    </article>
-  </section>
-</main>
-<footer class="footer brand-footer public-footer" data-footer-refinement="v165">
-  <div class="container cfs-footer-v165-inner">
-    <div class="cfs-footer-v165-brand">
-      <picture class="cfs-r85-logo-picture"><source type="image/webp" srcset="/assets/img/brand/cfs-zockt-mark-clean-lossless.webp"><img src="/assets/img/brand/cfs-zockt-mark-clean.png" alt="cfs_zockt"></picture>
-      <span>Gaming · Community · Creator Suite</span>
-    </div>
-    <nav class="cfs-footer-v165-nav" aria-label="Footer Navigation">
-      <a href="/">Home</a><a href="/pages/creator-suite.html">Creator Suite</a><a href="/pages/launcher-download.html">Launcher</a><a href="/pages/support.html">Support</a>
-    </nav>
-    <div class="cfs-footer-v165-social"><a href="https://www.twitch.tv/cfs_zockt" target="_blank" rel="noopener noreferrer">Twitch</a><a href="https://www.tiktok.com/@cfs_zockt" target="_blank" rel="noopener noreferrer">TikTok</a><a href="https://discord.gg/3bfAkcJTp" target="_blank" rel="noopener noreferrer">Discord</a></div>
-  </div>
-  <div class="container cfs-footer-v165-legal"><span>© 2026 cfs_zockt</span><span><a href="/pages/impressum.html">Impressum</a> · <a href="/pages/datenschutz.html">Datenschutz</a> · <a href="/pages/nutzungsbedingungen.html">Nutzungsbedingungen</a></span></div>
-</footer>
-<script src="/assets/js/app.js"></script>
-<script src="/assets/js/webauthn-browser.js"></script>
-<script src="/assets/js/cfs-onboarding-v4.js"></script>
-<script src="/assets/js/page-login.js"></script>
-<script src="/assets/js/cfs-product-v199.js" defer></script>
-<script src="/assets/js/cfs-help-v6.js" defer></script><script src="/assets/js/cfs-guide-v5.js" defer></script><script src="/assets/js/cfs-guide-journeys.js" defer></script>
-</body>
-</html>
+   

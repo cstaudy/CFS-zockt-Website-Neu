@@ -57,6 +57,23 @@
   document.addEventListener("DOMContentLoaded", async () => {
     const params = new URLSearchParams(location.search);
     showReturnContext();
+    if (typeof CFS.json === "function") {
+      let registrationAvailable = false;
+      try {
+        const status = await CFS.json("/api/account/registration-status");
+        registrationAvailable = status?.enabled === true;
+      } catch {}
+      if (!registrationAvailable) {
+        const panel = $("registerPanel");
+        const tab = $("cfsRegisterTab");
+        const notice = $("registrationClosedNotice");
+        if (panel) panel.hidden = true;
+        if (tab) tab.hidden = true;
+        if (notice) notice.hidden = false;
+        document.querySelectorAll?.('a[href="#regForm"], a[href="#registerPanel"]')
+          .forEach(link => { link.hidden = true; });
+      }
+    }
     const registrationAnchor = location.hash === "#regForm" || location.hash === "#registerPanel";
     if (registrationAnchor) {
       window.setTimeout(() => {
@@ -157,25 +174,4 @@
           password:$("regPassword").value,
           terms_accepted:Boolean($("termsAccepted")?.checked),
           privacy_acknowledged:Boolean($("privacyAcknowledged")?.checked),
-          beta_acknowledged:Boolean($("betaAcknowledged")?.checked),
-          age_18_confirmed:Boolean($("ageConfirmed")?.checked)
-        };
-        const result = await CFS.json("/api/account/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
-        if (result?.verification_required) {
-          try {
-            sessionStorage.setItem("cfs_pending_verification_email", body.email);
-            sessionStorage.setItem("cfs_pending_creator_name", body.display_name);
-          } catch {}
-          message($("regMsg"),"Konto angelegt. Wir öffnen jetzt die E-Mail-Bestätigung.");
-          location.replace("/pages/verify-email.html?source=register");
-        } else {
-          location.replace(await postLoginDestination());
-        }
-      } catch (x) {
-        const known=x?.data?.code==="legal_acceptance_required"||x?.data?.code==="minimum_age_required";
-        message($("regMsg"),known?(x?.message||x?.data?.error):x.status===409?"Ein Konto mit diesen Daten kann nicht erstellt werden.":"Registrierung fehlgeschlagen. Bitte Eingaben prüfen und später erneut versuchen.",true);
-      }
-      finally { $("regButton").disabled=false; $("regBusy").textContent=""; }
-    });
-  });
-})();
+    
