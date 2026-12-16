@@ -1,14 +1,18 @@
 import pg from "pg";
+import { assertReviewDatabaseTarget } from "./review-db-target.js";
 
 const { Pool } = pg;
 let pool;
 
 export function databaseConfigured() {
-  return Boolean(process.env.DATABASE_URL);
+  const configured = Boolean(process.env.DATABASE_URL);
+  if (configured) assertReviewDatabaseTarget(process.env);
+  return configured;
 }
 
 // Keep TLS policy outside the URL so pg cannot replace the SSL options.
 export function databasePoolOptions(env = process.env) {
+  assertReviewDatabaseTarget(env);
   const url = new URL(env.DATABASE_URL);
   if (!["postgres:", "postgresql:"].includes(url.protocol) || !url.hostname) {
     throw new Error("Invalid PostgreSQL connection URL");
