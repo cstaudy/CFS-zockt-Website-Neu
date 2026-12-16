@@ -16,6 +16,8 @@ import { currentAccount, login, logout, register, cookie, requestPasswordReset, 
 import { accountAccessView } from "./src/admin-access.js";
 import { mailStatus } from "./src/mail.js";
 import { requestEmailVerification as requestVerifiedEmail, verifyEmail as verifyVerifiedEmail } from "./src/email-verification.js";
+import { registrationPolicy, publicRegistrationRequiresVerifiedEmail } from "./src/registration-policy.js";
+import { registrationThrottle } from "./src/registration-throttle.js";
 import { mfaStatus, mfaSetup, mfaEnable, mfaDisable, mfaRecovery } from "./src/mfa.js";
 import { finishMfaLogin, pendingMfaCookie, clearPendingMfaCookie } from "./src/mfa-login.js";
 import { createSupportReport, listSupportReports, updateSupportReport } from "./src/support.js";
@@ -602,6 +604,7 @@ async function handle(req, res) {
     return json(res, 200, { authenticated: Boolean(view), account: view, admin: Boolean(view?.admin), email_verified: Boolean(view?.email_verified) });
   }
   if(url.pathname==="/api/account/mail/status"&&method==="GET")return json(res,200,mailStatus());
+  if(url.pathname==="/api/account/registration-status"&&method==="GET")return json(res,200,registrationPolicy());
   if(url.pathname==="/api/account/password/forgot"&&method==="POST"){const body=await readJson(req),result=await requestPasswordReset(body.email,req.socket.remoteAddress||"unknown");if(!result.error)return json(res,200,result);if(String(result.error).startsWith("MAIL_"))return json(res,200,{message:"Wenn ein passendes Konto existiert, kann eine E-Mail folgen. Die Antwort bleibt für alle Adressen gleich."});return json(res,result.status||502,{error:result.error});}
   if(url.pathname==="/api/account/password/reset"&&method==="POST"){const body=await readJson(req),result=await resetPassword(String(body.token||""),body.new_password);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/account/email/verification/request"&&method==="POST"){const body=await readJson(req),account=await currentAccount(req),result=await requestVerifiedEmail(account?.email||body.email);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
@@ -892,14 +895,42 @@ async function handle(req, res) {
   }
 
   if (["/api/auth/register", "/api/account/register"].includes(url.pathname) && method === "POST") {
+    const policy = registrationPolicy();
+    if (!policy.enabled) {
+      const status = policy.reason === "REGISTRATION_CLOSED" ? 403 : 503;
+      return json(res, status, { error: policy.reason, code: policy.reason?.toLowerCase() });
+    }
     const body = await readJson(req);
+    if (policy.requires_email_verification) {
+      const limit = registrationThrottle.allow(req.socket.remoteAddress || "unknown", body.email);
+      if (!limit.allowed) {
+        res.setHeader("retry-after", String(limit.retryAfter));
+        return json(res, 429, { error: "REGISTRATION_RATE_LIMITED", code: "registration_rate_limited" });
+      }
+    }
     if (!["terms_accepted", "privacy_acknowledged", "beta_acknowledged", "age_18_confirmed"].every(key => body[key] === true)) return json(res, 400, { error: "LEGAL_ACCEPTANCE_REQUIRED", code: "legal_acceptance_required" });
     const result = await register(body);
     if (result.error) return json(res, result.status, { error: result.error });
+    if (publicRegistrationRequiresVerifiedEmail()) {
+      const verification = await requestVerifiedEmail(body.email);
+      if (verification.error) {
+        return json(res, verification.status || 503, {
+          error: verification.error,
+          code: String(verification.error).toLowerCase(),
+          account_created: true,
+          verification_required: true
+        });
+      }
+      return json(res, 201, {
+        authenticated: false,
+        verification_required: true,
+        message: "Konto angelegt. Bitte bestätige zuerst deine E-Mail-Adresse."
+      });
+    }
     const session = await login(body);
     if (session.error) return json(res, session.status, { error: session.error });
     res.setHeader("set-cookie", cookie("cfs_session", session.token, session.maxAge));
-    return json(res, 201, { authenticated: true, account: session.account, verification_required: true, message: "Konto erstellt. Bitte bestaetige deine E-Mail-Adresse." });
+    return json(res, 201, { authenticated: true, account: session.account, verification_required: false, message: "Konto erstellt." });
   }
 
   if (["/api/auth/login", "/api/account/login"].includes(url.pathname) && method === "POST") {
@@ -919,7 +950,7 @@ async function handle(req, res) {
     const result = await login(credentials);
     if (result.error) {
       if (result.status === 429) res.setHeader("retry-after", "900");
-      return json(res, result.status, { error: result.error });
+      return json(res, result.status, { error: result.error, code: String(result.error).toLowerCase() });
     }
     if (throttleEnabled) loginThrottle.successful(address, credentials.email);
     if (result.mfa_required) {

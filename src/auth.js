@@ -4,6 +4,8 @@ import { getPool } from "./db.js";
 import { accountAccessView } from "./admin-access.js";
 import { sendRecoveryMail } from "./mail.js";
 import { isPasswordLongEnough } from "./password-policy.js";
+import { publicRegistrationRequiresVerifiedEmail } from "./registration-policy.js";
+import { deleteAccountAndOwnedMedia } from "./account-deletion.js";
 
 const scrypt = promisify(scryptCallback);
 const sessionDays = 30;
@@ -63,6 +65,9 @@ export async function login({ email, password }) {
   const result = await pool.query("select id, email, display_name, role, plan, password_hash, email_verified_at, created_at from accounts where email = $1", [normalizeEmail(email)]);
   const account = result.rows[0];
   if (!account || !account.password_hash || !(await verifyPassword(password, account.password_hash))) return { error: "INVALID_CREDENTIALS", status: 401 };
+  if (publicRegistrationRequiresVerifiedEmail() && !account.email_verified_at) {
+    return { error: "EMAIL_VERIFICATION_REQUIRED", status: 403 };
+  }
   const secondFactor = (await pool.query("select enabled, recovery_codes from account_mfa where account_id=$1", [account.id])).rows[0];
   if (secondFactor?.enabled === true) {
     // Each password login consumes one per-account allowance regardless of the
@@ -259,6 +264,6 @@ export async function changePassword(req,body){
 export async function listSessions(req){const account=await currentAccount(req);if(!account)return{error:"AUTHENTICATION_REQUIRED",status:401};const current=tokenHash(sessionFromRequest(req)),rows=(await getPool().query("select id,token_hash,created_at,expires_at,last_seen_at from sessions where account_id=$1 and expires_at>now() order by last_seen_at desc",[account.id])).rows;return{ok:true,sessions:rows.map(row=>({id:row.id,current:row.token_hash===current,created_at:row.created_at,expires_at:row.expires_at,last_seen_at:row.last_seen_at,auth_method:"password"}))};}
 export async function logoutAll(req){const account=await currentAccount(req);if(!account)return{error:"AUTHENTICATION_REQUIRED",status:401};await getPool().query("delete from sessions where account_id=$1",[account.id]);await getPool().query("delete from mfa_login_challenges where account_id=$1",[account.id]);return{ok:true};}
 export async function exportAccount(req,password){const account=await verifyAccountPassword(req,password);if(!account)return{error:"INVALID_CURRENT_PASSWORD",status:401};const pool=getPool(),id=account.id;const projects=(await pool.query("select id,kind,name,data,status,created_at,updated_at from creator_projects where account_id=$1",[id])).rows,devices=(await pool.query("select id,machine_name,client_version,status,last_seen_at,created_at,updated_at from launcher_devices where account_id=$1",[id])).rows,media=(await pool.query("select id,folder,name,mime_type,size_bytes,duration_ms,metadata,created_at,updated_at from user_media where account_id=$1",[id])).rows;return{ok:true,export:{account:{id:account.id,email:account.email,display_name:account.display_name,plan:account.plan,created_at:account.created_at},projects,launcher_devices:devices,user_media:media,exported_at:new Date().toISOString()}};}
-export async function deleteAccount(req,body){const account=await verifyAccountPassword(req,body.password);if(!account)return{error:"INVALID_CURRENT_PASSWORD",status:401};if(String(body.confirmation||"").trim().toUpperCase()!=="LÖSCHEN")return{error:"DELETE_CONFIRMATION_REQUIRED",status:400};await getPool().query("delete from accounts where id=$1",[account.id]);return{ok:true};}
+export async function deleteAccount(req,body){const account=await verifyAccountPassword(req,body.password);if(!account)return{error:"INVALID_CURRENT_PASSWORD",status:401};if(String(body.confirmation||"").trim().toUpperCase()!=="LÖSCHEN")return{error:"DELETE_CONFIRMATION_REQUIRED",status:400};const result=await deleteAccountAndOwnedMedia(getPool(),account.id);if(!result.deleted)return{error:"ACCOUNT_NOT_FOUND",status:404};return{ok:true};}
 
 export { cookie };

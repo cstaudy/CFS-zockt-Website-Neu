@@ -57,6 +57,23 @@
   document.addEventListener("DOMContentLoaded", async () => {
     const params = new URLSearchParams(location.search);
     showReturnContext();
+    if (typeof CFS.json === "function") {
+      let registrationAvailable = false;
+      try {
+        const status = await CFS.json("/api/account/registration-status");
+        registrationAvailable = status?.enabled === true;
+      } catch {}
+      if (!registrationAvailable) {
+        const panel = $("registerPanel");
+        const tab = $("cfsRegisterTab");
+        const notice = $("registrationClosedNotice");
+        if (panel) panel.hidden = true;
+        if (tab) tab.hidden = true;
+        if (notice) notice.hidden = false;
+        document.querySelectorAll?.('a[href="#regForm"], a[href="#registerPanel"]')
+          .forEach(link => { link.hidden = true; });
+      }
+    }
     const registrationAnchor = location.hash === "#regForm" || location.hash === "#registerPanel";
     if (registrationAnchor) {
       window.setTimeout(() => {
@@ -172,6 +189,11 @@
           location.replace(await postLoginDestination());
         }
       } catch (x) {
+        if (x?.data?.account_created === true) {
+          try { sessionStorage.setItem("cfs_pending_verification_email", normalizeEmail($("regEmail").value)); } catch {}
+          message($("regMsg"),"Das Konto ist angelegt, aber der Bestätigungsversand ist fehlgeschlagen. Bitte später über „E-Mail bestätigen“ erneut anfordern.",true);
+          return;
+        }
         const known=x?.data?.code==="legal_acceptance_required"||x?.data?.code==="minimum_age_required";
         message($("regMsg"),known?(x?.message||x?.data?.error):x.status===409?"Ein Konto mit diesen Daten kann nicht erstellt werden.":"Registrierung fehlgeschlagen. Bitte Eingaben prüfen und später erneut versuchen.",true);
       }

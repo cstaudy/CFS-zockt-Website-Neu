@@ -213,4 +213,6 @@ assert.match(hub, /ttAvatar/);
 assert.match(hub, /ttProfileLink/);
 assert.match(hub, /cfs-tiktok-display-v1\.css/);
 assert.match(hubHtml, /page-tiktok\.js\?v=/);
+for (const scope of TIKTOK_REQUIRED_OAUTH_SCOPES) assert.ok(hubHtml.includes(`<code>${scope}</code>`), `TikTok settings page must explain ${scope}`);
+assert.match(hubHtml, /veröffentlicht keine Inhalte und liefert keinen allgemeinen LIVE-Status/i);
 console.log("TikTok 11.3 contracts: official scopes, expiry/rotation, identity binding, safe URLs, query pagination, JSON rate limits, cache boundary, public allowlist and read-only LIVE boundary passed.");

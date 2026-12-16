@@ -171,7 +171,8 @@ try {
       terms_accepted: true, privacy_acknowledged: true, beta_acknowledged: true, age_18_confirmed: true
     })
   });
-  assert.equal(registerResponse.status, 503, 'Registration must fail clearly when account storage is not available');
+  assert.equal(registerResponse.status, 403, 'Registration must remain closed without explicit public or local acceptance opt-in');
+  assert.equal((await registerResponse.json()).code, 'registration_closed');
 
   const foreignOrigin = await fetch(`${base}/api/auth/login`, {
     method: 'POST',
