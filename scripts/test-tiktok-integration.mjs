@@ -1,4 +1,154 @@
-YªçŠx-®éÜj×¢ëiºÚ+Š§j[h‘éÜ¢éíã]üN‹Z–‹­¦ëeŠw¬Õ¥µÁ½ÉÐ…ÍÍ•ÉÐ™É½´€‰¹½‘”é…ÍÍ•ÉÐ½ÍÑÉ¥Ðˆì4)¥µÁ½ÉÐìÉ•…‘¥±”ô™É½´€‰¹½‘”é™Ì½ÁÉ½µ¥Í•Ìˆì4)¥µÁ½ÉÐì4(€‘•‘ÕÁ•Q¥­Q½­Y¥‘•½Ì°4(€™¥•±‘Í½ÉQ¥­Q½­M½Á•Ì°4(€µ¥ÍÍ¥¹Q¥­Q½­M½Á•Ì°4(€¹½Éµ…±¥é•Q¥­Q½­ÕÉÍ½È°4(€¹½Éµ…±¥é•Q¥­Q½­A…¥¹…Ñ¥½¸°4(€¹½Éµ…±¥é•Q¥­Q½­Q½­•¹I•ÍÁ½¹Í”°4(€¹½Éµ…±¥é•Q¥­Q½­UÍ•É%¹™¼°4(€¹½Éµ…±¥é•Q¥­Q½­Y¥‘•¼°4(€Á…ÉÍ•Q¥­Q½­M½Á•Ì°4(€Ñ¥­Ñ½­½Ù•ÉUÉ°°4(€Ñ¥­Ñ½­AÉ½™¥±•UÉ°°4(€Ñ¥­Ñ½­Y¥‘•½UÉ°°4(€Ñ¥­Q½­M½Á•±…Ì°4(€Q%-Q=-}IEU%I}=UQ!}M=AL°4(€Q¥­Q½­½¹ÑÉ…ÑÉÉ½È4)ô™É½´€ˆ¸¸½ÍÉŒ½Ñ¥­Ñ½¬µ½¹ÑÉ…ÑÌ¹©Ìˆì4)¥µÁ½ÉÐìAÉ½Ù¥‘•É!ÑÑÁÉÉ½È°ÁÉ½Ù¥‘•É¹‘Á½¥¹Ð°ÁÉ½Ù¥‘•ÉI•ÅÕ•ÍÐô™É½´€ˆ¸¸½ÍÉŒ½ÁÉ½Ù¥‘•Èµ¡ÑÑÀ¹©Ìˆì4)¥µÁ½ÉÐìÉ•…Ñ•=ÕÑ¡MÑ…Ñ”°¡…Í¡=ÕÑ¡MÑ…Ñ”°Í…µ•M•É•ÑY…±Õ”ô™É½´€ˆ¸¸½ÍÉŒ½ÁÉ½Ù¥‘•Èµ½…ÕÑ ¹©Ìˆì4)¥µÁ½ÉÐìÝ¥Ñ¡AÉ½Ù¥‘•É•ÍÌô™É½´€ˆ¸¸½ÍÉŒ½ÁÉ½Ù¥‘•ÈµÉ•™É•Í ¹©Ìˆì4)¥µÁ½ÉÐìÁÕ‰±¥Q¥­Q½­Y¥‘•½Ìô™É½´€ˆ¸¸½ÍÉŒ½Ñ¥­Ñ½¬¹©Ìˆì4(4)…ÍÍ•ÉÐ¹‘••ÁÅÕ…°¡Q%-Q=-}IEU%I}=UQ!}M=AL°l‰ÕÍ•È¹¥¹™¼¹‰…Í¥Œˆ°€‰ÕÍ•È¹¥¹™¼¹ÁÉ½™¥±”ˆ°€‰ÕÍ•È¹¥¹™¼¹ÍÑ…ÑÌˆ°€‰Ù¥‘•¼¹±¥ÍÐ‰t¤ì4)…ÍÍ•ÉÐ¹‘••ÁÅÕ…°¡Á…ÉÍ•Q¥­Q½­M½Á•Ì ‰Ù¥‘•¼¹±¥ÍÐ±ÕÍ•È¹¥¹™¼¹‰…Í¥ŒÙ¥‘•¼¹±¥ÍÐˆ¤°l‰ÕÍ•È¹¥¹™¼¹‰…Í¥Œˆ°€‰Ù¥‘•¼¹±¥ÍÐ‰t¤ì4)…ÍÍ•ÉÐ¹‘••ÁÅÕ…°¡µ¥ÍÍ¥¹Q¥­Q½­M½Á•Ì ‰ÕÍ•È¹¥¹™¼¹‰…Í¥ŒÙ¥‘•¼¹±¥ÍÐˆ¤°l‰ÕÍ•È¹¥¹™¼¹ÁÉ½™¥±”ˆ°€‰ÕÍ•È¹¥¹™¼¹ÍÑ…ÑÌ‰t¤ì4)…ÍÍ•ÉÐ¹‘••ÁÅÕ…°¡Ñ¥­Q½­M½Á•±…Ì ‰ÕÍ•È¹¥¹™¼¹‰…Í¥Œ±ÕÍ•È¹¥¹™¼¹ÍÑ…ÑÌˆ¤°ì‰…Í¥ŒèÑÉÕ”°ÁÉ½™¥±”è™…±Í”°ÍÑ…ÑÌèÑÉÕ”°Ù¥‘•½Ìè™…±Í”ô¤ì4)…ÍÍ•ÉÐ¹µ…Ñ ¡™¥•±‘Í½ÉQ¥­Q½­M½Á•Ì ‰ÕÍ•È¹¥¹™¼¹‰…Í¥Œˆ¤¹©½¥¸ ˆ°ˆ¤°€½½Á•¹}¥¼¤ì4)…ÍÍ•ÉÐ¹‘½•Í9½Ñ5…Ñ ¡™¥•±‘Í½ÉQ¥­Q½­M½Á•Ì ‰ÕÍ•È¹¥¹™¼¹‰…Í¥Œˆ¤¹©½¥¸ ˆ°ˆ¤°€½™½±±½Ý•É}½Õ¹Ð¼¤ì4)…ÍÍ•ÉÐ¹µ…Ñ ¡™¥•±‘Í½ÉQ¥­Q½­M½Á•Ì¡Q%-Q=-}IEU%I}=UQ!}M=AL¤¹©½¥¸ ˆ°ˆ¤°€½™½±±½Ý•É}½Õ¹Ð¼¤ì4(4)½¹ÍÐÑ½­•¸€ô¹½Éµ…±¥é•Q¥­Q½­Q½­•¹I•ÍÁ½¹Í”¡ì4(€…•ÍÍ}Ñ½­•¸è€‰…•ÍÌµ½Á…ÅÕ”ˆ°4(€É•™É•Í¡}Ñ½­•¸è€‰É•™É•Í µ½Á…ÅÕ”ˆ°4(€•áÁ¥É•Í}¥¸è€ˆÜÈÀÀˆ°4(€É•™É•Í¡}•áÁ¥É•Í}¥¸è€ˆÄÔÔÔÈÀÀÀˆ°4(€½Á•¹}¥è€‰½Á•¸µ¥´Äˆ°4(€Í½Á”è€‰ÕÍ•È¹¥¹™¼¹‰…Í¥Œ±Ù¥‘•¼¹±¥ÍÐˆ4)ô¤ì4)…ÍÍ•ÉÐ¹‘••ÁÅÕ…°¡Ñ½­•¸°ì4(€…•ÍÍ}Ñ½­•¸è€‰…•ÍÌµ½Á…ÅÕ”ˆ°4(€É•™É•Í¡}Ñ½­•¸è€‰É•™É•Í µ½Á…ÅÕ”ˆ°4(€•áÁ¥É•Í}¥¸è€ÜÈÀÀ°4(€É•™É•Í¡}•áÁ¥É•Í}¥¸è€ÄÔÔÔÈÀÀÀ°4(€½Á•¹}¥è€‰½Á•¸µ¥´Äˆ°4(€Í½Á”èl‰ÕÍ•È¹¥¹™¼¹‰…Í¥Œˆ°€‰Ù¥‘•¼¹±¥ÍÐ‰t4)ô¤ì4)…ÍÍ•ÉÐ¹Ñ¡É½ÝÌ  ¤€ôø¹½Éµ…±¥é•Q¥­Q½­Q½­•¹I•ÍÁ½¹Í”¡ì€¸¸¹Ñ½­•¸°É•™É•Í¡}•áÁ¥É•Í}¥¸è¹Õ±°ô¤°Q¥­Q½­½¹ÑÉ…ÑÉÉ½È¤ì4)…ÍÍ•ÉÐ¹Ñ¡É½ÝÌ  ¤€ôø¹½Éµ…±¥é•Q¥­Q½­Q½­•¹I•ÍÁ½¹Í”¡ì€¸¸¹Ñ½­•¸°½Á•¹}¥è€ˆˆô¤°Q¥­Q½­½¹ÑÉ…ÑÉÉ½È¤ì4(4)½¹ÍÐÕÍ•È€ô¹½Éµ…±¥é•Q¥­Q½­UÍ•É%¹™¼¡ì‘…Ñ„èìÕÍ•Èèì4(€½Á•¹}¥è€‰½Á•¸µ¥´Äˆ°4(€‘¥ÍÁ±…å}¹…µ”è€‰Li½­Ðˆ°4(€ÕÍ•É¹…µ”è€‰™Í}é½­Ðˆ°4(€‰¥½}‘•ÍÉ¥ÁÑ¥½¸è€‰…µ¥¹œˆ°4(€ÁÉ½™¥±•}‘••Á}±¥¹¬è€‰¡ÑÑÁÌè¼½ÝÝÜ¹Ñ¥­Ñ½¬¹½´½™Í}é½­Ðˆ°4(€¥Í}Ù•É¥™¥•è™…±Í”°4(€…Ù…Ñ…É}ÕÉ°è€‰¡ÑÑÁÌè¼½ÀÄØµÍ¥¸¹Ñ¥­Ñ½­‘¸µÕÌ¹½´½…Ù…Ñ…È¹©Áœˆ°4(€™½±±½Ý•É}½Õ¹Ðè€ˆÐÈˆ°4(€™½±±½Ý¥¹}½Õ¹Ðè€ˆÜˆ°4(€±¥­•Í}½Õ¹Ðè€ˆÄÀÀÀˆ°4(€Ù¥‘•½}½Õ¹Ðè€ˆÌˆ4)ôôô°ì•áÁ•Ñ•‘=Á•¹%è€‰½Á•¸µ¥´Äˆô¤ì4)…ÍÍ•ÉÐ¹•ÅÕ…°¡ÕÍ•È¹ÁÉ½™¥±”¹ÕÍ•É¹…µ”°€‰™Í}é½­Ðˆ¤ì4)…ÍÍ•ÉÐ¹•ÅÕ…°¡ÕÍ•È¹ÍÑ…ÑÌ¹™½±±½Ý•É}½Õ¹Ð°€ÐÈ¤ì4)…ÍÍ•ÉÐ¹Ñ¡É½ÝÌ  ¤€ôø¹½Éµ…±¥é•Q¥­Q½­UÍ•É%¹™¼¡ì‘…Ñ„èìÕÍ•Èèì½Á•¹}¥è€‰½Ñ¡•Èˆôôô°ì•áÁ•Ñ•‘=Á•¹%è€‰½Á•¸µ¥´Äˆô¤°•ÉÉ½È€ôø•ÉÉ½È¹½‘”€ôôô€‰Q%-Q=-}%9Q%Qe}5%M5Q ˆ¤ì4)…ÍÍ•ÉÐ¹•ÅÕ…°¡Ñ¥­Ñ½­AÉ½™¥±•UÉ° ‰¡ÑÑÁÌè¼½ÝÝÜ¹Ñ¥­Ñ½¬¹½´½™Í}é½­Ðˆ¤°€‰¡ÑÑÁÌè¼½ÝÝÜ¹Ñ¥­Ñ½¬¹½´½™Í}é½­Ðˆ¤ì4)…ÍÍ•ÉÐ¹•ÅÕ…°¡Ñ¥­Ñ½­AÉ½™¥±•UÉ° ‰¡ÑÑÁÌè¼½ÝÝÜ¹Ñ¥­Ñ½¬¹½´¹•Ù¥°¹¥¹Ù…±¥½™Í}é½­Ðˆ¤°¹Õ±°¤ì4)…ÍÍ•ÉÐ¹•ÅÕ…°¡Ñ¥­Ñ½­½Ù•ÉUÉ° ‰¡ÑÑÁÌè¼½ÀÄØµÍ¥¸¹Ñ¥­Ñ½­‘¸µÕÌ¹½´½½Ù•È¹©Áœýàµ•áÁ¥É•ÌôÄˆ¤°€‰¡ÑÑÁÌè¼½ÀÄØµÍ¥¸¹Ñ¥­Ñ½­‘¸µÕÌ¹½´½½Ù•È¹©Áœýàµ•áÁ¥É•ÌôÄˆ¤ì4)…ÍÍ•ÉÐ¹•ÅÕ…°¡Ñ¥­Ñ½­½Ù•ÉUÉ° ‰¡ÑÑÁÌè¼½‘¸¹•Ù¥°¹¥¹Ù…±¥½½Ù•È¹©Áœˆ¤°¹Õ±°¤ì4)…ÍÍ•ÉÐ¹•ÅÕ…°¡Ñ¥­Ñ½­Y¥‘•½UÉ° ‰¡ÑÑÁÌè¼½ÝÝÜ¹Ñ¥­Ñ½¬¹½´½™Í}é½­Ð½Ù¥‘•¼¼ÄÈÌÐÔØÜàäˆ¤°€‰¡ÑÑÁÌè¼½ÝÝÜ¹Ñ¥­Ñ½¬¹½´½™Í}é½­Ð½Ù¥‘•¼¼ÄÈÌÐÔØÜàäˆ¤ì4)…ÍÍ•ÉÐ¹•ÅÕ…°¡Ñ¥­Ñ½­Y¥‘•½UÉ° ‰¡ÑÑÁÌè¼½ÝÝÜ¹Ñ¥­Ñ½¬¹½´¹•Ù¥°¹¥¹Ù…±¥½™Í}é½­Ð½Ù¥‘•¼¼ÄÈÌÐÔØÜàäˆ¤°¹Õ±°¤ì4(4)½¹ÍÐÉ…ÝY¥‘•½Ì€ôl4(€ì¥è€ˆÄÈÌÐÔØÜàäˆ°Ñ¥Ñ±”è€‰=±‘•Èˆ°Í¡…É•}ÕÉ°è€‰¡ÑÑÁÌè¼½ÝÝÜ¹Ñ¥­Ñ½¬¹½´½™Í}é½­Ð½Ù¥‘•¼¼ÄÈÌÐÔØÜàäˆ°É•…Ñ•}Ñ¥µ”è€ÄÜÀÀÀÀÀÀÀÀ°½Ù•É}¥µ…•}ÕÉ°è€‰¡ÑÑÁÌè¼½ÀÄØµÍ¥¸¹Ñ¥­Ñ½­‘¸µÕÌ¹½´½½±¹©Áœˆ°Ù¥•Ý}½Õ¹Ðè€Èô°4(€ì¥è€ˆäàÜØÔÐÌÈÄˆ°Ñ¥Ñ±”è€‰9•Ý•ÍÐˆ°Í¡…É•}ÕÉ°è€‰¡ÑÑÁÌè¼½ÝÝÜ¹Ñ¥­Ñ½¬¹½´½™Í}é½­Ð½Ù¥‘•¼¼äàÜØÔÐÌÈÄˆ°É•…Ñ•}Ñ¥µ”è€ÄàÀÀÀÀÀÀÀÀ°½Ù•É}¥µ…•}ÕÉ°è€‰¡ÑÑÁÌè¼½ÀÄØµÍ¥¸¹Ñ¥­Ñ½­‘¸µÕÌ¹½´½¹•Ü¹©Áœˆ°±¥­•}½Õ¹Ðè€Ð°½µµ•¹Ñ}½Õ¹Ðè€È°Í¡…É•}½Õ¹Ðè€Ä°Ù¥•Ý}½Õ¹Ðè€ä°‘ÕÉ…Ñ¥½¸è€ÄÈô°4(€ì¥è€ˆäàÜØÔÐÌÈÄˆ°Ñ¥Ñ±”è€‰ÕÁ±¥…Ñ”ˆ°Í¡…É•}ÕÉ°è€‰¡ÑÑÁÌè¼½ÝÝÜ¹Ñ¥­Ñ½¬¹½´½™Í}é½­Ð½Ù¥‘•¼¼äàÜØÔÐÌÈÄˆ°É•…Ñ•}Ñ¥µ”è€ÄàÀÀÀÀÀÀÀÀô4)tì4)…ÍÍ•ÉÐ¹•ÅÕ…°¡¹½Éµ…±¥é•Q¥­Q½­Y¥‘•¼¡É…ÝY¥‘•½ÍlÅt¤¹Ù¥•Ý}½Õ¹Ð°€ä¤ì4)…ÍÍ•ÉÐ¹‘••ÁÅÕ…°¡‘•‘ÕÁ•Q¥­Q½­Y¥‘•½Ì¡É…ÝY¥‘•½Ì¤¹µ…À¡Ù¥‘•¼€ôøÙ¥‘•¼¹¥¤°lˆäàÜØÔÐÌÈÄˆ°€ˆÄÈÌÐÔØÜàä‰t¤ì4)…ÍÍ•ÉÐ¹‘••ÁÅÕ…°¡¹½Éµ…±¥é•Q¥­Q½­A…¥¹…Ñ¥½¸¡ì‘…Ñ„èìÕÉÍ½Èèƒ]wòÚ$z{-®éÜj×n,expires_at,refresh_expires_at,scope from tiktok_connections where account_id=$1 for update",
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import {
+  dedupeTikTokVideos,
+  fieldsForTikTokScopes,
+  missingTikTokScopes,
+  normalizeTikTokCursor,
+  normalizeTikTokPagination,
+  normalizeTikTokTokenResponse,
+  normalizeTikTokUserInfo,
+  normalizeTikTokVideo,
+  parseTikTokScopes,
+  tiktokCoverUrl,
+  tiktokProfileUrl,
+  tiktokVideoUrl,
+  tikTokScopeFlags,
+  TIKTOK_REQUIRED_OAUTH_SCOPES,
+  TikTokContractError
+} from "../src/tiktok-contracts.js";
+import { ProviderHttpError, providerEndpoint, providerRequest } from "../src/provider-http.js";
+import { createOAuthState, hashOAuthState, sameSecretValue } from "../src/provider-oauth.js";
+import { withProviderAccess } from "../src/provider-refresh.js";
+import { publicTikTokVideos } from "../src/tiktok.js";
+
+assert.deepEqual(TIKTOK_REQUIRED_OAUTH_SCOPES, ["user.info.basic", "user.info.profile", "user.info.stats", "video.list"]);
+assert.deepEqual(parseTikTokScopes("video.list,user.info.basic video.list"), ["user.info.basic", "video.list"]);
+assert.deepEqual(missingTikTokScopes("user.info.basic video.list"), ["user.info.profile", "user.info.stats"]);
+assert.deepEqual(tikTokScopeFlags("user.info.basic,user.info.stats"), { basic: true, profile: false, stats: true, videos: false });
+assert.match(fieldsForTikTokScopes("user.info.basic").join(","), /open_id/);
+assert.doesNotMatch(fieldsForTikTokScopes("user.info.basic").join(","), /follower_count/);
+assert.match(fieldsForTikTokScopes(TIKTOK_REQUIRED_OAUTH_SCOPES).join(","), /follower_count/);
+
+const token = normalizeTikTokTokenResponse({
+  access_token: "access-opaque",
+  refresh_token: "refresh-opaque",
+  expires_in: "7200",
+  refresh_expires_in: "15552000",
+  open_id: "open-id-1",
+  scope: "user.info.basic,video.list"
+});
+assert.deepEqual(token, {
+  access_token: "access-opaque",
+  refresh_token: "refresh-opaque",
+  expires_in: 7200,
+  refresh_expires_in: 15552000,
+  open_id: "open-id-1",
+  scope: ["user.info.basic", "video.list"]
+});
+assert.throws(() => normalizeTikTokTokenResponse({ ...token, refresh_expires_in: null }), TikTokContractError);
+assert.throws(() => normalizeTikTokTokenResponse({ ...token, open_id: "" }), TikTokContractError);
+
+const user = normalizeTikTokUserInfo({ data: { user: {
+  open_id: "open-id-1",
+  display_name: "CFS Zockt",
+  username: "cfs_zockt",
+  bio_description: "Gaming",
+  profile_deep_link: "https://www.tiktok.com/@cfs_zockt",
+  is_verified: false,
+  avatar_url: "https://p16-sign.tiktokcdn-us.com/avatar.jpg",
+  follower_count: "42",
+  following_count: "7",
+  likes_count: "1000",
+  video_count: "3"
+} } }, { expectedOpenId: "open-id-1" });
+assert.equal(user.profile.username, "cfs_zockt");
+assert.equal(user.stats.follower_count, 42);
+assert.throws(() => normalizeTikTokUserInfo({ data: { user: { open_id: "other" } } }, { expectedOpenId: "open-id-1" }), error => error.code === "TIKTOK_IDENTITY_MISMATCH");
+assert.equal(tiktokProfileUrl("https://www.tiktok.com/@cfs_zockt"), "https://www.tiktok.com/@cfs_zockt");
+assert.equal(tiktokProfileUrl("https://www.tiktok.com.evil.invalid/@cfs_zockt"), null);
+assert.equal(tiktokCoverUrl("https://p16-sign.tiktokcdn-us.com/cover.jpg?x-expires=1"), "https://p16-sign.tiktokcdn-us.com/cover.jpg?x-expires=1");
+assert.equal(tiktokCoverUrl("https://cdn.evil.invalid/cover.jpg"), null);
+assert.equal(tiktokVideoUrl("https://www.tiktok.com/@cfs_zockt/video/123456789"), "https://www.tiktok.com/@cfs_zockt/video/123456789");
+assert.equal(tiktokVideoUrl("https://www.tiktok.com.evil.invalid/@cfs_zockt/video/123456789"), null);
+
+const rawVideos = [
+  { id: "123456789", title: "Older", share_url: "https://www.tiktok.com/@cfs_zockt/video/123456789", create_time: 1700000000, cover_image_url: "https://p16-sign.tiktokcdn-us.com/old.jpg", view_count: 2 },
+  { id: "987654321", title: "Newest", share_url: "https://www.tiktok.com/@cfs_zockt/video/987654321", create_time: 1800000000, cover_image_url: "https://p16-sign.tiktokcdn-us.com/new.jpg", like_count: 4, comment_count: 2, share_count: 1, view_count: 9, duration: 12 },
+  { id: "987654321", title: "Duplicate", share_url: "https://www.tiktok.com/@cfs_zockt/video/987654321", create_time: 1800000000 }
+];
+assert.equal(normalizeTikTokVideo(rawVideos[1]).view_count, 9);
+assert.deepEqual(dedupeTikTokVideos(rawVideos).map(video => video.id), ["987654321", "123456789"]);
+assert.deepEqual(normalizeTikTokPagination({ data: { cursor: 1800000000000, has_more: true } }), { cursor: "1800000000000", has_more: true });
+assert.deepEqual(normalizeTikTokPagination({ data: { cursor: null, has_more: true } }), { cursor: null, has_more: false });
+assert.equal(normalizeTikTokCursor("1800000000000"), "1800000000000");
+assert.equal(normalizeTikTokCursor("not-a-cursor"), null);
+
+assert.equal(providerEndpoint("tiktok", "revoke").href, "https://open.tiktokapis.com/v2/oauth/revoke/");
+assert.equal(providerEndpoint("tiktok", "videoQuery", { fields: "id,title" }).searchParams.get("fields"), "id,title");
+
+const originalFetch = globalThis.fetch;
+try {
+  globalThis.fetch = async url => {
+    assert.equal(String(url), "https://open.tiktokapis.com/v2/video/query/?fields=id%2Ctitle");
+    return new Response(JSON.stringify({ error: { code: "rate_limit_exceeded", message: "redacted", log_id: "log-id" } }), {
+      status: 200,
+      headers: { "content-type": "application/json" }
+    });
+  };
+  await assert.rejects(providerRequest({ provider: "tiktok", endpoint: "videoQuery", search: { fields: "id,title" }, method: "POST", body: "{}" }), error => {
+    assert(error instanceof ProviderHttpError);
+    assert.equal(error.code, "PROVIDER_RATE_LIMITED");
+    assert.equal(error.providerReason, "rate_limit_exceeded");
+    return true;
+  });
+  globalThis.fetch = async () => new Response(JSON.stringify({ error: { code: "scope_not_authorized", message: "redacted" } }), {
+    status: 403,
+    headers: { "content-type": "application/json" }
+  });
+  await assert.rejects(providerRequest({ provider: "tiktok", endpoint: "videos", method: "POST", body: "{}" }), error => {
+    assert(error instanceof ProviderHttpError);
+    assert.equal(error.code, "PROVIDER_UNAUTHORIZED");
+    assert.equal(error.status, 403);
+    assert.equal(error.providerReason, "scope_not_authorized");
+    return true;
+  });
+  globalThis.fetch = async () => new Response(JSON.stringify({ data: { videos: [], has_more: false, cursor: 0 }, error: { code: "ok", message: "" } }), {
+    status: 200,
+    headers: { "content-type": "application/json" }
+  });
+  const emptyListResponse = await providerRequest({ provider: "tiktok", endpoint: "videos", method: "POST", body: "{}" });
+  assert.equal(emptyListResponse.status, 200);
+  assert.deepEqual(emptyListResponse.data.data.videos, []);
+  assert.equal(emptyListResponse.data.error.code, "ok");
+} finally {
+  globalThis.fetch = originalFetch;
+}
+
+const oauth = createOAuthState();
+assert.equal(hashOAuthState(oauth.raw), oauth.hash);
+assert.equal(sameSecretValue(oauth.raw, oauth.raw), true);
+assert.equal(sameSecretValue(oauth.raw, "other"), false);
+
+const refreshCalls = [];
+const refreshPool = {
+  async connect() {
+    return {
+      async query(sql, values) {
+        refreshCalls.push({ sql, values });
+        if (/select open_id/i.test(sql)) return { rows: [{ open_id: "open-id-1", access_token: "old-access", refresh_token: "old-refresh", expires_at: new Date(0), refresh_expires_at: new Date(Date.now() + 60000), scope: "user.info.basic" }] };
+        if (/update/i.test(sql)) return { rowCount: 1, rows: [] };
+        return { rows: [], rowCount: 0 };
+      },
+      release() {}
+    };
+  }
+};
+const rotated = await withProviderAccess({
+  pool: refreshPool,
+  accountId: "account-a",
+  provider: "tiktok",
+  selectSql: "select open_id,access_token,refresh_token,expires_at,refresh_expires_at,scope from tiktok_connections where account_id=$1 for update",
   decrypt: value => value,
   encrypt: value => `sealed:${value}`,
   refresh: async () => ({ access_token: "new-access", refresh_token: "new-refresh", expires_in: 120, refresh_expires_in: 321, open_id: "open-id-1", scope: ["user.info.basic"] }),

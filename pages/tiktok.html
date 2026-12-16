@@ -98,4 +98,26 @@
     <article><code>user.info.basic</code><p>Ordnet die von TikTok bestätigte Konto-ID dem angemeldeten Creator-Konto zu. Die interne ID wird nicht öffentlich angezeigt.</p></article>
     <article><code>user.info.profile</code><p>Lädt Profilname, Benutzername und verfügbare Profilangaben wie Bio oder Profilbild für die Verbindungsübersicht.</p></article>
     <article><code>user.info.stats</code><p>Lädt verfügbare Profilwerte wie Follower, Gefolgte, Likes und Videoanzahl. Nicht bereitgestellte Werte bleiben leer.</p></article>
-    <article><code>video.list</code><p>Lädt die eigenen verfügbaren Videos mit sicheren TikTok-Links und Vorschaubildern; weit
+    <article><code>video.list</code><p>Lädt die eigenen verfügbaren Videos mit sicheren TikTok-Links und Vorschaubildern; weitere Ergebnisse werden über die TikTok-Paginierung abgerufen.</p></article>
+  </div>
+  <p class="tiktok-scope-boundary">Die Verbindung ist lesend. Sie veröffentlicht keine Inhalte und liefert keinen allgemeinen LIVE-Status.</p>
+  <div class="creator-tool-entry-actions"><a class="btn" href="/pages/launcher.html">LAUNCHER EINRICHTEN</a><a class="btn" href="/pages/widget-studio.html">WIDGET STUDIO</a></div>
+</section></details>
+
+<section class="grid">
+<article class="card"><div class="meta">VERBINDUNG</div><div class="kpi" id="ttStatus">PRÜFE…</div><p id="ttText">TikTok Status wird geladen.</p><div class="card-actions"><a class="btn primary" id="ttConnect" href="/api/integrations/tiktok/start" aria-describedby="ttLegalDisclosure">TIKTOK VERBINDEN</a><button class="btn" id="ttSync" hidden>JETZT SYNCHRONISIEREN</button><button class="btn" id="ttDisconnect" hidden>VERBINDUNG TRENNEN</button></div><p class="notice tiktok-legal-note" id="ttLegalDisclosure">Beim Fortfahren öffnet TikTok die Anmeldung und zeigt die angefragten Berechtigungen. Die Verbindung ist optional und lesend; du kannst sie hier wieder trennen. Lies vor dem Verbinden unsere <a href="/pages/datenschutz.html">Datenschutzerklärung</a> und <a href="/pages/nutzungsbedingungen.html">Nutzungsbedingungen</a>.</p></article>
+<article class="card"><div class="meta">FOLLOWER</div><div class="kpi" id="ttFollowers">–</div><p>Profil-Follower für deine Widgets und Ziele.</p></article>
+<article class="card"><div class="meta">PROFIL-LIKES</div><div class="kpi" id="ttLikes">–</div><p>Profil-Likes, getrennt von LIVE-Likes.</p></article>
+<article class="card"><div class="meta">VIDEOS</div><div class="kpi" id="ttVideos">–</div><p>Aktueller Profilwert.</p></article>
+</section>
+<section class="section"><div class="section-head"><div><div class="eyebrow">SYNC STATUS</div><h2 id="ttName">NOCH NICHT VERBUNDEN.</h2></div><p id="ttUpdated">–</p></div><div class="notice" id="ttScopeNotice">Profil-Synchronisation und Videoabruf verwenden ausschließlich erteilte TikTok-Scopes. Unbekannte Zahlen bleiben unbekannt.</div><div class="notice" id="ttLiveNotice">LIVE-Status: offizieller Nachweis über die verwendete TikTok Display API nicht verfügbar.</div></section>
+<section class="section tiktok-content-section" aria-labelledby="ttContentTitle">
+  <div class="section-head"><div><div class="eyebrow">DISPLAY API · VIDEO LIST &amp; QUERY</div><h2 id="ttContentTitle">BESTÄTIGTE VIDEOS</h2></div><p id="ttContentState">Noch keine Videos abgerufen.</p></div>
+  <div id="ttContentVideos" class="ref-video-grid"><p class="notice">Verbinde TikTok und synchronisiere dein Profil, um bestätigte Videos zu laden.</p></div>
+  <button class="btn" id="ttContentMore" type="button" hidden>MEHR VIDEOS LADEN</button>
+</section>
+</main>
+<script src="/assets/js/app.js"></script><script src="/assets/js/page-tiktok.js?v=2bca376"></script><script src="/assets/js/cfs-creator-ux-v189.js"></script>
+<script src="/assets/js/cfs-product-v199.js" defer></script>
+<script src="/assets/js/cfs-help-v6.js" defer></script><script src="/assets/js/cfs-guide-v5.js" defer></script><script src="/assets/js/cfs-guide-journeys.js" defer></script><script src="/assets/js/cfs-workspace-v205.js" defer></script>
+</body></html>

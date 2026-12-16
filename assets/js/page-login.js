@@ -174,4 +174,30 @@
           password:$("regPassword").value,
           terms_accepted:Boolean($("termsAccepted")?.checked),
           privacy_acknowledged:Boolean($("privacyAcknowledged")?.checked),
-    
+          beta_acknowledged:Boolean($("betaAcknowledged")?.checked),
+          age_18_confirmed:Boolean($("ageConfirmed")?.checked)
+        };
+        const result = await CFS.json("/api/account/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+        if (result?.verification_required) {
+          try {
+            sessionStorage.setItem("cfs_pending_verification_email", body.email);
+            sessionStorage.setItem("cfs_pending_creator_name", body.display_name);
+          } catch {}
+          message($("regMsg"),"Konto angelegt. Wir öffnen jetzt die E-Mail-Bestätigung.");
+          location.replace("/pages/verify-email.html?source=register");
+        } else {
+          location.replace(await postLoginDestination());
+        }
+      } catch (x) {
+        if (x?.data?.account_created === true) {
+          try { sessionStorage.setItem("cfs_pending_verification_email", normalizeEmail($("regEmail").value)); } catch {}
+          message($("regMsg"),"Das Konto ist angelegt, aber der Bestätigungsversand ist fehlgeschlagen. Bitte später über „E-Mail bestätigen“ erneut anfordern.",true);
+          return;
+        }
+        const known=x?.data?.code==="legal_acceptance_required"||x?.data?.code==="minimum_age_required";
+        message($("regMsg"),known?(x?.message||x?.data?.error):x.status===409?"Ein Konto mit diesen Daten kann nicht erstellt werden.":"Registrierung fehlgeschlagen. Bitte Eingaben prüfen und später erneut versuchen.",true);
+      }
+      finally { $("regButton").disabled=false; $("regBusy").textContent=""; }
+    });
+  });
+})();
