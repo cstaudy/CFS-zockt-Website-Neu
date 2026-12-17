@@ -19,7 +19,7 @@ async function credentialsFrom(context, baseUrl) {
 
 async function logout(page, context, baseUrl) {
   const oldCookie = await credentialsFrom(context, baseUrl);
-  await page.locator("[data-logout]").first().click();
+  await page.locator("[data-logout]:visible").first().click();
   await page.waitForURL(/\/pages\/login\.html(?:$|[?#])/, { timeout: 10000 });
   const meResponse = await page.request.get(new URL("/api/account/me", baseUrl).toString());
   assert.equal(meResponse.status(), 200);
