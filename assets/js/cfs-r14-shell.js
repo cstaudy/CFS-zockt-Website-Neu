@@ -134,5 +134,9 @@
     dashboard.hidden = false;
     login.href = '/pages/account.html';login.textContent = 'Konto';
     if (data.account?.admin === true) admin.hidden = false;
+    if (path === '/pages/admin.html') {
+      const logout = document.querySelector('.creator-site-header [data-logout]');
+      if (logout) { logout.textContent = 'Abmelden'; account.append(logout); }
+    }
   }).catch(() => {});
 })();
