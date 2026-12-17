@@ -67,7 +67,7 @@ export async function consumeSharedRateLimits({ buckets }, { poolOverride = null
       if (!current || new Date(current.expires_at) <= currentTime) {
         await client.query(`
           insert into shared_rate_limit_buckets(key_hash,scope,hit_count,window_started_at,expires_at,updated_at)
-          values($1,$2,1,$3,$3 + ($4 * interval '1 second'),$3)
+          values($1,$2,1,$3::timestamptz,$3::timestamptz + ($4::integer * interval '1 second'),$3::timestamptz)
           on conflict(key_hash) do update set scope=excluded.scope,hit_count=1,
             window_started_at=excluded.window_started_at,expires_at=excluded.expires_at,updated_at=excluded.updated_at
         `, [entry.keyHash, entry.scope, currentTime, entry.windowSeconds]);
