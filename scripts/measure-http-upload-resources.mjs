@@ -132,13 +132,21 @@ try {
   serverMetrics.completed.length = 0;
   const before = new Set((await readdir(tmpdir())).filter(name => /^cfs-upload-[A-Za-z0-9_-]+$/.test(name)));
   const aborted = httpRequest({ hostname: "127.0.0.1", port: address.port, method: "PUT", path: "/isolated-upload",
-    headers: { "content-length": String(1024 * 1024), "content-type": "application/octet-stream" } });
+    headers: { "content-length": String(8 * 1024 * 1024), "content-type": "application/octet-stream" } });
   aborted.on("error", () => {});
   aborted.write(Buffer.alloc(16 * 1024, 0x7a));
-  await new Promise(resolve => setTimeout(resolve, 30));
+  const waitUntil = Date.now() + 5_000;
+  let receiving = false;
+  while (Date.now() < waitUntil) {
+    const current = new Set((await readdir(tmpdir()).catch(() => [])).filter(name => /^cfs-upload-[A-Za-z0-9_-]+$/.test(name)));
+    if ([...current].some(name => !before.has(name))) { receiving = true; break; }
+    await new Promise(resolve => setTimeout(resolve, 20));
+  }
+  assert(receiving, "HTTP server must create its private temp directory before the client disconnects");
   aborted.destroy();
-  await new Promise(resolve => setTimeout(resolve, 100));
-  const after = new Set((await readdir(tmpdir())).filter(name => /^cfs-upload-[A-Za-z0-9_-]+$/.test(name)));
+  const abortWaitUntil = Date.now() + 5_000;
+  while (serverMetrics.aborted === 0 && Date.now() < abortWaitUntil) await new Promise(resolve => setTimeout(resolve, 20));
+  const after = new Set((await readdir(tmpdir()).catch(() => [])).filter(name => /^cfs-upload-[A-Za-z0-9_-]+$/.test(name)));
   assert.equal(serverMetrics.aborted, 1, "Client disconnect must be detected by the real HTTP server");
   assert.deepEqual([...after].filter(name => !before.has(name)), [], "Disconnected HTTP upload must leave no temp directory");
   assert.deepEqual(getStreamUploadQueueState(), { active: 0, queued: 0 }, "all real HTTP upload slots must be released");
@@ -155,3 +163,4 @@ try {
   await rm(root, { recursive: true, force: true }).catch(() => {});
   throw error;
 }
+
