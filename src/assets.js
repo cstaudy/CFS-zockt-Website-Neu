@@ -37,8 +37,10 @@ export async function uploadAsset(req, body) {
   const audio = /^audio\/(mpeg|wav|x-wav|ogg|webm|mp4)$/.test(mime);
   const video = /^video\/(mp4|webm|quicktime|x-matroska)$/.test(mime);
   if (!image && !audio && !video) return { error: "UNSUPPORTED_MEDIA_TYPE", status: 415 };
-  if (!body?.length || body.length > maxBufferedUploadBytes) return { error: "INVALID_ASSET_SIZE", status: 400 };
-  const validSignature = image ? validImageSignature(mime, body) : video ? validVideoSignature(mime, body) : validAudioSignature(mime, body);
+  const size = Buffer.isBuffer(body) ? body.length : Number(body?.size);
+  const prefix = Buffer.isBuffer(body) ? body : body?.prefix;
+  if (!Number.isSafeInteger(size) || size < 1 || size > maxBufferedUploadBytes) return { error: "INVALID_ASSET_SIZE", status: 413 };
+  const validSignature = image ? validImageSignature(mime, prefix) : video ? validVideoSignature(mime, prefix) : validAudioSignature(mime, prefix);
   if (!validSignature) return { error: "INVALID_ASSET_SIGNATURE", status: 415 };
   const original = decodeUploadFilename(req.headers["x-cfs-file-name"], "upload");
   if (original === null) return { error: "INVALID_FILE_NAME", status: 400 };
@@ -47,7 +49,7 @@ export async function uploadAsset(req, body) {
   try {
     const result = await storeUploadWithRecord(stored, body, () =>
       registerAssetWithinQuota(getPool(), account.id, {
-        name: cleanName(original), mime, size: body.length, stored,
+        name: cleanName(original), mime, size, stored,
         mediaType: image ? "image" : video ? "video" : "audio", category: image ? "image" : video ? "video" : "audio"
       }), { contentType: mime });
     return { asset: asset(result.rows[0]) };

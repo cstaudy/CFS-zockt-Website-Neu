@@ -2,6 +2,9 @@ import { createHash, createHmac } from 'node:crypto';
 import { mkdir, open, readFile, stat, unlink } from 'node:fs/promises';
 import { isAbsolute, resolve, join, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createReadStream, createWriteStream } from 'node:fs';
+import { Readable, Transform } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 
 const configuredRoot = process.env.ASSET_UPLOAD_ROOT?.trim();
 if (configuredRoot && !isAbsolute(configuredRoot)) throw new Error('ASSET_UPLOAD_ROOT muss ein absoluter Pfad sein.');
@@ -45,6 +48,35 @@ function createLocalAdapter(root) {
       catch (error) { await unlink(path).catch(() => {}); throw error; }
       return { provider: 'local', key, created: true, ...info };
     },
+    async putFile(key, file, metadata = {}) {
+      safeKey(key);
+      if (!file || typeof file.path !== 'string' || !Number.isSafeInteger(file.size) || file.size < 1 ||
+          file.size > maxStoredObjectBytes || !/^[0-9a-f]{64}$/.test(file.sha256 || '')) throw new Error('UPLOAD_OBJECT_LIMIT_EXCEEDED');
+      await mkdir(join(root, dirname(key)), { recursive: true });
+      const path = join(root, key);
+      const metaPath = localMetadataPath(root, key);
+      let bytesWritten = 0;
+      const digest = createHash('sha256');
+      const verifier = new Transform({ transform(chunk, _encoding, callback) {
+        bytesWritten += chunk.length;
+        digest.update(chunk);
+        callback(null, chunk);
+      }, flush(callback) {
+        if (bytesWritten !== file.size || digest.digest('hex') !== file.sha256) callback(new Error('UPLOAD_INTEGRITY_CHECK_FAILED'));
+        else callback();
+      }});
+      try {
+        await pipeline(createReadStream(file.path), verifier, createWriteStream(path, { flags: 'wx', mode: 0o600 }));
+      } catch (error) {
+        if (error?.code === 'EEXIST') throw error;
+        await unlink(path).catch(() => {});
+        throw error;
+      }
+      const info = { sha256: file.sha256, size: file.size, contentType: String(metadata.contentType || 'application/octet-stream') };
+      try { await writeExclusive(metaPath, Buffer.from(JSON.stringify(info))); }
+      catch (error) { await unlink(path).catch(() => {}); throw error; }
+      return { provider: 'local', key, created: true, ...info };
+    },
     async rollbackPut(key, receipt) {
       if (!receipt?.created || receipt.provider !== 'local' || receipt.key !== key) return false;
       for (const target of [join(root, key), localMetadataPath(root, key)]) {
@@ -66,6 +98,30 @@ function createLocalAdapter(root) {
       const bytes = await readFile(join(root, safeKey(key)));
       if (expected.sha256 && (sha256(bytes) !== expected.sha256 || bytes.length !== expected.size)) throw new Error('UPLOAD_INTEGRITY_CHECK_FAILED');
       return { bytes, ...expected };
+    },
+    async openRead(key, range = null) {
+      const info = await this.head(key);
+      const start = range?.start ?? 0;
+      const end = range?.end ?? info.size - 1;
+      if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end < start || end >= info.size) {
+        throw Object.assign(new Error('UPLOAD_RANGE_INVALID'), { status: 416, size: info.size });
+      }
+      let bytesRead = 0;
+      const digest = createHash('sha256');
+      const verifier = new Transform({ transform(chunk, _encoding, callback) {
+        bytesRead += chunk.length;
+        digest.update(chunk);
+        callback(null, chunk);
+      }, flush(callback) {
+        if (bytesRead !== end - start + 1 || (!range && info.sha256 && digest.digest('hex') !== info.sha256)) {
+          callback(new Error('UPLOAD_INTEGRITY_CHECK_FAILED')); return;
+        }
+        callback();
+      }});
+      const stream = createReadStream(join(root, safeKey(key)), { start, end }).pipe(verifier);
+      return { stream, ...info,
+        statusCode: range ? 206 : 200, contentRange: range ? `bytes ${start}-${end}/${info.size}` : null,
+        contentLength: end - start + 1 };
     },
     async delete(key) {
       safeKey(key);
@@ -98,14 +154,15 @@ function buildS3Adapter(env) {
   if (service !== 's3') throw new Error('S3_STORAGE_SERVICE_INVALID');
   const timeoutMs = Math.max(1000, Math.min(30_000, Number(env.ASSET_STORAGE_TIMEOUT_MS) || 10_000));
 
-  async function request(method, key, body = null, contentType = 'application/octet-stream') {
+  async function request(method, key, body = null, contentType = 'application/octet-stream', extraHeaders = {}, payload = {}) {
     safeKey(key);
     const now = new Date();
     const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, '');
     const shortDate = amzDate.slice(0, 8);
     const url = new URL(endpoint.origin);
     url.pathname = `${prefix}/${encodePath(bucket)}/${encodePath(key)}`;
-    const payloadHash = body === null ? sha256(Buffer.alloc(0)) : sha256(body);
+    const payloadHash = body === null ? sha256(Buffer.alloc(0)) : Buffer.isBuffer(body) ? sha256(body) : String(payload.sha256 || '');
+    if (body !== null && !/^[0-9a-f]{64}$/.test(payloadHash)) throw new Error('UPLOAD_STREAM_DIGEST_REQUIRED');
     const headers = {
       'x-amz-content-sha256': payloadHash,
       'x-amz-date': amzDate,
@@ -117,6 +174,8 @@ function buildS3Adapter(env) {
       headers['x-amz-meta-cfs-sha256'] = payloadHash;
       headers['x-amz-meta-cfs-content-type'] = contentType;
     }
+    for (const [name, value] of Object.entries(extraHeaders)) headers[name.toLowerCase()] = String(value);
+    if (Number.isSafeInteger(payload.size)) headers['content-length'] = String(payload.size);
     const signedNames = Object.keys(headers).sort();
     const canonicalHeaders = signedNames.map(name => `${name}:${headers[name].trim().replace(/\s+/g, ' ')}`).join('\n');
     const canonicalRequest = [method, url.pathname, '', canonicalHeaders, signedNames.join(';'), payloadHash].join('\n');
@@ -130,6 +189,7 @@ function buildS3Adapter(env) {
     let response;
     try {
       response = await fetch(url, { method, headers, body: body === null ? undefined : body,
+        ...(body !== null && !Buffer.isBuffer(body) ? { duplex: 'half' } : {}),
         redirect: 'error', signal: AbortSignal.timeout(timeoutMs) });
     } catch (error) {
       throw Object.assign(new Error('S3_STORAGE_REQUEST_FAILED'), { causeCode: error?.name === 'TimeoutError' ? 'TIMEOUT' : 'NETWORK' });
@@ -149,6 +209,13 @@ function buildS3Adapter(env) {
       const contentType = String(metadata.contentType || 'application/octet-stream').slice(0, 127);
       await request('PUT', key, bytes, contentType);
       return { provider: 's3', key, created: true, size: bytes.length, sha256: sha256(bytes), contentType };
+    },
+    async putFile(key, file, metadata = {}) {
+      if (!file || typeof file.path !== 'string' || !Number.isSafeInteger(file.size) || file.size < 1 ||
+          file.size > maxStoredObjectBytes || !/^[0-9a-f]{64}$/.test(file.sha256 || '')) throw new Error('UPLOAD_OBJECT_LIMIT_EXCEEDED');
+      const contentType = String(metadata.contentType || 'application/octet-stream').slice(0, 127);
+      await request('PUT', key, createReadStream(file.path), contentType, {}, file);
+      return { provider: 's3', key, created: true, size: file.size, sha256: file.sha256, contentType };
     },
     async rollbackPut(key, receipt) {
       if (!receipt?.created || receipt.provider !== 's3' || receipt.key !== key) return false;
@@ -171,6 +238,37 @@ function buildS3Adapter(env) {
       if (bytes.length !== expected.size || sha256(bytes) !== expected.sha256) throw new Error('UPLOAD_INTEGRITY_CHECK_FAILED');
       return { bytes, ...expected };
     },
+    async openRead(key, range = null) {
+      const expected = await this.head(key);
+      const start = range?.start ?? 0;
+      const end = range?.end ?? expected.size - 1;
+      if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end < start || end >= expected.size) {
+        throw Object.assign(new Error('UPLOAD_RANGE_INVALID'), { status: 416, size: expected.size });
+      }
+      const partial = Boolean(range);
+      const response = await request('GET', key, null, undefined,
+        partial ? { range: `bytes=${start}-${end}` } : {});
+      if ((partial && response.status !== 206) || (!partial && response.status !== 200)) {
+        await response.body?.cancel().catch(() => {});
+        throw new Error('UPLOAD_RANGE_RESPONSE_INVALID');
+      }
+      const source = Readable.fromWeb(response.body);
+      let actualBytes = 0;
+      const actualHash = createHash('sha256');
+      const verifier = new Transform({
+        flush(callback) {
+          const expectedLength = end - start + 1;
+          if (actualBytes !== expectedLength || (!partial && expected.sha256 !== null &&
+              (actualBytes !== expected.size || actualHash.digest('hex') !== expected.sha256))) {
+            callback(new Error('UPLOAD_INTEGRITY_CHECK_FAILED')); return;
+          }
+          callback();
+        },
+        transform(chunk, _encoding, callback) { actualBytes += chunk.length; actualHash.update(chunk); callback(null, chunk); }
+      });
+      return { stream: source.pipe(verifier), ...expected, statusCode: partial ? 206 : 200,
+        contentRange: partial ? `bytes ${start}-${end}/${expected.size}` : null, contentLength: end - start + 1 };
+    },
     async delete(key) {
       try { await request('DELETE', key); return true; }
       catch (error) { if (error?.status === 404) return false; throw error; }
@@ -187,6 +285,7 @@ const activeStorage = storageProvider === 'local'
       return {
         provider: 's3', persistent: true,
         put: (...args) => remote.put(...args),
+        putFile: (...args) => remote.putFile(...args),
         rollbackPut: (...args) => remote.rollbackPut(...args),
         async head(key) {
           try { return await remote.head(key); }
@@ -195,6 +294,10 @@ const activeStorage = storageProvider === 'local'
         async get(key) {
           try { return await remote.get(key); }
           catch (error) { if (error?.status !== 404) throw error; return localStorage.get(key); }
+        },
+        async openRead(key, range) {
+          try { return await remote.openRead(key, range); }
+          catch (error) { if (error?.status !== 404) throw error; return localStorage.openRead(key, range); }
         },
         async delete(key) {
           const remoteRemoved = await remote.delete(key);
