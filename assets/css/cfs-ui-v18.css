@@ -5298,3 +5298,45 @@ body.cfs-os-v24 .cfs-welcome-contract-launcher{margin-top:18px}
   .public-home .public-nav a[href="/pages/roadmap.html"],
   .public-home .public-nav a[href="/pages/support.html"]{display:none}
 }
+/* Keep all five dock targets usable on narrow screens. */
+@media(max-width:760px){
+  body.cfs-os-v24 .cfs-mobile-dock{
+    display:grid;
+    grid-template-columns:repeat(5,minmax(0,1fr));
+    gap:3px;
+    padding:4px;
+  }
+  body.cfs-os-v24 .cfs-mobile-dock a,
+  body.cfs-os-v24 .cfs-mobile-dock button{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    min-width:0;
+    min-height:46px;
+    padding:3px 1px;
+    gap:3px;
+    font-size:clamp(9px,2.7vw,12px);
+    line-height:1.15;
+    text-align:center;
+  }
+  body.cfs-os-v24 .cfs-mobile-dock-icon{display:grid;place-items:center;line-height:1}
+  body.cfs-os-v24 .cfs-mobile-dock a>span:last-child,
+  body.cfs-os-v24 .cfs-mobile-dock button>span:last-child{white-space:normal;overflow-wrap:anywhere}
+}
+
+/* Guide stays in the document flow at every viewport. */
+#cfsGuideRoot{position:relative;display:flex;justify-content:flex-end;padding-inline:10px max(16px,env(safe-area-inset-right))}
+#cfsGuideRoot .cfs-guide-launcher{position:static;width:auto;max-width:100%;gap:8px;margin:14px 0 calc(16px + env(safe-area-inset-bottom)) auto}
+@media(max-width:760px){
+ body.cfs-os-v24 .cfs-mobile-dock{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:4px}
+ body.cfs-os-v24 .cfs-mobile-dock a,body.cfs-os-v24 .cfs-mobile-dock button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:48px;padding:4px 3px;gap:4px;font-size:clamp(10px,2.8vw,12px);line-height:1.15;text-align:center}
+ body.cfs-os-v24 .cfs-mobile-dock-icon{display:grid;place-items:center;width:20px;min-height:18px;line-height:1;flex:0 0 18px}
+ body.cfs-os-v24 .cfs-mobile-dock a>span:last-child,body.cfs-os-v24 .cfs-mobile-dock button>span:last-child{white-space:normal;overflow-wrap:anywhere}
+}
+
+/* Reserve the floating guide column on Universal Builder so editor controls remain reachable. */
+body.cfs-guide-open[data-cfs-r108-view="universal-builder"] #builderApp{padding-right:430px!important}
+@media(max-width:900px){
+ body.cfs-guide-open[data-cfs-r108-view="universal-builder"] .ub65-main{grid-template-columns:minmax(0,1fr)!important}
+}

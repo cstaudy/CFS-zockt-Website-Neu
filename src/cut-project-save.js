@@ -1,5 +1,6 @@
 import { getPool } from "./db.js";
 import { requireAccount } from "./projects.js";
+import timelineContract from "../launcher/src/native-timeline.cjs";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -17,6 +18,10 @@ export async function saveCutProjectAndClips(req, id, body) {
   if (!isObject(body) || !isObject(body.project) || !Array.isArray(body.clips) ||
       body.clips.length > 100) return { error:"INVALID_CUT_SAVE_REQUEST", status:400 };
   const project = body.project;
+  if (project.render_timeline !== undefined && project.render_timeline !== null) {
+    try { project.render_timeline = timelineContract.validateTimeline(project.render_timeline); }
+    catch { return { error:"INVALID_RENDER_TIMELINE", status:400 }; }
+  }
   if (typeof project.title !== "string" || !project.title.trim() || project.title.length > 160)
     return { error:"INVALID_PROJECT_NAME", status:400 };
   if (!Number.isSafeInteger(project.expected_version) || project.expected_version < 1)

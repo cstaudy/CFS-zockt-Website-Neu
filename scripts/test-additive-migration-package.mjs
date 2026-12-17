@@ -16,7 +16,8 @@ assert.match(packageDoc, /creator_public_visibility/);
 assert.match(manifest, /Staged Änderungen: keine/);
 
 const migrationFiles = await readdir(new URL("../migrations/", import.meta.url));
-assert.deepEqual(migrationFiles.filter(name => Number(name.slice(0, 3)) >= 28), [
+const activeAdditiveMigrations = migrationFiles.filter(name => Number(name.slice(0, 3)) >= 28 && name !== "041_shared_rate_limit_store.sql");
+assert.deepEqual(activeAdditiveMigrations, [
   "028_provider_sync_schema.sql",
   "029_twitch_eventsub_playstation_metrics.sql",
   "030_creator_public_visibility.sql",
@@ -27,6 +28,13 @@ assert.deepEqual(migrationFiles.filter(name => Number(name.slice(0, 3)) >= 28), 
   "035_admin_elevation.sql",
   "036_instagram_read_model.sql"
 ], "Only reviewed additive migration files may be active");
+const sharedRateLimitDraft = await readFile(new URL("../migrations/041_shared_rate_limit_store.sql", import.meta.url), "utf8");
+assert.match(sharedRateLimitDraft, /^-- Draft only\./);
+assert.match(sharedRateLimitDraft, /never store raw IPs, emails, tokens/i);
+assert.doesNotMatch(sharedRateLimitDraft, /access_token\s+text\s+not null|refresh_token\s+text\s+not null/i);
+const registeredMigrations = await readFile(new URL("../src/migrations.js", import.meta.url), "utf8");
+assert.doesNotMatch(registeredMigrations, /041_shared_rate_limit_store\.sql/,
+  "shared rate-limit migration must remain unregistered until separately approved");
 assert.equal(migrationFiles.some(name => /household|haushalt|family|budget/i.test(name)), false,
   "Household migration topics must not appear as active filenames");
 for (const name of migrationFiles.filter(name => Number(name.slice(0, 3)) >= 28)) {

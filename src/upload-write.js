@@ -1,6 +1,4 @@
-import { mkdir, open, unlink } from "node:fs/promises";
-import { join } from "node:path";
-import { uploadRoot } from "./upload-storage.js";
+import { createLocalUploadStorage, uploadRoot, uploadStorage } from "./upload-storage.js";
 
 // The application generates opaque UUID-based names; this guard also ensures
 // a future caller cannot turn the helper into an arbitrary-path file writer.
@@ -15,28 +13,23 @@ const STORAGE_LEAF = /^[A-Za-z0-9][A-Za-z0-9_-]{0,199}\.[a-z0-9]{1,8}$/;
  * registration failure. A cleanup failure is signalled without logging names,
  * paths or bytes, so an operator can investigate orphaned storage.
  */
-export async function storeUploadWithRecord(stored, bytes, register, root = uploadRoot) {
+export async function storeUploadWithRecord(stored, bytes, register, rootOrMetadata = uploadRoot, metadata = {}) {
   if (typeof stored !== "string" || !STORAGE_LEAF.test(stored) ||
       !Buffer.isBuffer(bytes) || typeof register !== "function") {
     throw new TypeError("INVALID_UPLOAD_STORAGE_REQUEST");
   }
 
-  await mkdir(root, { recursive: true });
-  const path = join(root, stored);
-  // Crucially, this is outside the cleanup catch. If wx fails because a
-  // filename exists, NEVER delete the pre-existing file.
-  const handle = await open(path, "wx", 0o600);
+  const root = typeof rootOrMetadata === "string" ? rootOrMetadata : uploadRoot;
+  if (rootOrMetadata && typeof rootOrMetadata === "object" && !Array.isArray(rootOrMetadata)) metadata = rootOrMetadata;
+  const storage = root === uploadRoot ? uploadStorage : createLocalUploadStorage(root);
+  // The adapter must implement conditional creation. In particular, a failed
+  // duplicate key must never be treated as an object created by this request.
+  const receipt = await storage.put(stored, bytes, metadata);
   try {
-    try {
-      await handle.writeFile(bytes);
-    } finally {
-      await handle.close();
-    }
     return await register();
   } catch (error) {
-    try {
-      await unlink(path);
-    } catch (cleanupError) {
+    try { await storage.rollbackPut(stored, receipt); }
+    catch (cleanupError) {
       console.error("upload_orphan_cleanup_failed", cleanupError?.code || "UNKNOWN");
     }
     throw error;

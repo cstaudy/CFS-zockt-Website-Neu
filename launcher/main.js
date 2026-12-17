@@ -316,8 +316,23 @@ async function renderClaimedExport() {
       heartbeatInFlight = true;
       activeRuntime.heartbeatJob().catch(() => controller.abort()).finally(() => { heartbeatInFlight = false; });
     }, 15_000);
-    const source = await dialog.showOpenDialog(mainWindow, { title: "Lokale Videodatei wÃ¤hlen", properties: ["openFile"], filters: [{ name: "Video", extensions: ["mp4", "mov", "mkv", "webm"] }] });
-    if (source.canceled || !source.filePaths[0]) throw Object.assign(new Error("Render canceled"), { code: "RENDER_CANCELED" });
+    const timelineSources = [];
+    let source = { filePaths: [] };
+    if (manifest.render_timeline) {
+      const timeline = manifest.render_timeline, required = new Map();
+      for (const row of timeline.video) required.set(row.source_key, "video");
+      for (const row of timeline.overlays) if (row.kind !== "text") required.set(row.source_key, "image");
+      for (const row of timeline.audio) required.set(row.source_key, "audio");
+      const extensions = { video:["mp4","mov","mkv","webm"], image:["png","jpg","jpeg","webp"], audio:["wav","mp3","m4a","aac","ogg","flac","opus"] };
+      for (const [key, type] of required) {
+        const selected = await dialog.showOpenDialog(mainWindow, { title: "Lokales Medium für " + key, properties:["openFile"], filters:[{ name:type, extensions:extensions[type] }] });
+        if (selected.canceled || !selected.filePaths[0]) throw Object.assign(new Error("Render canceled"), { code:"RENDER_CANCELED" });
+        timelineSources.push({ key, source_path:selected.filePaths[0] });
+      }
+    } else {
+      source = await dialog.showOpenDialog(mainWindow, { title:"Lokale Videodatei wählen", properties:["openFile"], filters:[{ name:"Video", extensions:["mp4","mov","mkv","webm"] }] });
+      if (source.canceled || !source.filePaths[0]) throw Object.assign(new Error("Render canceled"), { code:"RENDER_CANCELED" });
+    }
     const preset = manifest.export_preset || {};
     const configuredAudio = [];
     const hasSolo = [preset.source_audio_solo, preset.music_solo, preset.voiceover_solo,
@@ -333,7 +348,7 @@ async function renderClaimedExport() {
     for (const row of preset.voice_tracks || []) addTrack(String(row.id || ""), row.name || "Voiceover-Spur", true, row.mute, row);
     for (const row of preset.sfx_tracks || []) addTrack(String(row.id || ""), row.name || "SFX", row.enabled === true, row.mute, row);
     const audioSources = [];
-    for (const track of configuredAudio) {
+    for (const track of manifest.render_timeline ? [] : configuredAudio) {
       const selected = await dialog.showOpenDialog(mainWindow, { title: `Audiodatei fuer ${track.title} waehlen`, properties: ["openFile"], filters: [{ name: "Audio", extensions: ["wav", "mp3", "m4a", "aac", "ogg", "flac", "opus"] }] });
       if (selected.canceled || !selected.filePaths[0]) throw Object.assign(new Error(`Audiodatei fuer ${track.title} nicht ausgewaehlt.`), { code: "RENDER_CANCELED" });
       audioSources.push({ key: track.key, source_path: selected.filePaths[0] });
@@ -341,7 +356,7 @@ async function renderClaimedExport() {
     const destination = await dialog.showOpenDialog(mainWindow, { title: "Exportordner wÃ¤hlen", properties: ["openDirectory", "createDirectory"] });
     if (destination.canceled || !destination.filePaths[0]) throw Object.assign(new Error("Render canceled"), { code: "RENDER_CANCELED" });
     if (controller.signal.aborted) throw Object.assign(new Error("Render was canceled"), { code: "RENDER_CANCELED" });
-    const result = await activeRuntime.renderClaimedJob({ ...manifest, source_path: source.filePaths[0], audio_sources: audioSources, output_directory: destination.filePaths[0] }, {
+    const result = await activeRuntime.renderClaimedJob({ ...manifest, source_path: source.filePaths[0], audio_sources: audioSources, timeline_sources:timelineSources, output_directory: destination.filePaths[0] }, {
       ffmpegPath: process.env.CFS_FFMPEG_PATH,
       ffprobePath: process.env.CFS_FFPROBE_PATH,
       validateWithFfprobe: true,

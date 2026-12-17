@@ -49,6 +49,7 @@ for (const pipe of [server.stdout, server.stderr]) {
   pipe.on('data', chunk => { output = (output + chunk.toString()).slice(-6000); });
 }
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+const storedObjectFiles = leaf => [leaf, `.${leaf}.cfs-meta`].sort();
 async function request(method, path, { body, cookie, extraHeaders } = {}) {
   const headers = { origin: base, ...(extraHeaders || {}) };
   if (cookie) headers.cookie = cookie;
@@ -425,6 +426,17 @@ try {
   assert.equal(firstWidgetPublish.data.widget.status, 'live');
   assert.equal(firstWidgetPublish.data.widget.published_config.elements[0].data.text, 'VISIBLE VERSION');
   assert.equal(firstWidgetPublish.data.widget.has_unpublished_changes, false);
+  const sceneLibraryAfterWidgetPublish = await request('GET', '/api/creator/widget-studio/scenes', {
+    cookie: created.cookie
+  });
+  assert.equal(sceneLibraryAfterWidgetPublish.status, 200);
+  const sceneLibraryWidget = sceneLibraryAfterWidgetPublish.data.widgets?.find(widget => widget.id === widgetId);
+  assert.ok(sceneLibraryWidget, 'A published owner widget must appear in the Scene Studio library');
+  assert.equal(sceneLibraryWidget.status, 'published');
+  assert.deepEqual(sceneLibraryWidget.canvas, { width: 620, height: 132, background: "transparent" });
+  assert.equal(sceneLibraryWidget.source_urls.obs, `/widgets/output.html?widget=${widgetId}`);
+  assert.equal((await request('GET', '/api/creator/widget-studio/scenes', { cookie: otherCookie })).data.widgets
+    ?.some(widget => widget.id === widgetId), false, 'A foreign creator widget must never appear in the Scene Studio library');
   const widgetPublicOriginal = await request('GET', `/api/public/widgets/${widgetId}`);
   assert.equal(widgetPublicOriginal.status, 200, 'Published manual widget must be usable in OBS');
   assert.equal(widgetPublicOriginal.data.widget.id, widgetId);
@@ -434,6 +446,7 @@ try {
   assert.equal(JSON.stringify(widgetPublicOriginal.data).includes('password_hash'), false);
   const privateDraftConfig = {
     ...widgetPublishedConfig,
+    canvas: { ...widgetPublishedConfig.canvas, background: '#123456' },
     elements: [{ id: 'private_text', type: 'text', data: { text: 'PRIVATE DRAFT' } }]
   };
   const widgetPrivateEdit = await request('PUT', `/api/creator/widget-studio/widgets/${widgetId}/draft`, {
@@ -447,6 +460,9 @@ try {
   assert.equal(widgetPrivateEdit.data.widget.published_config.elements[0].data.text, 'VISIBLE VERSION',
     'Draft content must not alter previously published snapshot');
   assert.equal(widgetPrivateEdit.data.widget.has_unpublished_changes, true);
+  const sceneLibraryDuringPrivateEdit = await request('GET', '/api/creator/widget-studio/scenes', { cookie: created.cookie });
+  assert.equal(JSON.stringify(sceneLibraryDuringPrivateEdit.data.widgets).includes('PRIVATE DRAFT'), false,
+    'Scene Studio may receive only the published widget projection, never its private draft');
   const widgetPublicDuringEdit = await request('GET', `/api/public/widgets/${widgetId}`);
   assert.equal(widgetPublicDuringEdit.status, 200);
   assert.equal(widgetPublicDuringEdit.data.widget.config.elements[0].data.text, 'VISIBLE VERSION',
@@ -483,6 +499,12 @@ try {
   assert.equal(widgetAfterRepublish.status, 200);
   assert.equal(widgetAfterRepublish.data.widget.config.elements[0].data.text, 'PRIVATE DRAFT',
     'Public snapshot changes only after explicit republish');
+  assert.equal(widgetAfterRepublish.data.widget.config.canvas.background, '#123456',
+    'Explicit canvas background must survive publication');
+  const republishedSceneLibrary = await request('GET', '/api/creator/widget-studio/scenes', { cookie: created.cookie });
+  const republishedSceneWidget = republishedSceneLibrary.data.widgets?.find(widget => widget.id === widgetId);
+  assert.deepEqual(republishedSceneWidget?.canvas, { width: 620, height: 132, background: '#123456' },
+    'Scene Studio must receive the complete published canvas including an explicit background color');
   const unsupportedWidget = await request('POST', '/api/creator/widget-studio/widgets', {
     cookie: created.cookie, body: { name: 'Provider not live', widget_type: 'twitch_live_timer' }
   });
@@ -513,11 +535,21 @@ try {
   });
   assert.equal(sceneSaved.status, 200, 'Scene draft save failed: ' + JSON.stringify(sceneSaved.data));
   assert.equal(sceneSaved.data.scene.version, 2);
+  const reopenedSceneLibrary = await request('GET', '/api/creator/widget-studio/scenes', { cookie: created.cookie });
+  const reopenedScene = reopenedSceneLibrary.data.scenes?.find(scene => scene.id === sceneId);
+  assert.equal(reopenedScene?.draft_config?.items?.[0]?.widget_id, widgetId,
+    'Scene Studio must reopen its saved widget placement and retain its published widget library');
+  assert.ok(reopenedSceneLibrary.data.widgets?.some(widget => widget.id === widgetId));
   const firstScenePublish = await request('POST', `/api/creator/widget-studio/scenes/${sceneId}/publish`, {
     cookie: created.cookie, body: { expected_version: 2 }
   });
   assert.equal(firstScenePublish.status, 200, 'Scene publish failed: ' + JSON.stringify(firstScenePublish.data));
   assert.equal(firstScenePublish.data.scene.status, 'live');
+  const referencedDelete = await request('DELETE', `/api/creator/widget-studio/widgets/${widgetId}`, {
+    cookie: created.cookie, body: { expected_version: widgetRepublish.data.widget.version, confirmation: 'DELETE_WIDGET' }
+  });
+  assert.equal(referencedDelete.status, 409, 'Referenced widget must remain available to its scenes');
+  assert.equal(referencedDelete.data.error, 'WIDGET_REFERENCED_BY_SCENES');
   const publicScene = await request('GET', `/api/public/scenes/${sceneId}`);
   assert.equal(publicScene.status, 200, 'Published scene must be available to OBS');
   assert.equal(publicScene.data.scene.items.length, 1);
@@ -551,6 +583,10 @@ try {
   assert.equal((await request('POST', `/api/creator/widget-studio/widgets/${foreignWidgetId}/publish`, {
     cookie: otherCookie, body: {}
   })).status, 200);
+  const creatorBSceneLibrary = await request('GET', '/api/creator/widget-studio/scenes', { cookie: otherCookie });
+  assert.ok(creatorBSceneLibrary.data.widgets?.some(widget => widget.id === foreignWidgetId));
+  assert.equal(creatorBSceneLibrary.data.widgets?.some(widget => widget.id === widgetId), false,
+    'Each account must receive only its own published widgets in Scene Studio');
   const foreignSceneEdit = await request('PUT', `/api/creator/widget-studio/scenes/${sceneId}`, {
     cookie: created.cookie, body: { expected_version: 5,
       config: { ...initialSceneConfig, items: [{
@@ -742,6 +778,33 @@ try {
     'Bundle conversion may not bypass the Free widget quota');
 
 
+
+  const deleteBody = { expected_version: unsupportedPublished.data.widget.version, confirmation: 'DELETE_WIDGET' };
+  assert.equal((await request('DELETE', `/api/creator/widget-studio/widgets/${unsupportedId}`, {
+    cookie: otherCookie, body: deleteBody
+  })).status, 404, 'Foreign widget deletion must be denied');
+  assert.equal((await request('DELETE', `/api/creator/widget-studio/widgets/${unsupportedId}`, {
+    cookie: created.cookie, body: { ...deleteBody, confirmation: '' }
+  })).status, 400, 'Deletion must require confirmation');
+  assert.equal((await request('DELETE', `/api/creator/widget-studio/widgets/${unsupportedId}`, {
+    cookie: created.cookie, body: { ...deleteBody, expected_version: 1 }
+  })).status, 409, 'Stale deletion must be rejected');
+  const deletedWidget = await request('DELETE', `/api/creator/widget-studio/widgets/${unsupportedId}`, {
+    cookie: created.cookie, body: deleteBody
+  });
+  assert.equal(deletedWidget.status, 200, 'Owner may delete an unreferenced published widget');
+  assert.equal(deletedWidget.data.media_preserved, true,
+    'Widget deletion must not delete shared media objects');
+  assert.equal((await request('GET', `/api/creator/widget-studio/widgets/${unsupportedId}`, {
+    cookie: created.cookie
+  })).status, 404, 'Deleted widget must not be accessible');
+  const foreignOwned = await request('GET', `/api/creator/widget-studio/widgets/${foreignWidgetId}`, { cookie: otherCookie });
+  assert.equal((await request('GET', `/api/public/widgets/${foreignWidgetId}`)).status, 200);
+  assert.equal((await request('DELETE', `/api/creator/widget-studio/widgets/${foreignWidgetId}`, {
+    cookie: otherCookie, body: { expected_version: foreignOwned.data.widget.version, confirmation: 'DELETE_WIDGET' }
+  })).status, 200);
+  assert.equal((await request('GET', `/api/public/widgets/${foreignWidgetId}`)).status, 404,
+    'Deleted published output must stop serving OBS immediately');
 
   const secondProject = await request('POST', '/api/creator/projects', {
     cookie: otherCookie, body: { kind: 'design', name: 'Private B Design', data: { secret: 'B only' } }
@@ -1357,7 +1420,7 @@ try {
       assert.equal(await countMedia('/api/creator/media/clips', login.cookie), 500);
       assert.deepEqual(
         (await readdir(uploadRoot)).filter(x => !filesBefore.has(x)),
-        [acceptedMediaQuotaUploads[0].media.url.slice('/assets/uploads/'.length)],
+        storedObjectFiles(acceptedMediaQuotaUploads[0].media.url.slice('/assets/uploads/'.length)),
         'Rejected parallel clip upload must not leave orphan bytes'
       );
       const denied = await upload('/api/creator/media/clips', 'video/mp4',
@@ -1366,7 +1429,7 @@ try {
       assert.equal(denied.data.error, 'MEDIA_LIMIT_REACHED');
       assert.deepEqual(
         (await readdir(uploadRoot)).filter(x => !filesBefore.has(x)),
-        [acceptedMediaQuotaUploads[0].media.url.slice('/assets/uploads/'.length)],
+        storedObjectFiles(acceptedMediaQuotaUploads[0].media.url.slice('/assets/uploads/'.length)),
         'Serial quota rejection must not leave orphan bytes'
       );
       // Quotas must be account-scoped, not globally shared. The other
@@ -1461,9 +1524,8 @@ try {
       assert.equal((await request('GET', '/api/creator/widget-studio/assets',
         { cookie: login.cookie })).data.assets.length, 120);
       const newFiles = (await readdir(uploadRoot)).filter(x => !filesBefore.has(x));
-      assert.deepEqual(newFiles, [
-        acceptedQuotaAsset.url.slice('/assets/uploads/'.length)
-      ], 'Rejected concurrent upload must not leave orphan bytes');
+      assert.deepEqual(newFiles.sort(), storedObjectFiles(acceptedQuotaAsset.url.slice('/assets/uploads/'.length)),
+        'Rejected concurrent upload must not leave orphan bytes');
       const full = await upload('/api/creator/widget-studio/assets',
         'image/png', 'quota-serial-denied.png', privateImage);
       assert.equal(full.status, 402);

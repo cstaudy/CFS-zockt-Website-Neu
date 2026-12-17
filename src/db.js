@@ -1,14 +1,17 @@
 import pg from "pg";
+import { assertReviewDatabaseTarget } from "./review-db-target.js";
 
 const { Pool } = pg;
 let pool;
 
 export function databaseConfigured() {
+  assertReviewDatabaseTarget(process.env);
   return Boolean(process.env.DATABASE_URL);
 }
 
 // Keep TLS policy outside the URL so pg cannot replace the SSL options.
 export function databasePoolOptions(env = process.env) {
+  assertReviewDatabaseTarget(env);
   const url = new URL(env.DATABASE_URL);
   if (!["postgres:", "postgresql:"].includes(url.protocol) || !url.hostname) {
     throw new Error("Invalid PostgreSQL connection URL");
@@ -27,6 +30,10 @@ export function databasePoolOptions(env = process.env) {
   }
   const ssl = mode === "false" ? false : { rejectUnauthorized: true };
   if (ssl && env.DATABASE_SSL_CA) ssl.ca = env.DATABASE_SSL_CA;
+  const reviewTarget = assertReviewDatabaseTarget(env);
+  if (reviewTarget.reviewMode && (!ssl || ssl.rejectUnauthorized !== true)) {
+    throw new Error("REVIEW_DATABASE_TLS_CERTIFICATE_VERIFICATION_REQUIRED");
+  }
   const configuredTimeout = Number(env.DB_QUERY_TIMEOUT_MS);
   const queryTimeout = Number.isFinite(configuredTimeout) ? Math.min(10_000, Math.max(1_000, Math.floor(configuredTimeout))) : 3_000;
   return {
@@ -54,7 +61,12 @@ export async function databaseCheck() {
   try {
     activePool = getPool();
   } catch {
-    return { configured: databaseConfigured(), connected: false, error: "DATABASE_CONFIGURATION_INVALID", error_code: "DATABASE_CONFIGURATION_INVALID" };
+    return {
+      configured: Boolean(process.env.DATABASE_URL || process.env.CFS_TIKTOK_REVIEW_MODE),
+      connected: false,
+      error: "DATABASE_CONFIGURATION_INVALID",
+      error_code: "DATABASE_CONFIGURATION_INVALID"
+    };
   }
   if (!activePool) return { configured: false, connected: false };
   let lastError = null;

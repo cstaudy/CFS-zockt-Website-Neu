@@ -29,7 +29,7 @@ const isolatedUrl = new URL(sourceUrl);
 isolatedUrl.pathname = `/${dbName}`;
 isolatedUrl.search = "";
 const browserTestScript = process.env.CFS_BROWSER_TEST_SCRIPT || "scripts/test-website-studio-playwright.mjs";
-if (!["scripts/test-website-studio-playwright.mjs", "scripts/test-authenticated-browser.mjs"].includes(browserTestScript)) throw new Error("REFUSED: unsupported disposable browser test script.");
+if (!["scripts/test-website-studio-playwright.mjs", "scripts/test-authenticated-browser.mjs", "scripts/test-release-layout.mjs"].includes(browserTestScript)) throw new Error("REFUSED: unsupported disposable browser test script.");
 const captureRoot = resolve(process.env.CFS_BROWSER_CAPTURE_ROOT || join(root, "docs", "operations", "browser-captures", "20261203-isolated"));
 const uploadRoot = resolve(tmpdir(), `cfs-zockt-studio-browser-${randomUUID()}`);
 const sourceClient = new Client({ connectionString: sourceUrl, ssl: false, connectionTimeoutMillis: 5000, query_timeout: 60_000, statement_timeout: 60_000 });

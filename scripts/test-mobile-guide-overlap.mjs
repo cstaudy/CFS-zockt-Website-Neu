@@ -9,7 +9,7 @@ import { terminateOwnedProcessTree } from "./lib/owned-process.mjs";
 
 const root = resolve(fileURLToPath(new URL("../", import.meta.url)));
 const paths = ["/pages/login.html", "/pages/support.html", "/pages/account.html"];
-const widths = [320, 360, 390];
+const widths = [320, 360, 390, 430, 768, 1024, 1440];
 
 function freePort() {
   return new Promise((resolvePort, reject) => {
@@ -60,7 +60,7 @@ try {
       assert.equal(response?.status(), 200, `${path} should load at ${width}px`);
       await page.waitForSelector("#cfsGuideLauncher", { timeout: 5000 });
       const launcher = page.locator("#cfsGuideLauncher");
-      if (path === "/pages/account.html") {
+      if (path === "/pages/account.html" && width <= 700) {
         const passwordToggles = page.locator(".cfs-password-toggle");
         await passwordToggles.first().waitFor({ state: "visible", timeout: 5000 });
         const toggleCount = await passwordToggles.count();
@@ -100,7 +100,7 @@ try {
           .map(node => ({ tag: node.tagName, id: node.id, label: node.getAttribute("aria-label") || node.textContent.trim().slice(0, 60) }));
         return { position: getComputedStyle(guide).position, viewport: innerWidth, mobileRule: matchMedia("(max-width:700px)").matches, rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height }, overlap: visibleControls, docWidth: document.documentElement.scrollWidth };
       });
-      assert.notEqual(launcherState.position, "fixed", `${path} guide must stay in document flow on ${width}px: ${JSON.stringify(launcherState)}`);
+      assert.equal(launcherState.position, "static", `${path} guide must stay in document flow on ${width}px`);
       assert.deepEqual(launcherState.overlap, [], `${path} guide overlaps visible controls at ${width}px`);
       assert(launcherState.docWidth <= width + 1, `${path} horizontally overflows at ${width}px`);
 
@@ -111,6 +111,33 @@ try {
       }
       const panel = page.locator("#cfsGuidePanel");
       await panel.waitFor({ state: "visible", timeout: 5000 });
+      const messageLayout = await page.evaluate(() => {
+        const messages = document.querySelector("#cfsGuideMessages");
+        const probe = document.createElement("div");
+        const longText = "CFSGuideUnbrokenText".repeat(28);
+        probe.className = "cfs-guide-message guide";
+        probe.textContent = `${longText}\nhttps://cfs-zockt.example/review/${"unbroken-segment".repeat(12)}`;
+        messages.appendChild(probe);
+        const rect = probe.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(probe);
+        const textRects = [...range.getClientRects()];
+        const last = textRects.at(-1);
+        return {
+          clientWidth: probe.clientWidth,
+          scrollWidth: probe.scrollWidth,
+          clientHeight: probe.clientHeight,
+          scrollHeight: probe.scrollHeight,
+          textLength: probe.textContent.length,
+          lastTextRect: last ? { right:last.right, bottom:last.bottom } : null,
+          boxRect: { right:rect.right, bottom:rect.bottom }
+        };
+      });
+      assert(messageLayout.clientWidth > 0, `Guide message must have a layout box at ${width}px`);
+      assert(messageLayout.scrollWidth <= messageLayout.clientWidth + 1, `Long Guide text is clipped horizontally at ${width}px: ${JSON.stringify(messageLayout)}`);
+      assert(messageLayout.scrollHeight <= messageLayout.clientHeight + 1, `Long Guide text is clipped vertically at ${width}px: ${JSON.stringify(messageLayout)}`);
+      assert(messageLayout.lastTextRect && messageLayout.lastTextRect.right <= messageLayout.boxRect.right + 1 && messageLayout.lastTextRect.bottom <= messageLayout.boxRect.bottom + 1,
+        `Last Guide text line is outside its box at ${width}px: ${JSON.stringify(messageLayout)}`);
       const fullViewportPanel = await panel.evaluate(node => {
         const r = node.getBoundingClientRect();
         return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height, viewportHeight: innerHeight, viewportWidth: innerWidth };
@@ -152,7 +179,7 @@ try {
       <div class="cfs-onboarding-next"><div class="cfs-onboarding-next-copy"><span>DEIN NÄCHSTER SCHRITT</span><strong>E-Mail bestätigen</strong><p>Bestätige zunächst deine Adresse.</p></div><a class="btn primary" href="#">E-MAIL BESTÄTIGEN</a></div>
     </section></div></details></main></body></html>`, { waitUntil: "load" });
   await onboardingPage.evaluate(() => document.fonts?.ready);
-  const onboardingWidths = [390, 768, 1440];
+  const onboardingWidths = [320, 360, 390, 430, 768, 1024, 1440];
   for (const width of onboardingWidths) {
     await onboardingPage.setViewportSize({ width, height: 900 });
     const layout = await onboardingPage.evaluate(() => {
@@ -173,7 +200,7 @@ try {
     cases += 1;
   }
   await onboardingPage.close();
-  console.log(JSON.stringify({ status: "PASS", cases, pages: paths, widths, onboardingWidths, checks: ["guide launcher flow layout", "visible control overlap", "account password-toggle/Guide overlap", "mobile dock Guide access", "horizontal overflow", "open panel viewport bounds", "reduced keyboard viewport bounds", "dashboard onboarding internal overflow", "browser errors"] }, null, 2));
+  console.log(JSON.stringify({ status: "PASS", cases, pages: paths, widths, onboardingWidths, checks: ["Guide text wrapping and clipping with long unbroken text", "guide launcher flow layout", "visible control overlap at mobile widths", "account password-toggle/Guide overlap", "mobile dock Guide access", "horizontal overflow", "open panel viewport bounds", "reduced keyboard viewport bounds", "dashboard onboarding internal overflow", "browser errors"] }, null, 2));
 } finally {
   await browser?.close().catch(() => {});
   await terminateOwnedProcessTree(server).catch(() => {});

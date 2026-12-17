@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
-import { access, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { access, mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { release, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import net from "node:net";
 import { fileURLToPath } from "node:url";
@@ -9,6 +9,8 @@ import { spawn } from "node:child_process";
 import pg from "pg";
 import { runOwnedProcess, terminateOwnedProcessTree } from "./lib/owned-process.mjs";
 import { scrubDiagnosticText } from "./lib/scrub-diagnostic-text.mjs";
+import { buildPostgresCommandDiagnostic } from "./lib/postgres-process-diagnostic.mjs";
+import { runLocalPasswordLoginAcceptance } from "./lib/local-password-login-acceptance.mjs";
 
 const root = resolve(fileURLToPath(new URL("../", import.meta.url)));
 if (process.env.CFS_LOCAL_INTERACTIVE_ACCEPTANCE !== "yes") throw new Error("REFUSED: explicitly opt in with CFS_LOCAL_INTERACTIVE_ACCEPTANCE=yes.");
@@ -17,7 +19,7 @@ if (process.env.DATABASE_URL || process.env.WEBSITE_STUDIO_LOCAL_SOURCE_DATABASE
 const pgBin = process.env.PG18_BIN || "C:\\Program Files\\PostgreSQL\\18\\bin";
 const pgPort = 64549;
 const webPort = 10001;
-for (const binary of ["initdb.exe", "pg_ctl.exe", "pg_isready.exe"]) await access(join(pgBin, binary)).catch(() => { throw new Error(`REFUSED: PostgreSQL 18 binary is missing: ${binary}`); });
+for (const binary of ["initdb.exe", "pg_ctl.exe", "pg_isready.exe", "postgres.exe"]) await access(join(pgBin, binary)).catch(() => { throw new Error(`REFUSED: PostgreSQL 18 binary is missing: ${binary}`); });
 const pgPortWasFree = await portIsFree(pgPort);
 const webPortWasFree = await portIsFree(webPort);
 if (!pgPortWasFree || !webPortWasFree) {
@@ -57,9 +59,21 @@ let websiteStartAllowedPortFree = webPortWasFree;
 let passwordRemovedForDiagnostics = false;
 let websiteStoppedForDiagnostics = true;
 let sessionDirectoryRemovedForDiagnostics = false;
+const postgresCommands = [];
+let postgresVersion = null;
+let postgresPreflight = { locale_mode: "--no-locale", encoding: "UTF8", writable_temp_dir: "not_checked" };
+let temporaryDirectoryStateBeforeCleanup = null;
 
 function appendTail(current, value, maxChars = 16000) {
   return (current + String(value)).slice(-maxChars);
+}
+
+function sanitizePostgresOutput(value) {
+  return scrubDiagnosticText(value)
+    .replaceAll(sessionDir, "[TEMP_SESSION]")
+    .replaceAll(sessionDir.replaceAll("\\", "/"), "[TEMP_SESSION]")
+    .replace(/\^/g, "")
+    .replace(/[A-Za-z]:[\\/]+Users[\\/]+[^\\/\s]+[\\/]+AppData[\\/]+Local[\\/]+Temp[\\/]+[^\s"']+/gi, "[USER_TEMP_PATH]");
 }
 
 function portIsFree(port) {
@@ -70,13 +84,53 @@ function portIsFree(port) {
   });
 }
 
+async function runPostgresCommand(phase, executableName, args, timeoutMs) {
+  const executable = join(pgBin, executableName);
+  try {
+    const result = await runOwnedProcess(executable, args, { cwd: root, env: baseEnv, timeoutMs, captureOutput: true, maxOutputChars: 8000 });
+    const record = buildPostgresCommandDiagnostic({ phase, executable, timeoutMs, result });
+    record.stdout = sanitizePostgresOutput(record.stdout);
+    record.stderr = sanitizePostgresOutput(record.stderr);
+    postgresCommands.push(record);
+    if (phase === "version") postgresVersion = scrubDiagnosticText(`${record.stdout} ${record.stderr}`).trim().slice(-300);
+    return result;
+  } catch (error) {
+    const record = buildPostgresCommandDiagnostic({ phase, executable, timeoutMs, error });
+    record.stdout = sanitizePostgresOutput(record.stdout);
+    record.stderr = sanitizePostgresOutput(record.stderr);
+    record.spawn_error = sanitizePostgresOutput(record.spawn_error);
+    postgresCommands.push(record);
+    return { code: null, signal: null, timedOut: record.timed_out, stdout: record.stdout, stderr: record.stderr, spawnError: true };
+  }
+}
+
 function pgCtl(action) {
   const args = action === "start"
     ? ["-D", dataDir, "-l", pgLog, "-o", `-h 127.0.0.1 -p ${pgPort}`, "-w", "start"]
     : action === "stop"
       ? ["-D", dataDir, "-m", "fast", "-w", "stop"]
       : ["-D", dataDir, "status"];
-  return runOwnedProcess(join(pgBin, "pg_ctl.exe"), args, { cwd: root, env: baseEnv, timeoutMs: action === "start" ? 60_000 : 20_000 });
+  return runPostgresCommand(`pg_ctl_${action}`, "pg_ctl.exe", args, action === "start" ? 60_000 : 20_000);
+}
+
+async function inspectTemporaryDirectory() {
+  const snapshot = async path => {
+    try { return { exists: true, entries: (await readdir(path)).length }; }
+    catch (error) { return { exists: false, error: error?.code === "ENOENT" ? null : error?.code || "READ_FAILED" }; }
+  };
+  return { session_directory: await snapshot(sessionDir), postgres_data_directory: await snapshot(dataDir), upload_directory: await snapshot(uploadRoot), bootstrap_password_file_exists: !(await pathIsAbsent(passwordFile)) };
+}
+
+async function verifyWritableSessionDirectory() {
+  const marker = join(sessionDir, `.write-check-${randomUUID()}`);
+  try {
+    await writeFile(marker, "ok", { encoding: "utf8", flag: "wx" });
+    await rm(marker);
+    postgresPreflight.writable_temp_dir = await pathIsAbsent(marker) ? "write_and_cleanup_verified" : "cleanup_failed";
+  } catch (error) {
+    postgresPreflight.writable_temp_dir = `failed_${error?.code || "unknown"}`;
+    throw new Error(`REFUSED: owned temporary directory write preflight failed (${error?.code || "unknown"}).`);
+  }
 }
 
 async function waitReady() {
@@ -141,6 +195,13 @@ async function persistFailureDiagnostics() {
     generated_at: new Date().toISOString(),
     target: { host: "127.0.0.1", website_port: webPort, postgres_port: pgPort, database_name: "postgres" },
     failure_reason: scrubDiagnosticText(failureReason),
+    postgres_program_directory: pgBin,
+    postgres_version: postgresVersion,
+    postgres_process_context: { platform: process.platform, architecture: process.arch, node_version: process.version, windows_release: process.platform === "win32" ? release() : null },
+    postgres_preflight: postgresPreflight,
+    postgres_commands: postgresCommands,
+    temporary_directory_state_before_cleanup: temporaryDirectoryStateBeforeCleanup,
+    temporary_directory_state_after_cleanup: await inspectTemporaryDirectory(),
     website_process: {
       started: Boolean(websiteStartedAt),
       started_at: websiteStartedAt,
@@ -194,9 +255,18 @@ async function createAccount(email, password, displayName) {
 
 try {
   await mkdir(uploadRoot, { recursive: true });
+  await verifyWritableSessionDirectory();
+  const version = await runPostgresCommand("version", "postgres.exe", ["--version"], 10_000);
+  if (version.code !== 0 || version.timedOut || !/PostgreSQL\)?\s+18\./i.test(`${version.stdout} ${version.stderr}`)) {
+    const diag = postgresCommands.at(-1);
+    throw new Error(`REFUSED: PostgreSQL version preflight failed (classification=${diag.classification}, exit_code=${diag.exit_code}, timed_out=${diag.timed_out}).`);
+  }
   await writeFile(passwordFile, pgPassword, { encoding: "utf8", flag: "wx" });
-  const init = await runOwnedProcess(join(pgBin, "initdb.exe"), ["-D", dataDir, "-U", pgUser, `--pwfile=${passwordFile}`, "--auth-host=scram-sha-256", "--auth-local=scram-sha-256", "--encoding=UTF8", "--no-locale"], { cwd: root, env: baseEnv, timeoutMs: 120_000 });
-  if (init.code !== 0 || init.timedOut) throw new Error("REFUSED: isolated PostgreSQL initialization failed.");
+  const init = await runPostgresCommand("initdb", "initdb.exe", ["-D", dataDir, "-U", pgUser, `--pwfile=${passwordFile}`, "--auth-host=scram-sha-256", "--auth-local=scram-sha-256", "--encoding=UTF8", "--no-locale"], 120_000);
+  if (init.code !== 0 || init.timedOut) {
+    const diag = postgresCommands.at(-1);
+    throw new Error(`REFUSED: isolated PostgreSQL initdb failed (classification=${diag.classification}, exit_code=${diag.exit_code}, signal=${diag.signal || "none"}, timed_out=${diag.timed_out}).`);
+  }
   await rm(passwordFile, { force: true });
   await assertPathAbsent(passwordFile, "bootstrap password file");
   passwordRemovedForDiagnostics = true;
@@ -207,9 +277,15 @@ try {
   const status = await pgCtl("status");
   postgresStarted = status.code === 0;
   if (status.code === 3) clusterSafeToRemove = true;
-  if (start.code !== 0 || start.timedOut || !postgresStarted) throw new Error("REFUSED: isolated PostgreSQL did not start and verify.");
-  const ready = await runOwnedProcess(join(pgBin, "pg_isready.exe"), ["-h", "127.0.0.1", "-p", String(pgPort), "-U", pgUser, "-t", "5"], { cwd: root, env: baseEnv, timeoutMs: 10000 });
-  if (ready.code !== 0) throw new Error("REFUSED: isolated PostgreSQL readiness failed.");
+  if (start.code !== 0 || start.timedOut || !postgresStarted) {
+    const diag = postgresCommands.findLast(item => item.phase === "pg_ctl_start");
+    throw new Error(`REFUSED: isolated PostgreSQL pg_ctl start failed (classification=${diag?.classification || "not_recorded"}, exit_code=${diag?.exit_code ?? "unknown"}, signal=${diag?.signal || "none"}, timed_out=${diag?.timed_out ?? false}, status_verified=${postgresStarted}).`);
+  }
+  const ready = await runPostgresCommand("pg_isready", "pg_isready.exe", ["-h", "127.0.0.1", "-p", String(pgPort), "-U", pgUser, "-t", "5"], 10000);
+  if (ready.code !== 0 || ready.timedOut) {
+    const diag = postgresCommands.at(-1);
+    throw new Error(`REFUSED: isolated PostgreSQL readiness failed (classification=${diag.classification}, exit_code=${diag.exit_code}, timed_out=${diag.timed_out}).`);
+  }
 
   const localEnv = {
     ...baseEnv, HOST: "127.0.0.1", PORT: String(webPort), APP_BASE_URL: `http://127.0.0.1:${webPort}`,
@@ -233,6 +309,14 @@ try {
   const admin = await createAccount(adminEmail, adminPassword, "Lokaler Test-Admin");
   await adminClient.query("update accounts set role='admin' where id=$1", [admin.id]);
   const creator = await createAccount(creatorEmail, creatorPassword, "Lokaler Test-Creator");
+  const loginAcceptance = await runLocalPasswordLoginAcceptance({
+    baseUrl: `http://127.0.0.1:${webPort}`,
+    creator: { email: creatorEmail, password: creatorPassword },
+    admin: { email: adminEmail, password: adminPassword }
+  });
+  creator.cookie = loginAcceptance.creatorCookie;
+  admin.cookie = loginAcceptance.adminCookie;
+  console.log(`Regulärer Passwort-Login: ${loginAcceptance.checks.length} synthetische Creator-/Admin-Prüfungen PASS.`);
 
   const registration = await api("/api/launcher/devices/register", {
     method: "POST",
@@ -322,6 +406,7 @@ try {
       clusterSafeToRemove = stopped.code === 0 && !stopped.timedOut && afterStop.code === 3;
     } else clusterSafeToRemove = beforeStop.code === 3 && !beforeStop.timedOut;
   }
+  temporaryDirectoryStateBeforeCleanup = await inspectTemporaryDirectory().catch(() => ({ inspection: "failed" }));
   await rm(passwordFile, { force: true }).catch(() => {});
   const passwordRemoved = await pathIsAbsent(passwordFile);
   passwordRemovedForDiagnostics = passwordRemoved;

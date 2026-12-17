@@ -77,7 +77,7 @@ try {
 
   assert.equal(await removeDeletedMediaFile(legacy, owner, async () => false, root),
     "removed", "Previous filename format should be cleaned on authorized DELETE");
-  assert.deepEqual(await readdir(root), [foreign],
+  assert.deepEqual((await readdir(root)).filter(name => !name.startsWith(".")).sort(), [foreign],
     "No unrelated or foreign media bytes should be removed");
 } finally {
   await rm(root, { recursive: true, force: true });

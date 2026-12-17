@@ -1311,3 +1311,548 @@ Freigaben.
 - Geprüfte Implementierung: exakt `assets/css/cfs-reference-system.css`, `scripts/run-local-codex-session.mjs`, `scripts/test-cfs-design-system.mjs` und `scripts/test-local-codex-session-contract.mjs` wurden nach Diff- und Secretprüfung gezielt committed und auf `codex/platform-design-20261212` gepusht. Commit: `f91e1523830c2208e6fee28490cb74a8aa6a1361`.
 - GitHub Actions **Lauf 870: SUCCESS** für genau diesen Commit; Job `check` abgeschlossen. [Lauf 870](https://github.com/cstaudy/CFS-zockt-Website-Neu/actions/runs/49281951930). Kein PR, Merge oder Deployment wurde ausgelöst.
 - Der Berichtsnachtrag wurde als gezielte Dokumentationsänderung mit `2dafbc759c0bc1ba6bea415ae932c72bf8a8843c` gesichert; GitHub Actions Lauf 871: **SUCCESS**. Die früher zurückgehaltenen Rechtstext-/TikTok-Änderungen, `work/` und die Designreview-Datei blieben aus beiden Commits ausgeschlossen.
+## BERICHT A – VS CODE – Entwicklungsphase 15 (15.12.2026)
+
+### PostgreSQL-Laufzeitdiagnose und interaktiver Einstieg
+
+- `scripts/lib/owned-process.mjs`: optionale, auf die letzten 8.000 Zeichen begrenzte stdout/stderr-Erfassung ergänzt; der bisherige Standard mit geerbter Ausgabe bleibt unverändert. Spawnfehler bewahren ebenfalls vorhandene Teilausgaben und Timeoutstatus.
+- `scripts/lib/postgres-process-diagnostic.mjs`: neue getrennte Diagnosedatensätze mit Prozessphase, ausführbarem Programmnamen, Exitcode, Signal, Timeout, bereinigter nativer Ausgabe und Fehlerklasse. `initdb`-Erfolg mit Token-Warnung, `pg_ctl`-Fehler, fehlender Serverstatus, Zeitüberschreitung und Spawnfehler werden unterschieden. Code 87/Restricted-Token wird als vermutete Ausführungsumgebungsbeschränkung markiert; ein generischer Zugriffsfehler bleibt unklassifiziert.
+- `scripts/run-local-codex-session.mjs`: PostgreSQL-18.6-Versionsabfrage, Schreib-/Bereinigungsvorprüfung im eigenen Temp-Ordner, native Diagnose für `initdb`, `pg_ctl` und `pg_isready`, System-/Prozesskontext sowie Vorher-/Nachherzustand der ausschließlich eigenen Wegwerfdateien. Diagnoseausgaben redigieren URLs/Tokens und temporäre Benutzerpfade. Externe Datenbankvariablen bleiben verboten; Ports werden vor Ordnererstellung nur auf Loopback geprüft; fremde Prozesse werden nicht beendet.
+- Tatsächlicher Lauf im verwalteten Benutzerkontext: PG 18.6 erkannt; Temp-Schreibprüfung bestanden; `initdb` Exit 0 und Cluster erfolgreich initialisiert, jedoch native Restricted-Token-Warnung protokolliert. `pg_ctl start` scheiterte mit Exit 1 und nativer Windows-Fehlercode-87-Meldung; Serverstatus Exit 3 bestätigte, dass kein Server lief. Der Lauf klassifiziert dies als mutmaßliche Ausführungsumgebungsbeschränkung, nicht als PostgreSQL-Schema-/Datenbankfehler. Website und Passwortdatei wurden nicht gestartet/erhalten; temporärer Cluster, Uploadordner und Passwortdatei wurden nachweislich entfernt. Website-/Login-/Launcher-E2E konnte in diesem Durchlauf deshalb nicht starten. Eine bereinigte Diagnose bleibt außerhalb des Repositorys unter `%LOCALAPPDATA%\Temp\cfs-codex-session-diagnostics-*`.
+- Historischer Fehlerbefund bleibt getrennt: die ältere PC-Codex-Datei enthielt keine native `initdb`-Ausgabe. Der aktuelle Lauf zeigt, dass `initdb` trotz Warnung erfolgreich enden kann, während der spätere `pg_ctl`-Serverstart scheitert. Daraus wird keine rückwirkende Behauptung über die frühere initdb-Ursache abgeleitet.
+
+### Regulärer Passwort-Login und Launcher-Prüfung
+
+- `scripts/lib/local-password-login-acceptance.mjs`: neuer echter Chromium-/Playwright-Oberflächenablauf nur für Loopback, mit ausschließlich synthetischen Konten und gesperrten externen Browseranfragen. Er prüft falsches Passwort, CSRF-Origin-Abweisung, reguläre Creator-/Admin-Passwortanmeldung und Redirects, HttpOnly-/SameSite-Cookie, erlaubte Creator-Route, verbotenen Creator-Zugriff auf Admin, Admin-Zugriff, Logout mit serverseitigem Sessionwiderruf und erneute Anmeldung.
+- `scripts/test-authenticated-browser.mjs`: dieser Ablauf wird zusätzlich zur vorhandenen Cookie-basierten Studio-Browsermatrix ausgeführt; die bestehende Matrix bleibt separater Testumfang. Für den synthetischen Creator wird vor dem Login-Test die Verifikation im isolierten CI-Datensatz gesetzt.
+- Der zentrale `npm.cmd run local:interactive`-Einstieg ruft denselben echten Login-Ablauf mit seinen synthetischen Creator-/Admin-Konten auf und verwendet danach die im Browser erworbenen Sitzungen für die vorhandenen Launcher-Paarungs-, Heartbeat-, Kontentrennungs- und Widerrufsprüfungen. Keine Zugangsdaten oder Gerätetokens werden in Diagnoseausgaben geschrieben.
+- Die interaktive Browserabnahme wurde hier wegen des reproduzierten `pg_ctl`-Fehlercodes 87 nicht erreicht. E2E-Code wird durch den vorhandenen CI-Schritt „Authenticated platform browser matrix“ ausgeführt; tatsächlichen CI-Nachweis dieses neuen Commits erst nach Push ausweisen.
+
+### Prüfungen und Status
+
+- `node --check` für Prozesshelper, Diagnosedatei, Loginhelper, interaktiven Runner und authentifizierten Browser-Test: PASS.
+- `scripts/test-owned-process.mjs`: PASS, einschließlich optionaler begrenzter Ausgabe, Standardverhalten, Spawnfehler und Timeout.
+- `scripts/test-local-codex-session-contract.mjs`: PASS, einschließlich getrenntem Diagnosemodell und Bereinigung.
+- `scripts/test-local-password-login-contract.mjs`: PASS; Launcher-Claim- und Security-Contracts: PASS.
+- PowerShell-5.1-Parserprüfung: 13 Skripte PASS; gezielte Suche nach eigenen `$pid`-Zuweisungen/Parametern in PowerShell-Skripten: keine Treffer.
+- `git diff --check`: PASS. Vollständige `npm.cmd run check`: PASS für den vorstehenden Stand; wurde nach der abschließenden Bereinigung/Ergänzung erneut ausgeführt und ist im Terminalnachweis maßgeblich.
+- Git-Ausgangscommit bleibt `93fe72d83a6af228e759b2cdf4e44e724ae66329`. Die ursprünglichen zurückgehaltenen Rechtstexte, TikTok-Review-Datei, Designreview und `work/` wurden nicht in diese Änderungen aufgenommen. Kein Datenbankmigrationseintrag, Providerzugriff, Staging-Deployment oder Produktionsaufruf.
+- Der normale interaktive Login-Lauf ist im kontrollierten CI-Workflow vorgesehen. Persönlicher regulärer Windows-Test bleibt zusätzlich erforderlich, da die verwaltete Ausführungsumgebung `pg_ctl` nicht starten lässt.
+
+### PC-Codex-Wiederholung
+
+1. Im normalen Windows-Benutzerkonto aus der Repositorywurzel starten: `$env:CFS_LOCAL_INTERACTIVE_ACCEPTANCE = 'yes'; npm.cmd run local:interactive`.
+2. Erwartet werden PostgreSQL 18.6, ausschließlich freie Loopback-Ports 64549/10001, dann synthetische Creator-/Admin-Zugangsdaten. Erst wenn die Readiness `/api/ready` verbunden meldet, sind Browser- und Launcherprüfungen verfügbar.
+3. An der Login-Oberfläche mit beiden ausgegebenen Testkonten anmelden; Creator-Weiterleitung `/pages/dashboard.html`, Admin-Weiterleitung `/pages/admin.html`; Creator darf `/api/admin/creator-suite/overview` nicht erreichen.
+4. Launcher: synthetisches Gerät registrieren, als Creator explizit koppeln, Besitzerliste/Kontentrennung kontrollieren, signierten Heartbeat senden, Gerät widerrufen und danach erwarteten `DEVICE_REVOKED`-Fehler bestätigen. OBS-WebSocket bleibt eine separate persönliche lokale Read-only-Prüfung: OBS-WebSocket auf dem eigenen Gerät aktivieren, die tatsächlich konfigurierte Loopback-Adresse in Launcher/OBS-Einstellungen verwenden, Status/Version/Szenen lesen und keine Schreiboperation ausführen; kein Standardport wird vorausgesetzt und keine Firewallregel geändert.
+5. Mit `Ctrl+C` beenden. Erfolgsbedingung ist der bestätigte Stop der eigenen Website-/PostgreSQL-Prozesse sowie Abwesenheit des eigens erzeugten Temp-Ordners und Bootstrap-Passworts. Bei `pg_ctl`-Fehler ausschließlich die neue Datei `session-start-failure.json` im genannten Diagnoseordner verwenden; keine fremden Prozesse beenden oder Temp-Dateien anderer Läufe entfernen.
+
+*Freigabegrenze: Dieser Nachtrag dokumentiert ausschließlich Phase 15. Er ist keine Staging- oder Produktionsfreigabe. Der normale lokale PostgreSQL-/Browserlauf bleibt wegen des nachgewiesenen pg_ctl-Fehlercodes 87 offen.*
+
+### Git-Übernahme und CI
+
+- Remote-Branch wurde read-only als exakt derselbe Basiscommit `93fe72d83a6af228e759b2cdf4e44e724ae66329` bestaetigt. Lokales `git fetch` scheiterte beim Schreiben von `.git/FETCH_HEAD`, gezieltes `git add` bei `.git/index.lock` jeweils mit `Permission denied`.
+- Keine ACL oder Lockdatei wurde veraendert; nichts wurde staged, committed oder gepusht. Deshalb wurde fuer diesen Stand noch kein GitHub-CI-Lauf ausgeloest.
+- Die neun vorgesehenen Quell-/Berichtsdateien sind genau die vorgeschlagene Uebernahme. Zurueckgehaltene Rechtstexte, die 120 `work/`-Dateien, Designreview und Screenshots bleiben ausgeschlossen.
+
+## BERICHT A – VS CODE – Entwicklungsphase 16 (15.12.2026)
+
+### TikTok-Review-Oberfläche und Produktklarheit
+
+- `pages/creator-suite.html`: Seitentitel, Social-Metadaten und sichtbare H1 nennen jetzt exakt **CFS_Zockt Creator Suite**. Der Einführungstext weist ausdrücklich auf die geschlossene Beta und den Zugang nach Freischaltung hin; offene Verfügbarkeit wird nicht behauptet. `noindex,nofollow,noarchive` bleibt bestehen.
+- `pages/tiktok.html` und `assets/css/cfs-tiktok-status-v122.css`: die vier tatsächlich angefragten Lese-Scopes werden im vorhandenen Einrichtungsbereich einzeln erklärt: `user.info.basic` für konto-gebundene Identität, `user.info.profile` für verfügbare Profilangaben, `user.info.stats` für gelieferte Profilwerte und `video.list` für eigene Videos/Paginierung. Die Oberfläche grenzt Posting und allgemeinen LIVE-Status explizit aus. Es wurden keine Scopes, OAuth-Aktionen oder Providerkonfigurationen erweitert.
+- `assets/css/cfs-reference-home-v1.css`: TikTok-Leerzustand der Startseite hat nun konsistente Innenabstände, lesbare Beschreibung, sichtbaren Profil-Link und Tastaturfokus. Der zuvor reproduzierte Text-am-Kartenrand-Fehler ist im mobilen Screenshot behoben.
+- `scripts/test-public-home.mjs`, `scripts/test-tiktok-integration.mjs` und `scripts/test-public-design-browser.mjs`: App-Bezeichnung, Beta-Transparenz, Scope-Aufschlüsselung, Read-only-Grenze und gerenderter mobiler Leerzustand werden überprüft.
+
+### Browser- und Regressionsergebnisse
+
+- `scripts/test-public-design-browser.mjs`: **PASS**, 20 öffentliche Ansichten über 390, 768, 1024 und 1440 CSS-Pixel, HTTP ohne Serverfehler, kein horizontaler Überlauf, keine Browserfehler und **0 axe-core-Verstöße**. Echte Screenshots liegen außerhalb des Repositories unter `%LOCALAPPDATA%\Temp\cfs-public-design-4295c9b6-e6ff-448e-a63e-f9754ef9c9af`; geprüft wurden insbesondere `home-390.png` und `creator-suite-390.png`. Der Creator-Suite-Screenshot zeigt die exakte App-Bezeichnung in einer Zeile und den Beta-Hinweis.
+- `scripts/test-public-home.mjs`: **PASS**; echte TikTok-Videos bleiben strikt datengetrieben, Offline-/Leerzustände sind neutral, Discord/Twitch-Verweise und Seitenanker gültig.
+- `scripts/test-tiktok-integration.mjs`: **PASS**; bestehende Scope-, Token-, Identitäts-, Pagination-, URL-, Cache- und Read-only-Verträge sowie die neue UI-Aufschlüsselung.
+- Vollständiges `npm.cmd run check`: **PASS** einschließlich HTML-/Asset-Prüfung, Website-Sicherheits-/Funktionsverträgen, Launcher-/Studioverträgen und PowerShell-5.1-Parserprüfung (13 Skripte). `git diff --check`: **PASS**.
+- Die TikTok-Einstellungen sind zugriffsgeschützt. Ihre neuen vier Erläuterungskarten wurden durch statische Integrationsverträge geprüft; authentifizierte Live-Providerdaten und der normale Windows-PostgreSQL-/Login-Ablauf bleiben hier **nicht praktisch bestätigt**, da `pg_ctl` in der verwalteten Umgebung weiterhin mit Restricted-Token-Fehlercode 87 blockiert ist.
+
+### Review-Blocker, Rechtstexte und Domain
+
+- Die lokal zurückgehaltenen Datenschutz-/Nutzungsbedingungen und das Aufnahme-Skript bleiben außerhalb einer Veröffentlichung. Sie sind Entwürfe, keine rechtlich freigegebenen Texte. Verantwortlicher, Rechtsgrundlage, konkrete Dienstleister/Verarbeitungsorte und Aufbewahrungs-/Backupfristen benötigen weiterhin persönliche bzw. rechtliche Bestätigung; keine solchen Angaben wurden erfunden.
+- Der aktuelle Produkttext beschreibt weiter eine geschlossene Beta. Das ist transparent, erfüllt aber nicht den Nachweis einer öffentlich verfügbaren App. TikTok verlangt für die Einreichung eine nicht nur private App, gültige Rechts-URLs und eine Demo, deren Domain zur angegebenen Website passt. Deshalb ist die Einreichung **BLOCKED**, bis Zugang/Verfügbarkeit, genehmigte Rechtsseiten und die akzeptierte übereinstimmende Demo-Domain tatsächlich geklärt sind. [TikTok App Review Guidelines](https://developers.tiktok.com/docs/en/app-review-guidelines), [TikTok Developer Guidelines](https://developers.tiktok.com/docs/en/our-guidelines-developer-guidelines).
+- Technische Callback-Route bleibt `/api/auth/tiktok/callback`; `TIKTOK_REDIRECT_URIS` erlaubt ausschließlich ausdrücklich konfigurierte exakte Zusatz-Callbacks. `https://cfs-zockt.de`, der Render-Staging-Host und ein vorgeschlagener Review-Host sind keine austauschbaren Werte. Keine DNS-, Render-, TikTok-Portal-, Cookie-, OAuth- oder Datenbankkonfiguration wurde geändert. Der PC-Codex muss die TikTok-Anforderung zum passenden Host bestätigen; anschließend sind separate Staging-Datenbank, Redirect-URI, Origin/CSRF, Cookies und OAuth-Rückweg nachzuweisen. Kein Same-Origin-Proxy.
+- Lokale Rechtstextdateien und bestehender TikTok-Sandbox-Zugang bleiben erhalten. Es gab keine Autorisierung, Synchronisierung, Veröffentlichung, Zahlung, Migration, externe Provideraktion oder Deployment.
+
+### Übergabe für Aufnahme und nächste Schritte
+
+1. Erst nach Freigabe der korrekten Demo-Domain und legalen URLs ein separates autorisiertes Testkonto verwenden; bestehende Sandboxverbindung nicht ersetzen.
+2. In der Demo die sichtbaren vier Scope-Erklärungen, TikTok-Zustimmungsseite, getrennt gebundene Profilidentität, verfügbare Profilfelder, Statistiken, Video-Liste/Cover, Pagination sowie Synchronisieren/Trennen zeigen. Fehlende Scopes oder Providerdaten sichtbar als nicht verfügbar kennzeichnen; keine Demo-Daten einsetzen.
+3. Vor Aufnahme öffentlich erreichbare Rechtsseiten, genehmigte Scopes und den gesamten Rückweg bis zur Kontoübersicht prüfen. Keine Tokens, Passwörter oder privaten IDs aufnehmen.
+4. Vor jeder Domain-/Stagingänderung Zielservice, `DATABASE_URL`-Host, DB-Isolation, Env-Gruppen und Sandboxbestand durch PC-Codex bestätigen lassen; ohne diesen Nachweis keine Freigabe.
+
+### Git- und Freigabestand
+
+- Basisbranch `codex/platform-design-20261212`, HEAD `93fe72d83a6af228e759b2cdf4e44e724ae66329`. Der Arbeitsbaum enthält weiterhin die Phase-15-Änderungen, die zurückgehaltenen Rechts-/TikTok-Dateien, `work/` und die Designreview-Datei. Geprüfte Phase-16-Dateien wurden nicht gestaged, committed oder gepusht; es gibt dafür keinen neuen CI-Lauf, PR, Merge oder Deployment.
+- `.git/FETCH_HEAD` und `.git/index.lock` waren zuvor wegen `Permission denied` nicht schreibbar. Keine Sperrdatei oder ACL wurde geändert. PC-Codex muss den vorgesehenen normalen Git-Schreibweg nutzen und nur die nach Review freigegebenen Dateien übernehmen; Rechtstexte, `work/`, Designreview und temporäre Screenshots ausschließen.
+- Kein Produktionszugriff, Staging-Deployment, Datenbankänderung oder TikTok-Einreichung wurde vorgenommen. Die TikTok-Sandbox und die ursprüngliche OneDrive-Arbeitskopie bleiben geschützt.
+
+## BERICHT A – VS CODE – Entwicklungsphase 17 (15.12.2026)
+
+### Änderungen dieser Phase
+
+- `src/registration-policy.js`, `server.js`, `src/auth.js`, `assets/js/page-login.js`, `pages/login.html` und `.env.example`: Registrierung ist standardmäßig unabhängig von `NODE_ENV` geschlossen. Der öffentliche Status wird über `/api/account/registration-status` ohne Geheimnisse ausgegeben. Ein ausdrückliches `CFS_PUBLIC_REGISTRATION_ENABLED=yes` öffnet sie nur, wenn der Mailversand verfügbar ist; dann wird bei Registrierung ein Bestätigungslink angefordert, es gibt keine Session vor Verifikation und Login eines unbestätigten Kontos wird abgewiesen. Ein ausschließlich lokaler Test kann die Anmeldung mit `CFS_LOCAL_INTERACTIVE_ACCEPTANCE=yes` oder `CFS_CI_DATABASE_ACCEPTANCE=yes` plus Loopback-`DATABASE_URL` freischalten. Das setzt keine öffentliche Freigabe und ändert keinen Provider oder Render-Dienst.
+- `src/account-deletion.js`, `src/auth.js`, `src/media-file-cleanup.js`: Kontolöschung sammelt die eigenen Medienreferenzen, löscht danach die kaskadierenden Datenbankmetadaten und entfernt anschließend nur unreferenzierte Dateien mit passendem Eigentümer-UUID-Namen. Die erlaubten Dateiendungen entsprechen nun den tatsächlich erzeugten Bild-, Audio- und Video-Uploads. Nicht eindeutig eigene, noch referenzierte oder nicht lesbare Dateien bleiben erhalten. Cleanup-Fehler protokollieren nur einen technischen Fehlercode.
+- 14 aktive HTML-Seiten verweisen auf den bestätigten Discord-Einladungslink `https://discord.gg/TGShNfB78`; die zuvor gefundenen abgelaufenen Einladungen wurden aus aktiven Seiten ersetzt. Historische Berichte, Archive und Test-Fixtures blieben unangetastet.
+- `scripts/test-registration-policy.mjs`, `scripts/test-account-delete-storage.mjs`, `scripts/test-active-discord-links.mjs` und `package.json`: neue fokussierte Regressionen sind in `npm run check` aufgenommen. Der Medienlöschtest erzeugt zwei synthetische Dateien in einem temporären Verzeichnis und prüft tatsächliches Entfernen beziehungsweise Beibehalten.
+
+### Öffentliche Verfügbarkeit und Sicherheitsbefund
+
+- Der Produkttext bleibt ausdrücklich eine geschlossene Beta. Das öffentliche Signup wurde nicht als allgemeiner Produktstart bezeichnet. Die Registrierung ist in jedem Umfeld standardmäßig geschlossen. Die sichere Öffnung erfordert eine bewusste Betriebsentscheidung, funktionsfähige Resend-/Absender-/APP_BASE_URL-Konfiguration, eine bestätigte Ziel-Datenbank und freigegebene Rechtstexte. Das Setzen der Umgebungsvariable allein ist keine Release-Freigabe.
+- Verifikation ist einmalig und zeitlich begrenzt; Bestätigungsanfragen haben im vorhandenen Modul eine konto-bezogene 30-Sekunden-Sperre. Passwort-Wiederherstellung hat vorhandene DB-gestützte Konto-/Quelladresselimits. Der Login-Throttle ist ein leichter prozesslokaler Schutz und für Multi-Instanzbetrieb kein gemeinsamer, dauerhafter Abuse-Schutz. Ein nachhaltiger, instanzübergreifender Registrierungs-/Login-Limiter ist damit nicht nachgewiesen und bleibt vor einer offenen Anmeldung ein Release-Gate. Keine IP- oder Kontosperren wurden neu aktiviert.
+- Registrierte Creator erhalten laut bestehendem Schema zunächst die Rolle `creator`; Admin-Zugriff verlangt weiterhin die bestehende Adminfreigabe und verifizierte Admin-Berechtigung. Creator- und Medienendpunkte prüfen Authentifizierung/Eigentümerschaft. Same-Origin-Prüfungen bleiben aktiv. Sessions verwenden HttpOnly, Secure und SameSite=Lax. Externe Callback-, Session-, MFA- und Rollenabläufe wurden in dieser Phase nicht mit einer produktiven Datenbank ausgeführt.
+- Kontolöschung entfernt jetzt zusätzlich physische Uploads, soweit die Datei sicher als Eigentum erkannt und kein DB-Verweis mehr vorhanden ist. Betrieblich weiterhin zu bestätigen sind Kopien außerhalb des Upload-Verzeichnisses, providerseitige Daten, Backups und deren konkrete Löschfristen; die Codeänderung behauptet keine sofortige Entfernung aus externen Sicherungen.
+
+### Rechtstextabgleich – Entwurf bleibt gesperrt
+
+- Die lokal vorhandenen Datenschutz- und Nutzungsbedingungen beschreiben jetzt deutlicher den Privat-/Beta-Status, die tatsächlichen TikTok-Scopes `user.info.basic`, `user.info.profile`, `user.info.stats` und `video.list`, die Konto-Zuordnung, lesenden TikTok-Zugriff, verschlüsselte serverseitige Tokenablage, Synchronisierungs-/Cacheverhalten, Trennen/Widerruf und Kontolöschung. Gegenüber den älteren allgemeineren Fassungen ist die Providerverarbeitung damit konkreter abgegrenzt; Posting und LIVE-Auslösung werden nicht versprochen.
+- Die Texte sind nicht zur Veröffentlichung freigegeben. Die konkrete Zuordnung der laufenden Render-Dienste zu Neon-Branch/Projekt konnte nicht anhand von URL-Werten bestätigt werden, da Verbindungsgeheimnisse nicht ausgelesen wurden. Damit sind tatsächlicher Datenstandort, exakte Verarbeiter-/Unterauftragsverarbeiterliste, E-Mail-Versanddienst und Speicher-/Backupfristen nicht vollständig belegt. Die lokalen Rechtstexte bleiben gesperrte Entwürfe; personenbezogene Kontaktdaten werden hier nicht wiederholt.
+- Persönliche/rechtliche Bestätigung wird benötigt für: verantwortliche Person und Kontaktdaten, Betreiber-/Unternehmensstatus, Rechtsgrundlagen und konkrete Aufbewahrungsfristen, Render-/Neon-Standorte und Vertragsrollen, Resend-Einsatz und Übermittlungsgrundlage, Uploadspeicher inklusive Backup-Löschung, Betroffenenanfragen sowie die TikTok-Demo- und Datenschutz-URLs. Keine nicht belegten Provider oder Rechtsbehauptungen ergänzt.
+
+### Domain- und Callback-Entscheidung
+
+| Option | Bewertung für Review | Voraussetzungen / Status |
+| --- | --- | --- |
+| A – `https://cfs-zockt.de` | Markenpassende Hauptdomain; darf nicht als Review-Demo ausgegeben werden, solange sie auf Produktionskonfiguration oder Daten zeigt. | Nur nach expliziter Produktions-/DNS-Freigabe, DB-Zielnachweis, Rechtsfreigabe und TikTok-Portalbestätigung. Keine Änderung durchgeführt. |
+| B – `https://review.cfs-zockt.de` | Saubere Trennung denkbar, aber derzeit nur ein Vorschlag. | Domain/DNS-Eigentum, Render-Custom-Domain-Kontingent und mögliche Kosten, TLS, exakte OAuth-URIs, Cookie/CSRF-Origin und separate Review-DB müssen zuerst bestätigt werden. Kein DNS-Eintrag und kein kostenpflichtiger Dienst angelegt. |
+| C – `https://cfs-zockt-staging.onrender.com` | Kein neuer Domainkauf oder DNS-Eintrag; zunächst die risikoärmste Review-Option, falls TikTok diese exakte Demo-Domain akzeptiert. | Vor Nutzung muss der tatsächlich aktive Render-Deploy-Commit und der `DATABASE_URL`-Zielhost/Neon-Branch im Render-Dashboard sicher bestätigt werden. Der sichtbare Service ist Free und kann schlafen; persistente Uploads sind damit nicht belegt. TikTok muss dieselbe Domain als App-Website/Demo akzeptieren. |
+
+Vorläufige Empfehlung ist C ausschließlich als bedingte Review-Demo, weil sie keine neue Infrastruktur voraussetzt. Bis Ziel-Datenbank, aktueller Deploy-Commit und TikTok-Domainfreigabe bestätigt sind, bleibt auch C gesperrt. Option B ist nur dann geeigneter, wenn Render-/DNS-Kontingent kostenfrei und die Reviewer-Domain vorher bestätigt sind. Option A wird nicht für Sandbox-Review verwendet, solange Produktionsisolation ungeklärt ist.
+
+Grundlagen für diese Bedingungen: [TikTok App Review Guidelines](https://developers.tiktok.com/docs/en/app-review-guidelines), [TikTok Display API Einrichtung](https://developers.tiktok.com/docs/en/display-api-get-started), [TikTok Scopes](https://developers.tiktok.com/docs/en/tiktok-api-scopes), [Render Free Services](https://render.com/docs/free) und [Render Custom Domains](https://render.com/docs/custom-domains). Die Portalanforderungen und aktuelle Kosten/Kontingente sind vor einer Änderung im jeweiligen Konto nochmals persönlich zu bestätigen.
+
+Die gemeinsame OAuth-Implementierung hält den Startursprung, den OAuth-State-Cookie, Session-Cookie und Callback-Request an die Origin-Prüfung gebunden. Die lokale Beispielkonfiguration nennt `APP_BASE_URL=https://cfs-zockt.de`, aber `TIKTOK_REDIRECT_URI=https://cfs-tiktok-backend.onrender.com/api/auth/tiktok/callback`. Diese unterschiedlichen Origins sind ohne passende exakte Zusatzkonfiguration nicht austauschbar; beim Start wird ein Callback nur akzeptiert, wenn dessen Origin zum Request-Origin passt. Auf `.onrender.com` gesetzte host-only Cookies werden nicht an einen anderen `.onrender.com`-Host übertragen. Deshalb ist ein Start auf dem Staging-Host mit Callback auf dem separaten Backend-Host nicht als funktionierend bestätigt. Es ist eine einheitliche Hostarchitektur mit passender exakter TikTok-Callback-URI zu wählen, bevor OAuth versucht wird.
+
+### TikTok-Demoablauf und Ist-Abgrenzung
+
+1. Angemeldeter Creator wählt im Integrationsbereich ausdrücklich „TikTok verbinden“; `GET /api/integrations/tiktok/start` prüft Session und Providerkonfiguration, legt einen zufälligen OAuth-State in der Datenbank ab und setzt ein kurzlebiges State-Cookie.
+2. Der Browser wird zu TikTok Login Kit mit den in der Integration festgelegten Leseberechtigungen weitergeleitet. TikTok zeigt die persönliche Freigabe; diese Zustimmung erfolgt ausschließlich manuell.
+3. `/api/auth/tiktok/callback` verlangt passenden State-Cookie, gültige Creator-Session und unverbrauchten DB-State. Der Server tauscht den Code beim offiziellen Token-Endpunkt, bindet die Open-ID und verschlüsselt gespeicherte Tokens. Ein erfolgreicher Abschluss führt zur Integrationsseite zurück.
+4. Creator-UI ruft `/api/creator/tiktok/status`, `/content`, `/sync` und `/disconnect` auf. Profil, tatsächlich bewilligte Scopes und tatsächlich gelieferte Werte erscheinen; unbekannte Werte bleiben unbekannt. Die öffentliche TikTok-Projektion ist separat allowlist-/sichtbarkeitsgebunden. Es gibt keinen behaupteten offiziellen TikTok-LIVE-Status und keinen Video-Posting-Aufruf.
+
+Dieser Ablauf ist durch Quellcode- und Vertragstests beschrieben, aber in Phase 17 nicht online mit einem TikTok-Konto durchlaufen worden. Aktueller Staging-DB-Zielhost, tatsächliche Review-App-Berechtigungen und Callback-Registrierung sind daher **unbestätigt**. Der bestehende TikTok-Sandbox-Zugang wurde nicht verwendet, geändert oder ersetzt.
+
+### Tests, Git und Freigaben
+
+- `npm.cmd run check`: **PASS** einschließlich der vollständigen vorhandenen Vertrags-/Regressionskette, der neuen Policy-, aktiven Discord-Link- und Medienlöschtests sowie der PowerShell-5.1-Parserprüfung (13 Skripte).
+- `scripts/test-public-design-browser.mjs`: **PASS**, 20 echte öffentliche Browseransichten, 0 axe-core-Verstöße; letzter Screenshotlauf liegt außerhalb des Repositories unter `%LOCALAPPDATA%\Temp\cfs-public-design-d8454487-772a-4d8b-aedb-71dc84465e09`.
+- Gezielte Syntaxprüfungen für `server.js`, `src/auth.js`, `src/registration-policy.js`, `src/account-deletion.js`, `src/media-file-cleanup.js` und `assets/js/page-login.js`: **PASS**. `git diff --check`: **PASS**.
+- PostgreSQL-/authentifizierte Login-E2E wurde nicht wiederholt; der vorhandene Windows-Blocker `pg_ctl` Restricted-Token/Fehlercode 87 bleibt bestehen. Neue Produktions-Env-/SMTP-Verzweigung wurde als Policy-Unit-Test geprüft, nicht durch tatsächliche Providerzustellung oder externe Anmeldung.
+- Branch bleibt `codex/platform-design-20261212`, lokaler Basis-HEAD `93fe72d83a6af228e759b2cdf4e44e724ae66329`. Bestehende Phase-15/16-Änderungen, zurückgehaltene Rechtstexte, TikTok-Aufnahmeskript, `work/` und Designreview-Datei blieben erhalten. Es wurden weder ACLs noch `.git`-Locks verändert. Kein Stage, Commit, Push, PR, CI-Remote, Merge oder Deployment; der bekannte `.git`-Schreibschutz verhindert Git-Übernahme in dieser Umgebung.
+- Keine Migration, Datenbankänderung, Providerautorisierung, DNS-/Render-Änderung, Zahlung oder Veröffentlichung ausgeführt. Migrationen 037–040 bleiben unangetastet.
+
+### Noch notwendige persönliche Entscheidungen und Freigaben
+
+1. Geschlossene Beta bestätigen oder später ausdrücklich öffentliche Registrierung freigeben; für eine Öffnung zusätzlich shared/instanzübergreifende Abuse-Limits und Mailzustellung prüfen.
+2. Exakten Staging-Deploy-Commit und Render-`DATABASE_URL`-Zielhost im normalen Dashboard bestätigen, ohne URL/Passwort zu kopieren; Neon-Projekt und Branch eindeutig zuordnen.
+3. TikTok Review Portal: App-Website-/Demo-Domain, erlaubte Scopes, Redirect-URI und tatsächliches Review-Testkonto persönlich kontrollieren. Für den gewählten einzelnen Host sind `APP_BASE_URL`, `TIKTOK_REDIRECT_URI` und TikTok-Portal-URI exakt abzugleichen.
+4. Domainoption und DNS-/Render-Kontingent, TLS und eventuelle Kosten freigeben; keine Konfiguration wurde vorweggenommen.
+5. Rechtstexte fachlich und rechtlich bestätigen, einschließlich Hosting-/DB-/E-Mail-/Medienverarbeiter und Speicher-/Backup-Löschfristen.
+6. PC-Codex muss im normalen Windows-Benutzerkontext den PostgreSQL-18-Start und regulären Login praktisch prüfen. Erst danach kann die echte E-Mail-Verifikation, Creator-/Admin-Rollen- und TikTok-Sandbox-Abnahme erfolgen.
+
+*Freigabegrenze: Phase 17 bereitet lokale technische Gates vor. Sie ist weder eine Freigabe zur öffentlichen Registrierung noch zur TikTok-Einreichung, DNS-/Render-Änderung, Datenbankmigration oder Produktionsveröffentlichung.*
+
+## BERICHT A – VS CODE – Entwicklungsphase 19 (16.12.2026)
+
+### TikTok-Review-Anforderungen und Freigabezustand
+
+Die aktuellen offiziellen TikTok-Regeln verlangen eine vollständige, extern erreichbare Website statt einer Landing- oder Login-Seite, sichtbare aktive Datenschutz- und Nutzungsbedingungen, eine gültige Web-Redirect-URI sowie ein Demo-Video, das alle ausgewählten Produkte und Scopes auf derselben Website-Domain zeigt. Private/persönliche Apps und Apps, die noch in Entwicklung oder Test sind, werden im regulären Review nicht zugelassen. Die FAQ sieht für unveröffentlichte Apps einen gesonderten Integration-Assessment-Weg vor, dessen Annahme TikTok im Einzelfall entscheidet. Quellen: [App Review Guidelines](https://developers.tiktok.com/docs/en/app-review-guidelines), [App Review FAQ](https://developers.tiktok.com/docs/en/getting-started-faq), [Developer Guidelines](https://developers.tiktok.com/docs/en/our-guidelines-developer-guidelines).
+
+Die vorhandene Creator-Suite präsentiert sich weiterhin als geschlossene Beta. Die lokale Datenschutzerklärung und die Nutzungsbedingungen enthalten noch nicht freigegebene Entwürfe. Damit ist das Projekt **nicht einreichungsbereit für das reguläre TikTok-Review**. Der sichere nächste Weg ist zunächst eine persönliche Entscheidung: regulärer öffentlicher Release nach Legal-/Sicherheitsfreigabe oder Antrag auf TikToks Assessment für eine noch unveröffentlichte App. Keine Registrierung wurde geöffnet und keine TikTok-Einreichung ausgelöst.
+
+Die TikTok-Seite zeigt jetzt alle vier Scope-Bezeichnungen mit ihrem tatsächlichen Zweck und grenzt die Verbindung als lesend ab. Die Login-Oberfläche blendet Registrierung aus, wenn die serverseitige Registrierungspolitik sie nicht freigibt. Öffentliche Kontoerstellung bleibt standardmäßig deaktiviert und verlangt bei expliziter Aktivierung funktionierende E-Mail-Verifizierung. Für aktivierte öffentliche Registrierung wurde ein prozesslokales Limit ergänzt: höchstens 6 Versuche pro Quelladresse und Stunde sowie höchstens 3 je Quelladresse/normalisierter E-Mail pro Stunde; Limit-Schlüssel werden mit einem zufälligen Prozess-Salt gehasht, die Map ist begrenzt. Das schützt nicht instanzübergreifend und ersetzt vor einer Skalierung keinen gemeinsamen Rate-Limit-Speicher. Eine private Quelladresse hinter einem Reverse Proxy wird derzeit nicht vertrauenswürdig aus ungeprüften Forwarded-Headern abgeleitet; Proxy-IP-Auflösung bleibt zu verifizieren.
+
+Kontolöschung sammelt die eigenen Medienreferenzen vor dem Kaskadenlöschen, löscht danach nur eindeutig dem Konto gehörende und nicht mehr referenzierte Dateien und erhält gemeinsam referenzierte Dateien. Fehlgeschlagene Dateibereinigung wird mit neutralem Fehlercode protokolliert und löscht nicht pauschal weitere Dateien.
+
+### Hosting, Zielhost und Callback
+
+Read-only Render-Prüfung am 16.12.2026: Dienst `cfs-zockt-staging` (`srv-dbqn7gon74is73cn7umg`) ist nicht suspendiert, Free, Frankfurt, Auto-Deploy aus, Branch `codex/platform-design-20261212`, Service-URL `https://cfs-zockt-staging.onrender.com`. Der letzte Live-Deploy ist `dep-dcejkrd9el5s73avs4s0` auf Commit `39dcf5e20d153e489062a5560cbf1f9cabdc351c`. Der Remote-Entwicklungsbranch steht aktuell bei `93fe72d83a6af228e759b2cdf4e44e724ae66329`; der separate Branch `security/staging-neon-tls-20261125` steht bei `a03983651e6320793429df97eac650040f3a6d4c`. Die Remote-Entwicklungsrevision ist somit nicht der derzeit live deployte Commit. Direkter HTTP-Abruf des Dienstes war in der verfügbaren Web-Prüfung nicht möglich.
+
+Die DATABASE_URL-Werte wurden nicht gelesen oder ausgegeben; Render-Zieldatenbank, Neon-Projekt/Branch und Isolation des Review-Services sind folglich **unbestätigt**. Der lokale `.env.example`-Stand nennt weiterhin `APP_BASE_URL=https://cfs-zockt.de` und einen TikTok-Callback auf einem anderen Render-Host. Das ist keine bestätigte Render-Laufzeitkonfiguration. Der Quellcode akzeptiert nur exakt zum OAuth-Start-Origin passende Redirect-Origins; host-only Cookies eines anderen Render-Hosts werden nicht übertragen. Daher keine TikTok-Autorisierung mit dieser nicht abgeglichenen Hostkonfiguration.
+
+Bevorzugte Architektur ist ein einziger dedizierter Review-Origin für Website und OAuth-Callback, gebunden an eine nachweislich isolierte Neon-Review-Datenbank und an dieselbe Domain, die im TikTok-Portal und Demo-Video steht. `https://cfs-zockt-staging.onrender.com` ist nur ein **Kandidat**, bis Render-DB-Host/Neon-Branch, produktive Provider-Konfiguration, TLS, TikTok-Website-Verifizierung, eingetragene Callback-URI und tatsächliche Seitenerreichbarkeit bestätigt sind. `cfs-zockt.de` darf nicht verwendet werden, solange Produktionsdaten-Isolation nicht belegt ist. Keine DNS-, Provider-, Render- oder Neon-Änderung durchgeführt.
+
+### Umsetzung, Prüfung und GitHub-Sicherung
+
+- TikTok-UI erläutert `user.info.basic`, `user.info.profile`, `user.info.stats` und `video.list`; Profilwerte, Statistiken und Videos bleiben an die tatsächlichen Providerantworten gebunden. Die bisher vom PC-Codex gemeldete Synchronisierung von 6 auf 12 Videos wird als fremder praktischer Nachweis geführt und hier nicht erneut als selbst getestet ausgegeben.
+- Neuer Registrierungs-Limiter und Vertragstest ergänzt; Begrenzung auf ausdrücklich aktivierte öffentliche Registrierung. Lokaler Abschlusscheck bestätigt diese Richtlinie und die vorhandene CSRF-/Login-/Rollen-/Weiterleitungs-Vertragsabdeckung.
+- `npm.cmd run check`: **PASS** nach der neuen Änderung, vollständige lokale Kette. Bash-/Docker-spezifische Backup-Verweigerung wurde auf diesem Windows-Host weiter als CI-only/skip ausgewiesen; kein realer PostgreSQL-Start oder echtes TikTok-OAuth durch diesen Lauf.
+- `node scripts/test-public-design-browser.mjs`: **PASS**, 20 echte öffentliche Browseransichten, 0 axe-Verstöße, 0 schwerwiegende/kritische Verstöße. Screenshots liegen außerhalb des Repositories unter `%LOCALAPPDATA%\Temp\cfs-public-design-b159c252-dcad-4714-99c6-2c7537e4af0d`.
+- GitHub-Draft-PR [#160](https://github.com/cstaudy/CFS-zockt-Website-Neu/pull/160), Branch `codex/phase19-tiktok-readiness-20261216`, aktueller Stand `fc0e6a36848ea4189c76e1085abae4eea76089dd`, Zielbranch `codex/platform-design-20261212`. Der erste Übertragungsversuch war unvollständig; er wurde vor einer Freigabe durch einen normalisierten Commit auf demselben Draft-PR ersetzt. Der ältere CI-Lauf 873 schlug auf dem verworfenen unvollständigen Stand fehl. Korrigierter GitHub-CI-Lauf **874: SUCCESS**, alle 27 Schritte abgeschlossen, keine fehlgeschlagenen Schritte.
+- Der PR enthält 17 geprüfte Quell-/Testdateien. Credential-Musterprüfung der vorgesehenen Dateien: **PASS**. Legalentwürfe, Impressum, Supportkontakt, zentraler Bericht, Video-Skript, Screenshots und `work/` wurden nicht in den PR aufgenommen. Es erfolgte kein Merge oder Deployment.
+
+Die automatische Veröffentlichungsprüfung lehnte die Übernahme von `pages/impressum.html` ab, weil die lokale Fassung eine private Wohnanschrift und persönliche E-Mail-Adresse enthält. Die Datei wurde daraufhin vollständig aus dem Paket ausgeschlossen; kein Umweg und kein alternativer Upload wurden versucht. Die lokale Fassung bleibt unverändert erhalten.
+
+Zusatzprüfung am 16.12.2026 nach Erweiterung von `scripts/test-public-design-browser.mjs`: **PASS**, 30 öffentliche Seiten-/Viewportkombinationen (5 Seiten × 320, 390, 768, 1024, 1440 und 2560 CSS-Pixel), kein horizontaler Überlauf/Browserfehler, 0 axe-Verstöße. Screenshots: `%LOCALAPPDATA%\Temp\cfs-public-design-39cdffd8-8fd5-489c-a70d-726a6dae6110`. Die Breiten-Erweiterung ist lokal und noch nicht Teil von PR #160.
+
+Visueller Vergleich der echten Desktop-Screenshots mit den sechs freigegebenen Referenzen: Navy/Cyan/Weiß, CFS-Emblem, matte Karten und neutrale Datenzustände sind erkennbar erhalten. Startseite zeigt nicht bestätigte TikTok-/Twitch-/YouTube-/PlayStation-Daten neutral statt mit Mockup-Zahlen; Login zeigt die geschlossene Registrierung sichtbar. Die öffentliche Creator-Suite bleibt jedoch ein kompakter Werkzeugkatalog und entspricht nicht der in Referenz 04 gezeigten angemeldeten Workspace-/Studiooberfläche. Die globale Designharmonisierung und authentifizierte visuelle Abnahme sind damit **nicht abgeschlossen**; Browser-/axe-PASS bedeutet hier keine vollständige Designfreigabe.
+
+CI 874 führte für den PR-Stand eine synthetische lokale Lighthouse-Messung gegen Loopback aus: Desktop Performance 96, Accessibility/Best Practices/SEO je 100, LCP 1.070 ms, CLS 0; Mobile Performance 100, Accessibility/Best Practices/SEO je 100, LCP 1.065 ms, CLS 0. Das sind reproduzierte CI-Werte der lokalen Testinstanz, keine Messung des öffentlichen Render-Deploys.
+
+Scope-zu-UI-Zuordnung: `user.info.basic` bindet die von TikTok gelieferte Identität an das angemeldete CFS-Konto; `user.info.profile` und `user.info.stats` werden über die TikTok-Profil-Info-Abfrage dargestellt; `video.list` lädt die eigene Videoliste samt cursorbasierter Pagination in die Videoübersicht. Die Seite erklärt die jeweils sichtbaren Daten. Provider-Vertragsprüfungen bestätigen Allowlist, Account-Bindung und Pagination; eine neue Live-OAuth-Sitzung wurde nicht durchgeführt.
+
+### Reproduzierbarer TikTok-Demoablauf für PC-Codex
+
+Der Ablauf ist vorbereitet, aber bis zur bestätigten Review-URL, isolierten Datenbank, passender Callback-URI, freigegebenen Rechtstexten und verfügbaren TikTok-Testberechtigung **nicht praktisch auf Staging auszuführen**. Vor der Aufnahme muss PC-Codex zuerst verifizieren, dass Live-Deployment-Commit, Review-Datenbank und TikTok-Portal denselben freigegebenen Origin verwenden. Ausschließlich ein eigens dafür autorisiertes Testkonto und synthetische CFS-Kontodaten verwenden; keine privaten Creator-Daten oder Tokens im Video zeigen.
+
+1. Öffne die bestätigte Review-Website und melde dich regulär mit dem freigegebenen Test-Creator-Konto an. Zeige den Login und die Kontotrennung, aber verdecke Zugangsdaten und persönliche Angaben.
+2. Öffne **Verbindungen / Integration Center** und wähle **TIKTOK HUB ÖFFNEN**. Zeige, dass vor der Verknüpfung kein TikTok-Profil oder Video als verbunden dargestellt wird.
+3. Öffne `/pages/tiktok.html`, erläutere vor der Zustimmung die vier sichtbaren Scopes und wähle **TIKTOK VERBINDEN**. Auf dem offiziellen TikTok-Zustimmungsbildschirm müssen exakt die im Portal genehmigten Produkte/Scopes und der freigegebene Redirect-Origin erscheinen; bei Abweichung Aufnahme abbrechen.
+4. Nach Rückkehr zur selben Website-Domain zeige den Verbindungsstatus und die aus der Providerantwort stammenden Felder. `user.info.basic` belegt die Kontoidentität intern und bindet sie an dieses CFS-Konto; `user.info.profile` füllt verfügbare Profilangaben; `user.info.stats` füllt ausschließlich tatsächlich gelieferte Profilstatistiken.
+5. Zeige im Videoabschnitt die eigenen verfügbaren Videos, offizielle TikTok-Links und gelieferte Vorschaubilder. `video.list` ist der Scope; nutze **JETZT SYNCHRONISIEREN** und die Pagination, falls die Testantwort mehr als eine Seite liefert. Keine Anzahl oder Statistik ergänzen, die TikTok nicht zurückgibt.
+6. Weise durch Abmeldung und Anmeldung mit einem zweiten eigens autorisierten Test-Creator (oder durch isolierte, freigegebene Testdatensätze) nach, dass Profil und Videos nicht zwischen CFS-Konten wechseln. Ohne zweites autorisiertes Testkonto diesen Schritt als **nicht abgenommen** kennzeichnen, nicht simulieren.
+7. Wähle **VERBINDUNG TRENNEN** und zeige den getrennten Status. Tokenwiderruf und lokale Zuordnung nur soweit tatsächlich von der Providerantwort bestätigt als erfolgreich bezeichnen.
+8. Beende mit der sichtbaren Datenschutz-/Nutzungsbedingungen-Verknüpfung sowie dem Hinweis, dass die Display-API-Integration lesend ist und keinen allgemeinen LIVE-Status oder Posting bereitstellt.
+
+| Scope | Sichtbare Stelle | Nachweis in der Aufnahme |
+| --- | --- | --- |
+| `user.info.basic` | TikTok-Kontostatus / Konto-Verbindung | Provider-identifiziertes Konto ist nur dem aktuell angemeldeten CFS-Konto zugeordnet. |
+| `user.info.profile` | Profilbereich im TikTok-Hub | Nur vom TikTok-Endpunkt tatsächlich gelieferte Profilfelder werden angezeigt. |
+| `user.info.stats` | Statistik-Karten im Profilbereich | Tatsächlich gelieferte Follower-/Profilwerte erscheinen; nicht verfügbare Felder bleiben leer/als nicht verfügbar markiert. |
+| `video.list` | Eigene Videoübersicht und Synchronisierung | Eigene Videolinks/Cover und weitere Ergebnisse über den Provider-Cursor; keine fremden oder erfundenen Inhalte. |
+
+Die UI-Texte und Provider-Vertragstests belegen die Zuordnung, aber nicht eine erfolgreiche aktuelle Live-OAuth-Verbindung. Diese Aufnahme darf erst nach der persönlichen Portal-/Umgebungsfreigabe als tatsächliche Integrationsabnahme gelten.
+
+### Noch offene Voraussetzungen und persönliche Aktionen
+
+Für die nächste Freigaberunde kann der Auftraggeber diese **eine** Vorlage vervollständigen. Keine Passwörter, OAuth-Tokens oder vollständigen Datenbank-URLs eintragen:
+
+```text
+TikTok-Review-Weg: [öffentlicher Release / unreleased-app assessment anfragen]
+Öffentlich erreichbare Review-Website (ein Origin): [________________________________]
+Website-URL im TikTok-Portal: [________________________________]
+OAuth-Redirect-URI im TikTok-Portal: [________________________________]
+Render-Review-Service und aktueller Deploy-Commit: [________________________________]
+Neon-Projekt-/Branchname für Review (nur Name, keine URL): [________________________________]
+Freigegebene TikTok-Produkte und Scopes: [Login Kit / Display API / user.info.basic / user.info.profile / user.info.stats / video.list]
+Review-Konto/Testzugang und Löschdatum: [________________________________]
+Rechtlich Verantwortliche Stelle und veröffentlichungsgeeignete Geschäftsanschrift: [________________________________]
+Öffentliche Datenschutz-/Supportkontaktadresse: [________________________________]
+Bestätigte Hosting-, Datenbank-, E-Mail- und Medienanbieter/Standorte: [________________________________]
+Aufbewahrungs-/Backupfristen und Löschung bei Account-Trennung: [________________________________]
+Geschlossene Beta beibehalten oder öffentliche Registrierung nach Sicherheitsfreigabe öffnen: [________________________________]
+```
+
+1. Nach Abschluss von CI 874 den PR-Diff und Remote-Checks prüfen; der Draft ist noch nicht gemergt.
+2. Persönlich entscheiden, ob geschlossene Beta bestehen bleibt oder ein regulärer öffentlicher Release beziehungsweise TikTok-Unreleased-App-Assessment verfolgt wird.
+3. Datenschutzerklärung, Nutzungsbedingungen und Impressum mit korrekten Verantwortlichen-, Kontakt-, Hosting-, Neon-, E-Mail-, Medien-, Speicher- und Löschangaben juristisch prüfen und freigeben. Die vorhandenen privaten Kontaktdaten nicht öffentlich übernehmen, bevor der Auftraggeber eine veröffentlichungsgeeignete Geschäftsadresse festgelegt hat.
+4. Im normalen Render-/Neon-Dashboard Zielhost und Neon-Branch des Review-Dienstes ohne Ausgabe von Zugangsdaten belegen. Die TikTok-Portal-Website-URL, Domainverifizierung, Redirect-URI, ausgewählten Produkte/Scopes und Sandbox-Zielkonto mit dem einen freigegebenen Origin abgleichen.
+5. Proxy-IP-Weitergabe, Rate-Limit-Verhalten über Prozessneustart und instanzübergreifenden Abuse-Schutz vor öffentlicher Registrierung klären.
+6. Regulären Windows-PostgreSQL-Start, echte Passwortanmeldung, E-Mail-Verifizierung und authentifizierten TikTok-Sandbox-Ablauf weiter durch PC-Codex bestätigen lassen.
+
+*Freigabegrenze Phase 19: Kein öffentliches Registrierungs-Opt-in, keine TikTok-OAuth-Aktion, keine Migration, keine DNS-/Provider-/Render-/Neon-Änderung, kein Merge und kein Deployment wurde durchgeführt. PR #160 bleibt Draft und ist weder TikTok-, Legal- noch Produktionsfreigabe.*
+
+## BERICHT A – VS CODE – TIKTOK SUPPORT UMSETZUNG (16.12.2026)
+
+### Supportvorgabe und technische Entscheidung
+
+Die neue TikTok-Supportantwort priorisiert einen Pfad unter dem bestehenden Production-Host und ein vollständig getrenntes Testbackend. Die Antwort ist als Reviewvorgabe berücksichtigt. Ein Pfad `/review/` ist im aktuellen Repository jedoch nicht vorhanden: Der Node-Server bedient die Anwendung als einen Ursprung, statische Ressourcen und APIs liegen in den Root-Pfaden, und es gibt keine vorhandene Review-Reverse-Proxyroute oder separate Proxykonfiguration.
+
+Der aktuelle Auth-Code setzt das Creator-Session-Cookie `cfs_session` mit `Path=/`. TikTok OAuth verwendet den festen Callbackpfad `/api/auth/tiktok/callback`; das OAuth-State-Cookie gilt ebenfalls für `/`. `redirectUri()` weist andere TikTok-Callbackpfade zurück. Eine unveränderte Weiterleitung oder ein Präfix `/review` funktioniert deshalb nicht. Eine Proxyimplementierung müsste zusätzlich URLs, HTTP-Redirects, Callbackpfad, Cookiepfade/-namen, CSRF/Origin-Regeln, Uploads, CSP, Fehlerantworten und alle API-/Asset-Referenzen konsistent umschreiben.
+
+Entscheidend ist die Browsergrenze: `https://cfs-zockt.de/review/` und `https://cfs-zockt.de/` sind derselbe Origin. `Path=/review` trennt zwar, welche HTTP-Anfragen ein Cookie automatisch mitsenden, verhindert aber nicht, dass andere JavaScript-Seiten derselben Origin Review-URLs anfragen oder Browser-Speicher derselben Origin lesen. Die Website verwendet `localStorage` und `sessionStorage` an mehreren Stellen. Der vorhandene globale Security-Header setzt X-Frame-Options und weitere Header, aber keinen Content-Security-Policy-Header; die Review-Seite kann daher aktuell auch keine engere CSP erben. CSP kann das Verhalten einzelner Dokumente begrenzen, ersetzt bei identischem Origin jedoch keine voneinander unabhängige Browser-Sicherheitsgrenze.
+
+Damit kann ein Reverse Proxy auf dem Production-Origin mit isolierter Review-Datenbank die **Backend-Datenhaltung** trennen, aber unter den aktuellen Bedingungen nicht nachweisen, dass Review-JavaScript keinen Zugriff auf Production-APIs, Production-Cookies oder Origin-Speicher erhält. Eine solche Proxyroute wird nicht implementiert oder auf Production bereitgestellt, solange diese Sicherheitsanforderung offen ist.
+
+### Vorhandene Render-Ressourcen und Geheimnisschutz
+
+Die Render-Lesekontrolle zeigt einen bestehenden Service `CFS-TikTok-Backend` auf `https://cfs-tiktok-backend.onrender.com`, Branch `security/production-neon-tls-20261125`, Free-Tarif, Auto-Deploy aus. Variablennamen für `DATABASE_URL`, `SESSION_SECRET`, `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET` und `TIKTOK_REDIRECT_URI` sind vorhanden. Diese Metadaten belegen **keine** getrennte Datenbank, getrennte Token oder einen geeigneten Review-Datenbestand; die Werte wurden nicht gelesen. Der Staging-Service ist ein eigener Host. Es erfolgte weder eine DB-Zielprüfung anhand von Zugangsdaten noch eine HTTP-/OAuth-Anfrage.
+
+`tiktok-consent-proposal.patch` ist weder in der Projektwurzel noch unter den bereitgestellten Anhängen auffindbar. Daher konnte dieser konkrete Patch nicht geprüft oder angewendet werden. Die vorhandene OAuth-Implementierung fordert weiterhin die vier Scopes `user.info.basic`, `user.info.profile`, `user.info.stats` und `video.list` an; es wurde keine neue Zustimmungs- oder Provideraktion ausgelöst.
+
+### Sichere nächste Architektur
+
+Die technisch sichere Alternative ist eine vollständig eigenständige Review-Origin-Umgebung mit eigener Datenbank, Session-/Token-Schlüsseln, TikTok-Testkonfiguration, Testkonten, Uploadspeicher und Projekten. TikTok hatte zuvor die Annahme eines abweichenden Hostnamens nicht garantiert. PC-Codex muss deshalb vor jeder Einrichtung eine schriftliche Bestätigung einholen, ob die vollständige, funktionsfähige Review-App auf `https://cfs-zockt-staging.onrender.com` oder einer isolierten Review-Subdomain als Website-/Demo-Origin akzeptiert wird, während der registrierte Markenauftritt `cfs-zockt.de` bleibt. Das Demo-Video muss dann den von TikTok bestätigten Origin durchgehend zeigen.
+
+Falls TikTok ausschließlich den Production-Origin verlangt, ist vor Implementierung ein konkretes Security-Design für den Reverse Proxy erforderlich. Es muss nachweisen, wie produktive API-Zugriffe und Sessions technisch ausgeschlossen werden; eine bloße Pfadtrennung, Cookie-Path-Regel oder ein weiterer Redirect erfüllt diese Bedingung nicht. Vorhandene `CFS-TikTok-Backend`-Ressourcen gelten erst nach zielbezogenem Nachweis von Branch, Datenbankprojekt/-branch, Token-Schlüsseln, Medienpfad und Callback als Kandidat.
+
+### Änderungen, Prüfung und Freigabegrenzen
+
+- Ausschließlich dieser zentrale Abschlussbericht wurde in diesem Nachtrag geändert. `git diff --check`: **PASS**. Kein Laufzeittest, keine Proxyimplementierung und kein OAuth-Test wurden als durchgeführt ausgegeben.
+- PR #160 bleibt Draft auf Branch `codex/phase19-tiktok-readiness-20261216`, Head `fc0e6a36848ea4189c76e1085abae4eea76089dd`; der zugehörige CI-Lauf 874 ist **SUCCESS**. Es erfolgten kein Merge, Push dieses Nachtrags oder Deployment.
+- Keine Production-Route, DNS-, Render-, Neon-, Cookie-, CSP- oder OAuth-Einstellung wurde verändert. Keine Datenbankmigration und keine TikTok-Zustimmung wurde ausgeführt.
+
+Für die Fortsetzung wird benötigt: (1) TikToks schriftliche Entscheidung zum isolierten vollständigen Review-Origin oder zur konkreten Proxyarchitektur, (2) im normalen Render-/Neon-Dashboard bestätigte Zielnamen und getrennte Laufzeitkonfiguration, ohne Zugangsdaten weiterzugeben, (3) Freigabe und Prüfung der Rechtstexte sowie des öffentlichen Kontakts, (4) falls ein Subpfad zwingend ist, eine ausdrückliche Sicherheitsentscheidung zur verbleibenden Same-Origin-Vertrauensgrenze. Bis dahin bleibt die geschlossene Beta aktiv.
+
+## BERICHT A – VS CODE – REVIEW ARCHITEKTUR UND PLATTFORM (17.12.2026)
+
+### Arbeitsstand und PR-Abgleich
+
+Lokaler Branch: `codex/platform-design-20261212`, HEAD `93fe72d83a6af228e759b2cdf4e44e724ae66329`; kein Branchwechsel und kein Commit. `git status --short` zeigt aktuell 51 Einträge; der ältere Bericht nannte 47. Alle aktuell sichtbaren Einträge blieben erhalten. Die frühere uncommitted Momentaufnahme ist nicht aus einem Commit rekonstruierbar; es wurde nichts zurückgesetzt. `work/` erscheint in der normalen Statusansicht aggregiert, enthält bei `--untracked-files=all` zahlreiche lokale Screenshots und Prüfdateien.
+
+PR [#160](https://github.com/cstaudy/CFS-zockt-Website-Neu/pull/160) bleibt offen, Draft und mergefähig. HEAD `fc0e6a36848ea4189c76e1085abae4eea76089dd`, Basis `93fe72d83a6af228e759b2cdf4e44e724ae66329`; GitHub Actions-Lauf 874 auf diesem HEAD: `success`. Enthaltene 17 Pfade:
+
+```text
+assets/css/cfs-tiktok-status-v122.css
+assets/js/page-login.js
+package.json
+pages/creator-suite.html
+pages/login.html
+pages/tiktok.html
+scripts/test-account-delete-storage.mjs
+scripts/test-registration-policy.mjs
+scripts/test-registration-throttle.mjs
+scripts/test-static-boundary.mjs
+scripts/test-tiktok-integration.mjs
+server.js
+src/account-deletion.js
+src/auth.js
+src/media-file-cleanup.js
+src/registration-policy.js
+src/registration-throttle.js
+```
+
+Die übrigen 34 Status-Einträge sind lokal und nicht in PR #160: `.env.example`, `assets/css/cfs-reference-home-v1.css`, `docs/operations/GENERALAUFTRAG_66_80_ABSCHLUSSBERICHT.md`, `docs/operations/TIKTOK_APP_REVIEW_VIDEO_SCRIPT.md`, `docs/operations/DESIGN_SYSTEM_REVIEW_2026-12-12.md`, `pages/cfson-lab.html`, `pages/datenschutz.html`, `pages/forgot-password.html`, `pages/impressum.html`, `pages/launcher-download.html`, `pages/merch.html`, `pages/nutzungsbedingungen.html`, `pages/plans.html`, `pages/reset-password.html`, `pages/roadmap.html`, `pages/security.html`, `pages/support.html`, `pages/verify-email.html`, `scripts/lib/owned-process.mjs`, `scripts/lib/local-password-login-acceptance.mjs`, `scripts/lib/postgres-process-diagnostic.mjs`, `scripts/run-local-codex-session.mjs`, `scripts/test-authenticated-browser.mjs`, `scripts/test-local-codex-session-contract.mjs`, `scripts/test-owned-process.mjs`, `scripts/test-public-design-browser.mjs`, `scripts/test-public-home.mjs`, `scripts/test-active-discord-links.mjs`, `scripts/test-local-password-login-contract.mjs`, `scripts/test-review-security.mjs`, `src/provider-oauth.js`, `src/tiktok.js`, `src/http-security-headers.js` und `work/`. Pfadüberschneidung bedeutet nicht, dass die lokalen uncommitted Inhalte mit dem PR-Blob identisch sind; dieser Checkout ist nicht der PR-HEAD.
+
+Rechtstexte, interne Berichte und visuelle Belege sind nicht in PR #160. Die automatische Freigabeprüfung wies die lokale Impressum-Fassung wegen privater Kontaktangaben zurück; sie blieb lokal. Diese Sperre wurde nicht umgangen.
+
+### Review-Origin und ausführbare Zielvorlage
+
+Render-Lesekontrolle: Service `cfs-zockt-staging`, Free, öffentlich unter `https://cfs-zockt-staging.onrender.com`, Branch `codex/platform-design-20261212`, Auto-Deploy aus. Render-Variablen gelten für den ganzen Service statt je Custom Domain. Ein DNS-Alias auf diesem Service isoliert somit weder Datenbank noch Session-/Provider-Schlüssel. Der tatsächliche `DATABASE_URL`-Zielhost wurde nicht verifiziert; keine Zugangsdaten gelesen oder ausgegeben.
+
+Neon-Lesekontrolle: kein Branch `review`. `staging-isolated-test` (`br-plain-thunder-baw1h5fi`) ist `ready`, Kind des Default-Branches `production` (`br-patient-wind-baf5d6mx`) und stammt aus `parent-data`. Er ist kein nachgewiesen leerer/bereinigter Review-Datenbestand und wird nicht verwendet. Kein Branch und keine DB wurden erstellt/geändert.
+
+Render unterstützt Custom Domains und TLS auch für Free Web Services. Die Domainquote hängt vom Workspace ab: Hobby enthält zwei Domains, darüber hinaus nennt Render 0,25 US-Dollar je Domain/Monat. Verfügbare Domain-Slots und DNS-Anbieterkosten sind nicht verifiziert. Domain zuerst beim Zielservice in Render hinzufügen; nur die dort angezeigten DNS-Werte verwenden. Für Subdomains ist üblicherweise ein CNAME auf den angezeigten `onrender.com`-Host nötig; TLS wird nach Verifikation automatisch ausgestellt/erneuert. Quellen: [Custom Domains](https://render.com/docs/custom-domains), [DNS](https://render.com/docs/configure-other-dns), [TLS](https://render.com/docs/tls), [Free Services](https://render.com/docs/free).
+
+**Vorlage, nicht aktiviert:** separater Render-Service `cfs-zockt-review` auf einem ausdrücklich freigegebenen Entwicklungscommit, statt die Review-Subdomain an den bestehenden Staging-Service zu hängen. Eigene leere oder nachweislich synthetische Review-DB, unabhängige Schlüssel und OAuth-Konfiguration. Free-Compute, Domainquote, Limits und Neon-Kosten vor Einrichtung im Dashboard bestätigen. Keine Ressource wurde angelegt.
+
+```dotenv
+NODE_ENV=production
+HOST=0.0.0.0
+PORT=<Render-intern-vorgegeben>
+APP_BASE_URL=https://review.cfs-zockt.de
+APP_ALLOWED_ORIGINS=https://review.cfs-zockt.de
+DATABASE_SSL=true
+DATABASE_URL=<nur separat erzeugte leere/synthetische Review-DB; nie in Bericht/Git eintragen>
+SESSION_SECRET=<neu, ausschließlich Review>
+PROVIDER_TOKEN_KEY=<neu, ausschließlich Review>
+CFS_TIKTOK_REVIEW_MODE=yes
+CFS_REVIEW_HOST_COOKIE_PREFIX=yes
+CFS_PUBLIC_REGISTRATION_ENABLED=no
+TIKTOK_CLIENT_KEY=<bestehende autorisierte App nur nach Portal-Freigabe>
+TIKTOK_CLIENT_SECRET=<direkt und separat im Render-Dashboard setzen>
+TIKTOK_REDIRECT_URI=https://review.cfs-zockt.de/api/auth/tiktok/callback
+TIKTOK_REDIRECT_URIS=https://review.cfs-zockt.de/api/auth/tiktok/callback
+ASSET_STORAGE_PROVIDER=local
+ASSET_UPLOAD_ROOT=/tmp/cfs-review-uploads
+```
+
+Der einzige implementierte Uploadadapter ist `local`. Render-Free-Dateien sind flüchtig; `/tmp/cfs-review-uploads` ist nicht neustart-/deploymentbeständig. Es gibt keine nachgewiesene dauerhafte Review-Medienablage. `ASSET_STORAGE_BUCKET` nicht setzen: Nicht-Local-Provider werden vom Code abgewiesen. Persistente Ablage bleibt ein separater Infrastrukturentscheid.
+
+Freigegebene Reihenfolge: (1) Render-/Neon-Kosten und Domainquote prüfen; (2) leere/synthetische Review-DB anlegen und Parent/Inhalt nachweisen; (3) separaten Render-Service mit getrennten Variablen/Secrets konfigurieren; (4) Subdomain an genau diesen Service binden und nur vom Dashboard angezeigte DNS-Einträge setzen; (5) Domain und TLS verifizieren; (6) Host, DB-Ziel, Health/Readiness, Cookies, CSP, geschlossene Registrierung und Upload prüfen; (7) Website und denselben HTTPS-Callback im TikTok-Portal eintragen; (8) erst nach persönlicher Freigabe echten OAuth-Test mit dem bestehenden Konto durchführen. TikTok verlangt für Web den registrierten absoluten HTTPS-Redirect und Portal-Konfiguration ([Login Kit Web](https://developers.tiktok.com/docs/en/login-kit-web), [Overview](https://developers.tiktok.com/docs/en/login-kit-overview)).
+
+Rollback: Review-Redirect im TikTok-Portal deaktivieren/entfernen, Review-CNAME entfernen, Domain vom Review-Service lösen; Service und synthetische DB erst nach separater Entscheidung beenden. Review-Secrets widerrufen/rotieren; keine Staging-/Produktionswerte überschreiben.
+
+### Same-Origin-Proxy und Sicherheitsgrenzen
+
+`https://cfs-zockt.de/review/` wird verworfen. Das ist derselbe Browser-Origin wie Produktion; Cookie-`Path` verhindert nicht, dass gleich-origin JavaScript Review-Endpunkte anspricht oder denselben Origin-Speicher nutzt. Die Anwendung nutzt Web Storage, besitzt keine Review-Proxy-/Pfadumschreibung, und OAuth-/API-Pfade liegen im Root. Eine getrennte Backend-DB beweist keine Browser- oder Sitzungsisolation. Keine Proxyroute wurde gebaut.
+
+Lokal implementiert ist eine zusätzliche standardmäßig ausgeschaltete Option. Nur `CFS_TIKTOK_REVIEW_MODE=yes` aktiviert die CSP; Standard-/Produktionsantworten bleiben unverändert. Nur `CFS_REVIEW_HOST_COOKIE_PREFIX=yes` benennt Session- und OAuth-State-Cookies in `__Host-` um; geprüft werden `Secure`, `HttpOnly`, `SameSite=Lax`, `Path=/` und kein `Domain`. Aktivierung nur auf eigenem HTTPS-Host. Die CSP ist noch keine strikte XSS-Abwehr: bestehende Seiten brauchen `'unsafe-inline'` und die Policy erlaubt breite HTTPS-/Blob-Quellen. CSP-Berichtsendpoint/-speicher fehlen; Admin-Telemetrie muss „nicht verfügbar“ melden. Kein Service Worker gefunden; Web-Storage-Inhalte wurden nicht gelöscht oder verschoben.
+
+### TikTok Login Kit Patch
+
+Die angegebene `tiktok-consent-proposal.patch` war am mitgeteilten persönlichen Pfad erreichbar und wurde geprüft. `src/tiktok.js` setzt die Option benutzergesteuert um: Nur `?show_consent=1` ergänzt TikToks offiziellen Parameter `disable_auto_auth=1`; Normalfluss, Scope-Liste, `state`, bestehende CFS-Kontobindung und Callback bleiben unverändert. Keine zweite TikTok-Verbindung wird verlangt. TikTok-Vertragsprüfungen bestehen; keine echte OAuth-Sitzung oder Provideraktion durchgeführt.
+
+### Rechtstexte und Konten
+
+PR #160 enthält Registrierung standardmäßig geschlossen, explizite Aktivierung mit E-Mail-Verifizierung, begrenzte Registrierungsversuche sowie kontoisolierte Medienbereinigung beim Löschen. Lokale Vertragschecks umfassen Login/CSRF/Rollen/Weiterleitungen/Logout. Das IP-/E-Mail-Limit ist pro Prozess, nicht instanzübergreifend; öffentliche Mehrinstanz-Registrierung braucht einen gemeinsamen Limiter. Kein echter Mail-/Providerablauf lief. Aktualisierte Datenschutz-/Nutzungsbedingungen und Impressum bleiben unveröffentlicht und brauchen juristische/persönliche Freigabe. Registrierung ist deaktiviert; in diesem Nachtrag kein Konto angelegt oder gelöscht.
+
+### Tatsächliche Prüfungen
+
+- `npm.cmd run check`: **PASS**, Exitcode 0; vollständige lokale Kette einschließlich TikTok, Registrierung, Kontolöschung, CSP-/Cookie-, Creator-/Studio-/Launcher-Verträge und PowerShell 5.1 Parser (13 Skripte). Bash/Docker-abhängige PG18-Refusal-Prüfung wurde auf Windows lokal übersprungen; dies ist kein realer DB-Start/Restore-Nachweis.
+- Browserlauf mit beiden Review-Flags: **PASS**, 30 öffentliche Ansichten, 0 axe-Verstöße, 0 schwerwiegende/kritische Verstöße; Health-Antwort enthielt erwartete CSP. Screenshots: `C:\Users\cstau\AppData\Local\Temp\cfs-public-design-86b514e5-c296-4006-87c9-60c69b63c714`, nicht in Git übernommen.
+- `node scripts/test-review-security.mjs`, `node scripts/test-tiktok-integration.mjs`, Syntaxprüfungen und `git diff --check`: **PASS**. Kein Netzwerk-/OAuth-Test und keine Anmeldung auf Render.
+- Die sechs freigegebenen Designreferenzen wurden eingesehen. Das ist keine Abnahme einer vollständigen Designüberarbeitung.
+
+### Eine persönliche Freigabevorlage
+
+```text
+1. TikTok bestätigt schriftlich https://review.cfs-zockt.de als Website-/Demo-Origin: [ja/nein; Nachweis]
+2. Separater Render-Free-Service und separate synthetische Review-DB freigegeben; Kosten/Quoten geprüft: [ja/nein; Namen]
+3. DNS-Eigentümer kann den von Render angezeigten Review-CNAME setzen: [ja/nein]
+4. Domain im Render-Workspace kostenlos verfügbar; weitere DNS-Kosten: [Betrag/keine; geprüft durch]
+5. Datenschutz, Nutzungsbedingungen, Impressum und öffentliche Kontaktangaben juristisch geprüft/freigegeben: [ja/nein]
+6. TikTok-App, erforderliche Produkte/Scopes und Review-Callback im Portal freigegeben: [ja/nein]
+7. Echter OAuth-Test mit bestehendem autorisiertem CFS-Konto freigegeben: [ja/nein]
+8. Öffentliche Registrierung bleibt bis zum gemeinsamen Rate-Limit-Speicher deaktiviert: [bestätigen]
+9. Medien: [flüchtige synthetische Testmedien / separat genehmigte persistente Lösung]
+```
+
+**Status:** PR #160 bleibt Draft; CI 874 grün; kein Merge, Push, DNS-, Render-, Neon-, Portal- oder Deploymentvorgang. Lokaler Branch bleibt auf `93fe72d`; lokale Statuszeilen und `work/`-Belege erhalten. Neue Review-Sicherheitsänderungen sind lokal und nicht in PR #160. Veröffentlichung erfordert ein separat geprüftes Security-PR und danach die ausdrücklich genehmigte Review-Infrastruktur.
+
+## BERICHT A – VS CODE – ENTWICKLUNGSPHASE 20 (17.12.2026)
+
+### Bestandsschutz und reproduzierbare Sicherung
+
+Der ursprüngliche Arbeitsbaum blieb auf Branch `codex/platform-design-20261212`, HEAD `93fe72d83a6af228e759b2cdf4e44e724ae66329`. Es gab keinen Reset, Clean, Branchwechsel oder Löschvorgang. Der zuletzt gemessene Status umfasst 54 zusammengefasste Statuszeilen beziehungsweise 173 geänderte/ungetrackte Dateipfade bei vollständiger Auflösung; `work/` enthält lokale Screenshot- und Prüfartefakte und wurde nicht veröffentlicht. Der Inhalt wurde mit einem zweiten außerhalb des Repositories gespeicherten Snapshot unter `%LOCALAPPDATA%\Temp\CFS-Zockt-phase20-worktree-backup-refresh-20261217` gesichert. Für alle 173 Dateien wurden Quell- und Ziel-SHA-256 verglichen; insgesamt 57.857.179 Bytes. Ein JSON-Dateimanifest sowie binäre Arbeits- und Index-Patches liegen daneben. Das Verzeichnis liegt in `%LOCALAPPDATA%\Temp` und ist daher eine kurzfristige Wiederherstellungskopie, kein dauerhaftes Archiv.
+
+Der Abgleich der 17 PR-#160-Pfade gegen den exakten PR-Head `fc0e6a36848ea4189c76e1085abae4eea76089dd` ergab 13 identische Git-Blobs und vier inhaltlich abweichende Pfade: `package.json`, `scripts/test-tiktok-integration.mjs`, `server.js` und `src/auth.js`. Daher ist dieser Checkout nicht identisch mit PR #160; die Abweichungen wurden nicht pauschal in den PR kopiert. PR #160 bleibt offen und Draft, Basis `codex/platform-design-20261212`, Head `fc0e6a3`; CI-Lauf 874 ist weiterhin erfolgreich. Die 54 Statuszeilen werden vollständig erhalten.
+
+### Review-Datenbank-Sperre und GitHub-Arbeitspaket
+
+Implementiert wurde eine optionale, standardmäßig inaktive Zielprüfung in `src/review-db-target.js`, eingebunden in `src/db.js`. Nur bei `CFS_TIKTOK_REVIEW_MODE=yes` akzeptiert sie eine PostgreSQL-Verbindung zu Neon, den exakt konfigurierten Host und Datenbanknamen, erfordert `DATABASE_SSL=true` und lehnt einen als Production konfigurierten Host ab. Fehlercodes enthalten keine Verbindungsdaten. Neue synthetische Negativprüfungen liegen in `scripts/test-review-db-target.mjs` und sind in `npm run check` aufgenommen. Ohne Review-Modus bleibt der bisherige Pfad unverändert.
+
+Das Vier-Dateien-Arbeitspaket wurde als gestapelter Draft-PR [#161](https://github.com/cstaudy/CFS-zockt-Website-Neu/pull/161) erstellt, basierend auf PR-#160-Head `fc0e6a3`, damit dessen Änderungen nicht dupliziert werden. Branch `codex/phase20-review-db-target-20261217`, Commit `00063fc52d3c9819c68b45dc4807482f5a460246`; Dateien: `src/db.js`, `src/review-db-target.js`, `scripts/test-review-db-target.mjs`, `package.json`. Beim letzten Prüfschritt lief GitHub Actions-Lauf 875 („Website checks“); ein fertiges CI-Ergebnis lag noch nicht vor. PR #161 ist Draft und wurde nicht gemergt.
+
+Wichtige Grenze: Die Prüfung bestätigt nur, dass die konfigurierte URL der erwarteten Host-/Datenbankkennung entspricht. Sie beweist weder, dass ein live vorhandenes Neon-Ziel leer oder parentlos ist, noch dass Render tatsächlich diese Konfiguration verwendet. Es wurde kein Datenbankhost kontaktiert, keine Review-Datenbank erstellt und kein Migrationslauf ausgeführt. Eine echte Isolation muss vor Cloud-Nutzung unabhängig über den Neon-Branch/Projekt und den Render-Environment-Eintrag belegt werden.
+
+### Anbieterquoten, Origin und persönliche Portal-Konfiguration
+
+Die zuvor direkt ermittelten Render-Metadaten bleiben maßgeblich: Der bestehende Staging-Service ist Free in Frankfurt, Auto-Deploy ist ausgeschaltet und Render-Variablen gelten für den gesamten Dienst. Deshalb würde das Hinzufügen von `review.cfs-zockt.de` zu genau diesem Service keine Konfigurations- oder Datenbankisolation schaffen. Der Host der tatsächlich hinterlegten `DATABASE_URL` wurde weiterhin nicht ausgegeben oder verglichen.
+
+Neon Free veröffentlicht als Richtwerte 100 Projekte, 10 Branches je Projekt, 100 CU-Stunden und 1 GB Speicher je Projekt sowie 5 GB Egress; aktuelle Kontorestwerte und Abrechnungseinstellungen waren nicht über die angeschlossene Kontoschnittstelle sichtbar. Render Free teilt 750 Instanzstunden pro Monat im Workspace, verwendet flüchtigen lokalen Speicher und versetzt inaktive Free-Webdienste nach 15 Minuten in den Schlaf. Der aktuelle Verbrauch und die tatsächlich verfügbare Domainquote konnten nicht festgestellt werden. Die Tarif- und Funktionsgrenzen sind anhand der Anbieterunterlagen dokumentiert, aber kein Live-Quota-Nachweis. Es wurde keine zusätzliche kostenpflichtige oder kostenlose Cloud-Ressource angelegt.
+
+Sicherer nächster Weg: erst TikToks schriftliche Annahme eines getrennten Review-Origins bestätigen; danach im normalen Dashboard Kosten/Quoten, einen leeren oder synthetisch befüllten eigenen Neon-Zweig/-Projekt, getrennte Render-Secrets, Session-/Provider-Schlüssel, Callback, Speicher und Domain nachweisen. Nur wenn das Konto die Einrichtung kostenlos trägt, die Domain am dedizierten Review-Service konfigurieren. Die bestehende Review-Subdomain darf nicht an den produktiv genutzten Staging-Service gebunden werden. TikTok-OAuth und persönliche Portaländerungen benötigen die Kontoinhaberfreigabe.
+
+Die Same-Origin-Variante `/review/` bleibt verworfen: gleiche Origin teilt Browser-Vertrauensgrenzen und Origin-Speicher; die App besitzt keine geprüfte Proxy-/Pfadumschreibung. Eine isolierte Server-Datenbank allein behebt das nicht. Die konkrete Domain- und TikTok-Portalentscheidung bleibt persönlich.
+
+### TikTok, Kontoschutz, Recht und Medien
+
+Der bereitgestellte Login-Kit-Patch war erreichbar und geprüft. `?show_consent=1` ergänzt in `src/tiktok.js` den offiziellen Parameter `disable_auto_auth=1`; ohne diese ausdrückliche Nutzeraktion bleibt der normale bestehende Ablauf bestehen. Scope-Liste, State, Callback und Kontobindung bleiben erhalten. TikTok-Dokumentation bestätigt, dass dieser Parameter den Zustimmungsdialog erzwingt. Keine reale OAuth-Autorisierung, kein Provideraufruf und keine zweite TikTok-Verbindung wurden ausgeführt.
+
+Die Standard-CSP ist unverändert. Die optionale Review-CSP bleibt aufgrund von Inline-Skripten und breiten HTTPS-/Blob-Quellen eine zusätzliche Begrenzung, keine strikte XSS-Policy. Hostgebundene `__Host-`-Cookies sind nur über die dokumentierten, standardmäßig ausgeschalteten Review-Flags vorgesehen. Es wurden kein Service Worker, keine Browserdaten und keine Produktionssession verändert.
+
+Registrierung bleibt geschlossen, solange sie nicht ausdrücklich aktiviert wird. Die bereits in PR #160 vorbereitete Registrierungsdrosselung ist pro Prozess und schützt deshalb Mehrinstanzbetrieb nicht ausreichend; hierfür wird ein gemeinsamer Rate-Limit-Speicher benötigt. E-Mail-Verifizierung, Passwortwiederherstellung und Löschung benötigen zusätzlich den persönlichen Test mit tatsächlicher Mailkonfiguration. Rechtstextentwürfe und die lokale Impressumsdatei mit privaten Kontaktangaben blieben aus GitHub und öffentlicher Veröffentlichung ausgeschlossen; juristische Freigabe und eine freigegebene Geschäfts-/Kontaktadresse fehlen. Es gibt nur den lokalen Uploadadapter; Render-Free-Dateien sind nicht dauerhaft. `ASSET_STORAGE_BUCKET` wird nicht unterstützt. Keine Medienablage wurde extern konfiguriert.
+
+### Tatsächliche Prüfungen und Ergebnisstand
+
+- `npm.cmd run check`: **PASS**, Exitcode 0 im lokalen Arbeitsbaum; vollständige vorhandene Testkette einschließlich Review-Security, Review-DB-Target, Plattformverträgen und PowerShell-5.1-Syntaxprüfungen.
+- `node scripts/test-review-db-target.mjs`: **PASS**; Zielhost, Datenbankname, TLS, Production-Host und Loopback-Negativfälle fail-closed geprüft.
+- `node --check src/review-db-target.js`, `node --check src/db.js`, `git diff --check`: **PASS**. Git meldet ausschließlich dokumentierte LF/CRLF-Hinweise.
+- Browserlauf mit Review-Flags: **PASS**, 30 öffentliche Ansichten und 0 axe-Verstöße im geprüften Umfang. Keine authentifizierte Live-Website und kein TikTok-Portal getestet.
+- GitHub PR #160: offen, Draft, CI 874 erfolgreich. PR #161: offen, Draft, CI-Lauf 875 (**PASS**) auf Commit `00063fc52d3c9819c68b45dc4807482f5a460246`. CI 875 schloss `npm run check`, PostgreSQL-18-Registrierungs-/Creator-End-to-End, Recovery, Baseline-/Migrations-/Dump-Restore-Rehearsals, Website-Studio-Medienisolation, authentifizierte Browsermatrix und Lighthouse-Schritte erfolgreich ab. Die in CI geprüften Migrationen liefen auf isolierten CI-Datenbanken; dies ist keine Freigabe für Neon- oder Render-Datenbanken. Kein Merge, Deployment, DNS-Wechsel, Anbieteraktion, dauerhafte Migration oder echte OAuth-Zustimmung.
+- Der Bash-/Docker-abhängige PostgreSQL-18-Lauf war in der Windows-Umgebung lokal nicht ausführbar. Anders als beim lokalen Lauf wurden PostgreSQL-18-Start und isolierte Rehearsals in CI 875 tatsächlich ausgeführt und bestanden. Eine tatsächliche leere Review-Neon-DB oder deren Parent-Isolation wurde nicht erstellt oder nachgewiesen.
+
+### Noch benötigte persönliche Aktionen
+
+1. TikToks schriftliche Bestätigung für den getrennten Review-Origin und die konkrete OAuth-Portalfreigabe bereitstellen.
+2. Im Render-/Neon-Dashboard Zielbranch, Parent, tatsächlichen Render-Datenbankhost, Quoten und Kosten getrennt prüfen; keine Zugangsdaten übermitteln. Erst danach eine persönlich freigegebene leere/synthetische Review-Datenbank anlegen.
+3. Die private Impressums-/Datenschutz-/Nutzungsbedingungenfassung mit verantwortlicher Stelle, öffentlicher Anschrift, Supportkontakt und tatsächlichen Anbietern juristisch prüfen lassen.
+4. Einen instanzübergreifenden Rate-Limit-Speicher und eine dauerhafte Medienablage vor öffentlicher Registrierung beziehungsweise Uploadbetrieb freigeben.
+5. PR #160 und den darauf gestapelten PR #161 nach vollständiger CI-/Review-Prüfung getrennt freigeben. PR #161 darf erst nach PR #160 in den Entwicklungs-/Staging-Zweig gelangen; Staging bleibt bis zum separaten Ziel- und Sicherheitsnachweis gesperrt.
+
+**Abschlussstatus Phase 20:** Der lokale Arbeitsstand ist inhaltlich gesichert und Review-DB-Verwechslungen werden im Review-Modus fail-closed blockiert. Die Plattform wurde weder öffentlich freigeschaltet noch an TikTok, Render oder Neon geändert. CI 875, Providerfreigabe, Quoten, leere Datenbankisolation, juristische Freigaben, Multi-Instance-Limiter und persistenter Medienspeicher bleiben offen.
+
+## BERICHT A – VS CODE – ENTWICKLUNGSPHASE 21
+
+### Sicherung und Git-Abgleich
+
+- Ausgangspunkt bleibt Branch `codex/platform-design-20261212`, HEAD `93fe72d83a6af228e759b2cdf4e44e724ae66329`. Die ursprüngliche Arbeitskopie wurde weder zurückgesetzt noch bereinigt.
+- Das bisherige Phase-20-Archiv mit 173 Dateien / 57.857.179 Bytes wurde in den Phase-21-Archivordner mitgenommen und erneut gegen sein internes SHA-256-Manifest geprüft: 0 Abweichungen.
+- Zusätzlich wurde der Phase-21-Arbeitsstand mit 183 geänderten/unversionierten Dateien und 57.925.449 Bytes einschließlich Arbeitsdiffs, Status und SHA-256-Dateimanifest außerhalb des Checkouts abgelegt. Das Manifest hat SHA-256 `43E5994C7C27730E077A9C5A16405A3D2F9CC8267773AD0E7375BED134A105E5`; Kopierprüfung: 0 Abweichungen. Ablage: `Dokumente/CFS-Zockt-Archive/Phase21-2026-12-17`. Der Windows-Dateieigentümer ist das vorhandene Benutzerkonto; ACL-Vererbung blieb eingeschaltet, es wurden keine Rechte geändert.
+- Wiederherstellbarkeit wurde durch Rückkopie der 183 Dateien sowie beider Diff-Dateien in einen separaten Temp-Ordner geprüft: 0 SHA-256-Abweichungen. Die bestehende Arbeitskopie blieb dabei unberührt; ein Git-Checkout/Anwendungs-Restore wurde nicht ausgeführt.
+- Im lokalen Arbeitsstand waren `.env.example` und der SQL-Entwurf 041 die einzigen Dateien mit Secret-/SQL-artigen Dateinamen; der private Impressumsinhalt und sonstige unveröffentlichte Rechtstexte wurden nicht als GitHub-Dateien vorbereitet. Das Phase-21-Archiv bleibt privat und ist nicht für GitHub bestimmt.
+- GitHub PR #160 bleibt offen/Draft (17 Dateien, Head `fc0e6a36848ea4189c76e1085abae4eea76089dd`, CI 874 laut PR). PR #161 bleibt offen/Draft (4 Dateien, Head `00063fc52d3c9819c68b45dc4807482f5a460246`, CI 875 laut PR) und weiterhin auf #160 gestapelt. Keine PR-Änderung, kein Commit, Push, Merge oder Deployment wurde ausgeführt. Ein gemeinsamer Kandidat ist lokal vorbereitet, aber noch nicht remote vollständig geprüft: die neuen PostgreSQL-18-Prüfungen haben in dieser Sitzung keinen erfolgreichen Lauf.
+
+### Review-Datenbank-Schutz und synthetischer Review-Stand
+
+- `src/review-db-target.js` verlangt im Review-Modus `DATABASE_URL`, explizites TLS und vollständige Review- und Produktionsidentitäten (Projekt, Branch, Endpoint, direkter Host, Datenbankname und Rolle). Exakte Host-/Endpoint-Zuordnung, direkte Endpunkte und voneinander getrennte Branch-, Endpoint-, Host- und Rollenidentitäten werden fail-closed geprüft; Pooler, Aliasabweichungen, fehlende Werte und ungültige Moduswerte werden abgewiesen.
+- `src/db.js` ruft die Zielprüfung auch bei fehlender URL auf und erzwingt im Review-Modus Zertifikatsprüfung (`rejectUnauthorized: true`). `scripts/verify-review-db-isolation.mjs` prüft mit TLS in einer `READ ONLY`-Transaktion die verbundene Identität, Rollenprivilegien und leere Nutzerschemata; das Skript verbindet sich nur nach ausdrücklichem Opt-in und verändert keine Daten.
+- `node scripts/test-review-db-target.mjs` und die Negativtests des Verifiers bestehen. Keine Neon- oder Produktionsdatenbank wurde kontaktiert.
+- Es ist weiterhin kein leeres Review-Neon-Ziel nachgewiesen. Der bekannte Branch `staging-isolated-test` stammt vom Produktionsbranch; er ist daher kein synthetisch leerer Review-Zweig. Der Verifier kann die tatsächliche Review-Isolation erst nach Einrichtung eines eigenen Zieles belegen. Kein Branch, Endpoint, Schlüssel oder Dienst wurde angelegt.
+
+### Gemeinsamer Missbrauchsschutz
+
+- `migrations/041_shared_rate_limit_store.sql` ist ein Entwurf und bleibt aus `src/migrations.js` ausgeschlossen. Er speichert HMAC-Schlüsselhashes statt IP-Adressen, E-Mail-Adressen oder Tokens.
+- `src/shared-rate-limit.js` reserviert begrenzte Zeitfenster transaktional und mit geordneten Advisory Locks; der vorbereitete isolierte Test verwendet zwei getrennte PostgreSQL-Pools (kein tatsächlicher Prozessneustart), Ablauf und begrenzte Bereinigung. Der dedizierte `CFS_RATE_LIMIT_HMAC_SECRET` muss auf allen Instanzen identisch und mindestens 32 Zeichen lang sein.
+- `server.js` kann bei ausdrücklich aktiviertem Flag gemeinsame Limits für API-Anfragen, Registrierung samt Identitätspaar, Login samt Identitätspaar, Passwortreset, E-Mail-Verifizierung, OAuth-Start und Uploads erzwingen. Fehlende Schema-, Datenbank-, TLS- oder Proxykonfiguration führt zu HTTP 503; ein stiller Rückfall auf Prozesslimits ist ausgeschlossen. Abgelaufene Einträge werden bei aktivierter Funktion alle 15 Minuten in begrenzten Batches bereinigt.
+- Client-IP-Weiterleitung ist standardmäßig nicht konfiguriert. `X-Forwarded-For` wird nur mit ausdrücklich festgelegter Quelle und Hop-Anzahl verwendet; der konkrete Render-Proxy-Vertrag muss vor Aktivierung persönlich anhand des tatsächlichen Laufzeitverhaltens geprüft werden.
+- Öffentliche Registrierung benötigt zusätzlich `CFS_SHARED_RATE_LIMITS_ENABLED=yes` und funktionsfähige E-Mail-Verifizierung. Standardmäßig bleibt sie geschlossen. Migration 041 wurde weder registriert noch angewendet.
+- Unit-/Kontrakttests für Proxy-Fail-Closed, Routenabdeckung, Geheimnisanforderung, geschlossene Registrierung und unregistrierte Migration bestehen. Der echte PG18-Test ist dem CI-Workflow hinzugefügt, wurde hier aber nicht ausgeführt. Der lokale Port 5432 war erreichbar; die nur für `cfs_ci` vorgesehene synthetische Anmeldung schlug mit PostgreSQL-Code `28P01` fehl. Es gab keine Datenbankänderung. Konkurrenz-, Mehrpool- und Rollenprüfungen bleiben bis zu einem erfolgreichen isolierten CI-Lauf `BLOCKED`.
+
+### Medienablage, TikTok, Recht und mobile Korrektur
+
+- Der aktuelle Uploadpfad ist weiterhin ausschließlich lokal. Render-Free-Dateien gelten nicht als persistent; weder Adapter noch Bucket wurden extern aktiviert. `ASSET_STORAGE_BUCKET` bleibt nicht unterstützt.
+- Kostenfreie Kontingente sind keine Kostenobergrenze: Cloudflare R2 nennt für Standard 10 GB-Monat, 1 Mio. Class-A- und 10 Mio. Class-B-Operationen sowie freien Egress; Nutzung darüber wird berechnet. EU-Jurisdiktion ist verfügbar, muss beim Erstellen gewählt werden und ist danach nicht änderbar. Backblaze B2 nennt 10 GB frei und kostenlosen Egress bis zum Dreifachen des mittleren gespeicherten Volumens; überschüssiger Egress außerhalb bestimmter Partner kostet. Keine Registrierung, Bucket-Erstellung oder Provideränderung erfolgte. Quellen: [R2-Preise](https://developers.cloudflare.com/r2/pricing/), [R2-Datenstandort](https://developers.cloudflare.com/r2/reference/data-location/), [B2-Preise](https://www.backblaze.com/cloud-storage/pricing).
+- Vorhandene TikTok-Login-Kit-Korrektur und vier Scopes blieben unverändert. Die vollständige vorhandene TikTok-Integrationsprüfung in `npm run check` besteht; kein OAuth-Aufruf, Sandboxwechsel oder Portalzugriff erfolgte.
+- Unveröffentlichte Rechtstexte und private Kontaktangaben blieben lokal. Eine gemeinsame persönliche Freigabe und juristische Prüfung durch die verantwortliche Person sind weiterhin erforderlich; es wurden keine Angaben erfunden oder veröffentlicht.
+- `assets/css/cfs-guide-v5.css` und der Responsive-Test verhindern abgeschnittene Guide-Texte durch flexible Mindestbreiten und Umbruchregeln. Der Browserlauf testete 16 Fälle auf 320, 390, 768 und 1440 Pixeln, einschließlich langer ungeteilter Wörter: PASS, keine horizontale Überbreite und keine Browserfehler. Bereits vorher vorhandene Screenshotnachweise wurden nicht neu erzeugt.
+
+### Tatsächliche Prüfungen und offene Abnahme
+
+- `npm.cmd run check`: **PASS**, Exitcode 0 für den aktuellen uncommitteten lokalen Arbeitsstand; der Lauf schloss die bestehende Projektregression, Browserprüfung des Guides, statische Projekt-/Assetprüfungen, TikTok-/Providerverträge, Review-Security, Review-DB-Target, PowerShell-5.1-Syntax und die neuen Rate-Limit-Verträge ein.
+- `node scripts/test-shared-rate-limit-contract.mjs`, `node scripts/test-registration-policy.mjs`, `node scripts/test-registration-throttle.mjs`, `node scripts/test-review-db-target.mjs`, `node scripts/test-mobile-guide-overlap.mjs`, `node --check` der geänderten Server-/DB-Module und `git diff --check`: **PASS**.
+- Nicht nachgewiesen: isolierter PG18-Lauf der Migration 041, authentifizierte vollständige Browsermatrix, Lighthouse-Messungen und persistenter Medien-Upload/Restore. Vorherige CI-Ergebnisse 874/875 gehören zu den alten PR-Heads und gelten nicht für diesen lokalen Stand.
+- Keine dauerhafte Migration, Produktionsänderung, Neon-/Render-Änderung, OAuth-Zustimmung, Providerregistrierung, Gebühr, Merge oder Deployment erfolgte.
+
+### Nächste konkrete Freigaben und Eingriffe
+
+1. PC-Codex muss einen eindeutig isolierten PostgreSQL-18-CI-Lauf für Migration 041 samt Zwei-Pool-Konkurrenz, Ablaufbereinigung und eingeschränkter Rolle erfolgreich abschließen. Der lokale PostgreSQL-Port ist mit bekannten synthetischen Testzugangsdaten nicht authentifizierbar.
+2. Der Betreiber muss nach schriftlicher TikTok-Antwort und Kontingentprüfung ein tatsächlich leeres, synthetisches Review-Ziel samt getrennten Zugangsdaten/Schlüsseln bereitstellen; erst danach darf der read-only Isolationsverifier ausgeführt werden.
+3. Vor Aktivierung des gemeinsamen Limiters sind der tatsächliche Render-Proxy-Header und Hop-Vertrag sowie ein stabiler gemeinsamer HMAC-Schlüssel im normalen Benutzer-/Dienstkontext zu verifizieren. Öffentliche Registrierung bleibt bis dahin aus.
+4. Für dauerhafte Medienablage muss der Kontoinhaber einen Anbieter und eine feste Kostenobergrenze auswählen und die Datenresidenz-/Datenschutzbedingungen freigeben. Ein kostenloses Kontingent ist kein zugesicherter kostenfreier Betrieb.
+5. Verantwortliche Anschrift, Supportkontakt und Rechtstexte müssen persönlich/juristisch geprüft werden.
+6. PR #160 und #161 müssen nach vollständiger Prüfung als eine Integrationsfolge behandelt werden; für Phase 21 wurde noch nichts gepusht. Kein Staging-Deployment ist freigegeben.
+
+**Abschlussstatus Entwicklungsphase 21:** Sicherung erstellt und geprüft, Review-Zielschutz verstärkt, gemeinsame Rate-Limit-Implementierung vorbereitet und an sensible API-Wege gebunden, mobile Guide-Abschneidung behoben und lokale Vollregression bestanden. PG18-Mehrinstanznachweis, echtes leeres Review-Ziel, freigegebene Medienablage, TikTok-Bestätigung, juristische Freigabe sowie konsolidierte GitHub-CI bleiben offen.
+
+## BERICHT A - VS CODE - ENTWICKLUNGSPHASE 21 - TECHNISCHER NACHTRAG (17.12.2026)
+
+Dieser Nachtrag dokumentiert zusaetzliche lokale Aenderungen nach dem oben beschriebenen Phase-21-Archiv. Er aktualisiert insbesondere die fruehere Medienadapter-Aussage: Ein Adapter ist nun im Code vorbereitet; ein externer Bucket wurde weder konfiguriert noch praktisch als persistent nachgewiesen.
+
+### Implementierte Aenderungen
+
+- `src/studio-adapter.js` liefert der Szenenbibliothek ausschliesslich veroeffentlichte Widget-Projekte desselben Kontos als bereinigte, begrenzte Widget-Daten. Private Entwuerfe und fremde Konten werden ausgeschlossen. Der Creator-Flow-Test enthaelt zusaetzliche DB-End-to-End-Pruefungen fuer Sichtbarkeit, Kontoisolation sowie Speichern und Wiederoeffnen einer Szene; mangels authentifizierbarer isolierter Testdatenbank wurde dieser DB-Teil hier nicht ausgefuehrt. `scripts/test-widget-scene-library.mjs` ergaenzt einen ausfuehrbaren Vertragstest und ist in `npm run check` eingebunden.
+- `src/upload-storage.js` stellt einen austauschbaren lokalen beziehungsweise optionalen S3-kompatiblen Speicheradapter bereit. Die S3-Kommunikation signiert SigV4-Anfragen, begrenzt Objektgroesse und Laufzeit, verwendet HTTPS fuer entfernte Ziele und behandelt Loopback-HTTP nur fuer Tests. Upload, Integritaetsmetadaten, Abruf, Loeschen und Ruecknahme des eigenen fehlgeschlagenen Schreibvorgangs sind an Medien-/Quota-Pfade angebunden. Render-Free-Dateien gelten weiterhin als fluechtig. Es wurde kein Anbieter, Bucket oder externer Speicher aktiviert.
+- `src/storage-access.js` und die zugehoerigen Routen geben nach Kontopruefung kurzlebige, objektgebundene HMAC-Zugriffstoken aus. Token sind zeitlich begrenzt und werden bei jedem Abruf erneut gegen die Datenbankreferenz geprueft. Die Bucket-Adresse wird nicht an Clients ausgegeben. `src/media-converter.js` verarbeitet Quelldateien ueber den Adapter und legt Ergebnisse ueber denselben Pfad ab; ein nativer Export ueber einen real konfigurierten Remote-Bucket wurde nicht ausgefuehrt.
+- Medienquoten werden fuer Asset- und User-Media-Schreibvorgaenge gemeinsam unter Kontosperre geprueft. Begrenzungen und Aufraeum-/Rollbackverhalten wurden in synthetischen Testfaellen ergaenzt.
+- Der mobile Guide-Regressionstest prueft jetzt die Breiten 320, 360, 390, 430, 768, 1024 und 1440 Pixel einschliesslich Onboarding.
+- `.env.example` beschreibt die optionale Speicher- und Zugriffstoken-Konfiguration, ohne Zugangsdaten einzutragen. `server.js` meldet den konfigurierten Speicherzustand, liefert private Medien ueber den Adapter aus und verwendet geeignete Cache-/Referrer-Header.
+
+### Tatsaechliche lokale Pruefergebnisse
+
+- `npm.cmd run check`: **PASS**, Exitcode 0 auf dem aktuellen lokalen Arbeitsbaum.
+- `scripts/test-widget-scene-library.mjs`: **PASS** (Vertragstest; Datenbank-End-to-End-Pfad nicht ausgefuehrt).
+- Mobile Playwright-Pruefung: **PASS**, 28 Faelle ueber die Breiten 320-1440 Pixel, drei gepruefte Seiten, keine gemeldeten Ueberlaeufe, Ueberdeckungen oder Browserfehler.
+- Lokaler S3-kompatibler Testserver: **PASS** fuer kryptographische SigV4-Pruefung, CRUD, bedingtes Anlegen, gezielten Rollback und Integritaetsfehler. Der Testserver lief ausschliesslich lokal auf Loopback und stellt keinen Provider-/Persistenznachweis dar.
+- Speicherzugriffstoken, Upload-/Dateibereinigung, Account-Loeschung, Asset-/Medienquoten, Medienkonverter-Vertrag, statische Sicherheitsgrenze, Review-DB-Zielvertraege und `git diff --check`: **PASS**.
+- Der volle Check uebersprang den Bash-/Docker-abhaengigen PG18-Schritt unter Windows. Keine Datenbankmigration wurde angewendet; Migration 041 bleibt unregistrierter Entwurf. Keine Datenbank, Render-/Neon-Konfiguration, OAuth-Verbindung, Providerressource oder externe Medienablage wurde veraendert.
+
+### Aktueller Git- und Abnahmestatus
+
+- Branch `codex/platform-design-20261212`, HEAD `93fe72d83a6af228e759b2cdf4e44e724ae66329`.
+- Der Arbeitsbaum hat nach den Arbeiten 82 Statuszeilen; die Aenderungen umfassen neben den hier beschriebenen Teilen auch vorhandene Phase-20/21-Arbeiten und private beziehungsweise separat zurueckzuhaltende Dateien. Es wurde nichts gestaged, committet oder gepusht. PR #160 und #161 bleiben wie zuvor offen und Draft; es wurden keine neuen CI-Laeufe fuer diesen Arbeitsbaum ausgeloest.
+- Das vorhandene Phase-21-Archiv wurde in diesem Nachtrag nicht veraendert. Es enthaelt diese nachfolgenden lokalen Aenderungen nicht; die externe Archivablage konnte aus dieser eingeschraenkten Schreibumgebung nicht aktualisiert werden. Der aktuelle Stand ist daher lokal getestet, aber noch nicht zusaetzlich dauerhaft archiviert oder fuer eine sichere selektive PR-Uebernahme bereinigt.
+- Nicht nachgewiesen bleiben: authentifizierte DB-End-to-End-Pruefung, PostgreSQL-18-/Migration-041-Mehrpoollauf, echter Remote-Speicher nach Neustart/Deployment samt Restore, Lighthouse fuer diesen lokalen Stand, neuer GitHub-CI-Lauf sowie TikTok-Portal-/OAuth-Abnahme. Die erfolgreichen aelteren CI-Laeufe 874/875 beziehen sich nicht auf diesen Arbeitsbaum.
+
+Keine Migration, Produktionsaenderung, Zahlung, OAuth-Zustimmung, Provideraktion, Commit, Push, Merge oder Deployment wurde durch diesen Nachtrag ausgefuehrt.
+
+## BERICHT A - VS CODE - ENTWICKLUNGSPHASE 23 (17.12.2026)
+
+### Sicherungsnachweis
+
+- Vor weiterer Integrationsarbeit wurde ein neues privates Archiv ausserhalb des Repositorys erstellt: `C:\Users\cstau\OneDrive\Dokumente\CFS-Zockt-Archive\Phase23-2026-12-17`.
+- Es enthaelt alle 201 im Git-Status aufgefuehrten geaenderten oder unversionierten Dateien (56 geaenderte tracked Dateien und 145 untracked Dateien), einschliesslich `work/`-Screenshots, Tests, Migration 041 als nicht registriertem Entwurf und lokalem Bericht. Keine dieser Dateien wurde aus dem Checkout verschoben oder entfernt.
+- SHA-256 des finalen Datei-Manifests steht im Sidecar `files-manifest.sha256`; der Bericht selbst ist als eine der 201 Dateien im Manifest enthalten. Kopiervergleich: 201 Dateien, 0 Abweichungen.
+- Wiederherstellungsprobe in einem separaten temporaeren Verzeichnis: 201 Dateien kopiert und anhand des Manifests geprueft, 0 Abweichungen. Das ist eine dateibasierte Restore-Probe, kein Anwendungs-, Datenbank- oder Git-Restore.
+- Nach diesem Berichtsnachtrag wird die Berichtskopie im Archiv samt Manifest aktualisiert und erneut geprueft.
+
+### GitHub-Konsolidierung
+
+- Lokaler Branch `codex/platform-design-20261212`, HEAD `93fe72d83a6af228e759b2cdf4e44e724ae66329`; 0 staged Dateien. Vollstaendige Bestandsaufnahme mit `--untracked-files=all`: 56 geaenderte tracked Dateien und 145 untracked Dateien.
+- PR #160 ist offen, Draft, 17 Dateien, Head `fc0e6a36848ea4189c76e1085abae4eea76089dd`; PR #161 ist offen, Draft, 4 Dateien, Head `00063fc52d3c9819c68b45dc4807482f5a460246`. Beide sind laut aktuellem PR-Abruf mergeable; die bisherigen CI-Ergebnisse 874/875 beziehen sich ausschliesslich auf diese alten PR-Heads. Der aktuelle CI-Statusabgleich lieferte ueber den Connector keine einzelnen Statuszeilen.
+- Kein neuer Integrationsbranch, Commit, Push, PR, CI-Lauf, Merge oder Deployment wurde erstellt. Der lokale Diff umfasst gemeinsam veraenderte Produkt-/Sicherheitsdateien, unabhaengige private Rechtstextdateien, interne Berichte sowie zahlreiche unversionierte Screenshot-/Arbeitsdateien. Ein selektiver Kandidat, der gleichzeitig die in PR #160/#161 enthaltenen Inhalte korrekt integriert, laesst sich aus diesem gemischten Checkout nicht sicher ableiten, ohne die exakten PR-Basisdateien erneut in einer getrennten, sauberen Arbeitskopie abzugleichen. Die Originalarbeitskopie blieb unangetastet; es wurde nichts pauschal gestaged.
+- Vorhandene lokale Tests bestaetigen Teilbereiche, aber es gibt fuer den konsolidierten HEAD keinen neuen GitHub-CI-Lauf. Daher keine Behauptung einer Release-Bereitschaft.
+
+### Technische Abnahmegrenzen
+
+- Die lokalen Phase-21-Nachweise zu Widget/Scene-Vertrag, SigV4-Testserver, Storage-Zugriffstoken, Medienquoten und mobilem Guide bleiben gueltig fuer den damaligen uncommitteten Quellstand. Sie ersetzen keine authentifizierte PostgreSQL-End-to-End- oder Multi-Instanzpruefung.
+- PostgreSQL 18, Migration 041 inklusive Mehrpool-/Konkurrenzlauf, Backup/Restore der Datenbank, echte persistente Objektspeicherung mit Restart/Restore und Lighthouse fuer einen konsolidierten Commit sind weiterhin **BLOCKED / nicht nachgewiesen**. Der lokale PG-Zugang war im vorherigen Testlauf nicht authentifizierbar; Bash/Docker war lokal nicht verfuegbar. Keine externe oder produktive Datenbank wurde kontaktiert.
+- S3-kompatible Tests liefen ausschliesslich gegen einen lokalen Loopback-Testserver. Sie pruefen SigV4 und Adapterverhalten, belegen aber weder Anbieterkompatibilitaet noch dauerhafte Speicherung oder Kostenfreiheit. Anbieterseitige Speicher-, Request-, Egress- und Restore-Kosten bleiben bei spaeterer Konfiguration separat zu pruefen.
+- Die vorhandenen Token-Negativtests pruefen Signatur, Bindung und Ablauf im lokalen Vertragstest. Keine Provider- oder Deployment-Umgebung wurde fuer Widerrufstests verwendet.
+- Der Widget/Scene-Test prueft den lokalen Adaptervertrag. Der erweiterte synthetische DB-End-to-End-Test fuer Widget publizieren/auswaehlen/platzieren/aendern/speichern/wiedereroeffnen sowie Widerruf/Loeschung und Kontentrennung wurde in diesem Lauf nicht ausgefuehrt. Keine Testanforderung wurde abgeschwaecht.
+
+### Schutzgrenzen und naechster erforderlicher Schritt
+
+- Migration 041 bleibt unregistriert und unangewendet. TikTok-Scopes und Login-Kit-Korrektur wurden nicht geaendert. Keine Sandbox-Verbindung, Providerkonfiguration, Medienablage, Render-/Neon-Ressource, Produktion oder Zahlung wurde veraendert.
+- Vor einem Integrationscommit braucht es eine saubere Arbeitskopie auf einer eindeutig festgelegten PR-Basis (PR #160, danach #161 oder ein explizit konsolidierter Nachfolger), einen exakten Pfadvergleich gegen beide PR-Heads und eine Allowlist, die private Rechtstexte, vertrauliche Kontaktangaben, `work/`-Artefakte und vertrauliche Dateien ausschliesst. Danach kann die vollstaendige CI fuer den Kandidaten gestartet und dessen SHA eindeutig dokumentiert werden.
+- TikTok-Supportantwort, persoenliche Portalfreigabe, rechtliche Freigabe und sichere Review-Datenbankidentitaet bleiben offen. Es erfolgte keine TikTok-Einreichung.
+
+### Gezielte Nachpruefung nach dem Archivlauf
+
+Am 17.12.2026 erneut ausgefuehrt: `scripts/test-storage-access.mjs` PASS (Konten-/Objektbindung, TTL-Obergrenze, Ablauf und Manipulation); `scripts/test-upload-storage-s3.mjs` PASS gegen einen lokalen Fake-Endpunkt (SigV4, CRUD, conditional create und Integritaetsfehler, ohne Cloud); `scripts/test-asset-quota.mjs` und `scripts/test-media-quota.mjs` PASS fuer Vertrags-/Serialisierungs-, Grenzwert-, Rollback- und Fehlerisolation; `scripts/test-widget-scene-library.mjs` PASS fuer Adaptervertrag und vorhandene PostgreSQL-E2E-Testabdeckung. Diese Tests sind keine echte PostgreSQL-18-Mehrinstanz- oder authentifizierte Browserausfuehrung. `git diff --check` PASS; ausgegeben wurden nur bekannte LF/CRLF-Hinweise.

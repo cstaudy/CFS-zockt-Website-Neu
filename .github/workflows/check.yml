@@ -33,6 +33,9 @@ jobs:
       - name: Install Chromium for browser regression checks
         run: npx playwright install --with-deps chromium
       - run: npm run check
+      - name: Native multi-source timeline render and decode
+        run: |
+          CFS_FFMPEG_PATH="$(command -v ffmpeg)" CFS_FFPROBE_PATH="$(command -v ffprobe)" node scripts/test-native-timeline-e2e.mjs
       - name: Beta session schema draft contract
         run: node scripts/test-beta-session-contract.mjs
       - name: Website-3 launcher adapter and read-only OBS simulations
@@ -55,6 +58,14 @@ jobs:
           SESSION_SECRET: ci-local-test-secret-only
           CFS_CI_DATABASE_ACCEPTANCE: 'yes'
         run: node scripts/test-auth-concurrency-pg18.mjs
+      - name: PostgreSQL 18 shared rate-limit draft isolation and multi-pool concurrency
+        env:
+          DATABASE_URL: postgresql://cfs_ci:ci_test_only_password@127.0.0.1:5432/cfs_ci
+          DATABASE_SSL: 'false'
+          NODE_ENV: test
+          CFS_CI_DATABASE_ACCEPTANCE: 'yes'
+          CFS_SHARED_RATE_LIMIT_PG18_ACCEPTANCE: 'yes'
+        run: node scripts/test-shared-rate-limit-041-isolated.mjs
       - name: Read-only release readiness on isolated PostgreSQL 18 CI database
         env:
           DATABASE_URL: postgresql://cfs_ci:ci_test_only_password@127.0.0.1:5432/cfs_ci
@@ -94,6 +105,13 @@ jobs:
           CFS_CI_DATABASE_ACCEPTANCE: 'yes'
           CFS_BROWSER_ACCEPTANCE: 'yes'
           CFS_BROWSER_TEST_SCRIPT: scripts/test-website-studio-playwright.mjs
+        run: node scripts/test-website-studio-existing-pg.mjs
+      - name: Release layout on isolated Website Studio database
+        env:
+          DATABASE_URL: postgresql://cfs_ci:ci_test_only_password@127.0.0.1:64549/postgres
+          CFS_CI_DATABASE_ACCEPTANCE: 'yes'
+          CFS_BROWSER_ACCEPTANCE: 'yes'
+          CFS_BROWSER_TEST_SCRIPT: scripts/test-release-layout.mjs
         run: node scripts/test-website-studio-existing-pg.mjs
       - name: Rehearse approved-candidate migrations 037-039 on synthetic backup restore
         env:

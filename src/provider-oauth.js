@@ -20,13 +20,17 @@ export function createOAuthState({ pkce = false } = {}) {
   return { raw, hash: hashOAuthState(raw), verifier: pair?.verifier || null, challenge: pair?.challenge || null };
 }
 
-export function oauthCookieName(provider) {
-  if (provider === "twitch") return "cfs_twitch_oauth";
-  if (provider === "tiktok") return "cfs_tiktok_oauth";
-  if (provider === "youtube") return "cfs_youtube_oauth";
-  if (provider === "instagram") return "cfs_instagram_oauth";
-  if (provider === "facebook") return "cfs_facebook_oauth";
-  throw new Error("OAUTH_PROVIDER_INVALID");
+export function oauthCookieName(provider, env = process.env) {
+  const names = {
+    twitch: "cfs_twitch_oauth",
+    tiktok: "cfs_tiktok_oauth",
+    youtube: "cfs_youtube_oauth",
+    instagram: "cfs_instagram_oauth",
+    facebook: "cfs_facebook_oauth"
+  };
+  const name = names[provider];
+  if (!name) throw new Error("OAUTH_PROVIDER_INVALID");
+  return String(env.CFS_REVIEW_HOST_COOKIE_PREFIX || "").trim().toLowerCase() === "yes" ? `__Host-${name}` : name;
 }
 
 export function readCookie(req, name) {

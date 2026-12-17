@@ -36,6 +36,27 @@ const publicInFlight = new Map();
 function tiktokRedirectUri(req = null) {
   return redirectUri("tiktok", process.env, req ? requestOriginFor(req) : "");
 }
+
+export function shouldShowTikTokConsent(requestUrl) {
+  try {
+    return new URL(String(requestUrl || "/"), "https://cfs.invalid").searchParams.get("show_consent") === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function buildTikTokAuthorizationUrl({ clientKey, scopes, redirectUri: callbackUri, state, showConsent = false }) {
+  const params = new URLSearchParams({
+    client_key: String(clientKey || ""),
+    response_type: "code",
+    scope: Array.isArray(scopes) ? scopes.join(",") : String(scopes || ""),
+    redirect_uri: String(callbackUri || ""),
+    state: String(state || "")
+  });
+  if (showConsent === true) params.set("disable_auto_auth", "1");
+  return `https://www.tiktok.com/v2/auth/authorize/?${params}`;
+}
+
 function tiktokLiveProjection() {
   return {
     available: false,
@@ -701,15 +722,15 @@ export async function startTikTok(req, res) {
   // does not document a PKCE parameter for this web flow. Do not invent one.
   const state = createOAuthState();
   await getPool().query("insert into oauth_states (account_id, provider, state, expires_at) values ($1, 'tiktok', $2, now()+($3 || ' seconds')::interval)", [account.id, state.hash, String(OAUTH_STATE_TTL_SECONDS)]);
-  const params = new URLSearchParams({
-    client_key: process.env.TIKTOK_CLIENT_KEY,
-    response_type: "code",
-    scope: TIKTOK_REQUIRED_OAUTH_SCOPES.join(","),
-    redirect_uri: tiktokRedirectUri(req),
-    state: state.raw
+  const authorizationUrl = buildTikTokAuthorizationUrl({
+    clientKey: process.env.TIKTOK_CLIENT_KEY,
+    scopes: TIKTOK_REQUIRED_OAUTH_SCOPES,
+    redirectUri: tiktokRedirectUri(req),
+    state: state.raw,
+    showConsent: shouldShowTikTokConsent(req.url)
   });
   res.setHeader("set-cookie", cookie(oauthCookieName("tiktok"), state.raw, OAUTH_STATE_TTL_SECONDS));
-  res.writeHead(302, { location: `https://www.tiktok.com/v2/auth/authorize/?${params}` });
+  res.writeHead(302, { location: authorizationUrl });
   res.end();
 }
 

@@ -20,9 +20,33 @@ import {
 import { ProviderHttpError, providerEndpoint, providerRequest } from "../src/provider-http.js";
 import { createOAuthState, hashOAuthState, sameSecretValue } from "../src/provider-oauth.js";
 import { withProviderAccess } from "../src/provider-refresh.js";
-import { publicTikTokVideos } from "../src/tiktok.js";
+import { buildTikTokAuthorizationUrl, publicTikTokVideos, shouldShowTikTokConsent } from "../src/tiktok.js";
 
 assert.deepEqual(TIKTOK_REQUIRED_OAUTH_SCOPES, ["user.info.basic", "user.info.profile", "user.info.stats", "video.list"]);
+assert.equal(shouldShowTikTokConsent("/api/integrations/tiktok/start?show_consent=1"), true);
+assert.equal(shouldShowTikTokConsent("/api/integrations/tiktok/start?show_consent=0"), false);
+assert.equal(shouldShowTikTokConsent("/api/integrations/tiktok/start?show_consent=true"), false);
+assert.equal(shouldShowTikTokConsent("/api/integrations/tiktok/start"), false);
+const defaultTikTokAuthorization = new URL(buildTikTokAuthorizationUrl({
+  clientKey: "client-key",
+  scopes: TIKTOK_REQUIRED_OAUTH_SCOPES,
+  redirectUri: "https://review.cfs-zockt.de/api/auth/tiktok/callback",
+  state: "state-value"
+}));
+assert.equal(defaultTikTokAuthorization.origin, "https://www.tiktok.com");
+assert.equal(defaultTikTokAuthorization.pathname, "/v2/auth/authorize/");
+assert.equal(defaultTikTokAuthorization.searchParams.has("disable_auto_auth"), false);
+const explicitConsentAuthorization = new URL(buildTikTokAuthorizationUrl({
+  clientKey: "client-key",
+  scopes: TIKTOK_REQUIRED_OAUTH_SCOPES,
+  redirectUri: "https://review.cfs-zockt.de/api/auth/tiktok/callback",
+  state: "state-value",
+  showConsent: true
+}));
+assert.equal(explicitConsentAuthorization.searchParams.get("disable_auto_auth"), "1");
+assert.equal(explicitConsentAuthorization.searchParams.get("scope"), "user.info.basic,user.info.profile,user.info.stats,video.list");
+assert.equal(explicitConsentAuthorization.searchParams.get("redirect_uri"), "https://review.cfs-zockt.de/api/auth/tiktok/callback");
+assert.equal(explicitConsentAuthorization.searchParams.get("state"), "state-value");
 assert.deepEqual(parseTikTokScopes("video.list,user.info.basic video.list"), ["user.info.basic", "video.list"]);
 assert.deepEqual(missingTikTokScopes("user.info.basic video.list"), ["user.info.profile", "user.info.stats"]);
 assert.deepEqual(tikTokScopeFlags("user.info.basic,user.info.stats"), { basic: true, profile: false, stats: true, videos: false });
@@ -183,7 +207,8 @@ const hub = await readFile(new URL("../assets/js/page-tiktok.js", import.meta.ur
 const hubHtml = await readFile(new URL("../pages/tiktok.html", import.meta.url), "utf8");
 const disconnect = source.slice(source.indexOf("export async function disconnectTikTok"), source.indexOf("function boundedMaxCount"));
 assert.match(source, /consumeOAuthState/);
-assert.match(source, /TIKTOK_REQUIRED_OAUTH_SCOPES\.join\(\",\"\)/);
+assert.match(source, /scopes:\s*TIKTOK_REQUIRED_OAUTH_SCOPES/);
+assert.match(source, /showConsent:\s*shouldShowTikTokConsent\(req\.url\)/);
 assert.match(source, /PROVIDER_IDENTITY_MISMATCH/);
 assert.match(source, /endpoint: "revoke"/);
 assert.match(source, /endpoint: "videoQuery"/);
@@ -213,4 +238,6 @@ assert.match(hub, /ttAvatar/);
 assert.match(hub, /ttProfileLink/);
 assert.match(hub, /cfs-tiktok-display-v1\.css/);
 assert.match(hubHtml, /page-tiktok\.js\?v=/);
+for (const scope of TIKTOK_REQUIRED_OAUTH_SCOPES) assert.ok(hubHtml.includes(`<code>${scope}</code>`), `TikTok settings page must explain ${scope}`);
+assert.match(hubHtml, /veröffentlicht keine Inhalte und liefert keinen allgemeinen LIVE-Status/i);
 console.log("TikTok 11.3 contracts: official scopes, expiry/rotation, identity binding, safe URLs, query pagination, JSON rate limits, cache boundary, public allowlist and read-only LIVE boundary passed.");

@@ -1,19 +1,20 @@
 # TikTok App Review: End-to-End-Aufnahme-Anleitung
 
-**Stand:** 11.12.2026
+**Stand:** 12.12.2026
 **Aktuelle Sandbox-Testumgebung:** https://cfs-zockt-staging.onrender.com
-**Vorgesehener Review-Host:** https://review.cfs-zockt.de (noch nicht eingerichtet)
-**Website-URL im TikTok Production Draft:** https://cfs-zockt.de (bis Hostwechsel unverändert)
+**Sicherheitsentscheidung:** kein Review-Pfad auf `cfs-zockt.de`; Root-Pfad und Production teilen einen Browser-Origin.
+**Technische Alternative:** `https://review.cfs-zockt.de` direkt am bestehenden Staging-Service; DNS-/Render-Änderung und TikTok-Bestätigung noch offen.
+**Website-URL im TikTok Production Draft:** https://cfs-zockt.de (Domain im TikTok-Portal verifiziert)
 **Umfang:** TikTok Login Kit und Display API, lesender Zugriff, Sandbox
 **Status:** Anleitung vorbereitet; keine TikTok-App-Revision eingereicht.
 
 ## Aufnahmevoraussetzungen und Domain-Blocker
 
 - Die bestehende autorisierte Sandbox-Verbindung bleibt bis zur persönlichen Aufnahmefreigabe erhalten. Vorher weder trennen noch erneut autorisieren.
-- TikTok verlangt, dass der Web-Host in der Aufnahme mit der Website-URL im Production Draft übereinstimmt. Der Draft nennt derzeit `https://cfs-zockt.de`; der autorisierte Sandbox-Hub läuft auf `https://cfs-zockt-staging.onrender.com`. Diese Hosts stimmen nicht überein.
-- Vorgeschlagene isolierte Lösung: `review.cfs-zockt.de` als Custom Domain direkt auf den Staging-Webservice routen. Nach DNS-/TLS-Aktivierung muss der Production Draft exakt `https://review.cfs-zockt.de` nennen und das Video denselben Host zeigen. Die Root-Domain und ihr Hosting bleiben unangetastet. Der Review-Host nutzt ausschließlich Staging-Datenbank, Sandbox-Zugangsdaten und Staging-Schlüssel; Cookies bleiben hostgebunden. Die App akzeptiert dafür nur den exakten zusätzlichen Origin und TikTok-Callback.
-- Die Review-Domain ist noch nicht aktiv. Der Staging-Service läuft im Free-Tarif und schläft bei Inaktivität ein; vor der Aufnahme ist daher eine Betreiberfreigabe für einen geeigneten stabilen Tarif nötig. Der Review-Zugang muss für TikTok kostenlos bleiben.
-- TikTok erklärt außerdem, dass private/persönliche Apps und Anwendungen, die noch in Entwicklung oder Test sind, nicht genehmigt werden. Die Creator Suite muss vor Einreichung tatsächlich öffentlich und stabil betrieben werden; reine Textänderungen genügen nicht.
+- TikTok verlangt, dass die Domain im Web-Demo-Video der Website-URL im Production Draft entspricht. Das Draft nennt `https://cfs-zockt.de`. Die offizielle Richtlinie erläutert nicht ausdrücklich, ob `review.cfs-zockt.de` bei diesem Root-URL-Eintrag genügt. Vor der Domainfestlegung ist eine Support-Bestätigung erforderlich.
+- Ein Pfad unter `cfs-zockt.de` wird wegen desselben Browser-Origins nicht als Sicherheitsgrenze verwendet. Die isolierbare technische Alternative ist die direkte Auslieferung des bestehenden Staging-Service unter `review.cfs-zockt.de`, ohne Production-Proxy. Die Session-Cookies sind host-only (kein `Domain`-Attribut); Staging-Datenbank und Schlüssel bleiben getrennt. Domain-/DNS-Konfiguration ist noch nicht vorgenommen.
+- Der Staging-Service bleibt im Free-Tarif und kann nach 15 Minuten Inaktivität einschlafen. Render bezeichnet Free-Web-Services als ungeeignet für Produktionsanwendungen. Daher lässt sich damit keine stabile öffentliche Creator-Suite-Verfügbarkeit zusichern; keine Kostenfreigabe liegt vor.
+- TikTok erklärt außerdem, dass private/persönliche Apps und Anwendungen, die noch in Entwicklung oder Test sind, nicht genehmigt werden. Die offizielle Anmeldung zeigt derzeit „Beta-Zugang wird separat freigegeben“ und Registrierung erteilt keine Beta-Freigabe. Der echte öffentliche Angebotsstatus muss vor Einreichung geklärt sein; reine Textänderungen genügen nicht.
 - Datenschutz und Nutzungsbedingungen sind noch nicht freigegeben. Erst nach Freigabe und Veröffentlichung die offiziellen URLs zeigen: `https://cfs-zockt.de/pages/datenschutz.html` und `https://cfs-zockt.de/pages/nutzungsbedingungen.html`.
 - Keine Entwicklerkonsole, OAuth-URL, state, Autorisierungscode, Cookies, Tokens, Environment-Variablen, Schlüssel oder geheimen Portalwerte filmen.
 
@@ -21,7 +22,7 @@
 
 ### 1. Website und Rechtstexte (0:00–0:25)
 
-**Aktion:** Erst nach Domain-Aktivierung und Veröffentlichung der rechtlich freigegebenen Texte `https://review.cfs-zockt.de` öffnen. Datenschutz und Nutzungsbedingungen über die offiziellen Website-Links und den TikTok-Verbindungsdialog öffnen. Die Domain muss exakt der Website-URL im Production Draft entsprechen.
+**Aktion:** Erst nach TikTok-Bestätigung des Hosts, notwendiger Domain-/Sandbox-Konfiguration, geklärtem öffentlichen Produktstatus und Veröffentlichung der rechtlich freigegebenen Texte den freigegebenen Host öffnen. Datenschutz und Nutzungsbedingungen über die offiziellen Website-Links und den TikTok-Verbindungsdialog öffnen. Wenn TikTok exakt den Root-Host verlangt, ist die Aufnahme solange blockiert, bis eine sichere und autorisierte Lösung auf `cfs-zockt.de` besteht.
 
 **Sprechertext:** „Dies ist die CFS_Zockt Creator Suite. Datenschutz und Nutzungsbedingungen sind vor der TikTok-Verbindung erreichbar. Die optionale Integration liest autorisierte Profil- und Videodaten und veröffentlicht oder verändert keine TikTok-Inhalte.“
 
@@ -63,7 +64,9 @@
 ## Checkliste vor Aufnahme
 
 - [ ] Betreiber hat Rechtstexte und Aufnahme persönlich freigegeben.
-- [ ] Die im Video gezeigte Domain ist exakt `https://review.cfs-zockt.de` und stimmt mit der aktualisierten Website-URL im Production Draft überein.
+- [ ] TikTok hat schriftlich bestätigt, dass der gewählte Aufnahmehost zur Production-Draft-Website-URL passt.
+- [ ] Der Review-Host besitzt einen eigenen Browser-Origin und wird direkt vom getrennten Staging-Service geliefert; kein Production-Proxy.
+- [ ] Die kostenlose Hosting-Verfügbarkeit reicht für die tatsächlichen TikTok-Betriebsanforderungen; andernfalls keine Stabilität behaupten.
 - [ ] Rechtstexte sind veröffentlicht und über Website sowie TikTok-Verbindungsdialog erreichbar.
 - [ ] Login Kit, persönliche Zustimmung und Rückkehr zur Creator Suite sind sichtbar.
 - [ ] Alle vier Scopes sind lesbar: `user.info.basic`, `user.info.profile`, `user.info.stats`, `video.list`.
@@ -82,4 +85,4 @@
 - Profil, Scopes und Videos blieben nach Aktualisierung und manueller Synchronisierung verfügbar.
 - Token-Erneuerung wurde mit synthetischen abgelaufenen Testdaten geprüft; das aktive Sandbox-Token wurde nicht absichtlich ablaufen gelassen.
 - Die öffentliche Website-Kontozuordnung bleibt deaktiviert. Der private authentifizierte Videoabruf ist davon getrennt.
-- Eine Aufnahme auf der bisherigen Staging-Domain ist wegen des Domain-Unterschieds zum Production Draft nicht einreichungsfähig. Zuerst `review.cfs-zockt.de` aktivieren und im Draft exakt eintragen.
+- Eine Aufnahme direkt auf der Staging-Domain weicht vom Production-Draft-Host ab. `review.cfs-zockt.de` wäre technisch isolierbar, ist aber für TikTok-Konformität noch nicht bestätigt. Kein Video als final behandeln, bevor Host und öffentliche Verfügbarkeit geklärt sind.

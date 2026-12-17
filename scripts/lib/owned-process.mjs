@@ -86,20 +86,26 @@ export function runOwnedProcess(executable, args = [], {
   env = process.env,
   timeoutMs = 120_000,
   stdio = "inherit",
+  captureOutput = false,
+  maxOutputChars = 16_000,
   platform = process.platform,
   spawnProcess = spawn,
   terminateTree = terminateOwnedProcessTree
 } = {}) {
   if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new Error("INVALID_CHILD_TIMEOUT");
+  if (!Number.isInteger(maxOutputChars) || maxOutputChars < 256) throw new Error("INVALID_CHILD_OUTPUT_LIMIT");
   return new Promise((resolve, reject) => {
     let child;
     let timedOut = false;
+    let stdout = "";
+    let stderr = "";
+    const appendTail = (current, value) => (current + String(value)).slice(-maxOutputChars);
     let timer;
     try {
       child = spawnProcess(executable, args, {
         cwd,
         env,
-        stdio,
+        stdio: captureOutput ? ["ignore", "pipe", "pipe"] : stdio,
         windowsHide: true,
         detached: platform !== "win32"
       });
@@ -108,13 +114,21 @@ export function runOwnedProcess(executable, args = [], {
       return;
     }
 
+    if (captureOutput) {
+      child.stdout?.on("data", chunk => { stdout = appendTail(stdout, chunk.toString()); });
+      child.stderr?.on("data", chunk => { stderr = appendTail(stderr, chunk.toString()); });
+    }
     child.once("error", error => {
       clearTimeout(timer);
+      if (captureOutput) {
+        error.processOutput = { stdout, stderr };
+        error.processTimedOut = timedOut;
+      }
       reject(error);
     });
     child.once("close", (code, signal) => {
       clearTimeout(timer);
-      resolve({ code, signal, timedOut });
+      resolve(captureOutput ? { code, signal, timedOut, stdout, stderr } : { code, signal, timedOut });
     });
     timer = setTimeout(() => {
       timedOut = true;

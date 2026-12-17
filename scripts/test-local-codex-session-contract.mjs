@@ -2,11 +2,30 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { scrubDiagnosticText } from "./lib/scrub-diagnostic-text.mjs";
+import { buildPostgresCommandDiagnostic, classifyPostgresProcessFailure } from "./lib/postgres-process-diagnostic.mjs";
+import { runLocalPasswordLoginAcceptance } from "./lib/local-password-login-acceptance.mjs";
 
 const sessionPath = fileURLToPath(new URL("./run-local-codex-session.mjs", import.meta.url));
 const source = await readFile(sessionPath, "utf8");
 
 assert.match(source, /CFS_LOCAL_INTERACTIVE_ACCEPTANCE !== "yes"/);
+assert.match(source, /runLocalPasswordLoginAcceptance/);
+assert.match(source, /runPostgresCommand\("initdb"/);
+assert.match(source, /pg_ctl_start/);
+assert.match(source, /postgres_commands: postgresCommands/);
+assert.match(source, /temporary_directory_state_before_cleanup/);
+assert.equal(typeof runLocalPasswordLoginAcceptance, "function", "The real Playwright login flow must be loadable by the interactive runner.");
+const initdbError = buildPostgresCommandDiagnostic({ phase: "initdb", executable: "C:\\PostgreSQL\\bin\\initdb.exe", timeoutMs: 120000, result: { code: 1, signal: null, timedOut: false, stdout: "initdb output", stderr: "native failure" } });
+assert.equal(initdbError.phase, "initdb");
+assert.equal(initdbError.executable, "initdb.exe");
+assert.equal(initdbError.exit_code, 1);
+assert.equal(initdbError.classification, "postgres_program_failure");
+assert.equal(classifyPostgresProcessFailure({ exit_code: 87, stderr: "The process requires a restricted token", timed_out: false }), "execution_environment_restriction_suspected");
+assert.equal(classifyPostgresProcessFailure({ phase: "initdb", exit_code: 0, stderr: "warning: restricted token retry", timed_out: false }), "success_with_environment_warning");
+assert.equal(classifyPostgresProcessFailure({ phase: "pg_ctl_status", exit_code: 3, stdout: "server is not running", timed_out: false }), "server_not_running");
+assert.equal(classifyPostgresProcessFailure({ exit_code: null, timed_out: true }), "timeout");
+assert.equal(classifyPostgresProcessFailure({ exit_code: null, spawn_error: "ENOENT: missing" }), "spawn_error");
+assert.equal(buildPostgresCommandDiagnostic({ phase: "pg_ctl_start", executable: "pg_ctl.exe", timeoutMs: 60000, error: Object.assign(new Error("spawn error"), { code: "EACCES", processOutput: { stdout: "partial out", stderr: "partial err" } }) }).stderr, "partial err");
 assert.match(source, /process\.env\.DATABASE_URL \|\| process\.env\.WEBSITE_STUDIO_LOCAL_SOURCE_DATABASE_URL/);
 assert.match(source, /process\.env\.RENDER \|\| process\.env\.NEON_DATABASE_URL \|\| process\.env\.TIKTOK_REVIEW_DATABASE_URL/);
 assert.match(source, /const pgPort = 64549/);
@@ -60,5 +79,6 @@ assert.match(scrubbed, /REDACTED/);
 assert.doesNotMatch(source, /probes_after_cleanup: await captureFailureProbes\(\)/);
 assert.match(source, /Ctrl\+C kontrolliert beenden/);
 assert.doesNotMatch(source, /taskkill\.exe|process\.kill\(|Remove-Item|Set-Acl|takeown/i);
+await import("./test-local-password-login-contract.mjs");
 
 console.log("Interactive local session: explicit opt-in, loopback-only PG18/site, sanitized environment, synthetic accounts/project/media, bounded startup diagnostics, runtime credential/token redaction, own-process-only HTTP probes and verified stop/cleanup guards passed.");

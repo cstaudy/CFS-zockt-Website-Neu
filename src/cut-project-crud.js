@@ -1,5 +1,6 @@
 import { getPool } from "./db.js";
 import { requireAccount } from "./projects.js";
+import timelineContract from "../launcher/src/native-timeline.cjs";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MAX_PROJECTS = 50, MAX_BYTES = 512 * 1024;
@@ -19,6 +20,10 @@ function requestData(body, update = false) {
     return { error: "INVALID_PROJECT_NAME", status: 400 };
   if (body.format !== undefined && (typeof body.format !== "string" || body.format.length > 40))
     return { error: "INVALID_CUT_FORMAT", status: 400 };
+  if (body.render_timeline != null) {
+    try { body.render_timeline = timelineContract.validateTimeline(body.render_timeline); }
+    catch { return { error:"INVALID_RENDER_TIMELINE", status:400 }; }
+  }
   if (update && (typeof body.base_updated_at !== "string" || !Number.isFinite(Date.parse(body.base_updated_at))))
     return { error: "INVALID_CUT_PROJECT_REVISION", status: 400 };
   if (body.expected_version !== undefined && (!Number.isSafeInteger(body.expected_version) || body.expected_version < 1))

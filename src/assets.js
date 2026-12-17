@@ -24,8 +24,9 @@ export async function listAssets(req) {
   const account = await requireAccount(req);
   if (!account) return { error: "AUTHENTICATION_REQUIRED", status: 401 };
   const result = await getPool().query("select id, name, media_type, mime_type, size_bytes, storage_path, category, created_at from creator_assets where account_id = $1 order by created_at desc", [account.id]);
+  const accountUsage = await getPool().query("select (coalesce((select sum(greatest(size_bytes,0)) from creator_assets where account_id=$1),0) + coalesce((select sum(greatest(size_bytes,0)) from user_media where account_id=$1),0))::text as total_bytes", [account.id]);
   const rows = result.rows.map(asset);
-  return { assets: rows, categories, limits: assetQuota, usage: { count: rows.length, bytes: rows.reduce((sum, row) => sum + row.size, 0) } };
+  return { assets: rows, categories, limits: assetQuota, usage: { count: rows.length, bytes: rows.reduce((sum, row) => sum + row.size, 0), account_total_bytes: Number(accountUsage.rows?.[0]?.total_bytes || 0) } };
 }
 
 export async function uploadAsset(req, body) {
@@ -48,10 +49,10 @@ export async function uploadAsset(req, body) {
       registerAssetWithinQuota(getPool(), account.id, {
         name: cleanName(original), mime, size: body.length, stored,
         mediaType: image ? "image" : video ? "video" : "audio", category: image ? "image" : video ? "video" : "audio"
-      }));
+      }), { contentType: mime });
     return { asset: asset(result.rows[0]) };
   } catch (error) {
-    if (["ASSET_LIMIT_REACHED", "ASSET_STORAGE_LIMIT_REACHED",
+    if (["ASSET_LIMIT_REACHED", "ASSET_STORAGE_LIMIT_REACHED", "ACCOUNT_STORAGE_LIMIT_REACHED",
       "INVALID_ASSET_SIZE", "AUTHENTICATION_REQUIRED"].includes(error?.code)) {
       return { error: error.code, status: error.status, limits: assetQuota };
     }

@@ -6,7 +6,7 @@ import { storeUploadWithRecord } from "../src/upload-write.js";
 import { assetQuota, assetQuotaViolation, registerAssetWithinQuota } from "../src/asset-quota.js";
 
 assert.deepEqual(assetQuota, {
-  max_assets: 120, max_total_bytes: 128 * 1024 * 1024
+  max_assets: 120, max_total_bytes: 128 * 1024 * 1024, max_account_bytes: 512 * 1024 * 1024
 });
 const max = assetQuota.max_total_bytes;
 assert.equal(assetQuotaViolation(0, 0, 1), null);
@@ -23,7 +23,7 @@ assert.equal(assetQuotaViolation("119", String(max - 1), 2), "ASSET_STORAGE_LIMI
 assert.equal(assetQuotaViolation(5, "9007199254740993", 1), "ASSET_STORAGE_LIMIT_REACHED",
   "Potential corrupted huge usage values must fail closed");
 
-function fakePool({ count = 0, bytes = 0, owner = true, insertError = null } = {}) {
+function fakePool({ count = 0, bytes = 0, accountBytes = 0, owner = true, insertError = null } = {}) {
   const queries = [];
   let released = false;
   const client = {
@@ -33,9 +33,10 @@ function fakePool({ count = 0, bytes = 0, owner = true, insertError = null } = {
       if (sql.includes("from accounts where id=$1 for update")) {
         return { rowCount: owner ? 1 : 0 };
       }
-      if (sql.includes("from creator_assets where account_id=$1")) {
+      if (sql.startsWith("select count(*)::int as count")) {
         return { rows: [{ count, used_bytes: String(bytes) }] };
       }
+      if (sql.startsWith("select (coalesce((select sum")) return { rows: [{ total_bytes: String(accountBytes) }] };
       if (sql.startsWith("insert into creator_assets")) {
         if (insertError) throw insertError;
         return { rows: [{ id: "ci-asset" }] };
@@ -74,6 +75,10 @@ for (const [opts, expected] of [
   assert.equal(pool.queries.some(sql => sql.startsWith("insert into creator_assets")), false);
   assert.equal(pool.released, true);
 }
+const accountCap = fakePool({ accountBytes: assetQuota.max_account_bytes - 50 });
+await assert.rejects(registerAssetWithinQuota(accountCap, "ci-account", { ...fields, size: 51 }),
+  error => error.code === "ACCOUNT_STORAGE_LIMIT_REACHED" && error.status === 402);
+assert.equal(accountCap.queries.at(-1), "ROLLBACK");
 const failed = fakePool({ insertError: new Error("synthetic database failure") });
 await assert.rejects(registerAssetWithinQuota(failed, "ci-account", fields),
   /synthetic database failure/);
@@ -94,7 +99,7 @@ try {
       error => error.code === expected && error.status === 402
     );
     assert.equal(pool.queries.at(-1), "ROLLBACK");
-    assert.deepEqual(await readdir(uploadRoot), [],
+    assert.deepEqual((await readdir(uploadRoot)).filter(name => !name.startsWith(".")), [],
       "Rejected quota registration must not leave an orphan upload");
   }
 } finally {

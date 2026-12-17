@@ -2,7 +2,8 @@
 // Enforce them on INSERT, not just in the frontend or the listing response.
 export const assetQuota = Object.freeze({
   max_assets: 120,
-  max_total_bytes: 128 * 1024 * 1024
+  max_total_bytes: 128 * 1024 * 1024,
+  max_account_bytes: 512 * 1024 * 1024
 });
 
 export function assetQuotaViolation(count, usedBytes, incomingBytes) {
@@ -50,6 +51,14 @@ export async function registerAssetWithinQuota(pool, accountId, fields) {
     const { count, used_bytes: usedBytes } = usage.rows[0];
     const violation = assetQuotaViolation(count, usedBytes, fields.size);
     if (violation) throw quotaError(violation, 402);
+    const accountUsage = await client.query(
+      "select (coalesce((select sum(greatest(size_bytes,0)) from creator_assets where account_id=$1),0) + " +
+      "coalesce((select sum(greatest(size_bytes,0)) from user_media where account_id=$1),0))::text as total_bytes",
+      [accountId]
+    );
+    if (BigInt(accountUsage.rows?.[0]?.total_bytes || "0") + BigInt(fields.size) > BigInt(assetQuota.max_account_bytes)) {
+      throw quotaError("ACCOUNT_STORAGE_LIMIT_REACHED", 402);
+    }
 
     const inserted = await client.query(
       "insert into creator_assets (account_id, name, media_type, mime_type, size_bytes, storage_path, category) " +

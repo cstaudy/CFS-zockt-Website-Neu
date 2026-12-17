@@ -2835,7 +2835,7 @@
   function dockLink(href,label,icon) {
     const a = document.createElement("a");
     a.href = href;
-    a.innerHTML = `<span class="cfs-mobile-dock-icon">${icon}</span><span>${label}</span>`;
+    a.innerHTML = `<span class="cfs-mobile-dock-icon" aria-hidden="true">${icon}</span><span>${label}</span>`;
     if (path === href) {
       a.classList.add("active");
       a.setAttribute("aria-current","page");
@@ -2849,18 +2849,18 @@
     const dock = document.createElement("nav");
     dock.id = "cfsMobileDock";
     dock.className = "cfs-mobile-dock cfs-mobile-only";
-    dock.setAttribute("aria-label","Mobile Creator Navigation");
+    dock.setAttribute("aria-label","Mobile Hauptnavigation");
 
     dock.append(
-      dockLink("/pages/dashboard.html","Dashboard","⌂"),
-      dockLink("/pages/widget-studio.html","Widgets","▦"),
-      dockLink("/pages/stream-studio.html","Stream","◉"),
-      dockLink("/pages/account.html","Account","◎")
+      dockLink("/pages/dashboard.html","Dashboard","\u2302"),
+      dockLink("/pages/widget-studio.html","Widgets","\u25a6"),
+      dockLink("/pages/stream-studio.html","Stream","\u25c9"),
+      dockLink("/pages/account.html","Konto","\u25ce")
     );
 
     const guide = document.createElement("button");
     guide.type = "button";
-    guide.innerHTML = '<span class="cfs-mobile-dock-icon">?</span><span>Guide</span>';
+    guide.innerHTML = '<span class="cfs-mobile-dock-icon" aria-hidden="true">?</span><span>Guide</span>';
     guide.addEventListener("click",() => {
       const launcher = document.getElementById("cfsGuideLauncher");
       if (launcher) launcher.click();

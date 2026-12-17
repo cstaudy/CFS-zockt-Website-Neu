@@ -31,7 +31,7 @@ try {
     "Preserve the exact original database error"
   );
   assert.equal(attempted, 1);
-  assert.deepEqual((await readdir(root)).sort(), ["valid-test.png"],
+  assert.deepEqual((await readdir(root)).filter(name => !name.startsWith(".")).sort(), ["valid-test.png"],
     "Failed metadata registration must remove only its own newly created file");
 
   // wx must refuse collisions BEFORE entering the compensation catch: otherwise
@@ -55,7 +55,7 @@ try {
       { message: "INVALID_UPLOAD_STORAGE_REQUEST" }
     );
   }
-  assert.deepEqual((await readdir(root)).sort(), ["occupied.webp", "valid-test.png"],
+  assert.deepEqual((await readdir(root)).filter(name => !name.startsWith(".")).sort(), ["occupied.webp", "valid-test.png"],
     "Invalid names must not write to disk or call registration");
   await assert.rejects(
     storeUploadWithRecord("invalid.png", "not-bytes", async () => {}, root),

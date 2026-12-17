@@ -1,9 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { access, mkdir, stat, unlink } from "node:fs/promises";
-import { extname, relative, resolve } from "node:path";
+import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { extname, join } from "node:path";
+import { tmpdir } from "node:os";
 import { getPool } from "./db.js";
 import { requireAccount } from "./projects.js";
-import { uploadRoot } from "./upload-storage.js";
+import { uploadStorage } from "./upload-storage.js";
+import { storeUploadWithRecord } from "./upload-write.js";
 import { registerAssetWithinQuota } from "./asset-quota.js";
 import { registerMediaWithinQuota } from "./media-quota.js";
 import { mediaProcessTimeoutMs, runMediaProcess } from "./publisher-pipeline.js";
@@ -24,13 +26,6 @@ export function normalizeMediaConversion(input) {
   const output = String(input.output || "");
   if (!["media", "asset"].includes(sourceKind) || !UUID.test(sourceId) || !OUTPUTS.has(output)) return fail("INVALID_MEDIA_CONVERSION");
   return { source_kind: sourceKind, source_id: sourceId, output, name: safeName(input.name) };
-}
-
-function safeSourcePath(storagePath) {
-  if (typeof storagePath !== "string" || !storagePath || storagePath.includes("\\") || storagePath.startsWith("/") || storagePath.includes("..")) return null;
-  const candidate = resolve(uploadRoot, storagePath);
-  const rel = relative(uploadRoot, candidate);
-  return rel && !rel.startsWith("..") ? candidate : null;
 }
 
 function outputSpec(output) {
@@ -78,19 +73,22 @@ export async function convertMedia(req, body) {
   if (!ffmpegPath() || !ffprobePath()) return fail("FFMPEG_NOT_CONFIGURED", 503);
   const pool = getPool();
   const source = await findSource(pool, account.id, normalized);
-  const inputPath = safeSourcePath(source?.storage_path);
-  if (!source || !inputPath) return fail("MEDIA_SOURCE_NOT_FOUND", 404);
+  if (!source || typeof source.storage_path !== "string") return fail("MEDIA_SOURCE_NOT_FOUND", 404);
   const spec = outputSpec(normalized.output);
-  const outputStorage = `converter/${account.id}/${randomUUID()}${spec.extension}`;
-  const outputPath = resolve(uploadRoot, outputStorage);
+  const outputStorage = `${account.id}-${randomUUID()}${spec.extension}`;
+  let workDirectory = null;
   const controller = new AbortController();
-  let persisted = false;
   const onAbort = () => controller.abort();
   req.once?.("aborted", onAbort);
   try {
-    await mkdir(resolve(uploadRoot, "converter", account.id), { recursive: true });
+    let sourceObject;
+    try { sourceObject = await uploadStorage.get(source.storage_path); }
+    catch (error) { if (error?.status === 404 || error?.code === "ENOENT") return fail("MEDIA_SOURCE_NOT_FOUND", 404); throw error; }
+    workDirectory = await mkdtemp(join(tmpdir(), "cfs-media-converter-"));
+    const inputPath = join(workDirectory, `input${extname(source.storage_path).toLowerCase() || ".bin"}`);
+    const outputPath = join(workDirectory, `output${spec.extension}`);
+    await writeFile(inputPath, sourceObject.bytes, { flag: "wx", mode: 0o600 });
     await runMediaProcess(ffmpegPath(), buildMediaConversionArgs({ inputPath, outputPath, output: normalized.output }), undefined, mediaProcessTimeoutMs(), { signal: controller.signal });
-    await access(outputPath);
     const probe = await runMediaProcess(ffprobePath(), ["-v", "error", "-show_entries", "stream=codec_type,codec_name,width,height:format=duration", "-of", "json", outputPath], undefined, mediaProcessTimeoutMs(), { signal: controller.signal });
     const parsed = JSON.parse(probe.stdout || "{}");
     const streams = Array.isArray(parsed.streams) ? parsed.streams : [];
@@ -99,20 +97,20 @@ export async function convertMedia(req, body) {
       if (!video || Number(video.width) !== spec.profile.width || Number(video.height) !== spec.profile.height) return fail("MEDIA_CONVERSION_VERIFICATION_FAILED", 503);
       const durationMs = Math.max(0, Math.round(Number(parsed.format?.duration || 0) * 1000));
       const info = await stat(outputPath);
-      const row = (await registerMediaWithinQuota(pool, account.id, { folder: "videos", name: `${normalized.name}${extname(normalized.name) ? "" : "-"}${spec.profile.width}x${spec.profile.height}.mp4`, mime: spec.mime, size: info.size, stored: outputStorage, durationMs, metadata: JSON.stringify({ source: "cfs_media_converter", output: normalized.output, processor: "ffmpeg", verified: true }) })).rows[0];
-      persisted = true;
+      const bytes = await readFile(outputPath);
+      const row = (await storeUploadWithRecord(outputStorage, bytes, () => registerMediaWithinQuota(pool, account.id, { folder: "videos", name: `${normalized.name}${extname(normalized.name) ? "" : "-"}${spec.profile.width}x${spec.profile.height}.mp4`, mime: spec.mime, size: info.size, stored: outputStorage, durationMs, metadata: JSON.stringify({ source: "cfs_media_converter", output: normalized.output, processor: "ffmpeg", verified: true }) }), { contentType: spec.mime })).rows[0];
       return { ok: true, processor: "ffmpeg", output: normalized.output, media: mediaView(row), progress: 100 };
     }
     const audio = streams.find(item => item.codec_type === "audio");
     if (!audio) return fail("MEDIA_CONVERSION_VERIFICATION_FAILED", 503);
     const info = await stat(outputPath);
-    const row = (await registerAssetWithinQuota(pool, account.id, { name: `${normalized.name}${spec.extension}`, mediaType: "audio", category: "audio", mime: spec.mime, size: info.size, stored: outputStorage })).rows[0];
-    persisted = true;
+    const bytes = await readFile(outputPath);
+    const row = (await storeUploadWithRecord(outputStorage, bytes, () => registerAssetWithinQuota(pool, account.id, { name: `${normalized.name}${spec.extension}`, mediaType: "audio", category: "audio", mime: spec.mime, size: info.size, stored: outputStorage }), { contentType: spec.mime })).rows[0];
     return { ok: true, processor: "ffmpeg", output: normalized.output, asset: assetView(row), progress: 100 };
   } catch (error) {
     return fail(error?.code === "MEDIA_PROCESSOR_CANCELED" ? "MEDIA_CONVERSION_CANCELED" : error?.code || "MEDIA_CONVERSION_FAILED", error?.code === "MEDIA_PROCESSOR_CANCELED" ? 499 : 503);
   } finally {
     req.removeListener?.("aborted", onAbort);
-    if (!persisted) await unlink(outputPath).catch(error => { if (error?.code !== "ENOENT") console.error("media_converter_cleanup_failed", error.code || "UNKNOWN"); });
+    if (workDirectory) await rm(workDirectory, { recursive: true, force: true }).catch(error => console.error("media_converter_cleanup_failed", error.code || "UNKNOWN"));
   }
 }

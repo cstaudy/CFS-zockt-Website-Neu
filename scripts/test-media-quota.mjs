@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { mediaQuota, mediaQuotaViolation, registerMediaWithinQuota } from "../src/media-quota.js";
 import { storeUploadWithRecord } from "../src/upload-write.js";
 
-assert.deepEqual(mediaQuota, { max_items: 500 });
+assert.deepEqual(mediaQuota, { max_items: 500, max_account_bytes: 512 * 1024 * 1024 });
 for (const count of [0, 1, 499, "499", 499n]) {
   assert.equal(mediaQuotaViolation(count), null);
 }
@@ -18,7 +18,7 @@ for (const count of [undefined, null, -1, 1.5, Infinity, NaN, "1.2", "-1", "",
     "Ambiguous database counts must never create a new quota slot");
 }
 
-function fakePool({ count = "0", owner = true, insertError = null } = {}) {
+function fakePool({ count = "0", accountBytes = 0, owner = true, insertError = null } = {}) {
   const queries = [];
   let released = false;
   const client = {
@@ -31,6 +31,7 @@ function fakePool({ count = "0", owner = true, insertError = null } = {}) {
       if (sql.includes("from user_media where account_id=$1 and folder=$2")) {
         return { rows: [{ count }] };
       }
+      if (sql.startsWith("select (coalesce((select sum")) return { rows: [{ total_bytes: String(accountBytes) }] };
       if (sql.startsWith("insert into user_media")) {
         if (insertError) throw insertError;
         return { rows: [{ id: "ci-media" }] };
@@ -71,6 +72,11 @@ assert.equal(passing.queries.find(q => q.sql.includes("from user_media")).params
 assert(passing.queries.some(q => q.sql.startsWith("insert into user_media")),
   "Quota check must execute before INSERT in the same transaction");
 assert.equal(passing.released, true);
+
+const accountCap = fakePool({ accountBytes: mediaQuota.max_account_bytes - 19 });
+await assert.rejects(registerMediaWithinQuota(accountCap, "ci-owner", fields),
+  error => error.code === "ACCOUNT_STORAGE_LIMIT_REACHED" && error.status === 402);
+assert.equal(accountCap.queries.at(-1).sql, "ROLLBACK");
 
 for (const [opts, expected, status] of [
   [{ count: "500" }, "MEDIA_LIMIT_REACHED", 402],

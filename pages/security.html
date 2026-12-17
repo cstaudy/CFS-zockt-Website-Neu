@@ -121,9 +121,9 @@
 <h3>CSRF- & Origin-Schutz</h3>
 <p>Zustandsändernde Browser-Anfragen werden über exakte Origin-/Referer-Prüfungen, Fetch Metadata und einen signierten, sessiongebundenen CSRF-Token abgesichert.</p>
 </article><article class="security-card">
-<span class="state active">AKTIV</span>
+<span class="state partial">REVIEW-MODUS</span>
 <h3>Browser-Schutzschichten</h3>
-<p>Die Website setzt unter anderem Content-Security-Policy, Frame-Schutz, MIME-Schutz, Referrer Policy, Permissions Policy und weitere Security Header ein.</p>
+<p>Frame-, MIME-, Referrer- und Permissions-Header werden gesetzt. Eine Content-Security-Policy wird nur auf der ausdrücklich isolierten Review-Instanz aktiviert; der normale Produktionsmodus wird damit nicht verändert.</p>
 </article><article class="security-card">
 <span class="state active">AKTIV</span>
 <h3>Geheime Schlüssel serverseitig</h3>
@@ -156,9 +156,9 @@
 <h3>Admin-Step-up &amp; Audit</h3>
 <p>Privilegierte Admin-Schreibaktionen benötigen zusätzlich zur angemeldeten Admin-Session eine frische Passwortbestätigung. Die Freigabe ist kurzlebig und an genau diese Session gebunden. Änderungen werden intern ohne Request-Body, rohe IP oder User-Agent als minimales Admin-Audit protokolliert. Neue Audit-Einträge werden zusätzlich HMAC-verkettet, damit nachträgliche Änderungen oder Lücken innerhalb der aufbewahrten Kette erkennbar werden.</p>
 </article><article class="security-card">
-<span class="state active">AKTIV</span>
+<span class="state partial">NICHT VERFÜGBAR</span>
 <h3>CSP-Verstoß-Telemetrie</h3>
-<p>Die erzwungene Content-Security-Policy meldet Browser-Verstöße an einen eigenen Same-Origin-Endpunkt. Gespeichert werden nur normalisierte Muster: keine rohe IP, kein User-Agent, keine Query-Strings und keine vollständigen tokenartigen Pfadsegmente. Admins können die aggregierten Muster intern prüfen.</p>
+<p>Ein CSP-Meldeendpunkt und eine gespeicherte CSP-Telemetriequelle sind in dieser Installation nicht aktiviert. Der Admin-Bereich meldet diese Daten deshalb als nicht verfügbar; es werden keine CSP-Verstöße als gespeichert ausgegeben.</p>
 </article><article class="security-card">
 <span class="state active">AKTIV</span>
 <h3>Fehlerseiten ohne interne Details</h3>
@@ -201,7 +201,7 @@
 <div class="public-footer-brand">
 <img alt="cfs_zockt" src="/assets/img/brand/cfs-zockt-mark-clean.png"/>
 <p>Creator-Plattform für Stream, Community und Content.</p>
-<div class="public-footer-socials"><a href="https://www.tiktok.com/@cfs_zockt" rel="noopener noreferrer" target="_blank">TikTok</a><a href="https://discord.gg/3bfAkcJTp" rel="noopener noreferrer" target="_blank">Discord</a></div>
+<div class="public-footer-socials"><a href="https://www.tiktok.com/@cfs_zockt" rel="noopener noreferrer" target="_blank">TikTok</a><a href="https://discord.gg/TGShNfB78" rel="noopener noreferrer" target="_blank">Discord</a></div>
 </div>
 <div><strong>PRODUKT</strong><a href="/pages/creator-suite.html">Creator Suite</a><a href="/pages/universal-builder.html#erstellen">Universal Builder</a><a href="/pages/games.html">Games</a><a href="/pages/launcher-download.html">Launcher</a></div>
 <div><strong>PROJEKT &amp; HILFE</strong><a href="/pages/technical-status.html">Was funktioniert</a><a href="/pages/roadmap.html">Roadmap</a><a href="/pages/security.html">Sicherheit</a><a href="/api/public/status">Systemstatus</a><a href="/pages/support.html">Support</a></div>

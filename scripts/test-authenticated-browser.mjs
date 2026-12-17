@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import pg from "pg";
 import { chromium } from "@playwright/test";
 import { createRequire } from "node:module";
+import { runLocalPasswordLoginAcceptance } from "./lib/local-password-login-acceptance.mjs";
 
 if (process.env.CFS_BROWSER_ACCEPTANCE !== "yes") throw new Error("Browser acceptance is blocked: set CFS_BROWSER_ACCEPTANCE=yes.");
 const databaseUrl = String(process.env.DATABASE_URL || "");
@@ -219,6 +220,7 @@ try {
   await createAccount(accounts.beta);
   await createAccount(accounts.secondCreator);
   await createAccount(accounts.admin);
+  await pool.query("update accounts set email_verified_at=now() where id=$1", [accounts.creator.id]);
   await pool.query("update accounts set role='admin', email_verified_at=now() where id=$1", [accounts.admin.id]);
   const cohort = (await pool.query("insert into beta_cohorts(name,status,feature_key,created_by) values($1,'active','creator-suite',$2) returning id", ["Synthetic Auftrag 14.3", accounts.admin.id])).rows[0];
   await pool.query("insert into beta_cohort_members(cohort_id,account_id,status) values($1,$2,'active')", [cohort.id, accounts.beta.id]);
@@ -414,6 +416,12 @@ try {
     cdp = await cdpConnect();
   }
   const functionalFlows = { website_studio: {}, shops: {}, plans_billing_beta: { paid_catalog_disabled: true, checkout_blocked: true, admin_beta_projection: true, invitation_delivery_blocked: true } };
+  const passwordLoginAcceptance = await runLocalPasswordLoginAcceptance({
+    baseUrl: base,
+    creator: { email: accounts.creator.email, password },
+    admin: { email: accounts.admin.email, password }
+  });
+  functionalFlows.password_login = { checks: passwordLoginAcceptance.checks, synthetic_accounts_only: true, cookie_injection_matrix_remains_separate: true };
   const anonymousLoginScreenshots = [];
   for (const viewport of widths.filter(item => item.name === "desktop" || item.name === "mobile")) {
     await cdp.call("Emulation.setDeviceMetricsOverride", { width: viewport.width, height: viewport.height, deviceScaleFactor: 1, mobile: viewport.name === "mobile" });

@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 import { requestId } from "./src/request-id.js";
 import { requestOriginAllowed } from "./src/request-origin.js";
+import { applySecurityHeaders } from "./src/http-security-headers.js";
 import { readJson as readJsonBody } from "./src/request-json.js";
 import { readRaw, maxBufferedUploadBytes } from "./src/request-raw.js";
 import { loginThrottle } from "./src/login-throttle.js";
@@ -12,10 +13,14 @@ import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { closeDatabase, databaseCheck, getPool } from "./src/db.js";
 import { oauthStateCleanupEnabled, startOAuthStateCleanup } from "./src/oauth-state-cleanup.js";
-import { currentAccount, login, logout, register, cookie, requestPasswordReset, resetPassword, updateProfile, changePassword, listSessions, logoutAll, exportAccount, deleteAccount } from "./src/auth.js";
+import { currentAccount, login, logout, register, cookie, sessionCookieName, requestPasswordReset, resetPassword, updateProfile, changePassword, listSessions, logoutAll, exportAccount, deleteAccount } from "./src/auth.js";
 import { accountAccessView } from "./src/admin-access.js";
 import { mailStatus } from "./src/mail.js";
 import { requestEmailVerification as requestVerifiedEmail, verifyEmail as verifyVerifiedEmail } from "./src/email-verification.js";
+import { registrationPolicy, publicRegistrationRequiresVerifiedEmail } from "./src/registration-policy.js";
+import { registrationThrottle } from "./src/registration-throttle.js";
+import { clientAddress } from "./src/client-address.js";
+import { cleanupExpiredSharedRateLimits, consumeSharedRateLimits, sharedRateLimitsEnabled } from "./src/shared-rate-limit.js";
 import { mfaStatus, mfaSetup, mfaEnable, mfaDisable, mfaRecovery } from "./src/mfa.js";
 import { finishMfaLogin, pendingMfaCookie, clearPendingMfaCookie } from "./src/mfa-login.js";
 import { createSupportReport, listSupportReports, updateSupportReport } from "./src/support.js";
@@ -26,7 +31,7 @@ import { publicReviews } from "./src/reviews.js";
 import { createProject, deleteProject, listProjects, updateProject, requireAdmin, requireAccount } from "./src/projects.js";
 import { createScene, listScenes, updateScene } from "./src/studio-adapter.js";
 import { getPublicScene } from "./src/scene-output.js";
-import { controlManualWidget, createWidget, getWidget, listWidgets, updateWidget } from "./src/widget-adapter.js";
+import { controlManualWidget, createWidget, deleteWidget, getWidget, listWidgets, updateWidget } from "./src/widget-adapter.js";
 import { getPublicWidget } from "./src/widget-output.js";
 import { listAssets, uploadAsset, updateAsset, deleteAsset } from "./src/assets.js";
 import { createPackage, listPackages, listShopCatalog, listPublicShopCatalog, getTechnicalShopProduct, convertBundle } from "./src/packages.js";
@@ -56,8 +61,9 @@ import { receiveTwitchEventSub, eventSubIngestionConfigured } from "./src/twitch
 import { paypalStatus, createPayPalOrder, capturePayPalOrder } from "./src/paypal.js";
 import { publicLiveControl } from "./src/public-live.js";
 import { creatorSettings } from "./src/creator-settings.js";
-import { uploadRoot, persistentUploadsConfigured } from "./src/upload-storage.js";
+import { uploadRoot, uploadStorage, persistentUploadsConfigured, storageProviderStatus } from "./src/upload-storage.js";
 import { uploadDeliveryHeaders } from "./src/upload-media-policy.js";
+import { issueOwnedStorageAccess, verifyConfiguredStorageAccess } from "./src/storage-access.js";
 import { launcherConfigured } from "./src/launcher-auth.js";
 import { launcherReleasePolicy } from "./src/launcher-release-policy.js";
 import { adminCreatorOverview } from "./src/admin-creator-suite.js";
@@ -115,11 +121,28 @@ function json(res, status, payload) {
   res.end(body);
 }
 
-function securityHeaders(res) {
-  res.setHeader("x-content-type-options", "nosniff");
-  res.setHeader("x-frame-options", "SAMEORIGIN");
-  res.setHeader("referrer-policy", "strict-origin-when-cross-origin");
-  res.setHeader("permissions-policy", "camera=(), microphone=(), geolocation=()");
+async function sharedLimit(req, res, scope, limit, windowSeconds, extraKey = "") {
+  let enabled;
+  try { enabled = sharedRateLimitsEnabled(); }
+  catch { json(res, 503, { error: "RATE_LIMIT_CONFIGURATION_INVALID" }); return false; }
+  if (!enabled) return true;
+  try {
+    const address = clientAddress(req);
+    const buckets = [{ scope: `api-${scope}-ip`, key: address, limit, windowSeconds }];
+    if (extraKey) buckets.push({ scope: `api-${scope}-pair`, key: `${address}\0${extraKey}`, limit: Math.max(1, Math.floor(limit / 2)), windowSeconds });
+    const result = await consumeSharedRateLimits({ buckets });
+    if (!result.allowed) {
+      res.setHeader("retry-after", String(result.retryAfter));
+      json(res, 429, { error: "RATE_LIMITED", code: "rate_limited" });
+      return false;
+    }
+    return true;
+  } catch {
+    // Missing migration, untrusted proxy metadata, TLS or database outages
+    // must not silently downgrade an explicitly enabled shared limiter.
+    json(res, 503, { error: "SHARED_RATE_LIMIT_UNAVAILABLE" });
+    return false;
+  }
 }
 
 async function readJson(req) {
@@ -178,12 +201,13 @@ function acceptsStaticGzip(header) {
 }
 
 async function serveStatic(req, res) {
-  const pathname = new URL(req.url, "http://localhost").pathname;
+  const requestUrl = new URL(req.url, "http://localhost");
+  const pathname = requestUrl.pathname;
   const filePath = safePath(pathname);
   if (!filePath) return json(res, 403, { error: "FORBIDDEN", message: "Ungültiger Pfad." });
-  const isUpload = filePath.startsWith(uploadRoot + sep);
+  const isUpload = pathname.startsWith("/assets/uploads/");
+  const storagePath = isUpload ? pathname.slice("/assets/uploads/".length) : null;
   if (isUpload) {
-    const storagePath = filePath.slice(uploadRoot.length + 1).split(sep).join("/");
     const pool = getPool();
     // Public widget assets are a deliberate exception, but only for an image
     // referenced as an exact string in a published project of the SAME owner.
@@ -248,21 +272,23 @@ async function serveStatic(req, res) {
     const publicWidgetAsset = published.rows[0]?.allowed === true;
     if (!publicWidgetAsset) {
       const account = await currentAccount(req);
-      if (!account) return json(res, 401, { error: "AUTHENTICATION_REQUIRED" });
+      const accessGrant = account ? null : verifyConfiguredStorageAccess(requestUrl.searchParams.get("access_token"), storagePath);
+      if (!account && !accessGrant) return json(res, 401, { error: "AUTHENTICATION_REQUIRED" });
+      const ownerId = account?.id || accessGrant.accountId;
       const owned = await pool.query(
         `select exists(
           select 1 from creator_assets where account_id=$1 and storage_path=$2
           union all
           select 1 from user_media where account_id=$1 and storage_path=$2
         ) as allowed`,
-        [account.id, storagePath]
+        [ownerId, storagePath]
       );
       if (!owned.rows[0]?.allowed) return json(res, 404, { error: "NOT_FOUND" });
     }
+    if (!await sharedLimit(req, res, "asset-download", 120, 3600, storagePath)) return;
   }
   try {
-    const info = await stat(filePath);
-    if (!info.isFile()) return json(res, 404, { error: "NOT_FOUND" });
+    const info = isUpload ? await uploadStorage.head(storagePath) : await stat(filePath);
     // The Stream Maker OBS page carries a revocable signed bearer capability
     // in its URL query. Never send that URL as a Referer even to same-origin
     // CSS/JS/image requests, and never persist the page in browser caches.
@@ -271,17 +297,27 @@ async function serveStatic(req, res) {
       res.setHeader("referrer-policy", "no-referrer");
       res.setHeader("x-robots-tag", "noindex, nofollow, noarchive");
     }
+    if (isUpload) {
+      res.setHeader("referrer-policy", "no-referrer");
+      res.setHeader("x-robots-tag", "noindex, nofollow, noarchive");
+    }
     const compressible = !isUpload && /\.(css|js)$/i.test(filePath) && info.size >= 1024;
     const gzip = compressible && acceptsStaticGzip(req.headers["accept-encoding"]);
     res.writeHead(200, {
       ...(compressible ? { "vary": "Accept-Encoding" } : {}),
       ...(gzip ? { "content-encoding": "gzip" } : {}),
-      ...(isUpload ? uploadDeliveryHeaders(filePath) :
+      ...(isUpload ? uploadDeliveryHeaders(storagePath) :
         { "content-type": mimeTypes[extname(filePath).toLowerCase()] || "application/octet-stream" }),
+      ...(isUpload ? { "content-length": String(info.size) } : {}),
       "cache-control": signedObsPage ? "no-store" :
         isUpload ? "private, no-store" : extname(filePath) === ".html" ? "no-cache" : "public, max-age=3600"
     });
     if (req.method === "HEAD") return res.end();
+    if (isUpload) {
+      const object = await uploadStorage.get(storagePath);
+      res.end(object.bytes);
+      return;
+    }
     const studioSlug = pathname === "/" ? "home" : pathname.match(/^\/pages\/([a-z0-9-]+)\.html$/i)?.[1];
     if (!isUpload && extname(filePath).toLowerCase() === ".html" && studioSlug) {
       const studio = await publicWebsiteContent(studioSlug);
@@ -301,17 +337,40 @@ async function serveStatic(req, res) {
         if (error && !res.destroyed) res.destroy(error);
       });
     }
-  } catch {
-    json(res, 404, { error: "NOT_FOUND", message: "Die angeforderte Ressource wurde nicht gefunden." });
+  } catch (error) {
+    if (error?.status === 404 || error?.code === "ENOENT") {
+      json(res, 404, { error: "NOT_FOUND", message: "Die angeforderte Ressource wurde nicht gefunden." });
+    } else if (isUpload) {
+      json(res, 503, { error: error?.message === "UPLOAD_INTEGRITY_CHECK_FAILED" ? "STORAGE_INTEGRITY_FAILED" : "STORAGE_UNAVAILABLE" });
+    } else {
+      json(res, 404, { error: "NOT_FOUND", message: "Die angeforderte Ressource wurde nicht gefunden." });
+    }
   }
 }
 
 async function handle(req, res) {
-  securityHeaders(res);
+  applySecurityHeaders(res);
   const id = requestId(req);
   res.setHeader("x-request-id", id);
   const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
   const method = req.method || "GET";
+
+  const isRateLimitExempt = url.pathname === "/api/health" || url.pathname === "/api/ready" ||
+    url.pathname === "/api/webhooks/twitch/eventsub" || /\/api\/auth\/(?:tiktok|twitch|youtube|instagram|facebook)\/callback$/.test(url.pathname);
+  if (url.pathname.startsWith("/api/") && !isRateLimitExempt &&
+      !await sharedLimit(req, res, "request", 600, 300)) return;
+  if (["/api/auth/register", "/api/account/register"].includes(url.pathname) && method === "POST" &&
+      !await sharedLimit(req, res, "registration", 12, 900)) return;
+  if (["/api/auth/login", "/api/account/login"].includes(url.pathname) && method === "POST" &&
+      !await sharedLimit(req, res, "login", 20, 900)) return;
+  if (url.pathname === "/api/account/password/forgot" && method === "POST" &&
+      !await sharedLimit(req, res, "password-reset", 5, 3600)) return;
+  if (url.pathname === "/api/account/email/verification/request" && method === "POST" &&
+      !await sharedLimit(req, res, "email-verification", 5, 3600)) return;
+  if (/^\/api\/integrations\/(?:tiktok|twitch|youtube|instagram|facebook)\/start$/.test(url.pathname) && method === "GET" &&
+      !await sharedLimit(req, res, "oauth-start", 20, 900)) return;
+  if (url.pathname.startsWith("/api/") && method === "POST" && /upload|media/.test(url.pathname) &&
+      !await sharedLimit(req, res, "upload", 30, 3600)) return;
 
   if (method === "OPTIONS") {
     res.writeHead(204, { "access-control-allow-methods": "GET,HEAD,POST,PUT,PATCH,DELETE,OPTIONS", "access-control-allow-headers": "content-type,x-csrf-token" });
@@ -325,7 +384,7 @@ async function handle(req, res) {
     return json(res, 200, { ok: true, service: "cfs-zockt", status: "healthy", started_at: startedAt, uptime_seconds: Math.floor(process.uptime()), version });
   }
   if (url.pathname === "/api/integrations/status" && ["GET", "HEAD"].includes(method)) {
-    return json(res, 200, { ok: true, integrations: { database: Boolean(process.env.DATABASE_URL), session_secret: Boolean(process.env.SESSION_SECRET), twitch: twitchConfigured(), twitch_eventsub_ingestion: eventSubIngestionConfigured(), tiktok: tiktokConfigured(), youtube: youtubeConfigured() || youtubePublicConfigured(), instagram: instagramConfigured(), discord: discordPublicConfigured(), facebook: facebookConfigured(), launcher: launcherConfigured(), obs: Boolean(process.env.OBS_WEBSOCKET_URL || process.env.OBS_WS_URL), email: mailStatus().email_verification_available, paypal: Boolean(process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_CLIENT_SECRET), playstation: launcherConfigured() || Boolean(process.env.PSN_PROVIDER && process.env.PSN_CLIENT_ID), storage: true, persistent_upload_path: persistentUploadsConfigured }, note: "Nur Konfigurationsstatus; keine Secrets werden ausgegeben. Die aktive Ablage ist lokal; ein Upload-Pfad ist erst mit bestätigtem persistentem Mount dauerhaft." });
+    return json(res, 200, { ok: true, integrations: { database: Boolean(process.env.DATABASE_URL), session_secret: Boolean(process.env.SESSION_SECRET), twitch: twitchConfigured(), twitch_eventsub_ingestion: eventSubIngestionConfigured(), tiktok: tiktokConfigured(), youtube: youtubeConfigured() || youtubePublicConfigured(), instagram: instagramConfigured(), discord: discordPublicConfigured(), facebook: facebookConfigured(), launcher: launcherConfigured(), obs: Boolean(process.env.OBS_WEBSOCKET_URL || process.env.OBS_WS_URL), email: mailStatus().email_verification_available, paypal: Boolean(process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_CLIENT_SECRET), playstation: launcherConfigured() || Boolean(process.env.PSN_PROVIDER && process.env.PSN_CLIENT_ID), storage: storageProviderStatus, persistent_upload_path: persistentUploadsConfigured }, note: "Status zeigt Konfiguration, keine dauerhafte Wiederherstellungsgarantie. Externe Ablage braucht einen getrennten Backup-/Restore-Nachweis." });
   }
   if (url.pathname === "/api/creator/integration-capabilities" && method === "GET") {
     const account=await currentAccount(req); if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});
@@ -602,17 +661,18 @@ async function handle(req, res) {
     return json(res, 200, { authenticated: Boolean(view), account: view, admin: Boolean(view?.admin), email_verified: Boolean(view?.email_verified) });
   }
   if(url.pathname==="/api/account/mail/status"&&method==="GET")return json(res,200,mailStatus());
-  if(url.pathname==="/api/account/password/forgot"&&method==="POST"){const body=await readJson(req),result=await requestPasswordReset(body.email,req.socket.remoteAddress||"unknown");if(!result.error)return json(res,200,result);if(String(result.error).startsWith("MAIL_"))return json(res,200,{message:"Wenn ein passendes Konto existiert, kann eine E-Mail folgen. Die Antwort bleibt für alle Adressen gleich."});return json(res,result.status||502,{error:result.error});}
+  if(url.pathname==="/api/account/registration-status"&&method==="GET")return json(res,200,registrationPolicy());
+  if(url.pathname==="/api/account/password/forgot"&&method==="POST"){const body=await readJson(req);if(sharedRateLimitsEnabled()&&!await sharedLimit(req,res,"password-reset-identity",5,3600,String(body.email||"").trim().toLowerCase()))return;const result=await requestPasswordReset(body.email,req.socket.remoteAddress||"unknown");if(!result.error)return json(res,200,result);if(String(result.error).startsWith("MAIL_"))return json(res,200,{message:"Wenn ein passendes Konto existiert, kann eine E-Mail folgen. Die Antwort bleibt für alle Adressen gleich."});return json(res,result.status||502,{error:result.error});}
   if(url.pathname==="/api/account/password/reset"&&method==="POST"){const body=await readJson(req),result=await resetPassword(String(body.token||""),body.new_password);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
-  if(url.pathname==="/api/account/email/verification/request"&&method==="POST"){const body=await readJson(req),account=await currentAccount(req),result=await requestVerifiedEmail(account?.email||body.email);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/account/email/verification/request"&&method==="POST"){const body=await readJson(req),account=await currentAccount(req);if(sharedRateLimitsEnabled()&&!await sharedLimit(req,res,"email-verification-identity",5,3600,String(account?.email||body.email||"").trim().toLowerCase()))return;const result=await requestVerifiedEmail(account?.email||body.email);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/account/email/verify"&&method==="POST"){const result=await verifyVerifiedEmail(String((await readJson(req)).token||""));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/account/profile"&&method==="PATCH"){const result=await updateProfile(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/account/password"&&method==="POST"){const result=await changePassword(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/account/sessions"&&method==="GET"){const result=await listSessions(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/account/security-events"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});const events=(await getPool().query("select event_type,created_at from account_security_events where account_id=$1 order by created_at desc limit 100",[account.id])).rows;return json(res,200,{ok:true,events,summary:{last_login_at:null,suspicious_mfa_failures_30d:events.filter(x=>x.event_type==='mfa_failed').length}});}
-  if(url.pathname==="/api/account/logout-all"&&method==="POST"){const result=await logoutAll(req);if(result.error)return json(res,result.status,{error:result.error});res.setHeader("set-cookie",cookie("cfs_session","",0));return json(res,200,result);}
+  if(url.pathname==="/api/account/logout-all"&&method==="POST"){const result=await logoutAll(req);if(result.error)return json(res,result.status,{error:result.error});res.setHeader("set-cookie",cookie(sessionCookieName(),"",0));return json(res,200,result);}
   if(url.pathname==="/api/account/export"&&method==="POST"){const body=await readJson(req),result=await exportAccount(req,body.password);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
-  if(url.pathname==="/api/account"&&method==="DELETE"){const account=await currentAccount(req),result=await deleteAccount(req,await readJson(req));if(result.error)return json(res,result.status,{error:result.error});if(account?.id)await clearTikTokCaches(account.id);res.setHeader("set-cookie",cookie("cfs_session","",0));return json(res,200,result);}
+  if(url.pathname==="/api/account"&&method==="DELETE"){const account=await currentAccount(req),result=await deleteAccount(req,await readJson(req));if(result.error)return json(res,result.status,{error:result.error});if(account?.id)await clearTikTokCaches(account.id);res.setHeader("set-cookie",cookie(sessionCookieName(),"",0));return json(res,200,result);}
   if(url.pathname==="/api/account/mfa"&&method==="GET"){const result=await mfaStatus(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/account/mfa/setup"&&method==="POST"){const result=await mfaSetup(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/account/mfa/enable"&&method==="POST"){const result=await mfaEnable(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
@@ -624,7 +684,7 @@ async function handle(req, res) {
   if(url.pathname==="/api/account/mfa/login"&&method==="POST"){
     const result=await finishMfaLogin(req,await readJson(req));
     if(result.error)return json(res,result.status,{error:result.error});
-    res.setHeader("set-cookie",[cookie("cfs_session",result.token,result.maxAge),clearPendingMfaCookie()]);
+    res.setHeader("set-cookie",[cookie(sessionCookieName(),result.token,result.maxAge),clearPendingMfaCookie()]);
     return json(res,200,{authenticated:true,account:result.account,recovery_code_used:result.recovery_code_used});
   }
   if(url.pathname==="/api/public/support/report"&&method==="POST"){const result=await createSupportReport(await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,201,result);}
@@ -857,6 +917,8 @@ async function handle(req, res) {
   }
   const mediaItem=url.pathname.match(/^\/api\/creator\/media\/(videos|clips)\/([^/]+)$/);
   if(mediaItem&&method==="DELETE"){const result=await deleteUserMedia(req,decodeURIComponent(mediaItem[2]));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  const storageAccess=url.pathname.match(/^\/api\/creator\/storage-access\/(asset|media)\/([^/]+)$/);
+  if(storageAccess&&method==="POST"){const result=await issueOwnedStorageAccess(req,storageAccess[1],decodeURIComponent(storageAccess[2]));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   const presetList=url.pathname.match(/^\/api\/creator\/presets(?:\/(caption|export|scene))?$/);
   if(presetList&&method==="GET"){const result=await listPresets(req,presetList[1]);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(presetList&&method==="POST"){const result=await savePreset(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,201,result);}
@@ -892,23 +954,57 @@ async function handle(req, res) {
   }
 
   if (["/api/auth/register", "/api/account/register"].includes(url.pathname) && method === "POST") {
+    const policy = registrationPolicy();
+    if (!policy.enabled) {
+      const status = policy.reason === "REGISTRATION_CLOSED" ? 403 : 503;
+      return json(res, status, { error: policy.reason, code: policy.reason?.toLowerCase() });
+    }
     const body = await readJson(req);
+    if (policy.requires_email_verification) {
+      if (sharedRateLimitsEnabled()) {
+        if (!await sharedLimit(req, res, "registration-identity", 6, 3600, String(body.email || "").trim().toLowerCase())) return;
+      } else {
+        const limit = registrationThrottle.allow(req.socket.remoteAddress || "unknown", body.email);
+        if (!limit.allowed) {
+          res.setHeader("retry-after", String(limit.retryAfter));
+          return json(res, 429, { error: "REGISTRATION_RATE_LIMITED", code: "registration_rate_limited" });
+        }
+      }
+    }
     if (!["terms_accepted", "privacy_acknowledged", "beta_acknowledged", "age_18_confirmed"].every(key => body[key] === true)) return json(res, 400, { error: "LEGAL_ACCEPTANCE_REQUIRED", code: "legal_acceptance_required" });
     const result = await register(body);
     if (result.error) return json(res, result.status, { error: result.error });
+    if (publicRegistrationRequiresVerifiedEmail()) {
+      const verification = await requestVerifiedEmail(body.email);
+      if (verification.error) {
+        return json(res, verification.status || 503, {
+          error: verification.error,
+          code: String(verification.error).toLowerCase(),
+          account_created: true,
+          verification_required: true
+        });
+      }
+      return json(res, 201, {
+        authenticated: false,
+        verification_required: true,
+        message: "Konto angelegt. Bitte bestätige zuerst deine E-Mail-Adresse."
+      });
+    }
     const session = await login(body);
     if (session.error) return json(res, session.status, { error: session.error });
-    res.setHeader("set-cookie", cookie("cfs_session", session.token, session.maxAge));
-    return json(res, 201, { authenticated: true, account: session.account, verification_required: true, message: "Konto erstellt. Bitte bestaetige deine E-Mail-Adresse." });
+    res.setHeader("set-cookie", cookie(sessionCookieName(), session.token, session.maxAge));
+    return json(res, 201, { authenticated: true, account: session.account, verification_required: false, message: "Konto erstellt." });
   }
 
   if (["/api/auth/login", "/api/account/login"].includes(url.pathname) && method === "POST") {
     const credentials = await readJson(req);
+    if (sharedRateLimitsEnabled() &&
+        !await sharedLimit(req, res, "login-identity", 8, 900, String(credentials.email || "").trim().toLowerCase())) return;
     // Never trust client-supplied forwarding headers for the source address.
     const address = req.socket.remoteAddress || "unknown";
     // Socket addresses can identify the shared Render reverse proxy rather than
     // the visitor. Never activate address-wide lockouts automatically.
-    const throttleEnabled = process.env.CFS_LOGIN_THROTTLE_SOCKET_MODE === "enabled";
+    const throttleEnabled = process.env.CFS_LOGIN_THROTTLE_SOCKET_MODE === "enabled" && !sharedRateLimitsEnabled();
     const attempt = throttleEnabled
       ? loginThrottle.allow(address, credentials.email)
       : { allowed: true };
@@ -919,14 +1015,14 @@ async function handle(req, res) {
     const result = await login(credentials);
     if (result.error) {
       if (result.status === 429) res.setHeader("retry-after", "900");
-      return json(res, result.status, { error: result.error });
+      return json(res, result.status, { error: result.error, code: String(result.error).toLowerCase() });
     }
     if (throttleEnabled) loginThrottle.successful(address, credentials.email);
     if (result.mfa_required) {
       res.setHeader("set-cookie", pendingMfaCookie(result.pendingToken));
       return json(res, 200, { authenticated: false, mfa_required: true, mfa_methods: result.mfa_methods });
     }
-    res.setHeader("set-cookie", [cookie("cfs_session", result.token, result.maxAge), clearPendingMfaCookie()]);
+    res.setHeader("set-cookie", [cookie(sessionCookieName(), result.token, result.maxAge), clearPendingMfaCookie()]);
     return json(res, 200, { authenticated: true, account: result.account });
   }
 
@@ -1041,6 +1137,10 @@ async function handle(req, res) {
     return result.error ? json(res, result.status, result) : json(res, 200, result);
   }
   const widgetMatch = url.pathname.match(/^\/api\/creator\/widget-studio\/widgets\/([^/]+)(?:\/(draft|publish))?$/);
+  if (widgetMatch && !widgetMatch[2] && method === "DELETE") {
+    const result = await deleteWidget(req, decodeURIComponent(widgetMatch[1]), await readJson(req));
+    return json(res, result.status || 200, result);
+  }
   if (widgetMatch && method === "GET") {
     const result = await getWidget(req, decodeURIComponent(widgetMatch[1]));
     return result.error ? json(res, result.status, { error: result.error }) : json(res, 200, result);
@@ -1088,6 +1188,12 @@ const server = createServer((req, res) => {
 
 server.listen(port, host, () => {
   if (oauthStateCleanupEnabled()) startOAuthStateCleanup({ poolProvider: getPool });
+  if (process.env.CFS_SHARED_RATE_LIMITS_ENABLED === "yes") {
+    const cleanupTimer = setInterval(() => {
+      cleanupExpiredSharedRateLimits({ batchSize: 1000 }).catch(() => {});
+    }, 15 * 60 * 1000);
+    cleanupTimer.unref();
+  }
   console.log(`CFS Zockt server listening on ${host}:${port}`);
 });
 

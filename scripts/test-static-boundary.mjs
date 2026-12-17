@@ -43,6 +43,14 @@ try {
   assert.deepEqual((await readdir(uploadRoot)).sort(), ['probe.txt'],
     'Anonymous HTTP upload must not create files');
 
+  const anonymousAccessGrant = await fetch(`${base}/api/creator/storage-access/asset/123e4567-e89b-42d3-a456-426614174000` , { method: 'POST' });
+  assert.equal(anonymousAccessGrant.status, 401,
+    'Temporary object access may only be issued to an authenticated owner');
+  assert.deepEqual(await anonymousAccessGrant.json(), { error: 'AUTHENTICATION_REQUIRED' });
+  const invalidAnonymousCapability = await fetch(`${base}/assets/uploads/123e4567-e89b-42d3-a456-426614174000-123e4567-e89b-42d3-a456-426614174123.png?access_token=forged`);
+  assert.equal(invalidAnonymousCapability.status, 401,
+    'Forged or absent temporary object capabilities must not bypass private media access');
+
   // HTTP boundary must reject an oversized declared body before upload
   // storage or database access. Use the server's global Content-Length guard.
   const oversizedUpload = await fetch(base + '/api/creator/widget-studio/assets', {
@@ -171,7 +179,8 @@ try {
       terms_accepted: true, privacy_acknowledged: true, beta_acknowledged: true, age_18_confirmed: true
     })
   });
-  assert.equal(registerResponse.status, 503, 'Registration must fail clearly when account storage is not available');
+  assert.equal(registerResponse.status, 403, 'Registration must remain closed without explicit public or local acceptance opt-in');
+  assert.equal((await registerResponse.json()).code, 'registration_closed');
 
   const foreignOrigin = await fetch(`${base}/api/auth/login`, {
     method: 'POST',

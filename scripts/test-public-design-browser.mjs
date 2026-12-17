@@ -12,7 +12,7 @@ import AxeBuilder from "@axe-core/playwright";
 const root = resolve(fileURLToPath(new URL("../", import.meta.url)));
 const outputDir = join(tmpdir(), `cfs-public-design-${randomUUID()}`);
 const publicPaths = ["/", "/pages/login.html", "/pages/creator-suite.html", "/pages/support.html", "/pages/youtube.html"];
-const viewportWidths = [390, 768, 1024, 1440];
+const viewportWidths = [320, 390, 768, 1024, 1440, 2560];
 
 function freePort() {
   return new Promise((resolvePort, reject) => {
@@ -28,7 +28,9 @@ function freePort() {
 function minimalEnvironment(port) {
   const keys = ["PATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "USERPROFILE", "APPDATA", "LOCALAPPDATA"];
   const safe = Object.fromEntries(keys.map(key => [key, process.env[key]]).filter(([, value]) => value));
-  return { ...safe, HOST: "127.0.0.1", PORT: String(port), DATABASE_URL: "", DATABASE_SSL: "false", SESSION_SECRET: "", MIGRATION_BASELINE_ON_START: "no", NODE_ENV: "test" };
+  const reviewKeys = ["CFS_TIKTOK_REVIEW_MODE", "CFS_REVIEW_HOST_COOKIE_PREFIX"];
+  const review = Object.fromEntries(reviewKeys.map(key => [key, process.env[key]]).filter(([, value]) => value));
+  return { ...safe, ...review, HOST: "127.0.0.1", PORT: String(port), DATABASE_URL: "", DATABASE_SSL: "false", SESSION_SECRET: "", MIGRATION_BASELINE_ON_START: "no", NODE_ENV: "test" };
 }
 
 const port = await freePort();
@@ -52,7 +54,14 @@ try {
     if (server.exitCode !== null) throw new Error(`Local web process exited early: ${serverOutput}`);
     try {
       const response = await fetch(`${baseUrl}/api/health`, { signal: AbortSignal.timeout(1000) });
-      if (response.status === 200) { ready = true; break; }
+      if (response.status === 200) {
+        const csp = response.headers.get("content-security-policy");
+        const reviewMode = String(process.env.CFS_TIKTOK_REVIEW_MODE || "").toLowerCase() === "yes";
+        assert.equal(Boolean(csp), reviewMode, "The local server CSP header must match the explicit review-mode flag.");
+        if (reviewMode) assert.match(csp, /object-src 'none';/);
+        ready = true;
+        break;
+      }
     } catch {}
     await new Promise(resolveDelay => setTimeout(resolveDelay, 100));
   }
@@ -105,6 +114,19 @@ try {
         assert.equal(metrics.mobileCreatorDockCount, 0, "Public Creator Suite must not show the authenticated mobile navigation dock");
         assert.equal(metrics.publicWordmarkVisible, true, "Public Creator Suite navigation must show the canonical cfs_zockt wordmark");
         if (width <= 760) assert.equal(metrics.guideRootVisible, false, "Floating guide must not overlap the public Creator Suite on mobile");
+        assert.equal(await page.locator("main h1").textContent(), "CFS_Zockt Creator Suite", "Public product page must use the exact review app name");
+        assert.match(await page.locator("main").innerText(), /geschlossenen Beta; Zugang gibt es nach Freischaltung/i, "Public page must describe the actual restricted beta status");
+      }
+      if (path === "/" && await page.locator(".ref-video-empty").count()) {
+        const emptyStyle = await page.locator(".ref-video-empty").evaluate(node => ({
+          padding: parseFloat(getComputedStyle(node).paddingLeft),
+          paragraphMargin: getComputedStyle(node.querySelector("p")).marginLeft,
+          paragraphLeft: node.querySelector("p").getBoundingClientRect().left,
+          contentLeft: node.getBoundingClientRect().left + parseFloat(getComputedStyle(node).borderLeftWidth)
+        }));
+        assert(emptyStyle.padding >= 16, "TikTok empty state must have comfortable horizontal padding");
+        assert.equal(emptyStyle.paragraphMargin, "0px", "TikTok empty-state copy must not retain browser default margins");
+        assert(emptyStyle.paragraphLeft >= emptyStyle.contentLeft + 15, "TikTok empty-state copy must stay inside the card padding");
       }
       assert.equal(overflow, false, `${path} overflows at ${width}px`);
       assert.deepEqual(pageErrors, [], `${path} raised browser errors at ${width}px`);

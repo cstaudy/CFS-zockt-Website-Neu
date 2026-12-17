@@ -186,7 +186,41 @@ export async function updateWidget(req, id, body, publish = false) {
   // Bound the final stored representation, not only the incoming draft.
   const serialized = JSON.stringify(data);
   if (Buffer.byteLength(serialized, "utf8") > 512 * 1024) return { error: "WIDGET_DATA_TOO_LARGE", status: 413 };
-  const result = await pool.query("update creator_projects set name = coalesce($3, name), data = $4::jsonb, status = case when $5 then 'published' else status end, version = version + 1, updated_at = now() where id = $1 and account_id = $2 and version = $6 returning id, name, data, status, version, created_at, updated_at", [id, account.id, body.name ? String(body.name).trim().slice(0, 160) : null, serialized, publish, row.version]);
+  const result = await pool.query("update creator_projects set name = coalesce($3, name), data = $4::jsonb, status = case when $5 then 'published' else status end, version = version + 1, updated_at = now() where id = $1 and account_id = $2 and kind='widget' and status <> 'archived' and version = $6 returning id, name, data, status, version, created_at, updated_at", [id, account.id, body.name ? String(body.name).trim().slice(0, 160) : null, serialized, publish, row.version]);
   if (!result.rows[0]) return { error: "WIDGET_VERSION_CONFLICT", status: 409 };
   return { widget: widget(result.rows[0]), registry, tiktok: { connected: false }, live: { connected: false } };
+}
+
+// Archive only the widget. Shared media and unrelated projects are never deleted.
+// Scene writes take the same account lock so publication cannot race deletion.
+export async function deleteWidget(req, id, body) {
+  const account = await requireAccount(req);
+  if (!account) return { error: "AUTHENTICATION_REQUIRED", status: 401 };
+  if (!UUID.test(String(id))) return { error: "WIDGET_NOT_FOUND", status: 404 };
+  if (!body || !Number.isSafeInteger(body.expected_version) || body.expected_version < 1 ||
+      body.confirmation !== "DELETE_WIDGET") return { error: "WIDGET_DELETE_CONFIRMATION_REQUIRED", status: 400 };
+  const client = await getPool().connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("select pg_advisory_xact_lock(hashtextextended($1, 0))", ["widget-scenes:" + account.id]);
+    const found = await client.query("select id, version, status from creator_projects where id=$1 and account_id=$2 and kind='widget' and status <> 'archived' for update", [id, account.id]);
+    if (!found.rows[0]) { await client.query("ROLLBACK"); return { error: "WIDGET_NOT_FOUND", status: 404 }; }
+    if (Number(found.rows[0].version) !== body.expected_version) { await client.query("ROLLBACK"); return { error: "WIDGET_VERSION_CONFLICT", status: 409 }; }
+    const scenes = await client.query("select id, name from creator_projects where account_id=$1 and kind='scene' and status <> 'archived' and (lower(coalesce((data->'draft_config')::text,'')) like $2 or lower(coalesce((data->'published_config')::text,'')) like $2 or lower(coalesce((data->'config')::text,'')) like $2) for update", [account.id, "%" + id.toLowerCase() + "%"]);
+    // Match actual item references, not arbitrary text containing the UUID.
+    const references = [];
+    for (const candidate of scenes.rows) {
+      const row = (await client.query("select data, status from creator_projects where id=$1 and account_id=$2", [candidate.id, account.id])).rows[0];
+      const snapshots = widgetConfigs(row.data || {}, row.status);
+      if ([snapshots.draft, snapshots.published].some(config => Array.isArray(config?.items) &&
+          config.items.some(item => String(item?.widget_id || "").toLowerCase() === id.toLowerCase()))) references.push(candidate);
+    }
+    if (references.length) { await client.query("ROLLBACK"); return { error: "WIDGET_REFERENCED_BY_SCENES", status: 409, scenes: references }; }
+    await client.query("update creator_projects set status='archived', version=version+1, updated_at=now() where id=$1 and account_id=$2 and kind='widget' and version=$3", [id, account.id, body.expected_version]);
+    await client.query("COMMIT");
+    return { deleted: true, id, media_preserved: true };
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally { client.release(); }
 }

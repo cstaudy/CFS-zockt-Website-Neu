@@ -39,6 +39,11 @@ export async function listProjects(req, url) {
   return { projects: resultPage.rows, pagination: resultPage.pagination, pagination_limits: paginationLimits };
 }
 
+function isStudioWidgetData(data) {
+  return !!data && typeof data === "object" && (Object.hasOwn(data, "widget_type") ||
+    ["config", "draft_config", "published_config"].some(key => data[key] && Object.hasOwn(data[key], "widgetType")));
+}
+
 export async function createProject(req, body) {
   const account = await requireAccount(req);
   if (!account) return { error: "AUTHENTICATION_REQUIRED", status: 401 };
@@ -47,6 +52,7 @@ export async function createProject(req, body) {
   const name = String(body.name || "").trim();
   if (!kinds.has(kind)) return { error: "INVALID_PROJECT_KIND", status: 400 };
   if (kind === "cut") return { error: "USE_CUT_STUDIO_API", status: 409 };
+  if (kind === "widget" && isStudioWidgetData(body.data)) return { error: "USE_WIDGET_STUDIO_API", status: 409 };
   if (kind === "stream" && body?.data?.type === "stream_maker") return { error: "USE_STREAM_MAKER_API", status: 409 };
   if (kind === "stream" && body?.data?.type === "stream_studio") return { error: "USE_STREAM_STUDIO_API", status: 409 };
   if (!name || name.length > 160) return { error: "INVALID_PROJECT_NAME", status: 400 };
@@ -63,6 +69,7 @@ export async function updateProject(req, id, body) {
   if (!validVersion(body.expected_version)) return { error: "INVALID_PROJECT_VERSION", status: 400 };
   if (body?.data?.type === "stream_maker") return { error: "USE_STREAM_MAKER_API", status: 409 };
   if (body?.data?.type === "stream_studio") return { error: "USE_STREAM_STUDIO_API", status: 409 };
+  if (isStudioWidgetData(body.data)) return { error: "USE_WIDGET_STUDIO_API", status: 409 };
   const fields = [];
   const values = [id, account.id];
   if (body.name !== undefined) { const name = String(body.name).trim(); if (!name || name.length > 160) return { error: "INVALID_PROJECT_NAME", status: 400 }; values.push(name); fields.push(`name = $${values.length}`); }
@@ -75,9 +82,11 @@ export async function updateProject(req, id, body) {
   if (!fields.length) return { error: "NO_CHANGES", status: 400 };
   fields.push("version = version + 1", "updated_at = now()");
   values.push(body.expected_version);
-  const result = await getPool().query(`update creator_projects set ${fields.join(", ")} where id = $1 and account_id = $2 and kind <> 'cut' and not (kind='stream' and data->>'type'='stream_maker') and not (kind='stream' and data->>'type'='stream_studio') and status <> 'archived' and version = $${values.length} returning id, kind, name, data, status, version, created_at, updated_at`, values);
+  const result = await getPool().query(`update creator_projects set ${fields.join(", ")} where id = $1 and account_id = $2 and kind <> 'cut' and kind <> 'scene' and not (kind='widget' and (data ? 'widget_type' or coalesce((data->'config') ? 'widgetType',false) or coalesce((data->'draft_config') ? 'widgetType',false) or coalesce((data->'published_config') ? 'widgetType',false))) and not (kind='stream' and data->>'type'='stream_maker') and not (kind='stream' and data->>'type'='stream_studio') and status <> 'archived' and version = $${values.length} returning id, kind, name, data, status, version, created_at, updated_at`, values);
   if (result.rows[0]) return { project: result.rows[0] };
-  const owned = await getPool().query("select kind, status, data->>'type' as project_type from creator_projects where id=$1 and account_id=$2", [id, account.id]);
+  const owned = await getPool().query("select kind, status, data, data->>'type' as project_type from creator_projects where id=$1 and account_id=$2", [id, account.id]);
+  if (owned.rows[0]?.kind === "widget" && isStudioWidgetData(owned.rows[0].data)) return { error: "USE_WIDGET_STUDIO_API", status: 409 };
+  if (owned.rows[0]?.kind === "scene") return { error: "USE_SCENE_STUDIO_API", status: 409 };
   if (owned.rows[0]?.status !== "archived" && owned.rows[0]?.kind !== "cut" && owned.rows[0]?.project_type !== "stream_maker" && owned.rows[0]?.project_type !== "stream_studio") {
     return { error: "PROJECT_VERSION_CONFLICT", status: 409 };
   }

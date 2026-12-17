@@ -3,6 +3,7 @@
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
+const { validateTimeline, buildTimelineArgs } = require("./native-timeline.cjs");
 
 const MAX_CLIPS = 100;
 const MAX_TIMEOUT_MS = 30 * 60 * 1000;
@@ -300,10 +301,10 @@ async function availableOutputPath(outputPath) {
   throw rendererError("No unused output filename is available", "RENDER_OUTPUT_NAME_EXHAUSTED");
 }
 
-async function runProcess(executable, args, { timeoutMs = 30 * 60 * 1000, signal, onProgress } = {}) {
+async function runProcess(executable, args, { timeoutMs = 30 * 60 * 1000, signal, onProgress, cwd } = {}) {
   const timeout = Math.max(1_000, Math.min(MAX_TIMEOUT_MS, Number(timeoutMs) || MAX_TIMEOUT_MS));
   return await new Promise((resolve, reject) => {
-    const child = spawn(executable, args, { shell: false, windowsHide: true, stdio: ["ignore", onProgress ? "pipe" : "ignore", "pipe"] });
+    const child = spawn(executable, args, { shell: false, windowsHide: true, stdio: ["ignore", onProgress ? "pipe" : "ignore", "pipe"], cwd });
     let stderr = "";
     let progress = {};
     let settled = false;
@@ -371,6 +372,71 @@ async function validateRenderedOutput(filePath, { ffprobePath, timeoutMs, signal
 
 async function renderNative(manifest, { ffmpegPath, ffprobePath, timeoutMs, signal, onProgress, validateWithFfprobe = true } = {}) {
   const executable = ffmpegExecutable(ffmpegPath);
+  if (manifest?.render_timeline) {
+    const timeline = validateTimeline(manifest.render_timeline);
+    const directory = absolutePath(manifest.output_directory, "output_directory");
+    const prefix = String(manifest.output_prefix || "cfs-timeline");
+    if (!SAFE_NAME.test(prefix)) throw rendererError("Invalid output name", "INVALID_RENDER_OUTPUT_NAME");
+    const bindings = new Map(), audioPresent = new Set(), textFiles = new Map();
+    for (const item of manifest.timeline_sources || []) {
+      if (!object(item) || !/^[a-zA-Z0-9_-]{1,64}$/.test(item.key) || bindings.has(item.key))
+        throw rendererError("Invalid local timeline binding", "INVALID_RENDER_TIMELINE_SOURCE");
+      const file = absolutePath(item.source_path, "timeline_source_path");
+      if (!(await fs.stat(file)).isFile()) throw rendererError("Invalid local media", "INVALID_RENDER_TIMELINE_SOURCE");
+      bindings.set(item.key, file);
+    }
+    for (const row of timeline.video) {
+      const file = bindings.get(row.source_key);
+      if (!file) throw rendererError("Local video selection required", "RENDER_TIMELINE_SOURCE_REQUIRED");
+      const probe = await probeMedia(file, { ffprobePath, timeoutMs, signal });
+      if (!probe.streams?.some(s => s.codec_type === "video")) throw rendererError("Video stream missing", "SOURCE_VIDEO_STREAM_MISSING");
+      if (row.audio_enabled && !probe.streams.some(s => s.codec_type === "audio")) throw rendererError("Requested source audio is missing", "SOURCE_AUDIO_TRACK_MISSING");
+      const duration = Number(probe.format?.duration);
+      if (Number.isFinite(duration) && row.in_ms + row.end_ms - row.start_ms > duration * 1000 + 50)
+        throw rendererError("Video range exceeds source duration", "RENDER_TIMELINE_RANGE_INVALID");
+      if (probe.streams.some(s => s.codec_type === "audio")) audioPresent.add(row.source_key);
+    }
+    for (const row of timeline.overlays.filter(r => r.kind !== "text")) {
+      const file = bindings.get(row.source_key);
+      if (!file || !/\.(png|jpe?g|webp)$/i.test(file)) throw rendererError("Select a local raster image", "RENDER_TIMELINE_IMAGE_REQUIRED");
+    }
+    for (const row of timeline.audio) {
+      const file = bindings.get(row.source_key);
+      if (!file || !(await probeMedia(file, { ffprobePath, timeoutMs, signal })).streams?.some(s => s.codec_type === "audio"))
+        throw rendererError("Audio stream missing", "SOURCE_AUDIO_TRACK_MISSING");
+    }
+    await fs.mkdir(directory, { recursive:true });
+    const output = await availableOutputPath(path.join(directory, prefix + "-timeline.mp4"));
+    const temp = await fs.mkdtemp(path.join(require("node:os").tmpdir(), "cfs-timeline-"));
+    try {
+      for (const [index, row] of timeline.overlays.entries()) {
+        if (row.kind !== "text") continue;
+        const file = path.join(temp, "text-" + index + ".txt");
+        await fs.writeFile(file, row.text, "utf8");
+        textFiles.set(row.text, path.basename(file));
+      }
+      const fonts = [process.env.CFS_RENDER_FONT_PATH, "C:/Windows/Fonts/arial.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"].filter(Boolean);
+      let fontFile;
+      for (const font of fonts) if (path.isAbsolute(font) && (await fs.stat(font).catch(() => null))?.isFile()) { fontFile = font; break; }
+      if (textFiles.size && !fontFile) throw rendererError("A local font is required", "RENDER_FONT_REQUIRED");
+      if (textFiles.size) {
+        await fs.copyFile(fontFile, path.join(temp, "font.ttf"));
+        fontFile = "font.ttf";
+      }
+      const args = buildTimelineArgs(timeline, { ...outputDimensions(manifest.format), fps:Math.round(finiteRange(manifest.export_preset?.fps,24,60,30)),
+        bindings, audioPresent, textFiles, fontFile, output });
+      const emit = data => { try { onProgress?.(data); } catch {} };
+      emit({ phase:"starting", percent:0 });
+      await runProcess(executable, args, { timeoutMs, signal, cwd:temp, onProgress:p => {
+        const us = Number(p.out_time_us ?? p.out_time_ms ?? 0);
+        emit({ phase:"rendering", percent:Math.min(99, Math.max(0, Math.floor(us / (timeline.duration_ms * 10)))) });
+      } });
+      const verified = validateWithFfprobe ? await validateRenderedOutput(output, { ffprobePath, timeoutMs, signal }) : { bytes:(await fs.stat(output)).size };
+      emit({ phase:"complete", percent:100 });
+      return { ok:true, renderer:"ffmpeg-local", outputs:[{ clip:"timeline", path:output, ...verified }] };
+    } finally { await fs.rm(temp, { recursive:true, force:true }); }
+  }
   const checked = validateManifest(manifest);
   await fs.access(checked.source);
   await fs.mkdir(checked.outputDirectory, { recursive: true });

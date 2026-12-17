@@ -1,6 +1,6 @@
 // GET /api/creator/media/{videos,clips} already advertises 500 items.
 // Enforce the limit on each folder's INSERT, including concurrent requests.
-export const mediaQuota = Object.freeze({ max_items: 500 });
+export const mediaQuota = Object.freeze({ max_items: 500, max_account_bytes: 512 * 1024 * 1024 });
 
 export function mediaQuotaViolation(count) {
   // PostgreSQL COUNT may arrive as a string; malformed/unsafe values must
@@ -48,6 +48,14 @@ export async function registerMediaWithinQuota(pool, accountId, fields) {
     const violation = mediaQuotaViolation(usage.rows?.[0]?.count);
     if (violation) {
       throw quotaError(violation, violation === "MEDIA_LIMIT_REACHED" ? 402 : 503);
+    }
+    const accountUsage = await client.query(
+      "select (coalesce((select sum(greatest(size_bytes,0)) from creator_assets where account_id=$1),0) + " +
+      "coalesce((select sum(greatest(size_bytes,0)) from user_media where account_id=$1),0))::text as total_bytes",
+      [accountId]
+    );
+    if (BigInt(accountUsage.rows?.[0]?.total_bytes || "0") + BigInt(fields.size) > BigInt(mediaQuota.max_account_bytes)) {
+      throw quotaError("ACCOUNT_STORAGE_LIMIT_REACHED", 402);
     }
 
     const inserted = await client.query(

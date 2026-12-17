@@ -1,5 +1,6 @@
 import { getPool } from "./db.js";
 import { requireAccount } from "./projects.js";
+import timelineContract from "../launcher/src/native-timeline.cjs";
 import { launcherAuthorized, UUID as LAUNCHER_UUID } from "./launcher-auth.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -75,6 +76,10 @@ export async function createJob(req, projectId, kind, payload = {}) {
       source_name: String(projectData.source_name || "").slice(0, 240),
       export_preset: isObject(projectData.export_preset) ? projectData.export_preset : {}, clips
     };
+    if (projectData.render_timeline) {
+      try { manifest.render_timeline = timelineContract.validateTimeline(projectData.render_timeline); }
+      catch { await client.query("ROLLBACK"); return { error:"INVALID_RENDER_TIMELINE", status:400 }; }
+    }
     const jobPayload = { ...payload, manifest };
     if (Buffer.byteLength(JSON.stringify(jobPayload), "utf8") > MAX_PAYLOAD_BYTES) {
       await client.query("ROLLBACK");
