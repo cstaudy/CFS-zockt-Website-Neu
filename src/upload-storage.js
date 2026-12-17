@@ -1,5 +1,5 @@
 import { createHash, createHmac } from 'node:crypto';
-import { mkdir, open, readFile, stat, unlink } from 'node:fs/promises';
+import { link, mkdir, open, readFile, stat, unlink } from 'node:fs/promises';
 import { isAbsolute, resolve, join, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createReadStream, createWriteStream } from 'node:fs';
@@ -55,6 +55,17 @@ function createLocalAdapter(root) {
       await mkdir(join(root, dirname(key)), { recursive: true });
       const path = join(root, key);
       const metaPath = localMetadataPath(root, key);
+      let linked = false;
+      try {
+        // Temp upload and local storage often share a filesystem. An atomic
+        // hard link avoids writing a second full-sized copy while preserving
+        // exclusive-create semantics and the request temp file until DB commit.
+        await link(file.path, path);
+        linked = true;
+      } catch (error) {
+        if (error?.code === 'EEXIST') throw error;
+        if (!['EXDEV', 'EPERM', 'EACCES', 'ENOSYS', 'ENOTSUP', 'EOPNOTSUPP'].includes(error?.code)) throw error;
+      }
       let bytesWritten = 0;
       const digest = createHash('sha256');
       const verifier = new Transform({ transform(chunk, _encoding, callback) {
@@ -66,7 +77,15 @@ function createLocalAdapter(root) {
         else callback();
       }});
       try {
-        await pipeline(createReadStream(file.path), verifier, createWriteStream(path, { flags: 'wx', mode: 0o600 }));
+        if (linked) {
+          for await (const chunk of createReadStream(path)) {
+            bytesWritten += chunk.length;
+            digest.update(chunk);
+          }
+          if (bytesWritten !== file.size || digest.digest('hex') !== file.sha256) throw new Error('UPLOAD_INTEGRITY_CHECK_FAILED');
+        } else {
+          await pipeline(createReadStream(file.path), verifier, createWriteStream(path, { flags: 'wx', mode: 0o600 }));
+        }
       } catch (error) {
         if (error?.code === 'EEXIST') throw error;
         await unlink(path).catch(() => {});
@@ -320,4 +339,3 @@ export const persistentUploadsConfigured = storageProvider === 's3' || Boolean(
 export const storageProviderStatus = Object.freeze({ provider: storageProvider, configured: storageProvider === 'local' || Boolean(activeStorage), persistentConfigured: persistentUploadsConfigured });
 
 export function createLocalUploadStorage(root) { return createLocalAdapter(resolve(root)); }
-
