@@ -3,7 +3,7 @@ import { requestId } from "./src/request-id.js";
 import { requestOriginAllowed } from "./src/request-origin.js";
 import { applySecurityHeaders } from "./src/http-security-headers.js";
 import { readJson as readJsonBody } from "./src/request-json.js";
-import { receiveRawToTemp, maxBufferedUploadBytes } from "./src/request-raw.js";
+import { receiveRawToTemp, maxBufferedUploadBytes, cleanupStaleUploadTempDirs } from "./src/request-raw.js";
 import { loginThrottle } from "./src/login-throttle.js";
 import { createReadStream } from "node:fs";
 import { createGzip } from "node:zlib";
@@ -83,6 +83,7 @@ import { exportAdminAudit, adminIncidentState, listAdminReviews, moderateAdminRe
 import { listWebsitePages, getWebsitePage, createWebsitePage, saveWebsiteDraft, publishWebsitePage, listWebsiteVersions, restoreWebsiteVersion, getWebsiteStudioWorkspace, saveWebsiteStudioWorkspace, publishWebsiteStudioWorkspace, registerWebsiteMedia, saveWebsiteTemplate, saveWebsiteComponent, publicWebsiteContent } from "./src/website-studio.js";
 
 const root = resolve(fileURLToPath(new URL(".", import.meta.url)));
+await cleanupStaleUploadTempDirs().catch(error => console.error("upload_temp_cleanup_failed", error?.code || "UNKNOWN"));
 const port = Number(process.env.PORT || 10000);
 const host = process.env.HOST || "0.0.0.0";
 const startedAt = new Date().toISOString();
@@ -132,8 +133,21 @@ async function receiveUploadTemp(req, res, sizeError) {
       json(res, 413, { error: "PAYLOAD_TOO_LARGE" });
       return null;
     }
+    if (error?.message === "UPLOAD_CLIENT_ABORTED" || req.destroyed || res.destroyed) return null;
     if (error?.message === "UPLOAD_CONCURRENCY_LIMIT") {
+      res.shouldKeepAlive = false;
+      res.setHeader("connection", "close");
       json(res, 429, { error: error.message });
+      return null;
+    }
+    if (error?.message === "UPLOAD_QUEUE_TIMEOUT") {
+      res.shouldKeepAlive = false;
+      res.setHeader("connection", "close");
+      json(res, 429, { error: error.message });
+      return null;
+    }
+    if (error?.message === "UPLOAD_TIMEOUT") {
+      json(res, 408, { error: error.message });
       return null;
     }
     throw error;
