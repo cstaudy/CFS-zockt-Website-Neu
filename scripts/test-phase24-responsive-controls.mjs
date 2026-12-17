@@ -11,16 +11,17 @@ const [uiCss, builderCss, websiteCss, dockScript] = await Promise.all([
 ]);
 assert.match(dockScript, /Mobile Hauptnavigation/);
 assert.match(dockScript, /"Konto"/);
+assert.match(dockScript, /dockLink\("\/pages\/dashboard\.html","Start"/);
 
 const browser = await chromium.launch({ headless: true });
 let cases = 0;
 try {
-  for (const width of [320, 390, 768]) {
+  for (const width of [320, 360, 390, 414, 768]) {
     const page = await browser.newPage({ viewport: { width, height: 800 } });
     await page.setContent(`<body class="creator-workspace cfs-ui-v3 cfs-os-v24 cfs-mobile-dock-ready">
       <main style="min-height:1100px"><h1>Dashboard</h1></main>
       <nav class="cfs-mobile-dock cfs-mobile-only" aria-label="Mobile Hauptnavigation">
-        <a href="#dashboard"><span class="cfs-mobile-dock-icon" aria-hidden="true">⌂</span><span>Dashboard</span></a>
+        <a href="#dashboard"><span class="cfs-mobile-dock-icon" aria-hidden="true">⌂</span><span>Start</span></a>
         <a href="#widgets"><span class="cfs-mobile-dock-icon" aria-hidden="true">▦</span><span>Widgets</span></a>
         <a href="#stream"><span class="cfs-mobile-dock-icon" aria-hidden="true">◉</span><span>Stream</span></a>
         <a href="#account"><span class="cfs-mobile-dock-icon" aria-hidden="true">◎</span><span>Konto</span></a>
@@ -32,14 +33,17 @@ try {
         const r = item.getBoundingClientRect();
         const icon = item.querySelector(".cfs-mobile-dock-icon").getBoundingClientRect();
         const label = item.querySelector(":scope > span:last-child").getBoundingClientRect();
+        const labelNode = item.querySelector(":scope > span:last-child");
         return { left: r.left, right: r.right, width: r.width, height: r.height,
-          iconCenter: icon.left + icon.width / 2, labelCenter: label.left + label.width / 2 };
+          iconCenter: icon.left + icon.width / 2, labelCenter: label.left + label.width / 2,
+          labelOverflow: labelNode.scrollWidth > labelNode.clientWidth };
       }));
       assert.equal(measurements.length, 5);
       for (const item of measurements) {
         assert(item.left >= -0.5 && item.right <= width + 0.5, `Dock target exceeds ${width}px viewport`);
         assert(item.width >= 44 && item.height >= 44, `Dock target misses touch size at ${width}px: ${JSON.stringify(item)}`);
         assert(Math.abs(item.iconCenter - item.labelCenter) <= 2, `Dock icon and label are misaligned at ${width}px`);
+        assert.equal(item.labelOverflow, false, `Dock label is clipped at ${width}px`);
       }
     } else {
       assert.equal(await page.locator(".cfs-mobile-dock").evaluate(node => getComputedStyle(node).display), "none",
