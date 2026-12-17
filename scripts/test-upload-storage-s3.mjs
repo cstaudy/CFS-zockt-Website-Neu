@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { createHash, createHmac } from "node:crypto";
 import { createServer } from "node:http";
 import { once } from "node:events";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 const objects = new Map();
 const digest = value => createHash("sha256").update(value).digest("hex");
@@ -40,7 +43,18 @@ const server = createServer(async (req, res) => {
     res.writeHead(200, { "content-length": object.bytes.length, "x-amz-meta-cfs-sha256": object.sha,
       "x-amz-meta-cfs-content-type": object.type }).end(); return;
   }
-  if (req.method === "GET") { res.writeHead(200, { "content-length": object.bytes.length }).end(object.bytes); return; }
+  if (req.method === "GET") {
+    const range = /^bytes=(\d+)-(\d+)$/.exec(req.headers.range || "");
+    if (range) {
+      const start = Number(range[1]);
+      const end = Math.min(Number(range[2]), object.bytes.length - 1);
+      if (start >= object.bytes.length || end < start) { res.writeHead(416).end(); return; }
+      const bytes = object.bytes.subarray(start, end + 1);
+      res.writeHead(206, { "content-length": bytes.length, "content-range": `bytes ${start}-${end}/${object.bytes.length}` }).end(bytes);
+      return;
+    }
+    res.writeHead(200, { "content-length": object.bytes.length }).end(object.bytes); return;
+  }
   if (req.method === "DELETE") { objects.delete(key); res.writeHead(204).end(); return; }
   res.writeHead(405).end();
 });
@@ -50,6 +64,7 @@ const address = server.address();
 const keys = ["ASSET_STORAGE_PROVIDER", "ASSET_STORAGE_BUCKET", "ASSET_STORAGE_ENDPOINT",
   "ASSET_STORAGE_REGION", "ASSET_STORAGE_ACCESS_KEY_ID", "ASSET_STORAGE_SECRET_ACCESS_KEY", "NODE_ENV"];
 const original = Object.fromEntries(keys.map(key => [key, process.env[key]]));
+const tempDir = await mkdtemp(join(tmpdir(), "cfs-s3-stream-test-"));
 Object.assign(process.env, {
   ASSET_STORAGE_PROVIDER: "s3", ASSET_STORAGE_BUCKET: "ci-storage",
   ASSET_STORAGE_ENDPOINT: `http://127.0.0.1:${address.port}`,
@@ -67,9 +82,29 @@ try {
   assert.match(created.sha256, /^[0-9a-f]{64}$/);
   assert.deepEqual((await uploadStorage.head(key)).size, bytes.length);
   assert.deepEqual((await uploadStorage.get(key)).bytes, bytes);
+  const streamBytes = Buffer.alloc(2 * 1024 * 1024, 0x5a);
+  const streamPath = join(tempDir, "stream-input.bin");
+  await writeFile(streamPath, streamBytes);
+  const streamKey = "123e4567-e89b-42d3-a456-426614174000-123e4567-e89b-42d3-a456-426614174125.png";
+  const streamed = await uploadStorage.putFile(streamKey, { path: streamPath, size: streamBytes.length, sha256: digest(streamBytes) }, { contentType: "image/png" });
+  assert.equal(streamed.size, streamBytes.length);
+  assert.deepEqual((await uploadStorage.get(streamKey)).bytes, streamBytes, "S3 adapter streams file bodies without Buffer API");
+  await uploadStorage.delete(streamKey);
+  const wholeStream = await uploadStorage.openRead(key);
+  const wholeChunks = [];
+  for await (const chunk of wholeStream.stream) wholeChunks.push(chunk);
+  assert.deepEqual(Buffer.concat(wholeChunks), bytes, "whole-object reads use a verified stream");
+  const rangeStream = await uploadStorage.openRead(key, { start: 2, end: 8 });
+  const rangeChunks = [];
+  for await (const chunk of rangeStream.stream) rangeChunks.push(chunk);
+  assert.equal(rangeStream.statusCode, 206);
+  assert.deepEqual(Buffer.concat(rangeChunks), bytes.subarray(2, 9));
+  await assert.rejects(uploadStorage.openRead(key, { start: bytes.length, end: bytes.length }), { message: "UPLOAD_RANGE_INVALID" });
   await assert.rejects(uploadStorage.put(key, bytes), { message: "UPLOAD_OBJECT_ALREADY_EXISTS" });
   objects.get(key).bytes = Buffer.from("tampered synthetic bytes");
   await assert.rejects(uploadStorage.get(key), { message: "UPLOAD_INTEGRITY_CHECK_FAILED" });
+  const tamperedRead = await uploadStorage.openRead(key);
+  await assert.rejects(async () => { for await (const _chunk of tamperedRead.stream) {} }, { message: "UPLOAD_INTEGRITY_CHECK_FAILED" });
   assert.equal(await uploadStorage.delete(key), true);
   assert.equal(await uploadStorage.delete(key), false);
   const rollbackKey = "123e4567-e89b-42d3-a456-426614174000-123e4567-e89b-42d3-a456-426614174124.png";
@@ -83,6 +118,7 @@ try {
     if (original[key] === undefined) delete process.env[key];
     else process.env[key] = original[key];
   }
+  await rm(tempDir, { recursive: true, force: true });
   server.close();
 }
 console.log("S3-compatible adapter: local fake endpoint verified SigV4 request shape, private object CRUD, conditional create, metadata and integrity failure. No cloud account or service was used.");
