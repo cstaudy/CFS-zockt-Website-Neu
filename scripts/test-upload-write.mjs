@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
@@ -7,6 +7,7 @@ import { storeUploadWithRecord } from "../src/upload-write.js";
 import { createLocalUploadStorage } from "../src/upload-storage.js";
 
 const root = await mkdtemp(join(tmpdir(), "cfs-upload-atomic-test-"));
+let sameFilesystemPromotion = false;
 try {
   const bytes = Buffer.from("CI-ONLY-PRIVATE-BYTES");
   let observedFileDuringRegistration = false;
@@ -36,6 +37,23 @@ try {
   }, { contentType: "image/png" });
   assert.equal(fileReceipt.size, bytes.length);
   assert.deepEqual(await readFile(join(root, "stream-copy.png")), bytes, "Local storage accepts a digest-verified file stream");
+  const [sourceInfo, destinationInfo] = await Promise.all([
+    stat(join(root, "valid-test.png")), stat(join(root, "stream-copy.png"))
+  ]);
+  sameFilesystemPromotion = sourceInfo.dev === destinationInfo.dev && sourceInfo.ino === destinationInfo.ino;
+  if (sameFilesystemPromotion) assert(destinationInfo.nlink >= 2, "Same-filesystem local promotion reuses the upload inode");
+
+  const incomingPath = join(root, "incoming-upload.bin");
+  await writeFile(incomingPath, bytes, { flag: "wx" });
+  const incoming = { path: incomingPath, size: bytes.length,
+    sha256: createHash("sha256").update(bytes).digest("hex") };
+  const incomingFailure = new Error("CI simulated metadata transaction failure after streamed promotion");
+  await assert.rejects(storeUploadWithRecord("promoted-then-rolled-back.png", incoming, async () => {
+    throw incomingFailure;
+  }, root), error => error === incomingFailure);
+  assert.deepEqual(await readFile(incomingPath), bytes,
+    "A failed metadata transaction removes the promoted destination but retains the request temp file for caller cleanup");
+  await assert.rejects(readFile(join(root, "promoted-then-rolled-back.png")), { code: "ENOENT" });
 
   const rejected = new Error("CI simulated PostgreSQL constraint failure");
   let attempted = 0;
@@ -48,7 +66,7 @@ try {
     "Preserve the exact original database error"
   );
   assert.equal(attempted, 1);
-  assert.deepEqual((await readdir(root)).filter(name => !name.startsWith(".")).sort(), ["stream-copy.png", "valid-test.png"],
+  assert.deepEqual((await readdir(root)).filter(name => !name.startsWith(".")).sort(), ["incoming-upload.bin", "stream-copy.png", "valid-test.png"],
     "Failed metadata registration must remove only its own newly created file");
 
   // wx must refuse collisions BEFORE entering the compensation catch: otherwise
@@ -72,7 +90,7 @@ try {
       { message: "INVALID_UPLOAD_STORAGE_REQUEST" }
     );
   }
-  assert.deepEqual((await readdir(root)).filter(name => !name.startsWith(".")).sort(), ["occupied.webp", "stream-copy.png", "valid-test.png"],
+  assert.deepEqual((await readdir(root)).filter(name => !name.startsWith(".")).sort(), ["incoming-upload.bin", "occupied.webp", "stream-copy.png", "valid-test.png"],
     "Invalid names must not write to disk or call registration");
   await assert.rejects(
     storeUploadWithRecord("invalid.png", "not-bytes", async () => {}, root),
@@ -81,4 +99,4 @@ try {
 } finally {
   await rm(root, { recursive: true, force: true });
 }
-console.log("Upload compensation: successful writes persist; DB failure removes orphan; wx collision cannot delete previous files.");
+console.log(`Upload compensation: successful writes persist; DB failure removes orphan; wx collision cannot delete previous files; local same-filesystem promotion reused inode=${sameFilesystemPromotion}.`);
