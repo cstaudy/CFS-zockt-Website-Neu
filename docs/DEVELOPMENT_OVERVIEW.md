@@ -1,0 +1,127 @@
+# CFS Zockt – zentrale Entwicklungsübersicht
+
+Stand: 28.11.2026
+Arbeitsbranch: `security/staging-neon-tls-20261125`
+Ausgangs-HEAD dieses Arbeitspakets: `3f9bd3a220890946def60ebb19604d2a36a4beb0`
+
+## Statuswerte
+
+- **OFFEN** – noch nicht begonnen oder nicht ausreichend spezifiziert
+- **IN ARBEIT** – aktuell bearbeitet
+- **IMPLEMENTIERT** – Quellcode oder Dokumentation ist vorhanden
+- **GETESTET** – der relevante lokale Test ist erfolgreich gelaufen
+- **BLOCKIERT** – eine externe Abhängigkeit oder eine ausdrücklich nicht erlaubte Ausführung fehlt
+- **ABGESCHLOSSEN** – implementiert, getestet, dokumentiert und ohne offene Abnahmebedingung
+
+## Baseline und Teststand
+
+| Bereich | Status | Tatsächlicher Nachweis / offene Grenze |
+|---|---|---|
+| Repository und Entwicklungsbranch | GETESTET | Checkout auf `security/staging-neon-tls-20261125`; dieser Auftrag startete bei `c84c549` |
+| Website-3-Mastercode | IMPLEMENTIERT | `index.html`, `server.js`, `src/`, `pages/`, `migrations/` an der Projektwurzel; Archive unter `_codex_sources/` bleiben Read-only-Referenzen |
+| HTML-Seiten | IMPLEMENTIERT | 59 HTML-Dateien im Responsive-Vertrag geprüft |
+| Datenbankmigrationen | IMPLEMENTIERT | Migrationen 001–027; 026 ist Passwort-Recovery, 027 bindet Launcher-Jobs an das exakt claimende Gerät |
+| Automatisierte Prüfung | GETESTET | `npm ci --no-audit --no-fund` und vollständiges `npm run check` mit separatem Temp-npm-Cache erfolgreich; neue Status-/Katalog-/Backup-Verträge eingeschlossen |
+| PostgreSQL-18-Integration | BLOCKIERT | Statischer PG18-Backupvertrag und sichere Verweigerung sind getestet; lokale Bash/Docker- und disposable PostgreSQL-18-Abnahme fehlen in dieser Umgebung. Keine produktive DB wurde angesprochen |
+| Externe Provider | BLOCKIERT | Twitch, TikTok, PlayStation und Discord-Statistik benötigen echte, nicht im Repository gespeicherte Zugangsdaten bzw. Providerfreigaben |
+| Browser-/Screenshot-Abnahme | GETESTET | Öffentliche Startseite und Login wurden bei 320/375/390/430/768/1280/1920 px im lokalen Browser geprüft; bei 768 px wurde die Startseiten-Navigation auf das mobile Menü umgestellt. Geschützte Seiten bleiben ohne Testkonto BLOCKIERT |
+
+## Masterplan nach Funktionsbereich
+
+| Funktionsbereich | Status | Ist-Stand und nächste prüfbare Aufgabe |
+|---|---|---|
+| Startseite, Über mich, Community, Spiele | GETESTET | Seiten und API-Fallbacks vorhanden; echte Werte werden nur aus bestätigten Quellen angezeigt. Öffentliche Browseransicht visuell geprüft |
+| Login und Registrierung | GETESTET | Login-/Registrierungsansicht, Tabs, mobile Darstellung und neutrale Recovery-Einstiegspunkte geprüft |
+| Passwort-Recovery | GETESTET | Einmalige Tokenverwendung, Ablauf, transaktionaler Versand, Account-/IP-Limits und parallele Anfragen regressionsgetestet |
+| E-Mail-Verifizierung | GETESTET | Sichtbarer Status, erneuter Versand, Resend-Fehler, Ablauf, atomare einmalige Tokenverwendung und parallele Requests im Vertrags-/Concurrency-Test bestanden; Live-Mail-/DB-Abnahme bleibt stagingabhängig |
+| Admin-Navigation und Berechtigungen | GETESTET | Gemeinsame Account-Projektion; Admin nur bei übereinstimmender Betreiber-E-Mail, Rolle `admin` und bestätigter E-Mail. Browser-/Live-DB-Abnahme bleibt separat |
+| Creator Dashboard und Creator Suite | IMPLEMENTIERT | Werkzeuge, Projekte und API-Adapter vorhanden; authentifizierte Ende-zu-Ende-Abnahme ist ohne isolierte DB/Session BLOCKIERT |
+| Stream Studio, Widget, Scene, Cut, Audio | IMPLEMENTIERT | Website- und Persistenzpfade vorhanden; OBS-/Desktop-Funktionen werden nicht als Browserfunktion vorgetäuscht |
+| Streamdesign-Katalog | IMPLEMENTIERT | 31 Katalogwelten und 16 Varianten referenziert; vorhandene WebPs sind nur Vorschauen, echte animierte Originalmotive fehlen |
+| Twitch / TikTok / PlayStation / Discord | IMPLEMENTIERT | Websitepfade und neutrale Fallbacks vorhanden; reale Provider- bzw. Gerätedaten bleiben BLOCKIERT ohne autorisierte Konfiguration |
+| Shop und Zahlungen | BLOCKIERT | Katalog-/PayPal-Vorbereitung vorhanden; kostenpflichtige Käufe bleiben bis Provider-, Rechts- und Abnahmetests gesperrt |
+| Datenschutz und Kontowerkzeuge | IMPLEMENTIERT | Sessions, Export, Kontolöschung, MFA- und Passkey-Oberflächen vorhanden; reale Accountabnahme bleibt DB-abhängig |
+| Responsive Design und Barrierefreiheit | GETESTET | Gemeinsames Designsystem, Fokus-/Skip-Mechanismen und Breakpoints 980/760/520 vorhanden; Startseiten-Shell nutzt bis 820 px das zugängliche mobile Menü |
+| Persistente Speicherung | IMPLEMENTIERT | PostgreSQL-Projekte, Sessions, Upload-Speicher und Quota-Pfade vorhanden; isolierte Ende-zu-Ende-Abnahme noch offen |
+| Backup und Wiederherstellung | ABGESCHLOSSEN | Vorheriger Migrationsnachweis mit unabhängiger Neon-Sicherung und isolierter Wiederherstellung bleibt dokumentiert; in diesem Auftrag keine neuen Produktions-Backups |
+
+## Abgleich der GitHub-Entwürfe
+
+Die Entwürfe wurden gelesen und selektiv geprüft. Es wurde kein Pull Request blind gemergt und keine vollständige Datei aus einem Entwurf ersetzt.
+
+| Entwurf | Ergebnis | Übernommene bzw. bewusst nicht übernommene Punkte |
+|---|---|---|
+| PR #103 Passwort-Recovery | IMPLEMENTIERT / GETESTET | Migration 026, persistente Account-/IP-Limits, deterministische Advisory-Lock-Reihenfolge, neutrale Antworten, Mail-Rollback und Regressionstests übernommen; der vorhandene transaktionale Tokenverbrauch blieb erhalten |
+| PR #108 Neon-TLS/Zielprüfung | IMPLEMENTIERT / GETESTET | Striktes `rejectUnauthorized` aus dem bestehenden Code beibehalten; zusätzliche read-only Zielprüfung für exakten Neon-Host, Datenbanknamen, `sslmode=verify-full` und erlaubte URL-Parameter ergänzt |
+| PR #109 Migrationssicherheit | IMPLEMENTIERT / GETESTET | Manifestprüfung auf gültige, lückenlose und sortierte Dateinamen vor jedem DB-Zugriff ergänzt; Ledger- und Baseline-Guards bleiben aktiv |
+| PR #117 Admin-Sicherheit | IMPLEMENTIERT / GETESTET | Einheitliche `accountAccessView`-Projektion ergänzt; Rollenlisten in Creator Settings entfernt; Passwort-Hashes bleiben außerhalb von API-/Login-Projektionen |
+| PR #121 Launcher-Gerätezuordnung | IMPLEMENTIERT / GETESTET | Migration 027 und exakte `claimed_by_device`-Prädikate für Claim/Update ergänzt; E2E-DB-Abnahme bleibt CI-/isoliert-datenbankabhängig |
+| PR #107 Entwicklungsplan | ABGEGLICHEN | Roadmap und technische Inventur als Grundlage verwendet; Multi-Publisher bleibt entsprechend der Vorgabe pausiert |
+
+### Auftrag 04 – selektive Grundintegration
+
+| Bereich | Status | Tatsächlicher Nachweis / Grenze |
+|---|---|---|
+| PR #122 / Backup-Testkorrektur | GETESTET | Externer erfolgreicher Workflow `46128783131` berücksichtigt; `3cffc528` selektiv übernommen: Manifestanzahl statt `25`, zusätzliche Recovery-/Launcher-/Job-Fingerprints |
+| Migration 026 Audit | GETESTET | PR-103-Datei aus `244cd66` mit SHA-256 `8890594f…` gegen aktuelle Datei `86032e51…` geprüft; Abweichung dokumentiert, keine angewandte Migration oder Ledgerzeile umgeschrieben |
+| Migration 027 / Launcher-Claim | GETESTET | Bestehende Migration und Claim-Prädikate erhalten; bestehender isolierter PG18-HTTP-Lauf deckt parallele Geräte-/Jobgrenzen ab |
+| Recovery-/Passwort-Paralleltest | IMPLEMENTIERT | Neuer echter PG18-Test in `scripts/test-auth-concurrency-pg18.mjs`, im GitHub-Workflow nach `npm run migrate` verdrahtet; lokal ohne disposable PG18 nicht ausführbar |
+| PR #110 Provider-Capabilities | IMPLEMENTIERT / GETESTET | Read-only, accountgebundene Scope-/Ablaufmetadaten; keine Tokenprojektion, keine Publishing-Freigabe; Vertrags- und UI-Test PASS |
+| PR #118 Status-Evidence | IMPLEMENTIERT / GETESTET | Frische/alte/future Heartbeats, Providerstatus und unbekannte Zustände; keine erfundenen Live-/Release-Signale |
+| PR #119 Creator-Setup | IMPLEMENTIERT / GETESTET | Vorhandene `creator_settings`-Zeile, Account-Lock, Content-Version, Namespace-Schutz; statischer Vertrag PASS, positiver PG18-Lauf CI |
+| PR #120 Modulkatalog | IMPLEMENTIERT / GETESTET | 16 vorhandene Ziele, echte Quoten, getrennte Navigation/Runtime/Produktionsstatus; statischer Vertrag PASS |
+| Authentifizierte Browserabnahme | BLOCKIERT | Keine isolierte synthetische PostgreSQL-18-Session und kein verfügbarer Browser-Testlauf in dieser Umgebung; keine geschützten Screenshots als PASS ausgegeben |
+
+### Auftrag 05 – technische Restabnahme und Launcher-/OBS-Vorbereitung
+
+| Bereich | Status | Tatsächlicher Nachweis / Grenze |
+|---|---|---|
+| PR #123 | GETESTET | Read-only geprüft; zwei Test-/Dokumentationscommits, GitHub-Workflow `46152877978` vollständig erfolgreich |
+| Integrierte Creator-/Launcher-HTTP-Fälle | IMPLEMENTIERT / GETESTET | Setup-Validierung, Versionskonflikte, Konto-Isolation, exakte Geräte-Claims und fremde Jobtypen in `scripts/test-account-creator-flow.mjs` ergänzt |
+| Migration 026 Konsolidierungsstrategie | IMPLEMENTIERT / BLOCKIERT | Read-only-Befund aus PR #123 mit CRLF-Ledger-Hash `58f7d968…`, PR-103-LF-Hash `8890594f…` und aktueller Staging-Datei `86032e51…`; kein direkter Ledgerzugriff, keine Ledger-/SQL-Änderung |
+| Launcher-/OBS-Bestand | IMPLEMENTIERT / BLOCKIERT | Website-Device-Link, Heartbeat, OBS-Status, Browserquellen und Exportjobs nachgewiesen; echte Windows-/OBS-/Aufnahme-/Installer-Abnahme fehlt |
+| Geschützte Browserabnahme | BLOCKIERT | Browserhost und isolierte synthetische PG18-Session waren lokal nicht verfügbar; keine Screenshots als bestanden ausgegeben |
+
+### Auftrag 06 – Desktop-Launcher- und OBS-Grundintegration
+
+| Bereich | Status | Tatsächlicher Nachweis / Grenze |
+|---|---|---|
+| Ausgangscommit | GETESTET | Lokaler Ausgangs-HEAD `1d67ce9ef3c68e4430daaede4a309bdca0b12efb`; Branch `security/staging-neon-tls-20261125`; Arbeitsbaum vor Änderungen sauber |
+| Website-3-Launcher-Verträge | IMPLEMENTIERT / BLOCKIERT | Device-Registrierung, authentifizierte Bestätigung, Heartbeat, Widerruf und exakter Export-Claim; parallele Bestätigung und Widerruf laufender Jobs als PG18-E2E ergänzt, positiver Lauf wartet auf isolierte DB/CI |
+| Referenz-Launcher 0.47.31 | GEPRÜFT / BLOCKIERT | Referenzcommit `e6af25b9701ffaaf808e12d0e0c7300efe2a8fe5` erwartet anderen Device-Link- und `/api/bridge/*`-Vertrag; keine blinde Übernahme |
+| Electron-/IPC-Sicherheitsmuster | GEPRÜFT | Referenz nutzt `contextIsolation`, `nodeIntegration=false`, `sandbox` und begrenzte IPC-Methoden; aktuelles Website-Repository enthält keine Desktop-Laufzeit |
+| OBS read-only Grundintegration | VORBEREITET / BLOCKIERT | Referenz-Controller und Auth-/Allowlist-Verhalten dokumentiert; kein lokaler OBS-Testdienst und kein read-only Desktop-Controller im aktuellen Checkout |
+| Lokale Zugangsdaten | VORBEREITET | Referenz nutzt Electron `safeStorage`; Website 3 speichert keine Desktop-Provider-Secrets; vollständige Lizenz-/Desktopfreigabe vor Übernahme offen |
+| Migration 026 | BLOCKIERT | Unverändert; Ledger-/Prüfsummenklärung bleibt notwendiger Release-Gate |
+| Vollständige geschützte Browserabnahme | BLOCKIERT | Isolierte PG18-Session, authentifizierte Screenshots und echte OBS-/Windows-Abnahme fehlen |
+
+## Aktuelles Arbeitspaket – Nachweis
+
+| Paket | Status | Nachweis / Grenze |
+|---|---|---|
+| Lockfile-Abhängigkeiten | GETESTET | `npm ci --no-audit --no-fund` mit temporärem Cache außerhalb des Projekts erfolgreich |
+| Sicherheitskonsolidierung | GETESTET | Recovery-, E-Mail-, Admin-, Neon-Ziel-, Migrations- und Launcher-Verträge erfolgreich |
+| Responsive HTML-Vertrag | GETESTET | 59 Seiten mit `lang` und Viewport-Meta; gemeinsame Breakpoints 980/760/520 |
+| Browser-Screenshots | GETESTET | Tatsächliche lokale Browseransichten vor/nach der 768-px-Navigationskorrektur sowie bei den geforderten Breiten; der nachfolgende PNG-Export war nach einem Browserhost-Abbruch nicht wiederholbar und wurde nicht als vollständiger Nachweis ausgegeben. Keine neuen Markenassets oder CSS-Konkurrenzschicht |
+| Authentifizierte Creator-/Admin-Seiten | BLOCKIERT | Ohne isolierte synthetische PostgreSQL-18-Datenbank und Session keine verantwortbare praktische Abnahme; unauthentifizierte Aufrufe redirecten erwartungsgemäß zum Login |
+| Produktiv veröffentlicht | BLOCKIERT | Kein Produktionsdeployment und kein Merge in `main` im Rahmen dieses Auftrags |
+
+## Sicherheits- und Betriebsgrenzen
+
+- Keine produktive Neon-Datenbank, Render-Umgebungsvariable oder Produktionsbereitstellung wurde verändert.
+- TLS bleibt strikt; keine `rejectUnauthorized`-Abschwächung und kein `DATABASE_SSL=false` für entfernte Ziele.
+- Keine Passwörter, Token, API-Schlüssel, Dumps oder echten Providerdaten in Git, Chat oder Testprotokollen.
+- Keine neuen Originaldesigns oder erfundenen Providerstatistiken.
+- Migration 027 muss vor einem Launcher-Produktiveinsatz im Ziel-Ledger vorhanden sein; die Release-Readiness-Prüfung blockiert sonst fail-closed.
+- Rollback der Codeänderungen erfolgt über den vorherigen Commit/Branchstand. Datenbankmigrationen und produktive Umschaltungen bleiben separat freigabepflichtig.
+
+## Nächste Arbeitspakete
+
+| Priorität | Paket | Status |
+|---|---|---|
+| P0 | Isolierte PostgreSQL-18-DB für Migration-/Launcher-/Creator-E2E-Abnahme bereitstellen | BLOCKIERT |
+| P1 | Authentifizierte Browserabnahme der Creator-Suite und Admin-Seiten mit synthetischen Konten | BLOCKIERT |
+| P1 | Provider-Abnahmen für Twitch, TikTok, PlayStation und Discord | BLOCKIERT |
+| P1 | API-/Frontend-Inventar je Seite mit echten Leer-/Fehlerzuständen vervollständigen | OFFEN |
+| P2 | Original-Streammotive oder separat freigegebener Kreativauftrag | BLOCKIERT |
+| P2 | Multi-Publisher | BLOCKIERT / pausiert gemäß Auftrag |
