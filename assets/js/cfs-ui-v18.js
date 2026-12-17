@@ -2852,7 +2852,7 @@
     dock.setAttribute("aria-label","Mobile Hauptnavigation");
 
     dock.append(
-      dockLink("/pages/dashboard.html","Dashboard","\u2302"),
+      dockLink("/pages/dashboard.html","Start","\u2302"),
       dockLink("/pages/widget-studio.html","Widgets","\u25a6"),
       dockLink("/pages/stream-studio.html","Stream","\u25c9"),
       dockLink("/pages/account.html","Konto","\u25ce")
