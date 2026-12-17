@@ -129,7 +129,7 @@ async function receiveUploadTemp(req, res, sizeError) {
       return null;
     }
     if (error?.message === "PAYLOAD_TOO_LARGE") {
-      json(res, 413, { error: sizeError });
+      json(res, 413, { error: "PAYLOAD_TOO_LARGE" });
       return null;
     }
     if (error?.message === "UPLOAD_CONCURRENCY_LIMIT") {
