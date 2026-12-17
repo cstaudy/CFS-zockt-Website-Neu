@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { access, readFile, stat } from "node:fs/promises";
+import { access, mkdtemp, readFile, rm, stat, utimes, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { Readable } from "node:stream";
-import { receiveRawToTemp } from "../src/request-raw.js";
+import { cleanupStaleUploadTempDirs, getStreamUploadQueueState, receiveRawToTemp } from "../src/request-raw.js";
 
 const source = Buffer.from("streamed synthetic upload body");
 const request = Readable.from([source.subarray(0, 7), source.subarray(7)]);
@@ -80,5 +82,62 @@ const declaredLarge = Readable.from([]);
 declaredLarge.headers = { "content-length": "2048" };
 await assert.rejects(receiveRawToTemp(declaredLarge, 1024), { status: 413, message: "PAYLOAD_TOO_LARGE" });
 
-console.log(`Streaming HTTP ingress: chunked body, incremental digest, exact 16 MiB cap, size rejection, client interruption and temporary-file cleanup passed; sampled RSS peak=${peakRss} bytes (delta=${peakRss-rssBefore} bytes).`);
+function heldRequest(gate) {
+  const req = Readable.from((async function* () {
+    await gate;
+    yield Buffer.from("held body");
+  })());
+  req.headers = {};
+  return req;
+}
+let releaseHeld;
+const heldGate = new Promise(resolve => { releaseHeld = resolve; });
+const heldA = receiveRawToTemp(heldRequest(heldGate));
+const heldB = receiveRawToTemp(heldRequest(heldGate));
+await new Promise(resolve => setImmediate(resolve));
+assert.deepEqual(getStreamUploadQueueState(), { active: 2, queued: 0 });
+const timedQueueReq = Readable.from([]);
+timedQueueReq.headers = {};
+await assert.rejects(receiveRawToTemp(timedQueueReq, 1024, { queueTimeoutMs: 15 }),
+  { status: 429, message: "UPLOAD_QUEUE_TIMEOUT" });
+assert.deepEqual(getStreamUploadQueueState(), { active: 2, queued: 0 }, "timed-out waiter leaves no queue entry");
+releaseHeld();
+const [heldResultA, heldResultB] = await Promise.all([heldA, heldB]);
+await Promise.all([heldResultA.cleanup(), heldResultB.cleanup()]);
+assert.deepEqual(getStreamUploadQueueState(), { active: 0, queued: 0 }, "active upload slots are released after cleanup");
 
+let releaseForAbort;
+const abortGate = new Promise(resolve => { releaseForAbort = resolve; });
+const activeForAbort = receiveRawToTemp(heldRequest(abortGate));
+const otherActive = receiveRawToTemp(heldRequest(abortGate));
+await new Promise(resolve => setImmediate(resolve));
+const queuedAbortReq = Readable.from([]);
+queuedAbortReq.headers = {};
+queuedAbortReq.complete = false;
+const queuedAbort = receiveRawToTemp(queuedAbortReq, 1024, { queueTimeoutMs: 1_000 });
+queuedAbortReq.destroy();
+await assert.rejects(queuedAbort, { status: 499, message: "UPLOAD_CLIENT_ABORTED" });
+assert.deepEqual(getStreamUploadQueueState(), { active: 2, queued: 0 }, "disconnected queued request releases its wait state");
+releaseForAbort();
+const [abortResultA, abortResultB] = await Promise.all([activeForAbort, otherActive]);
+await Promise.all([abortResultA.cleanup(), abortResultB.cleanup()]);
+
+const slowReq = Readable.from((async function* () {
+  await new Promise(resolve => setTimeout(resolve, 40));
+  yield Buffer.from("late");
+})());
+slowReq.headers = {};
+await assert.rejects(receiveRawToTemp(slowReq, 1024, { uploadTimeoutMs: 10 }),
+  { status: 408, message: "UPLOAD_TIMEOUT" });
+assert.deepEqual(getStreamUploadQueueState(), { active: 0, queued: 0 }, "timed-out stream releases its reservation");
+
+const staleDir = await mkdtemp(join(tmpdir(), "cfs-upload-cleanup-test-"));
+try {
+  await writeFile(join(staleDir, ".cfs-zockt-owner"), "cfs-zockt-website3\n", { flag: "wx" });
+  const old = new Date(Date.now() - 2 * 60 * 60_000);
+  await utimes(staleDir, old, old);
+  assert(await cleanupStaleUploadTempDirs() >= 1, "stale app-owned directory is removed");
+  await assert.rejects(access(staleDir));
+} finally { await rm(staleDir, { recursive: true, force: true }); }
+
+console.log(`Streaming HTTP ingress: chunked body, incremental digest, exact 16 MiB cap, size rejection, client interruption, queue timeout/cancellation, upload deadline, stale-temp cleanup and slot release passed; sampled RSS peak=${peakRss} bytes (delta=${peakRss-rssBefore} bytes).`);
