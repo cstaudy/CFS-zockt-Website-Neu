@@ -121,6 +121,25 @@ function json(res, status, payload) {
   res.end(body);
 }
 
+async function receiveUploadTemp(req, res, sizeError) {
+  try { return await receiveRawToTemp(req); }
+  catch (error) {
+    if (error?.message === "PAYLOAD_EMPTY") {
+      json(res, 400, { error: sizeError });
+      return null;
+    }
+    if (error?.message === "PAYLOAD_TOO_LARGE") {
+      json(res, 413, { error: sizeError });
+      return null;
+    }
+    if (error?.message === "UPLOAD_CONCURRENCY_LIMIT") {
+      json(res, 429, { error: error.message });
+      return null;
+    }
+    throw error;
+  }
+}
+
 async function sharedLimit(req, res, scope, limit, windowSeconds, extraKey = "") {
   let enabled;
   try { enabled = sharedRateLimitsEnabled(); }
@@ -818,7 +837,8 @@ async function handle(req, res) {
   if(url.pathname==="/api/admin/store/catalog"&&method==="POST"){const result=await createAdminCatalogProduct(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,201,result);}
   if(url.pathname==="/api/admin/store/media/upload"&&method==="POST"){
     const admin=await requireAdminMutation(req);if(admin.error)return json(res,admin.status,{error:admin.error,code:admin.code});
-    const temp=await receiveRawToTemp(req);
+    const temp=await receiveUploadTemp(req,res,"INVALID_ASSET_SIZE");
+    if(!temp)return;
     try {const uploaded=await uploadAsset(req,temp);return uploaded.error?json(res,uploaded.status,{error:uploaded.error}):json(res,201,{ok:true,media:uploaded.asset});}
     finally {await temp.cleanup();}
   }
@@ -871,7 +891,8 @@ async function handle(req, res) {
     if(!websitePool)return json(res,503,{error:"WEBSITE_STUDIO_SCHEMA_REQUIRED"});
     try { await websitePool.query("select 1 from website_studio_media limit 0"); }
     catch(error) { return json(res,error?.code==="42P01"?503:500,{error:error?.code==="42P01"?"WEBSITE_STUDIO_SCHEMA_REQUIRED":"WEBSITE_MEDIA_SCHEMA_CHECK_FAILED"}); }
-    const temp=await receiveRawToTemp(req);
+    const temp=await receiveUploadTemp(req,res,"INVALID_ASSET_SIZE");
+    if(!temp)return;
     try {
       const uploaded=await uploadAsset(req,temp);
       if(uploaded.error)return json(res,uploaded.status,{error:uploaded.error});
@@ -950,7 +971,8 @@ async function handle(req, res) {
   if(mediaList&&method==="GET"){const result=await listUserMedia(req,mediaList[1],url);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(mediaList&&method==="POST"){
     if (!await requireAccount(req)) return json(res,401,{error:"AUTHENTICATION_REQUIRED"});
-    const temp=await receiveRawToTemp(req);
+    const temp=await receiveUploadTemp(req,res,"INVALID_MEDIA_SIZE");
+    if(!temp)return;
     try {const result=await uploadUserMedia(req,temp,mediaList[1]);return result.error?json(res,result.status,{error:result.error}):json(res,201,result);}
     finally {await temp.cleanup();}
   }
@@ -1144,7 +1166,8 @@ async function handle(req, res) {
   }
   if (url.pathname === "/api/creator/widget-studio/assets" && method === "POST") {
     if (!await requireAccount(req)) return json(res, 401, { error: "AUTHENTICATION_REQUIRED" });
-    const temp=await receiveRawToTemp(req);
+    const temp=await receiveUploadTemp(req,res,"INVALID_ASSET_SIZE");
+    if(!temp)return;
     try {const result=await uploadAsset(req,temp);return result.error?json(res,result.status,{error:result.error}):json(res,201,result);}
     finally {await temp.cleanup();}
   }
