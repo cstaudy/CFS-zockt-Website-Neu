@@ -55,7 +55,7 @@ export async function receiveRawToTemp(req, maxBytes = maxBufferedUploadBytes) {
     if (size > maxBytes) return callback(Object.assign(new Error("PAYLOAD_TOO_LARGE"), { status: 413 }));
     hash.update(chunk);
     if (prefixSize < 64 * 1024) {
-      const sample = chunk.subarray(0, 64 * 1024 - prefixSize);
+      const sample = Buffer.from(chunk.subarray(0, 64 * 1024 - prefixSize));
       prefixParts.push(sample);
       prefixSize += sample.length;
     }
@@ -95,3 +95,4 @@ export async function readRaw(req, maxBytes = maxBufferedUploadBytes) {
   }
   return Buffer.concat(chunks, bytes);
 }
+
