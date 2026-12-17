@@ -7,6 +7,7 @@ on:
     paths:
       - '.github/workflows/storage-streaming.yml'
       - 'scripts/test-upload-storage-s3mock.mjs'
+      - 'scripts/measure-http-upload-resources.mjs'
       - 'src/upload-storage.js'
       - 'src/request-raw.js'
       - 'src/upload-write.js'
@@ -47,3 +48,12 @@ jobs:
           ASSET_STORAGE_MAX_OBJECT_MB: '128'
           NODE_ENV: test
         run: node scripts/test-upload-storage-s3mock.mjs
+  loopback-http-resource:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Measure loopback HTTP uploads (16/64/256/512 MiB)
+        run: node scripts/measure-http-upload-resources.mjs
