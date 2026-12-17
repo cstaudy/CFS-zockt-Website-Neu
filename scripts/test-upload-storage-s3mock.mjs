@@ -62,8 +62,9 @@ try {
   }));
   assert.equal(concurrent.length, 3);
   assert.equal(await uploadStorage.delete(key), true);
-  await assert.rejects(uploadStorage.head(key), { status: 404 });
+  await assert.rejects(uploadStorage.head(key), error => error?.status === 404 && error?.message === "UPLOAD_OBJECT_NOT_FOUND");
   console.log("S3Mock integration PASS: actual local HTTP SigV4, 64 MiB streaming upload/download, Range, SHA-256, concurrent objects and deletion. This does not claim S3 multipart or restart persistence.");
 } finally {
   await rm(temp, { recursive: true, force: true });
 }
+
