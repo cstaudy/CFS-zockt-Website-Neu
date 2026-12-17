@@ -86,7 +86,12 @@ function createLocalAdapter(root) {
     },
     async head(key) {
       safeKey(key);
-      const info = await stat(join(root, key));
+      let info;
+      try { info = await stat(join(root, key)); }
+      catch (error) {
+        if (missing(error)) throw Object.assign(new Error('UPLOAD_OBJECT_NOT_FOUND'), { status: 404 });
+        throw error;
+      }
       let metadata = null;
       try { metadata = JSON.parse(await readFile(localMetadataPath(root, key), 'utf8')); }
       catch (error) { if (!missing(error)) throw new Error('UPLOAD_METADATA_INVALID'); }
@@ -315,3 +320,4 @@ export const persistentUploadsConfigured = storageProvider === 's3' || Boolean(
 export const storageProviderStatus = Object.freeze({ provider: storageProvider, configured: storageProvider === 'local' || Boolean(activeStorage), persistentConfigured: persistentUploadsConfigured });
 
 export function createLocalUploadStorage(root) { return createLocalAdapter(resolve(root)); }
+
