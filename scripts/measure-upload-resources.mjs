@@ -26,14 +26,26 @@ const root = await mkdtemp(join(tmpdir(), "cfs-storage-resource-benchmark-"));
 const storage = createLocalUploadStorage(join(root, "objects"));
 const chunk = Buffer.alloc(64 * 1024, 0x5a);
 const rows = [];
-async function treeBytes(directory) {
-  let total = 0;
+async function treeBytes(directory, seen = new Set()) {
+  let logical = 0;
+  let allocatedUnique = 0;
   for (const entry of await fs.readdir(directory, { withFileTypes: true })) {
     const path = join(directory, entry.name);
-    if (entry.isDirectory()) total += await treeBytes(path);
-    else if (entry.isFile()) total += (await stat(path)).size;
+    if (entry.isDirectory()) {
+      const nested = await treeBytes(path, seen);
+      logical += nested.logical;
+      allocatedUnique += nested.allocatedUnique;
+    } else if (entry.isFile()) {
+      const info = await stat(path);
+      logical += info.size;
+      const inodeKey = info.ino ? `${info.dev}:${info.ino}` : null;
+      if (!inodeKey || !seen.has(inodeKey)) {
+        if (inodeKey) seen.add(inodeKey);
+        allocatedUnique += Number.isSafeInteger(info.blocks) && info.blocks > 0 ? info.blocks * 512 : info.size;
+      }
+    }
   }
-  return total;
+  return { logical, allocatedUnique };
 }
 
 try {
@@ -53,11 +65,18 @@ try {
 
     const rssStart = process.memoryUsage().rss;
     let rssPeak = rssStart;
-    let tempDiskPeak = await treeBytes(root);
+    const diskStart = await treeBytes(root);
+    let tempDiskLogicalPeak = diskStart.logical;
+    let tempDiskAllocatedPeak = diskStart.allocatedUnique;
     const cpuStart = process.cpuUsage();
     const wallStart = process.hrtime.bigint();
     const sampler = setInterval(() => { rssPeak = Math.max(rssPeak, process.memoryUsage().rss); }, 5);
-    const diskSampler = setInterval(() => { void treeBytes(root).then(bytesNow => { tempDiskPeak = Math.max(tempDiskPeak, bytesNow); }).catch(() => {}); }, 10);
+    const diskSampler = setInterval(() => {
+      void treeBytes(root).then(bytesNow => {
+        tempDiskLogicalPeak = Math.max(tempDiskLogicalPeak, bytesNow.logical);
+        tempDiskAllocatedPeak = Math.max(tempDiskAllocatedPeak, bytesNow.allocatedUnique);
+      }).catch(() => {});
+    }, 10);
     const key = `${randomUUID()}-${profileMiB}m.bin`;
     try {
       const receipt = await storage.putFile(key, { path: sourcePath, size: bytes, sha256: expectedHash });
@@ -68,7 +87,9 @@ try {
       assert.equal(downloadedBytes, bytes);
       assert.equal(actualHash.digest("hex"), expectedHash);
       assert.equal(receipt.sha256, expectedHash);
-      tempDiskPeak = Math.max(tempDiskPeak, await treeBytes(root));
+      const diskNow = await treeBytes(root);
+      tempDiskLogicalPeak = Math.max(tempDiskLogicalPeak, diskNow.logical);
+      tempDiskAllocatedPeak = Math.max(tempDiskAllocatedPeak, diskNow.allocatedUnique);
       const cpu = process.cpuUsage(cpuStart);
       rows.push({
         size_mib: profileMiB,
@@ -79,7 +100,8 @@ try {
         rss_start_bytes: rssStart,
         rss_peak_sampled_bytes: rssPeak,
         rss_delta_sampled_bytes: Math.max(0, rssPeak - rssStart),
-        temp_disk_peak_sampled_bytes: tempDiskPeak,
+        temp_disk_logical_peak_sampled_bytes: tempDiskLogicalPeak,
+        temp_disk_unique_inode_peak_sampled_bytes: tempDiskAllocatedPeak,
         concurrency: 1,
         sha256_verified: true
       });
