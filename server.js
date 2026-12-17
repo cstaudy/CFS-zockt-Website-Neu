@@ -1,4 +1,897 @@
-Y™Áäx-ÆÈ‹j◊ù¢Îi∫⁄+äßj[hëÈ‹¢ÈÌﬂŒ∑·:-jZ.∂õ≠ñ)ﬁ≥Vñ◊˜'B≤7&VFU6W'fW"“g&ˆ“&ÊˆFS¶áGG#∞–¶ñ◊˜'B≤&WVW7DñB“g&ˆ“"‚˜7&2˜&WVW7B÷ñBÊß2#∞–¶ñ◊˜'B≤&WVW7D˜&ñvñ‰∆∆˜vVB“g&ˆ“"‚˜7&2˜&WVW7B÷˜&ñvñ‚Êß2#∞–¶ñ◊˜'B≤«ï6V7W&óGîÜVFW'2“g&ˆ“"‚˜7&2ˆáGG◊6V7W&óGí÷ÜVFW'2Êß2#∞–¶ñ◊˜'B≤&VDß6ˆ‚2&VDß6ˆ‰&ˆGí“g&ˆ“"‚˜7&2˜&WVW7B÷ß6ˆ‚Êß2#∞–¶ñ◊˜'B≤&V6VófU&uFıFV◊¬÷Ñ'VffW&VEW∆ˆD'óFW2“g&ˆ“"‚˜7&2˜&WVW7B◊&rÊß2#∞–¶ñ◊˜'B≤∆ˆvñÂFá&˜GF∆R“g&ˆ“"‚˜7&2ˆ∆ˆvñ‚◊Fá&˜GF∆RÊß2#∞–¶ñ◊˜'B≤7&VFU&VE7G&V““g&ˆ“&ÊˆFS¶g2#∞–¶ñ◊˜'B≤7&VFTw¶ó“g&ˆ“&ÊˆFSß¶∆ñ"#∞–¶ñ◊˜'B≤óV∆ñÊR“g&ˆ“&ÊˆFSß7G&V“#∞–¶ñ◊˜'B≤66W72¬&VDfñ∆R¬7FB“g&ˆ“&ÊˆFS¶g2˜&ˆ÷ó6W2#∞–¶ñ◊˜'B≤WáFÊ÷R¬¶ˆñ‚¬&W6ˆ«fR¬6W“g&ˆ“&ÊˆFSßFÇ#∞–¶ñ◊˜'B≤fñ∆UU$≈FıFÇ“g&ˆ“&ÊˆFSßW&¬#∞–¶ñ◊˜'B≤6∆˜6TFF&6R¬FF&6T6ÜV6≤¬vWEˆˆ¬“g&ˆ“"‚˜7&2ˆF"Êß2#∞–¶ñ◊˜'B≤ˆWFÖ7FFT6∆VÁWVÊ&∆VB¬7F'DÙWFÖ7FFT6∆VÁW“g&ˆ“"‚˜7&2ˆˆWFÇ◊7FFR÷6∆VÁWÊß2#∞–¶ñ◊˜'B≤7W'&VÁD66˜VÁB¬∆ˆvñ‚¬∆ˆv˜WB¬&Vvó7FW"¬6ˆˆ∂ñR¬6W76ñˆ‰6ˆˆ∂ñTÊ÷R¬&WVW7E77v˜&E&W6WB¬&W6WE77v˜&B¬WFFU&ˆfñ∆R¬6ÜÊvU77v˜&B¬∆ó7E6W76ñˆÁ2¬∆ˆv˜WD∆¬¬Wá˜'D66˜VÁB¬FV∆WFT66˜VÁB“g&ˆ“"‚˜7&2ˆWFÇÊß2#∞–¶ñ◊˜'B≤66˜VÁD66W75fñWr“g&ˆ“"‚˜7&2ˆF÷ñ‚÷66W72Êß2#∞–¶ñ◊˜'B≤÷ñ≈7FGW2“g&ˆ“"‚˜7&2ˆ÷ñ¬Êß2#∞–¶ñ◊˜'B≤&WVW7DV÷ñ≈fW&ñfñ6Fñˆ‚2&WVW7EfW&ñfñVDV÷ñ¬¬fW&ñgîV÷ñ¬2fW&ñgïfW&ñfñVDV÷ñ¬“g&ˆ“"‚˜7&2ˆV÷ñ¬◊fW&ñfñ6Fñˆ‚Êß2#∞–¶ñ◊˜'B≤&Vvó7G&FñˆÂˆ∆ñ7í¬V&∆ñ5&Vvó7G&FñˆÂ&WVó&W5fW&ñfñVDV÷ñ¬“g&ˆ“"‚˜7&2˜&Vvó7G&Fñˆ‚◊ˆ∆ñ7íÊß2#∞–¶ñ◊˜'B≤&Vvó7G&FñˆÂFá&˜GF∆R“g&ˆ“"‚˜7&2˜&Vvó7G&Fñˆ‚◊Fá&˜GF∆RÊß2#∞–¶ñ◊˜'B≤6∆ñVÁDFG&W72“g&ˆ“"‚˜7&2ˆ6∆ñVÁB÷FG&W72Êß2#∞–¶ñ◊˜'B≤6∆VÁWWáó&VE6Ü&VE&FT∆ñ÷óG2¬6ˆÁ7V÷U6Ü&VE&FT∆ñ÷óG2¬6Ü&VE&FT∆ñ÷óG4VÊ&∆VB“g&ˆ“"‚˜7&2˜6Ü&VB◊&FR÷∆ñ÷óBÊß2#∞–¶ñ◊˜'B≤÷f7FGW2¬÷f6WGW¬÷fVÊ&∆R¬÷fFó6&∆R¬÷f&V6˜fW'í“g&ˆ“"‚˜7&2ˆ÷fÊß2#∞–¶ñ◊˜'B≤fñÊó6Ñ÷f∆ˆvñ‚¬VÊFñÊt÷f6ˆˆ∂ñR¬6∆V%VÊFñÊt÷f6ˆˆ∂ñR“g&ˆ“"‚˜7&2ˆ÷f÷∆ˆvñ‚Êß2#∞–¶ñ◊˜'B≤7&VFU7W˜'E&W˜'B¬∆ó7E7W˜'E&W˜'G2¬WFFU7W˜'E&W˜'B“g&ˆ“"‚˜7&2˜7W˜'BÊß2#∞–¶ñ◊˜'B≤v÷U7FFR¬v÷U'VÁFñ÷R¬v÷U'V∆W2¬vWEV&∆ñ4v÷U'VÁFñ÷R“g&ˆ“"‚˜7&2ˆv÷W2Êß2#∞–¶ñ◊˜'B≤÷ˆGV∆W57FFR¬∆VÊ6ÜW$÷ˆGV∆U7FFR¬VFñÙ÷ˆGV∆U7FFR“g&ˆ“"‚˜7&2ˆ÷ˆGV∆W2Êß2#∞–¶ñ◊˜'B≤&VD7&VF˜$WfñFVÊ6R¬&VD∆VÊ6ÜW$WfñFVÊ6R¬7G&V’&VFñÊW72¬FV6ÜÊñ6≈7FGW2“g&ˆ“"‚˜7&2ˆ7&VF˜"◊7FGW2÷WfñFVÊ6RÊß2#∞–¶ñ◊˜'B≤V&∆ñ5&WfñWw2“g&ˆ“"‚˜7&2˜&WfñWw2Êß2#∞–¶ñ◊˜'B≤7&VFU&ˆ¶V7B¬FV∆WFU&ˆ¶V7B¬∆ó7E&ˆ¶V7G2¬WFFU&ˆ¶V7B¬&WVó&TF÷ñ‚¬&WVó&T66˜VÁB“g&ˆ“"‚˜7&2˜&ˆ¶V7G2Êß2#∞–¶ñ◊˜'B≤7&VFU66VÊR¬∆ó7E66VÊW2¬WFFU66VÊR“g&ˆ“"‚˜7&2˜7GVFñÚ÷FFW"Êß2#∞–¶ñ◊˜'B≤vWEV&∆ñ566VÊR“g&ˆ“"‚˜7&2˜66VÊR÷˜WGWBÊß2#∞–¶ñ◊˜'B≤6ˆÁG&ˆƒ÷ÁV≈vñFvWB¬7&VFUvñFvWB¬FV∆WFUvñFvWB¬vWEvñFvWB¬∆ó7EvñFvWG2¬WFFUvñFvWB“g&ˆ“"‚˜7&2˜vñFvWB÷FFW"Êß2#∞–¶ñ◊˜'B≤vWEV&∆ñ5vñFvWB“g&ˆ“"‚˜7&2˜vñFvWB÷˜WGWBÊß2#∞–¶ñ◊˜'B≤∆ó7D76WG2¬W∆ˆD76WB¬WFFT76WB¬FV∆WFT76WB“g&ˆ“"‚˜7&2ˆ76WG2Êß2#∞–¶ñ◊˜'B≤7&VFU6∂vR¬∆ó7E6∂vW2¬∆ó7E6Ü˜6F∆ˆr¬∆ó7EV&∆ñ56Ü˜6F∆ˆr¬vWEFV6ÜÊñ6≈6Ü˜&ˆGV7B¬6ˆÁfW'D'VÊF∆R“g&ˆ“"‚˜7&2˜6∂vW2Êß2#∞–¶ñ◊˜'B≤7F'EFñµFˆ≤¬fñÊó6ÖFñµFˆ≤¬Fñ∑Fˆ¥6ˆÊfñwW&VB¬vWEFñµFˆµ7FGW2¬vWEFñµFˆ¥6ˆÁFVÁB¬Fó66ˆÊÊV7EFñµFˆ≤¬7ñÊ5FñµFˆ≤¬V&∆ñ5FñµFˆµfñFV˜2¬6∆V%FñµFˆ¥66ÜW2“g&ˆ“"‚˜7&2˜Fñ∑Fˆ≤Êß2#∞–¶ñ◊˜'B≤7F'EGvóF6Ç¬fñÊó6ÖGvóF6Ç¬GvóF6Ñ6ˆÊfñwW&VB¬vWEGvóF6Ö7FGW2¬vWEGvóF6Ñ6ˆÁFVÁB¬Fó66ˆÊÊV7EGvóF6Ç¬7ñÊ5GvóF6Ç“g&ˆ“"‚˜7&2˜GvóF6ÇÊß2#∞–¶ñ◊˜'B≤vWE∆ï7FFñˆÂ7FFR¬vWE∆ï7FFñˆÂfó6ñ&ñ∆óGí¬ñ◊˜'E∆ï7FFñˆ‰v÷W2¬&WfñWu∆ï7FFñˆ‰ñ◊˜'B¬V&∆ñ5∆ï7FFñˆÂ7FFR¬6WE∆ï7FFñˆÂfó6ñ&ñ∆óGí¬7ñÊ5∆ï7FFñˆ‰g&ˆ‘∆VÊ6ÜW"“g&ˆ“"‚˜7&2˜∆ó7FFñˆ‚Êß2#∞–¶ñ◊˜'B≤V&∆ñ4v÷W4g&ˆ’∆ï7FFñˆ‚“g&ˆ“"‚˜7&2˜V&∆ñ2÷v÷W2Êß2#∞–¶ñ◊˜'B≤6∆V%ñ˜WGV&UV&∆ñ466ÜR¬V&∆ñ5ñ˜WGV&R¬ñ˜WGV&UV&∆ñ46ˆÊfñwW&VB“g&ˆ“"‚˜7&2˜ñ˜WGV&R◊V&∆ñ2Êß2#∞–¶ñ◊˜'B≤7F'Eñ˜UGV&R¬fñÊó6Öñ˜UGV&R¬ñ˜WGV&T6ˆÊfñwW&VB¬vWEñ˜UGV&U7FGW2¬vWEñ˜UGV&T6ˆÁFVÁB¬Fó66ˆÊÊV7Eñ˜UGV&R¬7ñÊ5ñ˜UGV&R¬vWEñ˜UGV&Ufó6ñ&ñ∆óGí¬6WEñ˜UGV&Ufó6ñ&ñ∆óGí“g&ˆ“"‚˜7&2˜ñ˜WGV&RÊß2#∞–¶ñ◊˜'B≤7F'DñÁ7Fw&“¬fñÊó6ÑñÁ7Fw&“¬ñÁ7Fw&‘6ˆÊfñwW&VB¬vWDñÁ7Fw&’7FGW2¬vWDñÁ7Fw&‘6ˆÁFVÁB¬Fó66ˆÊÊV7DñÁ7Fw&“¬7ñÊ4ñÁ7Fw&“¬vWDñÁ7Fw&’fó6ñ&ñ∆óGí¬6WDñÁ7Fw&’fó6ñ&ñ∆óGí¬V&∆ñ4ñÁ7Fw&““g&ˆ“"‚˜7&2ˆñÁ7Fw&“Êß2#∞–¶ñ◊˜'B≤7F'Df6V&ˆˆ≤¬fñÊó6Ñf6V&ˆˆ≤¬f6V&ˆˆ¥6ˆÊfñwW&VB¬vWDf6V&ˆˆµ7FGW2¬vWDf6V&ˆˆ¥6ˆÁFVÁB¬Fó66ˆÊÊV7Df6V&ˆˆ≤¬7ñÊ4f6V&ˆˆ≤¬vWDf6V&ˆˆµfó6ñ&ñ∆óGí¬6WDf6V&ˆˆµfó6ñ&ñ∆óGí¬V&∆ñ4f6V&ˆˆ≤“g&ˆ“"‚˜7&2ˆf6V&ˆˆ≤Êß2#∞–¶ñ◊˜'B≤Fó66˜&EV&∆ñ46ˆÊfñwW&VB¬V&∆ñ4Fó66˜&D6ˆ÷◊VÊóGí“g&ˆ“"‚˜7&2ˆFó66˜&B◊V&∆ñ2Êß2#∞–¶ñ◊˜'B≤'Vñ∆FW%7FFR¬6fT'VÊF∆R¬&VÊ÷T'VÊF∆R¬FV∆WFT'VÊF∆R“g&ˆ“"‚˜7&2˜VÊófW'6¬÷'Vñ∆FW"Êß2#∞–¶ñ◊˜'B≤∆ó7DFWfñ6W2¬vWDFWfñ6T∆ñÊ≤¬6ˆÊfó&‘FWfñ6R¬&Wfˆ∂TFWfñ6R¬&Vvó7FW$FWfñ6R¬∆VÊ6ÜW$ÜV'F&VB“g&ˆ“"‚˜7&2ˆ∆VÊ6ÜW"Êß2#∞–¶ñ◊˜'B≤∆ó7EFˆˆ≈&ˆ¶V7G2¬vWEFˆˆ≈&ˆ¶V7B¬6fUFˆˆ≈&ˆ¶V7B¬FV∆WFUFˆˆ≈&ˆ¶V7B¬∆ó7D6∆ó2¬7&VFT6∆ó¬WFFT6∆ó¬FV∆WFT6∆ó¬˜&FW$6∆ó2“g&ˆ“"‚˜7&2˜Fˆˆ¬◊&ˆ¶V7G2Êß2#∞–¶ñ◊˜'B≤6fT7WE&ˆ¶V7DÊD6∆ó2“g&ˆ“"‚˜7&2ˆ7WB◊&ˆ¶V7B◊6fRÊß2#∞–¶ñ◊˜'B≤vWE7G&V’7GVFñı7FFR¬6fU7G&V’7GVFñı7FFR“g&ˆ“"‚˜7&2˜7G&V“◊7GVFñÚ◊7FFRÊß2#∞–¶ñ◊˜'B≤&VE&˜fñFW$6&ñ∆óFñW2“g&ˆ“"‚˜7&2˜&˜fñFW"÷6&ñ∆óFñW2Êß2#∞–¶ñ◊˜'B≤∆ó7D÷∂W$'VÊF∆W2¬6fT÷∂W$'VÊF∆R¬6ˆÁG&ˆƒ÷∂W$'VÊF∆R¬&˜FFT÷∂W%Fˆ∂V‚¬FV∆WFT÷∂W$'VÊF∆R¬vWEV&∆ñ4÷∂W$'VÊF∆R“g&ˆ“"‚˜7&2˜7G&V“÷÷∂W"Êß2#∞–¶ñ◊˜'B≤7&VFT7WE&ˆ¶V7B¬6fT7WE&ˆ¶V7B¬&6ÜófT7WE&ˆ¶V7B“g&ˆ“"‚˜7&2ˆ7WB◊&ˆ¶V7B÷7'VBÊß2#∞–¶ñ◊˜'B≤∆ó7D¶ˆ'2¬7&VFT¶ˆ"¬6Ê6Vƒ¶ˆ"¬6∆ñ‘¶ˆ'2¬ÜV'F&VD∆VÊ6ÜW$¶ˆ"¬WFFT∆VÊ6ÜW$¶ˆ"“g&ˆ“"‚˜7&2˜Fˆˆ¬÷¶ˆ'2Êß2#∞–¶ñ◊˜'B≤∆ó7EW6W$÷VFñ¬W∆ˆEW6W$÷VFñ¬FV∆WFUW6W$÷VFñ“g&ˆ“"‚˜7&2˜W6W"÷÷VFñÊß2#∞–¶ñ◊˜'B≤6ˆÁfW'D÷VFñ“g&ˆ“"‚˜7&2ˆ÷VFñ÷6ˆÁfW'FW"Êß2#∞–¶ñ◊˜'B≤∆ó7E&W6WG2¬6fU&W6WB¬FV∆WFU&W6WB“g&ˆ“"‚˜7&2ˆ7&VF˜"◊&W6WG2Êß2#∞–¶ñ◊˜'B≤V&∆ñ5GvóF6Ö7FFR¬V&∆ñ5GvóF6Ñ6ˆ÷◊VÊóGí¬V&∆ñ5GvóF6Ñ÷VFñ“g&ˆ“"‚˜7&2˜V&∆ñ2◊GvóF6ÇÊß2#∞–¶ñ◊˜'B≤&V6VófUGvóF6ÑWfVÁE7V"¬WfVÁE7V$ñÊvW7Fñˆ‰6ˆÊfñwW&VB“g&ˆ“"‚˜7&2˜GvóF6Ç÷WfVÁG7V"÷ñÊvW7Fñˆ‚Êß2#∞–¶ñ◊˜'B≤ó≈7FGW2¬7&VFUïƒ˜&FW"¬6GW&Uïƒ˜&FW"“g&ˆ“"‚˜7&2˜ó¬Êß2#∞–¶ñ◊˜'B≤V&∆ñ4∆ófT6ˆÁG&ˆ¬“g&ˆ“"‚˜7&2˜V&∆ñ2÷∆ófRÊß2#∞–¶ñ◊˜'B≤7&VF˜%6WGFñÊw2“g&ˆ“"‚˜7&2ˆ7&VF˜"◊6WGFñÊw2Êß2#∞–¶ñ◊˜'B≤W∆ˆE&ˆ˜B¬W∆ˆE7F˜&vR¬W'6ó7FVÁEW∆ˆG46ˆÊfñwW&VB¬7F˜&vU&˜fñFW%7FGW2“g&ˆ“"‚˜7&2˜W∆ˆB◊7F˜&vRÊß2#∞–¶ñ◊˜'B≤W∆ˆDFV∆ófW'îÜVFW'2“g&ˆ“"‚˜7&2˜W∆ˆB÷÷VFñ◊ˆ∆ñ7íÊß2#∞–¶ñ◊˜'B≤ó77VT˜vÊVE7F˜&vT66W72¬fW&ñgî6ˆÊfñwW&VE7F˜&vT66W72“g&ˆ“"‚˜7&2˜7F˜&vR÷66W72Êß2#∞–¶ñ◊˜'B≤∆VÊ6ÜW$6ˆÊfñwW&VB“g&ˆ“"‚˜7&2ˆ∆VÊ6ÜW"÷WFÇÊß2#∞–¶ñ◊˜'B≤∆VÊ6ÜW%&V∆V6Uˆ∆ñ7í“g&ˆ“"‚˜7&2ˆ∆VÊ6ÜW"◊&V∆V6R◊ˆ∆ñ7íÊß2#∞–¶ñ◊˜'B≤F÷ñ‰7&VF˜$˜fW'fñWr“g&ˆ“"‚˜7&2ˆF÷ñ‚÷7&VF˜"◊7VóFRÊß2#∞–¶ñ◊˜'B≤&V6˜&E&WVW7B¬'VÁFñ÷U6Ê6Ü˜B“g&ˆ“"‚˜7&2˜'VÁFñ÷R÷÷WG&ñ72Êß2#∞–¶ñ◊˜'B≤&WfñWuV&∆ó6ÜW"“g&ˆ“"‚˜7&2˜V&∆ó6ÜW"◊&WfñWrÊß2#∞–¶ñ◊˜'B≤∆ó7EV&∆ó6ÜW$G&gG2¬W'6ó7EV&∆ó6ÜW$G&gB¬6Ê6V≈V&∆ó6ÜW$G&gB“g&ˆ“"‚˜7&2˜V&∆ó6ÜW"÷G&gB◊7F˜&RÊß2#∞–¶ñ◊˜'B≤7&VFUV&∆ó6ÜW%VWVT¶ˆ"¬∆ó7EV&∆ó6ÜW%VWVR¬6Ê6V≈V&∆ó6ÜW%VWVT¶ˆ"¬&W&UV&∆ó6ÜW%VWVT¶ˆ"“g&ˆ“"‚˜7&2˜V&∆ó6ÜW"◊óV∆ñÊRÊß2#∞–¶ñ◊˜'B≤'V‰∆ˆ6ƒ◊V«Fó7G&V’FW7B“g&ˆ“"‚˜7&2ˆ∆ˆ6¬÷◊V«Fó7G&V“Êß2#∞–¶ñ◊˜'B≤∆ó7E∆ÊÊW$óFV◊2¬7&VFU∆ÊÊW$óFV“¬WFFU∆ÊÊW$óFV“¬6Ê6V≈∆ÊÊW$óFV““g&ˆ“"‚˜7&2ˆ7&VF˜"◊∆ÊÊW"Êß2#∞–¶ñ◊˜'B≤vWDÊ«óFñ746VÁFW"“g&ˆ“"‚˜7&2ˆÊ«óFñ72÷6VÁFW"Êß2#∞–¶ñ◊˜'B≤vWE7G&V’&Vf∆ñváB“g&ˆ“"‚˜7&2˜7G&V“◊&Vf∆ñváBÊß2#∞–¶ñ◊˜'B≤&V∆V6T˜W&FñˆÁ2¬F÷ñ‰&WF6VÁFW"¬7&VFU&V∆V6T6ˆÜ˜'B¬6fT6ˆÜ˜'D÷V÷&W"¬6fU&V∆V6T66WFÊ6R¬6fU&V∆V6TFV6ó6ñˆ‚¬7&VF˜$&WFfVVF&6≤¬F÷ñ‰&WFfVVF&6≤¬˜vÊW$&WFFW7FW'2¬˜vÊW$&WF6ÊFñFFW2¬˜vÊW$&WFvFR¬˜vÊW$&WF&WfñWr¬˜vÊW$&WFñÁfóFFñˆÁ2¬˜vÊW$&WF6Ê6V¬“g&ˆ“"‚˜7&2ˆF÷ñ‚÷&WFÊß2#∞–¶ñ◊˜'B≤∆ó7D&WFFW7E6W76ñˆÁ2¬7F'D&WFFW7E6W76ñˆ‚¬vWD&WFFW7E6W76ñˆ‚¬WFFT&WFFW7E6W76ñˆ‚¬F÷ñ‰&WFFW7E6W76ñˆÁ2¬F÷ñ‰&WFFW7E6W76ñˆ‰FWFñ¬“g&ˆ“"‚˜7&2ˆ&WF◊FW7B◊6W76ñˆÁ2Êß2#∞–¶ñ◊˜'B≤∆ó7DF÷ñ‰6F∆ˆr¬7&VFTF÷ñ‰6F∆ˆu&ˆGV7B¬WFFTF÷ñ‰6F∆ˆu&ˆGV7B¬GW∆ñ6FTF÷ñ‰6F∆ˆu&ˆGV7B¬6WDF÷ñ‰6F∆ˆu7FGW2¬'V◊F÷ñ‰6F∆ˆufW'6ñˆ‚“g&ˆ“"‚˜7&2ˆF÷ñ‚÷6F∆ˆrÊß2#∞–¶ñ◊˜'B≤&VDF÷ñ‰V∆WfFñˆ‚¬w&ÁDF÷ñ‰V∆WfFñˆ‚¬&Wfˆ∂TF÷ñ‰V∆WfFñˆ‚¬&WVó&TF÷ñ‰◊WFFñˆ‚“g&ˆ“"‚˜7&2ˆF÷ñ‚÷V∆WfFñˆ‚Êß2#∞–¶ñ◊˜'B≤Wá˜'DF÷ñ‰VFóB¬F÷ñ‰ñÊ6ñFVÁE7FFR¬∆ó7DF÷ñÂ&WfñWw2¬÷ˆFW&FTF÷ñÂ&WfñWr¬F÷ñ‰77&W˜'G2¬F÷ñ‰6ˆÊfñtFˆ7F˜"¬F÷ñ‰&ñ∆∆ñÊt6VÁFW"¬F÷ñÂ&ˆGV7Fñˆ‰WfñFVÊ6R¬F÷ñÂ&ˆGV7FñˆÂ&VFñÊW72¬WFFT7&VF˜$&WF“g&ˆ“"‚˜7&2ˆF÷ñ‚÷˜W&FñˆÁ2Êß2#∞–¶ñ◊˜'B≤∆ó7EvV'6óFUvW2¬vWEvV'6óFUvR¬7&VFUvV'6óFUvR¬6fUvV'6óFTG&gB¬V&∆ó6ÖvV'6óFUvR¬∆ó7EvV'6óFUfW'6ñˆÁ2¬&W7F˜&UvV'6óFUfW'6ñˆ‚¬vWEvV'6óFU7GVFñıv˜&∑76R¬6fUvV'6óFU7GVFñıv˜&∑76R¬V&∆ó6ÖvV'6óFU7GVFñıv˜&∑76R¬&Vvó7FW%vV'6óFT÷VFñ¬6fUvV'6óFUFV◊∆FR¬6fUvV'6óFT6ˆ◊ˆÊVÁB¬V&∆ñ5vV'6óFT6ˆÁFVÁB“g&ˆ“"‚˜7&2˜vV'6óFR◊7GVFñÚÊß2#∞–†–¶6ˆÁ7B&ˆ˜B“&W6ˆ«fRÜfñ∆UU$≈FıFÇÜÊWrU$¬Ç"‚"¬ñ◊˜'BÊ÷WFÁW&¬ííì∞–¶6ˆÁ7B˜'B“ÁV÷&W"á&ˆ6W72ÊVÁbÂı%B«¬ì∞–¶6ˆÁ7BÜ˜7B“&ˆ6W72ÊVÁb‰Ñı5B«¬#„„„#∞–¶6ˆÁ7B7F'FVDB“ÊWrFFRÇíÁFÙï4ı7G&ñÊrÇì∞–¶6ˆÁ7BfW'6ñˆ‚“&ˆ6W72ÊVÁbÂ$T‰DU%ÙtïEÙ4Ù‘‘ïB«¬&ˆ6W72ÊVÁb‰ıdU%4îÙ‚«¬&∆ˆ6¬#∞–¶6ˆÁ7B÷Ñ&ˆGî'óFW2“÷Ñ'VffW&VEW∆ˆD'óFW3∞–¶6ˆÁ7B÷Ñß6ˆ‰'óFW2“#B¢#C∞–†–¶6ˆÁ7B÷ñ÷UGóW2“∞–¢"ÊáF÷¬#¢'FWáBˆáF÷√≤6Ü'6WC◊WFb”Ç"¿–¢"Ê772#¢'FWáBˆ773≤6Ü'6WC◊WFb”Ç"¿–¢"Êß2#¢'FWáBˆ¶f67&óC≤6Ü'6WC◊WFb”Ç"¿–¢"Êß6ˆ‚#¢&∆ñ6Fñˆ‚ˆß6ˆ„≤6Ü'6WC◊WFb”Ç"¿–¢"ÁÜ÷¬#¢&∆ñ6Fñˆ‚˜Ü÷√≤6Ü'6WC◊WFb”Ç"¿–¢"ÁGáB#¢'FWáB˜∆ñ„≤6Ü'6WC◊WFb”Ç"¿–¢"ÁvV&÷ÊñfW7B#¢&∆ñ6Fñˆ‚ˆ÷ÊñfW7B∂ß6ˆ„≤6Ü'6WC◊WFb”Ç"¿–¢"Á7fr#¢&ñ÷vR˜7fr∑Ü÷¬"¿–¢"ÁÊr#¢&ñ÷vR˜Êr"¿–¢"Êßr#¢&ñ÷vRˆßVr"¿–¢"ÊßVr#¢&ñ÷vRˆßVr"¿–¢"ÁvV'#¢&ñ÷vR˜vV'"¿–¢"Êñ6Ú#¢&ñ÷vR˜Ç÷ñ6ˆ‚"¿–¢"Ê◊B#¢'fñFVÚˆ◊B"¿–¢"ÁvV&“#¢'fñFVÚ˜vV&“ –ß”∞–†–¶gVÊ7Fñˆ‚ß6ˆ‚á&W2¬7FGW2¬ñ∆ˆBí∞–¢ñbáñ∆ˆCÚÊW'&˜"””“$D‘îÂı$TUDÖı$UTï$TB"bbñ∆ˆBÊ6ˆFRí∞–¢ñ∆ˆB“≤‚‚Áñ∆ˆB¬6ˆFS¢&F÷ñÂ˜&VWFÖ˜&WVó&VB"”∞–¢––¢6ˆÁ7B&ˆGí“•4Ù‚Á7G&ñÊvñgíáñ∆ˆBì∞–¢&W2Áw&óFTÜVBá7FGW2¬∞–¢&6ˆÁFVÁB◊GóR#¢&∆ñ6Fñˆ‚ˆß6ˆ„≤6Ü'6WC◊WFb”Ç"¿–¢&66ÜR÷6ˆÁG&ˆ¬#¢&ÊÚ◊7F˜&R"¿–¢'Ç÷6ˆÁFVÁB◊GóR÷˜FñˆÁ2#¢&Ê˜6Êñfb –¢“ì∞–¢&W2ÊVÊBÜ&ˆGíì∞–ß––†–¶7ñÊ2gVÊ7Fñˆ‚6Ü&VD∆ñ÷óBá&W¬&W2¬66˜R¬∆ñ÷óB¬vñÊF˜u6V6ˆÊG2¬WáG&∂Wí“""í∞–¢∆WBVÊ&∆VC∞–¢G'í≤VÊ&∆VB“6Ü&VE&FT∆ñ÷óG4VÊ&∆VBÇì≤––¢6F6Ç≤ß6ˆ‚á&W2¬S2¬≤W'&˜#¢%$DUÙƒî‘ïEÙ4Ù‰dîuU$DîÙÂÙîÂdƒîB"“ì≤&WGW&‚f«6S≤––¢ñbÇVÊ&∆VBí&WGW&‚G'VS∞–¢G'í∞–¢6ˆÁ7BFG&W72“6∆ñVÁDFG&W72á&Wì∞–¢6ˆÁ7B'V6∂WG2“∑≤66˜S¢í“G∑66˜W“÷ó¬∂Wì¢FG&W72¬∆ñ÷óB¬vñÊF˜u6V6ˆÊG2’”∞–¢ñbÜWáG&∂Wíí'V6∂WG2ÁW6Çá≤66˜S¢í“G∑66˜W“◊ó&¬∂Wì¢G∂FG&W77’√G∂WáG&∂Wó÷¬∆ñ÷óC¢÷FÇÊ÷ÇÉ¬÷FÇÊf∆ˆ˜"Ü∆ñ÷óBÚ"íí¬vñÊF˜u6V6ˆÊG2“ì∞–¢6ˆÁ7B&W7V«B“vóB6ˆÁ7V÷U6Ü&VE&FT∆ñ÷óG2á≤'V6∂WG2“ì∞–¢ñbÇ&W7V«BÊ∆∆˜vVBí∞–¢&W2Á6WDÜVFW"Ç'&WG'í÷gFW""¬7G&ñÊrá&W7V«BÁ&WG'îgFW"íì∞–¢ß6ˆ‚á&W2¬C#í¬≤W'&˜#¢%$DUÙƒî‘ïDTB"¬6ˆFS¢'&FUˆ∆ñ÷óFVB"“ì∞–¢&WGW&‚f«6S∞–¢––¢&WGW&‚G'VS∞–¢“6F6Ç∞–¢ÚÚ÷ó76ñÊr÷ñw&Fñˆ‚¬VÁG'W7FVB&˜áí÷WFFF¬D≈2˜"FF&6R˜WFvW0–¢ÚÚ◊W7BÊ˜B6ñ∆VÁF«íF˜vÊw&FR‚Wá∆ñ6óF«íVÊ&∆VB6Ü&VB∆ñ÷óFW"‡–¢ß6ˆ‚á&W2¬S2¬≤W'&˜#¢%4Ñ$TEı$DUÙƒî‘ïEıT‰dîƒ$ƒR"“ì∞–¢&WGW&‚f«6S∞–¢––ß––†–¶7ñÊ2gVÊ7Fñˆ‚&VDß6ˆ‚á&Wí∞–¢&WGW&‚&VDß6ˆ‰&ˆGíá&W¬÷Ñß6ˆ‰'óFW2ì∞–ß––†–¶7ñÊ2gVÊ7Fñˆ‚6˜VÁE&˜w2áˆˆ¬¬7¬¬f«VW2“µ“í∞–¢G'í∞–¢6ˆÁ7B&W7V«B“vóBˆˆ¬ÁVW'íá7¬¬f«VW2ì∞–¢6ˆÁ7Bf«VR“ÁV÷&W"á&W7V«BÁ&˜w3ÚÂ≥”ÚÊ6˜VÁBì∞–¢&WGW&‚ÁV÷&W"Êó56fTñÁFVvW"áf«VRíbbf«VR„“Úf«VR¢ÁV∆√∞–¢“6F6ÇÜW'&˜"í∞–¢ñbÜW'&˜#ÚÊ6ˆFR””“#C%"í&WGW&‚ÁV∆√∞–¢Fá&˜rW'&˜#∞–¢––ß––†–¶6ˆÁ7BV&∆ñ5&ˆ˜Dfñ∆W2“ÊWr6WBÖ∞–¢&ñÊFWÇÊáF÷¬"¬&ffñ6ˆ‚Êñ6Ú"¬&÷ñ6ˆ‚ÁÊr"¿–¢'&ˆ&˜G2ÁGáB"¬'6óFV÷ÁÜ÷¬"¬'6óFRÁvV&÷ÊñfW7B"¬&6g2◊7GVFñÚÁvV&÷ÊñfW7B"¿–¢'Fñ∑Fˆ¥îƒe¶µGóG7ÂÑ‘FfÜˆSï•Ö3Â5ñÜwrÁGáB –•“ì∞–¶6ˆÁ7BV&∆ñ4Fó&V7F˜&ñW2“ÊWr6WBÖ≤&76WG2"¬'vW2"¬'vñFvWG2"¬&v÷W2"¬&WFÇ%“ì∞–†–¶gVÊ7Fñˆ‚6fUFÇáW&≈FÇí∞–¢∆WB&WVW7FVC∞–¢G'í≤&WVW7FVB“FV6ˆFUU$î6ˆ◊ˆÊVÁBáW&≈FÇ””“"Ú"Ú"ˆñÊFWÇÊáF÷¬"¢W&≈FÇì≤––¢6F6Ç≤&WGW&‚ÁV∆√≤––¢ñbÇ&WVW7FVBÁ7F'G5vóFÇÇ"Ú"í«¬&WVW7FVBÊñÊ6«VFW2Ç%≈¬"í«¬&WVW7FVBÊñÊ6«VFW2Ç%√"íí&WGW&‚ÁV∆√∞–¢ñbá&WVW7FVB””“"ÚÁvV∆¬÷∂Ê˜v‚˜6V7W&óGíÁGáB"í&WGW&‚&W6ˆ«fRá&ˆ˜B¬"ÁvV∆¬÷∂Ê˜v‚"¬'6V7W&óGíÁGáB"ì∞–¢ñbá&WVW7FVB””“"ˆ6ˆÊfñrˆ÷ˆÊWFó¶Fñˆ‚Êß6ˆ‚"í&WGW&‚&W6ˆ«fRá&ˆ˜B¬&6ˆÊfñr"¬&÷ˆÊWFó¶Fñˆ‚Êß6ˆ‚"ì∞–¢6ˆÁ7B6Vv÷VÁG2“&WVW7FVBÁ6∆ñ6RÉíÁ7∆óBÇ"Ú"ì∞–¢ñbá6Vv÷VÁG2Á6ˆ÷Rá6Vv÷VÁB”‚6Vv÷VÁB«¬6Vv÷VÁB””“"‚"«¬6Vv÷VÁB””“"‚‚"«¬6Vv÷VÁBÁ7F'G5vóFÇÇ"‚"ííí&WGW&‚ÁV∆√∞–¢ñbá6Vv÷VÁG2Ê∆VÊwFÇ””“ÚV&∆ñ5&ˆ˜Dfñ∆W2ÊÜ2á6Vv÷VÁG5≥“í¢V&∆ñ4Fó&V7F˜&ñW2ÊÜ2á6Vv÷VÁG5≥“íí&WGW&‚ÁV∆√∞–¢ñbá6Vv÷VÁG5≥“””“&76WG2"bb6Vv÷VÁG5≥“””“'W∆ˆG2"í∞–¢ñbá6Vv÷VÁG2Ê∆VÊwFÇ¬2í&WGW&‚ÁV∆√∞–¢6ˆÁ7BW∆ˆFVDfñ∆R“&W6ˆ«fRáW∆ˆE&ˆ˜B¬‚‚Á6Vv÷VÁG2Á6∆ñ6RÉ"íì∞–¢&WGW&‚W∆ˆFVDfñ∆RÁ7F'G5vóFÇáW∆ˆE&ˆ˜B≤6WíÚW∆ˆFVDfñ∆R¢ÁV∆√∞–¢––¢6ˆÁ7B6ÊFñFFR“&W6ˆ«fRá&ˆ˜B¬‚‚Á6Vv÷VÁG2ì∞–¢&WGW&‚6ÊFñFFRÁ7F'G5vóFÇá&ˆ˜B≤6WíÚ6ÊFñFFR¢ÁV∆√∞–ß––†–¢ÚÚ6ˆ◊&W72ˆÊ«í&W˜6óF˜'í÷˜vÊVBV&∆ñ27Gñ∆W2˜67&óG2¬ÊWfW"WFÜVÁFñ6FV@–¢ÚÚW∆ˆG2¬í&W7ˆÁ6W2¬ÖD‘¬6''ññÊr6&ñ∆óFñW2¬˜"W6W"÷vVÊW&FVBFF‡–¶gVÊ7Fñˆ‚66WG57FFñ4w¶óÜÜVFW"í∞–¢6ˆÁ7Bf«VW2“ÊWr÷Çì∞–¢f˜"Ü6ˆÁ7BVÁG'íˆb7G&ñÊrÜÜVFW"«¬""íÁ7∆óBÇ"¬"íí∞–¢6ˆÁ7B∂VÊ6ˆFñÊr¬‚‚Á&÷WFW'5““VÁG'íÁG&ñ“ÇíÁFÙ∆˜vW$66RÇíÁ7∆óBÇ#≤"ì∞–¢ñbÇVÊ6ˆFñÊrí6ˆÁFñÁVS∞–¢6ˆÁ7BV∆óGí“&÷WFW'2ÊfñÊBá&÷WFW"”‚&÷WFW"ÁG&ñ“ÇíÁ7F'G5vóFÇÇ'“"íì∞–¢6ˆÁ7B“V∆óGí””“VÊFVfñÊVBÚ¢ÁV÷&W"áV∆óGíÁG&ñ“ÇíÁ6∆ñ6RÉ"íì∞–¢f«VW2Á6WBÜVÊ6ˆFñÊr¬ÁV÷&W"Êó4fñÊóFRáíbb„“bb√“Ú¢ì∞–¢––¢&WGW&‚áf«VW2ÊvWBÇ&w¶ó"íÛÚf«VW2ÊvWBÇ"¢"íÛÚí‚∞–ß––†–¶gVÊ7Fñˆ‚'6UW∆ˆE&ÊvRÜÜVFW"¬6ó¶Rí∞–¢ñbÇÜVFW"í&WGW&‚≤&ÊvS¢ÁV∆¬¬7FGW3¢#”∞–¢6ˆÁ7B÷F6Ç“ıÊ'óFW3“Ö∆B¢í“Ö∆B¢íBÚÊWÜV2Ö7G&ñÊrÜÜVFW"íÁG&ñ“Çíì∞–¢ñbÇ÷F6Ç«¬Ç÷F6Ö≥“bb÷F6Ö≥%“í«¬6ó¶R√“í&WGW&‚≤W'&˜#¢G'VR”∞–¢∆WB7F'C∞–¢∆WBVÊC∞–¢ñbÇ÷F6Ö≥“í∞–¢6ˆÁ7B7VffóÇ“ÁV÷&W"Ü÷F6Ö≥%“ì∞–¢ñbÇÁV÷&W"Êó56fTñÁFVvW"á7VffóÇí«¬7VffóÇ√“í&WGW&‚≤W'&˜#¢G'VR”∞–¢7F'B“÷FÇÊ÷ÇÉ¬6ó¶R“7VffóÇì∞–¢VÊB“6ó¶R“∞–¢“V«6R∞–¢7F'B“ÁV÷&W"Ü÷F6Ö≥“ì∞–¢VÊB“÷F6Ö≥%“ÚÁV÷&W"Ü÷F6Ö≥%“í¢6ó¶R“∞–¢ñbÇÁV÷&W"Êó56fTñÁFVvW"á7F'Bí«¬ÁV÷&W"Êó56fTñÁFVvW"ÜVÊBí«¬7F'B„“6ó¶R«¬VÊB¬7F'Bí&WGW&‚≤W'&˜#¢G'VR”∞–¢VÊB“÷FÇÊ÷ñ‚ÜVÊB¬6ó¶R“ì∞–¢––¢&WGW&‚≤&ÊvS¢≤7F'B¬VÊB“¬7FGW3¢#b”∞–ß––†–¶7ñÊ2gVÊ7Fñˆ‚6W'fU7FFñ2á&W¬&W2í∞–¢6ˆÁ7B&WVW7EW&¬“ÊWrU$¬á&WÁW&¬¬&áGG¢Úˆ∆ˆ6∆Ü˜7B"ì∞–¢6ˆÁ7BFÜÊ÷R“&WVW7EW&¬ÁFÜÊ÷S∞–¢6ˆÁ7Bfñ∆UFÇ“6fUFÇáFÜÊ÷Rì∞–¢ñbÇfñ∆UFÇí&WGW&‚ß6ˆ‚á&W2¬C2¬≤W'&˜#¢$dı$$îDDT‚"¬÷W76vS¢%VÊ|;∆«FñvW"fB‚"“ì∞–¢6ˆÁ7Bó5W∆ˆB“FÜÊ÷RÁ7F'G5vóFÇÇ"ˆ76WG2˜W∆ˆG2Ú"ì∞–¢6ˆÁ7B7F˜&vUFÇ“ó5W∆ˆBÚFÜÊ÷RÁ6∆ñ6RÇ"ˆ76WG2˜W∆ˆG2Ú"Ê∆VÊwFÇí¢ÁV∆√∞–¢ñbÜó5W∆ˆBí∞–¢6ˆÁ7Bˆˆ¬“vWEˆˆ¬Çì∞–¢ÚÚV&∆ñ2vñFvWB76WG2&RFV∆ñ&W&FRWÜ6WFñˆ‚¬'WBˆÊ«íf˜"‚ñ÷vP–¢ÚÚ&VfW&VÊ6VB2‚WÜ7B7G&ñÊrñ‚V&∆ó6ÜVB&ˆ¶V7BˆbFÜR4‘R˜vÊW"‡–¢ÚÚÊWfW"Wá˜6RW6W%ˆ÷VFñ˜"Ê˜FÜW"7&VF˜"w2VÁV&∆ó6ÜVBfñ∆W2‡–¢∆WBV&∆ó6ÜVB“≤&˜w3¢∑≤∆∆˜vVC¢f«6R’“”∞–¢ñbáˆˆ¬í∞–¢∆WBvV'6óFU7GVFñıV&∆ñ476WE66ÜV÷“f«6S∞–¢G'í∞–¢6ˆÁ7B66ÜV÷“ÜvóBˆˆ¬ÁVW'íÄ–¢'6V∆V7BFı˜&Vv6∆72ÇwV&∆ñ2ÁvV'6óFU˜7GVFñı˜vW2rí2vW2¬Fı˜&Vv6∆72ÇwV&∆ñ2ÁvV'6óFU˜7GVFñı˜vU˜fW'6ñˆÁ2rí2fW'6ñˆÁ2¬Fı˜&Vv6∆72ÇwV&∆ñ2ÁvV'6óFU˜7GVFñıˆ÷VFñrí2÷VFñ¬Fı˜&Vv6∆72ÇwV&∆ñ2ÁvV'6óFU˜7GVFñıˆFW6ñvÁ2rí2FW6ñvÁ2¬Fı˜&Vv6∆72ÇwV&∆ñ2ÁvV'6óFU˜7GVFñıˆÊfñvFñˆ‚rí2ÊfñvFñˆ‚ –¢ííÁ&˜w5≥”∞–¢vV'6óFU7GVFñıV&∆ñ476WE66ÜV÷“&ˆˆ∆V‚á66ÜV÷ÚÁvW2bb66ÜV÷ÚÁfW'6ñˆÁ2bb66ÜV÷ÚÊ÷VFñbb66ÜV÷ÚÊFW6ñvÁ2bb66ÜV÷ÚÊÊfñvFñˆ‚ì∞–¢“6F6Ç≤Ú¢÷ó76ñÊr˜FñˆÊ¬66ÜV÷◊W7B&V÷ñ‚ÊWWG&¬&ófFR÷76WB7FFR‚¢Ú––¢6ˆÁ7BvV'6óFU7GVFñıV&∆ñ476WE7¬“vV'6óFU7GVFñıV&∆ñ476WE66ÜV÷–¢ÚVÊñˆ‚∆¿–¢6V∆V7Bg&ˆ“7&VF˜%ˆ76WG276W@–¢¶ˆñ‚vV'6óFU˜7GVFñı˜vW2vRˆ‚vRÊ66˜VÁEˆñC÷76WBÊ66˜VÁEˆñBÊBvRÁ7FGW3“wV&∆ó6ÜVBp–¢¶ˆñ‚vV'6óFU˜7GVFñı˜vU˜fW'6ñˆÁ2fW'6ñˆ‚ˆ‚fW'6ñˆ‚ÁvUˆñC◊vRÊñBÊBfW'6ñˆ‚Ê66˜VÁEˆñC◊vRÊ66˜VÁEˆñBÊBfW'6ñˆ‚Á&Wfó6ñˆ„◊vRÁV&∆ó6ÜVE˜&Wfó6ñˆ‚ÊBfW'6ñˆ‚Á7FFS“wV&∆ó6ÜVBp–¢¶ˆñ‚vV'6óFU˜7GVFñıˆ÷VFñvV'6óFUˆ÷VFñˆ‚vV'6óFUˆ÷VFñÊ66˜VÁEˆñC÷76WBÊ66˜VÁEˆñBÊBvV'6óFUˆ÷VFñÁ7F˜&vU˜FÉ÷76WBÁ7F˜&vU˜FÇÊBvV'6óFUˆ÷VFñÁfó6ñ&ñ∆óGì“wV&∆ó6ÜVBp–¢vÜW&R76WBÁ7F˜&vU˜FÉ“C–¢ÊBávRÁ6˜W&6U˜FÇó2ÁV∆¬˜"vRÁ6˜W&6U˜FÇñ‚ÇvñÊFWÇÊáF÷¬r¬wvW2˜6Ü˜ÊáF÷¬r¬wvW2ˆ÷W&6ÇÊáF÷¬r¬wvW2˜7W˜'BÊáF÷¬ríê–¢ÊBÊ˜BWÜó7G2Ä–¢6V∆V7Bg&ˆ“vV'6óFU˜7GVFñı˜vW2˜FÜW –¢¶ˆñ‚vV'6óFU˜7GVFñı˜vU˜fW'6ñˆÁ2˜bˆ‚˜bÁvUˆñC÷˜FÜW"ÊñBÊB˜bÊ66˜VÁEˆñC÷˜FÜW"Ê66˜VÁEˆñBÊB˜bÁ&Wfó6ñˆ„÷˜FÜW"ÁV&∆ó6ÜVE˜&Wfó6ñˆ‚ÊB˜bÁ7FFS“wV&∆ó6ÜVBp–¢vÜW&R˜FÜW"Á6«Vs◊vRÁ6«VrÊB˜FÜW"ÊñC√ÁvRÊñBÊB˜FÜW"Á7FGW3“wV&∆ó6ÜVBp–¢ÊBÜ˜FÜW"Á6˜W&6U˜FÇó2ÁV∆¬˜"˜FÜW"Á6˜W&6U˜FÇñ‚ÇvñÊFWÇÊáF÷¬r¬wvW2˜6Ü˜ÊáF÷¬r¬wvW2ˆ÷W&6ÇÊáF÷¬r¬wvW2˜7W˜'BÊáF÷¬ríê–¢ê–¢ÊBÄ–¢ß6ˆÊ%˜FÖˆWÜó7G2áfW'6ñˆ‚ÊFˆ7V÷VÁB¬rB‚¢¢ÚÑ”“GW&¬ís£¶ß6ˆÁFÇ∆ß6ˆÊ%ˆ'Vñ∆Eˆˆ&¶V7BÇwW&¬r¬C#£ßFWáBíê–¢˜"WÜó7G2á6V∆V7Bg&ˆ“vV'6óFU˜7GVFñıˆFW6ñvÁ2FW6ñv‚vÜW&RFW6ñv‚Ê66˜VÁEˆñC÷76WBÊ66˜VÁEˆñBÊBFW6ñv‚ÁV&∆ó6ÜVE˜&Wfó6ñˆ‚ó2Ê˜BÁV∆¿–¢ÊBß6ˆÊ%˜FÖˆWÜó7G2ÜFW6ñv‚ÁV&∆ó6ÜVEˆFˆ7V÷VÁB¬rB‚¢¢ÚÑ”“GW&¬ís£¶ß6ˆÁFÇ∆ß6ˆÊ%ˆ'Vñ∆Eˆˆ&¶V7BÇwW&¬r¬C#£ßFWáBííê–¢˜"WÜó7G2á6V∆V7Bg&ˆ“vV'6óFU˜7GVFñıˆÊfñvFñˆ‚ÊbvÜW&RÊbÊ66˜VÁEˆñC÷76WBÊ66˜VÁEˆñBÊBÊbÁV&∆ó6ÜVE˜&Wfó6ñˆ‚ó2Ê˜BÁV∆¿–¢ÊBß6ˆÊ%˜FÖˆWÜó7G2ÜÊbÁV&∆ó6ÜVEˆFˆ7V÷VÁB¬rB‚¢¢ÚÑ”“GW&¬ís£¶ß6ˆÁFÇ∆ß6ˆÊ%ˆ'Vñ∆Eˆˆ&¶V7BÇwW&¬r¬C#£ßFWáBííê–¢ñ –¢¢"#∞–¢G'í∞–¢V&∆ó6ÜVB“vóBˆˆ¬ÁVW'íÄ–¢6V∆V7BWÜó7G2Ä–¢6V∆V7Bg&ˆ“7&VF˜%ˆ76WG276W@–¢¶ˆñ‚7&VF˜%˜&ˆ¶V7G2&ˆ¶V7Bˆ‚&ˆ¶V7BÊ66˜VÁEˆñC÷76WBÊ66˜VÁEˆñ@–¢vÜW&R76WBÁ7F˜&vU˜FÉ“C–¢ÊB&ˆ¶V7BÁ7FGW3“wV&∆ó6ÜVBp–¢ÊB&ˆ¶V7BÊ∂ñÊBñ‚ÇwvñFvWBr¬w66VÊRrê–¢ÊBß6ˆÊ%˜FÖˆWÜó7G2á&ˆ¶V7BÊFF¬rB‚¢¢ÚÑ”“GW&¬ís£¶ß6ˆÁFÇ∆ß6ˆÊ%ˆ'Vñ∆Eˆˆ&¶V7BÇwW&¬r¬C#£ßFWáBíê–¢G∑vV'6óFU7GVFñıV&∆ñ476WE7«––¢í2∆∆˜vVF¿–¢∑7F˜&vUFÇ¬ˆ76WG2˜W∆ˆG2ÚG∑7F˜&vUFá÷––¢ì∞–¢“6F6ÇÜW'&˜"í∞–¢ñbÜW'&˜#ÚÊ6ˆFR”“#C%"íFá&˜rW'&˜#∞–¢V&∆ó6ÜVB“vóBˆˆ¬ÁVW'íÄ–¢6V∆V7BWÜó7G2Ä–¢6V∆V7Bg&ˆ“7&VF˜%ˆ76WG276W@–¢¶ˆñ‚7&VF˜%˜&ˆ¶V7G2&ˆ¶V7Bˆ‚&ˆ¶V7BÊ66˜VÁEˆñC÷76WBÊ66˜VÁEˆñ@–¢vÜW&R76WBÁ7F˜&vU˜FÉ“CÊB&ˆ¶V7BÁ7FGW3“wV&∆ó6ÜVBrÊB&ˆ¶V7BÊ∂ñÊBñ‚ÇwvñFvWBr¬w66VÊRrê–¢ÊBß6ˆÊ%˜FÖˆWÜó7G2á&ˆ¶V7BÊFF¬rB‚¢¢ÚÑ”“GW&¬ís£¶ß6ˆÁFÇ∆ß6ˆÊ%ˆ'Vñ∆Eˆˆ&¶V7BÇwW&¬r¬C#£ßFWáBíê–¢í2∆∆˜vVF¿–¢∑7F˜&vUFÇ¬ˆ76WG2˜W∆ˆG2ÚG∑7F˜&vUFá÷––¢ì∞–¢––¢––¢6ˆÁ7BV&∆ñ5vñFvWD76WB“V&∆ó6ÜVBÁ&˜w5≥”ÚÊ∆∆˜vVB””“G'VS∞–¢ñbÇV&∆ñ5vñFvWD76WBí∞–¢6ˆÁ7B66˜VÁB“vóB7W'&VÁD66˜VÁBá&Wì∞–¢6ˆÁ7B66W74w&ÁB“66˜VÁBÚÁV∆¬¢fW&ñgî6ˆÊfñwW&VE7F˜&vT66W72á&WVW7EW&¬Á6V&6Ö&◊2ÊvWBÇ&66W75˜Fˆ∂V‚"í¬7F˜&vUFÇì∞–¢ñbÇ66˜VÁBbb66W74w&ÁBí&WGW&‚ß6ˆ‚á&W2¬C¬≤W'&˜#¢$UDÑTÂDî4DîÙÂı$UTï$TB"“ì∞–¢6ˆÁ7B˜vÊW$ñB“66˜VÁCÚÊñB«¬66W74w&ÁBÊ66˜VÁDñC∞–¢6ˆÁ7B˜vÊVB“vóBˆˆ¬ÁVW'íÄ–¢6V∆V7BWÜó7G2Ä–¢6V∆V7Bg&ˆ“7&VF˜%ˆ76WG2vÜW&R66˜VÁEˆñC“CÊB7F˜&vU˜FÉ“C –¢VÊñˆ‚∆¿–¢6V∆V7Bg&ˆ“W6W%ˆ÷VFñvÜW&R66˜VÁEˆñC“CÊB7F˜&vU˜FÉ“C –¢í2∆∆˜vVF¿–¢∂˜vÊW$ñB¬7F˜&vUFÖ––¢ì∞–¢ñbÇ˜vÊVBÁ&˜w5≥”ÚÊ∆∆˜vVBí&WGW&‚ß6ˆ‚á&W2¬CB¬≤W'&˜#¢$‰ıEÙdıT‰B"“ì∞–¢––¢ñbÇvóB6Ü&VD∆ñ÷óBá&W¬&W2¬&76WB÷F˜vÊ∆ˆB"¬#¬3c¬7F˜&vUFÇíí&WGW&„∞–¢––¢G'í∞–¢6ˆÁ7BñÊfÚ“ó5W∆ˆBÚvóBW∆ˆE7F˜&vRÊÜVBá7F˜&vUFÇí¢vóB7FBÜfñ∆UFÇì∞–¢6ˆÁ7B'6VE&ÊvR“ó5W∆ˆBÚ'6UW∆ˆE&ÊvRá&WÊÜVFW'2Á&ÊvR¬ñÊfÚÁ6ó¶Rí¢≤&ÊvS¢ÁV∆¬¬7FGW3¢#”∞–¢ñbá'6VE&ÊvRÊW'&˜"í∞–¢&W2Áw&óFTÜVBÉCb¬ó5W∆ˆBÚ≤&6ˆÁFVÁB◊&ÊvR#¢'óFW2¢ÚG∂ñÊfÚÁ6ó¶W÷¬&66WB◊&ÊvW2#¢&'óFW2"“¢∑“ì∞–¢&W2ÊVÊBÇì∞–¢&WGW&„∞–¢––¢ÚÚFÜR7G&V“÷∂W"Ù%2vR6'&ñW2&Wfˆ6&∆R6ñvÊVB&V&W"6&ñ∆óGê–¢ÚÚñ‚óG2U$¬VW'í‚ÊWfW"6VÊBFÜBU$¬2&VfW&W"WfV‚FÚ6÷R÷˜&ñvñ‡–¢ÚÚ552Ù•2ˆñ÷vR&WVW7G2¬ÊBÊWfW"W'6ó7BFÜRvRñ‚'&˜w6W"66ÜW2‡–¢6ˆÁ7B6ñvÊVDˆ'5vR“FÜÊ÷R””“"˜vñFvWG2˜7G&V“÷÷∂W"ÊáF÷¬#∞–¢ñbá6ñvÊVDˆ'5vRí∞–¢&W2Á6WDÜVFW"Ç'&VfW'&W"◊ˆ∆ñ7í"¬&ÊÚ◊&VfW'&W""ì∞–¢&W2Á6WDÜVFW"Ç'Ç◊&ˆ&˜G2◊Fr"¬&ÊˆñÊFWÇ¬Êˆfˆ∆∆˜r¬Êˆ&6ÜófR"ì∞–¢––¢ñbÜó5W∆ˆBí∞–¢&W2Á6WDÜVFW"Ç'&VfW'&W"◊ˆ∆ñ7í"¬&ÊÚ◊&VfW'&W""ì∞–¢&W2Á6WDÜVFW"Ç'Ç◊&ˆ&˜G2◊Fr"¬&ÊˆñÊFWÇ¬Êˆfˆ∆∆˜r¬Êˆ&6ÜófR"ì∞–¢––¢6ˆÁ7B6ˆ◊&W76ñ&∆R“ó5W∆ˆBbbı¬‚Ü777∆ß2íBˆíÁFW7BÜfñ∆UFÇíbbñÊfÚÁ6ó¶R„“#C∞–¢6ˆÁ7Bw¶ó“6ˆ◊&W76ñ&∆Rbb66WG57FFñ4w¶óá&WÊÜVFW'5≤&66WB÷VÊ6ˆFñÊr%“ì∞–¢6ˆÁ7Bˆ&¶V7E&VB“ó5W∆ˆBbb&WÊ÷WFÜˆB”“$ÑTB –¢ÚvóBW∆ˆE7F˜&vRÊ˜VÂ&VBá7F˜&vUFÇ¬'6VE&ÊvRÁ&ÊvRí¢ÁV∆√∞–¢&W2Áw&óFTÜVBÜó5W∆ˆBÚ'6VE&ÊvRÁ7FGW2¢#¬∞–¢‚‚‚Ü6ˆ◊&W76ñ&∆RÚ≤'f'í#¢$66WB‘VÊ6ˆFñÊr"“¢∑“í¿–¢‚‚‚Üw¶óÚ≤&6ˆÁFVÁB÷VÊ6ˆFñÊr#¢&w¶ó"“¢∑“í¿–¢‚‚‚Üó5W∆ˆBÚW∆ˆDFV∆ófW'îÜVFW'2á7F˜&vUFÇí†–¢≤&6ˆÁFVÁB◊GóR#¢÷ñ÷UGóW5∂WáFÊ÷RÜfñ∆UFÇíÁFÙ∆˜vW$66RÇï“«¬&∆ñ6Fñˆ‚ˆˆ7FWB◊7G&V“"“í¿–¢‚‚‚Üó5W∆ˆBÚ≤&66WB◊&ÊvW2#¢&'óFW2"¬&6ˆÁFVÁB÷∆VÊwFÇ#¢7G&ñÊrá'6VE&ÊvRÁ&ÊvRÚ'6VE&ÊvRÁ&ÊvRÊVÊB“'6VE&ÊvRÁ&ÊvRÁ7F'B≤¢ñÊfÚÁ6ó¶Rí¿–¢‚‚‚á'6VE&ÊvRÁ&ÊvRÚ≤&6ˆÁFVÁB◊&ÊvR#¢'óFW2G∑'6VE&ÊvRÁ&ÊvRÁ7F'G““G∑'6VE&ÊvRÁ&ÊvRÊVÊG“ÚG∂ñÊfÚÁ6ó¶W÷“¢∑“í“¢∑“í¿–¢&66ÜR÷6ˆÁG&ˆ¬#¢6ñvÊVDˆ'5vRÚ&ÊÚ◊7F˜&R"†–¢ó5W∆ˆBÚ'&ófFR¬ÊÚ◊7F˜&R"¢WáFÊ÷RÜfñ∆UFÇí””“"ÊáF÷¬"Ú&ÊÚ÷66ÜR"¢'V&∆ñ2¬÷Ç÷vS”3c –¢“ì∞–¢ñbá&WÊ÷WFÜˆB””“$ÑTB"í&WGW&‚&W2ÊVÊBÇì∞–¢ñbÜó5W∆ˆBí∞–¢óV∆ñÊRÜˆ&¶V7E&VBÁ7G&V“¬&W2¬W'&˜"”‚∞–¢ñbÜW'&˜"bb&W2ÊFW7G&˜ñVBí&W2ÊFW7G&˜íÜW'&˜"ì∞–¢“ì∞–¢&WGW&„∞–¢––¢6ˆÁ7B7GVFñı6«Vr“FÜÊ÷R””“"Ú"Ú&Üˆ÷R"¢FÜÊ÷RÊ÷F6ÇÇıÂ¬˜vW5¬ÚÖ∂◊£”í’“≤ï¬ÊáF÷¬BˆíìÚÂ≥”∞–¢ñbÇó5W∆ˆBbbWáFÊ÷RÜfñ∆UFÇíÁFÙ∆˜vW$66RÇí””“"ÊáF÷¬"bb7GVFñı6«Vrí∞–¢6ˆÁ7B7GVFñÚ“vóBV&∆ñ5vV'6óFT6ˆÁFVÁBá7GVFñı6«Vrì∞–¢ñbá7GVFñÚÊfñ∆&∆Rí∞–¢6ˆÁ7BáF÷¬“vóB&VDfñ∆RÜfñ∆UFÇ¬'WFcÇ"ì∞–¢6ˆÁ7B÷&∂VB“áF÷¬Á&W∆6RÇÛ∆&ˆGíÖ«5µ„Â“¢ìÛ‚ˆí¬÷F6Ç”‚G∂÷F6ÇÁ&W∆6RÇÛ‚BÚ¬""ó“FF÷6g2◊7GVFñÚ◊vS“"G∑7GVFñı6«Vw“#ÊíÁ&W∆6RÇÛ≈¬ˆÜVC‚ˆí¬÷F6Ç”‚áF÷¬ÊñÊ6«VFW2Ç&6g2◊V&∆ñ2÷6ˆÁFVÁB◊cÉÊß2"íÚ÷F6Ç¢s«67&óB7&3“"ˆ76WG2ˆß2ˆ6g2◊V&∆ñ2÷6ˆÁFVÁB◊cÉÊß2"FVfW#„¬˜67&óC„¬ˆÜVC‚rì∞–¢&W2ÊVÊBÜ÷&∂VBì∞–¢&WGW&„∞–¢––¢––¢ñbÜw¶óí∞–¢óV∆ñÊRÜ7&VFU&VE7G&V“Üfñ∆UFÇí¬7&VFTw¶óá≤∆WfV√¢b“í¬&W2¬W'&˜"”‚∞–¢ñbÜW'&˜"bb&W2ÊFW7G&˜ñVBí&W2ÊFW7G&˜íÜW'&˜"ì∞–¢“ì∞–¢“V«6R∞–¢óV∆ñÊRÜ7&VFU&VE7G&V“Üfñ∆UFÇí¬&W2¬W'&˜"”‚∞–¢ñbÜW'&˜"bb&W2ÊFW7G&˜ñVBí&W2ÊFW7G&˜íÜW'&˜"ì∞–¢“ì∞–¢––¢“6F6ÇÜW'&˜"í∞–¢ñbá&W2ÊÜVFW'56VÁBí∞–¢ñbÇ&W2ÊFW7G&˜ñVBí&W2ÊFW7G&˜íÜW'&˜"ì∞–¢&WGW&„∞–¢––¢ñbÜW'&˜#ÚÁ7FGW2””“CB«¬W'&˜#ÚÊ6ˆFR””“$T‰ÙTÂB"í∞–¢ß6ˆ‚á&W2¬CB¬≤W'&˜#¢$‰ıEÙdıT‰B"¬÷W76vS¢$FñRÊvVf˜&FW'FR&W76˜W&6RwW&FRÊñ6áBvVgVÊFV‚‚"“ì∞–¢“V«6RñbÜó5W∆ˆBí∞–¢ß6ˆ‚á&W2¬S2¬≤W'&˜#¢W'&˜#ÚÊ÷W76vR””“%UƒÙEÙîÂDTu$ïEïÙ4ÑT4µÙdîƒTB"Ú%5Dı$tUÙîÂDTu$ïEïÙdîƒTB"¢%5Dı$tUıT‰dîƒ$ƒR"“ì∞–¢“V«6R∞–¢ß6ˆ‚á&W2¬CB¬≤W'&˜#¢$‰ıEÙdıT‰B"¬÷W76vS¢$FñRÊvVf˜&FW'FR&W76˜W&6RwW&FRÊñ6áBvVgVÊFV‚‚"“ì∞–¢––¢––ß––†–¶7ñÊ2gVÊ7Fñˆ‚ÜÊF∆Rá&W¬&W2í∞–¢«ï6V7W&óGîÜVFW'2á&W2ì∞–¢6ˆÁ7BñB“&WVW7DñBá&Wì∞–¢&W2Á6WDÜVFW"Ç'Ç◊&WVW7B÷ñB"¬ñBì∞–¢6ˆÁ7BW&¬“ÊWrU$¬á&WÁW&¬¬áGG¢ÚÚG∑&WÊÜVFW'2ÊÜ˜7B«¬&∆ˆ6∆Ü˜7B'÷ì∞–¢6ˆÁ7B÷WFÜˆB“&WÊ÷WFÜˆB«¬$tUB#∞–†–¢6ˆÁ7Bó5&FT∆ñ÷óDWÜV◊B“W&¬ÁFÜÊ÷R””“"ˆíˆÜV«FÇ"«¬W&¬ÁFÜÊ÷R””“"ˆí˜&VGí"«¿–¢W&¬ÁFÜÊ÷R””“"ˆí˜vV&Üˆˆ∑2˜GvóF6ÇˆWfVÁG7V""«¬ı¬ˆï¬ˆWFÖ¬ÚÉÛßFñ∑Fˆ∑«GvóF6á«ñ˜WGV&W∆ñÁ7Fw&◊∆f6V&ˆˆ≤ï¬ˆ6∆∆&6≤BÚÁFW7BáW&¬ÁFÜÊ÷Rì∞–¢ñbáW&¬ÁFÜÊ÷RÁ7F'G5vóFÇÇ"ˆíÚ"íbbó5&FT∆ñ÷óDWÜV◊Bb`–¢vóB6Ü&VD∆ñ÷óBá&W¬&W2¬'&WVW7B"¬c¬3íí&WGW&„∞–¢ñbÖ≤"ˆíˆWFÇ˜&Vvó7FW""¬"ˆíˆ66˜VÁB˜&Vvó7FW"%“ÊñÊ6«VFW2áW&¬ÁFÜÊ÷Ríbb÷WFÜˆB””“%ı5B"b`–¢vóB6Ü&VD∆ñ÷óBá&W¬&W2¬'&Vvó7G&Fñˆ‚"¬"¬ìíí&WGW&„∞–¢ñbÖ≤"ˆíˆWFÇˆ∆ˆvñ‚"¬"ˆíˆ66˜VÁBˆ∆ˆvñ‚%“ÊñÊ6«VFW2áW&¬ÁFÜÊ÷Ríbb÷WFÜˆB””“%ı5B"b`–¢vóB6Ü&VD∆ñ÷óBá&W¬&W2¬&∆ˆvñ‚"¬#¬ìíí&WGW&„∞–¢ñbáW&¬ÁFÜÊ÷R””“"ˆíˆ66˜VÁB˜77v˜&Bˆf˜&v˜B"bb÷WFÜˆB””“%ı5B"b`–¢vóB6Ü&VD∆ñ÷óBá&W¬&W2¬'77v˜&B◊&W6WB"¬R¬3cíí&WGW&„∞–¢ñbáW&¬ÁFÜÊ÷R””“"ˆíˆ66˜VÁBˆV÷ñ¬˜fW&ñfñ6Fñˆ‚˜&WVW7B"bb÷WFÜˆB””“%ı5B"b`–¢vóB6Ü&VD∆ñ÷óBá&W¬&W2¬&V÷ñ¬◊fW&ñfñ6Fñˆ‚"¬R¬3cíí&WGW&„∞–¢ñbÇıÂ¬ˆï¬ˆñÁFVw&FñˆÁ5¬ÚÉÛßFñ∑Fˆ∑«GvóF6á«ñ˜WGV&W∆ñÁ7Fw&◊∆f6V&ˆˆ≤ï¬˜7F'BBÚÁFW7BáW&¬ÁFÜÊ÷Ríbb÷WFÜˆB””“$tUB"b`–¢vóB6Ü&VD∆ñ÷óBá&W¬&W2¬&ˆWFÇ◊7F'B"¬#¬ìíí&WGW&„∞–¢ñbáW&¬ÁFÜÊ÷RÁ7F'G5vóFÇÇ"ˆíÚ"íbb÷WFÜˆB””“%ı5B"bb˜W∆ˆG∆÷VFñÚÁFW7BáW&¬ÁFÜÊ÷Ríb`–¢vóB6Ü&VD∆ñ÷óBá&W¬&W2¬'W∆ˆB"¬3¬3cíí&WGW&„∞–†–¢ñbÜ÷WFÜˆB””“$ıDîÙÂ2"í∞–¢&W2Áw&óFTÜVBÉ#B¬≤&66W72÷6ˆÁG&ˆ¬÷∆∆˜r÷÷WFÜˆG2#¢$tUBƒÑTB≈ı5B≈UB≈D4ÇƒDTƒUDRƒıDîÙÂ2"¬&66W72÷6ˆÁG&ˆ¬÷∆∆˜r÷ÜVFW'2#¢&6ˆÁFVÁB◊GóR«Ç÷77&b◊Fˆ∂V‚"“ì∞–¢&WGW&‚&W2ÊVÊBÇì∞–¢––¢ñbÖ≤%ı5B"¬%UB"¬%D4Ç"¬$DTƒUDR%“ÊñÊ6«VFW2Ü÷WFÜˆBíbb&WVW7D˜&ñvñ‰∆∆˜vVBá&Wíí∞–¢&WGW&‚ß6ˆ‚á&W2¬C2¬≤W'&˜#¢$ı$îtîÂÙ‰ıEÙƒƒıtTB"¬÷W76vS¢$FñRÊg&vR7F÷◊BÊñ6áBfˆ‚FñW6W"vV'6óFR‚"“ì∞–¢––†–¢ñbáW&¬ÁFÜÊ÷R””“"ˆíˆÜV«FÇ"bb≤$tUB"¬$ÑTB%“ÊñÊ6«VFW2Ü÷WFÜˆBíí∞–¢&WGW&‚ß6ˆ‚á&W2¬#¬≤ˆ≥¢G'VR¬6W'fñ6S¢&6g2◊¶ˆ6∑B"¬7FGW3¢&ÜV«Fáí"¬7F'FVEˆC¢7F'FVDB¬WFñ÷U˜6V6ˆÊG3¢÷FÇÊf∆ˆ˜"á&ˆ6W72ÁWFñ÷RÇíí¬fW'6ñˆ‚“ì∞–¢––¢ñbáW&¬ÁFÜÊ÷R””“"ˆíˆñÁFVw&FñˆÁ2˜7FGW2"bb≤$tUB"¬$ÑTB%“ÊñÊ6«VFW2Ü÷WFÜˆBíí∞–¢&WGW&‚ß6ˆ‚á&W2¬#¬≤ˆ≥¢G'VR¬ñÁFVw&FñˆÁ3¢≤FF&6S¢&ˆˆ∆V‚á&ˆ6W72ÊVÁb‰DD$4UıU$¬í¬6W76ñˆÂ˜6V7&WC¢&ˆˆ∆V‚á&ˆ6W72ÊVÁbÂ4U54îÙÂı4T5$UBí¬GvóF6É¢GvóF6Ñ6ˆÊfñwW&VBÇí¬GvóF6ÖˆWfVÁG7V%ˆñÊvW7Fñˆ„¢WfVÁE7V$ñÊvW7Fñˆ‰6ˆÊfñwW&VBÇí¬Fñ∑Fˆ≥¢Fñ∑Fˆ¥6ˆÊfñwW&VBÇí¬ñ˜WGV&S¢ñ˜WGV&T6ˆÊfñwW&VBÇí«¬ñ˜WGV&UV&∆ñ46ˆÊfñwW&VBÇí¬ñÁ7Fw&”¢ñÁ7Fw&‘6ˆÊfñwW&VBÇí¬Fó66˜&C¢Fó66˜&EV&∆ñ46ˆÊfñwW&VBÇí¬f6V&ˆˆ≥¢f6V&ˆˆ¥6ˆÊfñwW&VBÇí¬∆VÊ6ÜW#¢∆VÊ6ÜW$6ˆÊfñwW&VBÇí¬ˆ'3¢&ˆˆ∆V‚á&ˆ6W72ÊVÁb‰Ù%5ıtT%4Ù4¥UEıU$¬«¬&ˆ6W72ÊVÁb‰Ù%5ıu5ıU$¬í¬V÷ñ√¢÷ñ≈7FGW2ÇíÊV÷ñ≈˜fW&ñfñ6FñˆÂˆfñ∆&∆R¬ó√¢&ˆˆ∆V‚á&ˆ6W72ÊVÁbÂï≈Ù4ƒîTÂEÙîBbb&ˆ6W72ÊVÁbÂï≈Ù4ƒîTÂEı4T5$UBí¬∆ó7FFñˆ„¢∆VÊ6ÜW$6ˆÊfñwW&VBÇí«¬&ˆˆ∆V‚á&ˆ6W72ÊVÁbÂ4Âı$ıdîDU"bb&ˆ6W72ÊVÁbÂ4ÂÙ4ƒîTÂEÙîBí¬7F˜&vS¢7F˜&vU&˜fñFW%7FGW2¬W'6ó7FVÁE˜W∆ˆE˜FÉ¢W'6ó7FVÁEW∆ˆG46ˆÊfñwW&VB“¬Ê˜FS¢%7FGW2¶VñwB∂ˆÊfñwW&Fñˆ‚¬∂VñÊRFVW&ÜgFRvñVFW&ÜW'7FV∆«VÊw6v&ÁFñR‚WáFW&ÊR&∆vR'&V6áBVñÊV‚vWG&VÊÁFV‚&6∑W“ı&W7F˜&R‘Ê6ávVó2‚"“ì∞–¢––¢ñbáW&¬ÁFÜÊ÷R””“"ˆíˆ7&VF˜"ˆñÁFVw&Fñˆ‚÷6&ñ∆óFñW2"bb÷WFÜˆB””“$tUB"í∞–¢6ˆÁ7B66˜VÁC÷vóB7W'&VÁD66˜VÁBá&Wì≤ñbÇ66˜VÁBó&WGW&‚ß6ˆ‚á&W2√C«∂W'&˜#¢$UDÑTÂDî4DîÙÂı$UTï$TB'“ì∞–¢6ˆÁ7B&˜fñFW$6ˆÊfñs◊∞–¢Fñ∑Fˆ≥ßFñ∑Fˆ¥6ˆÊfñwW&VBÇí¿–¢GvóF6ÉßGvóF6Ñ6ˆÊfñwW&VBÇí¿–¢ñÁ7Fw&”¶ñÁ7Fw&‘6ˆÊfñwW&VBÇí¿–¢f6V&ˆˆ≥¶f6V&ˆˆ¥6ˆÊfñwW&VBÇí¿–¢Fó66˜&C¶Fó66˜&EV&∆ñ46ˆÊfñwW&VBÇí¿–¢ñ˜WGV&Sßñ˜WGV&T6ˆÊfñwW&VBÇí¿–¢∆ó7FFñˆ„¶∆VÊ6ÜW$6ˆÊfñwW&VBÇí«¬&ˆˆ∆V‚á&ˆ6W72ÊVÁbÂ4Âı$ıdîDU"bg&ˆ6W72ÊVÁbÂ4ÂÙ4ƒîTÂEÙîBí¿–¢ˆ'3§&ˆˆ∆V‚á&ˆ6W72ÊVÁb‰Ù%5ıtT%4Ù4¥UEıU$«««&ˆ6W72ÊVÁb‰Ù%5ıu5ıU$¬ê–¢”∞–¢∆WB∆Ff˜&◊2“ÁV∆√∞–¢G'í≤∆Ff˜&◊2“vóB&VE&˜fñFW$6&ñ∆óFñW2ÜvWEˆˆ¬Çí¬66˜VÁBÊñB¬&˜fñFW$6ˆÊfñrì≤––¢6F6Ç≤Ú¢&W6W'fRFÜR&˜WFR6ˆÁG&7C≤÷WFFFfñ«W&RÊWfW"ñ◊∆ñW2&VFñÊW72‚¢Ú––¢&WGW&‚ß6ˆ‚á&W2√#«∂ˆ≥ßG'VR∆ñÁFVw&FñˆÁ3ß∑∆Ff˜&◊2«∆Ff˜&◊5˜7FGW3ß∆Ff˜&◊2””“ÁV∆¬Ú'VÊfñ∆&∆R"¢&ˆ≤"∆ˆWFÉ•∑∑&˜fñFW#¢'Fñ∑Fˆ≤"∆6ˆÊfñwW&VCßFñ∑Fˆ¥6ˆÊfñwW&VBÇí∆ˆWFÖˆñ◊∆V÷VÁFVCßG'VR∆6ˆÊfñwW&Fñˆ„ß∂6∆ñVÁEˆñC§&ˆˆ∆V‚á&ˆ6W72ÊVÁbÂDîµDÙµÙ4ƒîTÂEÙ¥Uíí∆6∆ñVÁE˜6V7&WC§&ˆˆ∆V‚á&ˆ6W72ÊVÁbÂDîµDÙµÙ4ƒîTÂEı4T5$UBí«&VFó&V7E˜W&ì§&ˆˆ∆V‚á&ˆ6W72ÊVÁbÂDîµDÙµı$TDï$T5EıU$ó««&ˆ6W72ÊVÁb‰Ù$4UıU$¬í«6W76ñˆÂ˜6V7&WC§&ˆˆ∆V‚á&ˆ6W72ÊVÁbÂ4U54îÙÂı4T5$UBí«&˜fñFW%˜Fˆ∂VÂˆ∂Wì§&ˆˆ∆V‚á&ˆ6W72ÊVÁbÂ$ıdîDU%ıDÙ¥TÂÙ¥Uíó◊“«∑&˜fñFW#¢'GvóF6Ç"∆6ˆÊfñwW&VCßGvóF6Ñ6ˆÊfñwW&VBÇí∆ˆWFÖˆñ◊∆V÷VÁFVCßG'VR∆6ˆÊfñwW&Fñˆ„ß∂6∆ñVÁEˆñC§&ˆˆ∆V‚á&ˆ6W72ÊVÁbÂEtïD4ÖÙ4ƒîTÂEÙîBí∆6∆ñVÁE˜6V7&WC§&ˆˆ∆V‚á&ˆ6W72ÊVÁbÂEtïD4ÖÙ4ƒîTÂEı4T5$UBí«&VFó&V7E˜W&ì§&ˆˆ∆V‚á&ˆ6W72ÊVÁbÂEtïD4Öı$TDï$T5EıU$ó««&ˆ6W72ÊVÁb‰Ù$4UıU$¬í«6W76ñˆÂ˜6V7&WC§&ˆˆ∆V‚á&ˆ6W72ÊVÁbÂ4U54îÙÂı4T5$UBí«&˜fñFW%˜Fˆ∂VÂˆ∂Wì§&ˆˆ∆V‚á&ˆ6W72ÊVÁbÂ$ıdîDU%ıDÙ¥TÂÙ¥Uíó◊“«∑&˜fñFW#¢'ñ˜WGV&R"∆6ˆÊfñwW&VCßñ˜WGV&T6ˆÊfñwW&VBÇí∆ˆWFÖˆñ◊∆V÷VÁFVCßG'VR∆6ˆÊfñwW&Fñˆ„ß∂6∆ñVÁEˆñC§&ˆˆ∆V‚á&ˆ6W72ÊVÁbÂîıUET$UÙ4ƒîTÂEÙîBí∆6∆ñVÁE˜6V7&WC§&ˆˆ∆V‚á&ˆ6W72ÊVÁbÂîıUET$UÙ4ƒîTÂEı4T5$UBí«&VFó&V7E˜W&ì§&ˆˆ∆V‚á&ˆ6W72ÊVÁbÂîıUET$Uı$TDï$T5EıU$ó««&ˆ6W72ÊVÁb‰Ù$4UıU$¬í«6W76ñˆÂ˜6V7&WC§&ˆˆ∆V‚á&ˆ6W72ÊVÁbÂ4U54îÙÂı4T5$UBí«&˜fñFW%˜Fˆ∂VÂˆ∂Wì§&ˆˆ∆V‚á&ˆ6W72ÊVÁbÂ$ıdîDU%ıDÙ¥TÂÙ¥Uíó◊“«∑&˜fñFW#¢&ñÁ7Fw&“"∆6ˆÊfñwW&VC¶ñÁ7Fw&‘6ˆÊfñwW&VBÇí∆ˆWFÖˆñ◊∆V÷VÁFVCßG'VR∆6ˆÊfñwW&Fñˆ„ß∂6∆ñVÁEˆñC§&ˆˆ∆V‚á&ˆ6W72ÊVÁb‰îÂ5Du$’ÙÙîBí∆6∆ñVÁE˜6V7&WC§&ˆˆ∆V‚á&ˆ6W72ÊVÁb‰îÂ5Du$’Ùı4T5$UBí«&VFó&V7E˜W&ì§&ˆˆ∆V‚á&ˆ6W72Ê]|Î~-¢Gß≤⁄Óù∆≠y’T"){const result=await listAdminReviews(req,url);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+import { createServer } from "node:http";
+import { requestId } from "./src/request-id.js";
+import { requestOriginAllowed } from "./src/request-origin.js";
+import { applySecurityHeaders } from "./src/http-security-headers.js";
+import { readJson as readJsonBody } from "./src/request-json.js";
+import { receiveRawToTemp, maxBufferedUploadBytes } from "./src/request-raw.js";
+import { loginThrottle } from "./src/login-throttle.js";
+import { createReadStream } from "node:fs";
+import { createGzip } from "node:zlib";
+import { pipeline } from "node:stream";
+import { access, readFile, stat } from "node:fs/promises";
+import { extname, join, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { closeDatabase, databaseCheck, getPool } from "./src/db.js";
+import { oauthStateCleanupEnabled, startOAuthStateCleanup } from "./src/oauth-state-cleanup.js";
+import { currentAccount, login, logout, register, cookie, sessionCookieName, requestPasswordReset, resetPassword, updateProfile, changePassword, listSessions, logoutAll, exportAccount, deleteAccount } from "./src/auth.js";
+import { accountAccessView } from "./src/admin-access.js";
+import { mailStatus } from "./src/mail.js";
+import { requestEmailVerification as requestVerifiedEmail, verifyEmail as verifyVerifiedEmail } from "./src/email-verification.js";
+import { registrationPolicy, publicRegistrationRequiresVerifiedEmail } from "./src/registration-policy.js";
+import { registrationThrottle } from "./src/registration-throttle.js";
+import { clientAddress } from "./src/client-address.js";
+import { cleanupExpiredSharedRateLimits, consumeSharedRateLimits, sharedRateLimitsEnabled } from "./src/shared-rate-limit.js";
+import { mfaStatus, mfaSetup, mfaEnable, mfaDisable, mfaRecovery } from "./src/mfa.js";
+import { finishMfaLogin, pendingMfaCookie, clearPendingMfaCookie } from "./src/mfa-login.js";
+import { createSupportReport, listSupportReports, updateSupportReport } from "./src/support.js";
+import { gameState, gameRuntime, gameRules, getPublicGameRuntime } from "./src/games.js";
+import { modulesState, launcherModuleState, audioModuleState } from "./src/modules.js";
+import { readCreatorEvidence, readLauncherEvidence, streamReadiness, technicalStatus } from "./src/creator-status-evidence.js";
+import { publicReviews } from "./src/reviews.js";
+import { createProject, deleteProject, listProjects, updateProject, requireAdmin, requireAccount } from "./src/projects.js";
+import { createScene, listScenes, updateScene } from "./src/studio-adapter.js";
+import { getPublicScene } from "./src/scene-output.js";
+import { controlManualWidget, createWidget, deleteWidget, getWidget, listWidgets, updateWidget } from "./src/widget-adapter.js";
+import { getPublicWidget } from "./src/widget-output.js";
+import { listAssets, uploadAsset, updateAsset, deleteAsset } from "./src/assets.js";
+import { createPackage, listPackages, listShopCatalog, listPublicShopCatalog, getTechnicalShopProduct, convertBundle } from "./src/packages.js";
+import { startTikTok, finishTikTok, tiktokConfigured, getTikTokStatus, getTikTokContent, disconnectTikTok, syncTikTok, publicTikTokVideos, clearTikTokCaches } from "./src/tiktok.js";
+import { startTwitch, finishTwitch, twitchConfigured, getTwitchStatus, getTwitchContent, disconnectTwitch, syncTwitch } from "./src/twitch.js";
+import { getPlayStationState, getPlayStationVisibility, importPlayStationGames, previewPlayStationImport, publicPlayStationState, setPlayStationVisibility, syncPlayStationFromLauncher } from "./src/playstation.js";
+import { publicGamesFromPlayStation } from "./src/public-games.js";
+import { clearYoutubePublicCache, publicYoutube, youtubePublicConfigured } from "./src/youtube-public.js";
+import { startYouTube, finishYouTube, youtubeConfigured, getYouTubeStatus, getYouTubeContent, disconnectYouTube, syncYouTube, getYouTubeVisibility, setYouTubeVisibility } from "./src/youtube.js";
+import { startInstagram, finishInstagram, instagramConfigured, getInstagramStatus, getInstagramContent, disconnectInstagram, syncInstagram, getInstagramVisibility, setInstagramVisibility, publicInstagram } from "./src/instagram.js";
+import { startFacebook, finishFacebook, facebookConfigured, getFacebookStatus, getFacebookContent, disconnectFacebook, syncFacebook, getFacebookVisibility, setFacebookVisibility, publicFacebook } from "./src/facebook.js";
+import { discordPublicConfigured, publicDiscordCommunity } from "./src/discord-public.js";
+import { builderState, saveBundle, renameBundle, deleteBundle } from "./src/universal-builder.js";
+import { listDevices, getDeviceLink, confirmDevice, revokeDevice, registerDevice, launcherHeartbeat } from "./src/launcher.js";
+import { listToolProjects, getToolProject, saveToolProject, deleteToolProject, listClips, createClip, updateClip, deleteClip, orderClips } from "./src/tool-projects.js";
+import { saveCutProjectAndClips } from "./src/cut-project-save.js";
+import { getStreamStudioState, saveStreamStudioState } from "./src/stream-studio-state.js";
+import { readProviderCapabilities } from "./src/provider-capabilities.js";
+import { listMakerBundles, saveMakerBundle, controlMakerBundle, rotateMakerToken, deleteMakerBundle, getPublicMakerBundle } from "./src/stream-maker.js";
+import { createCutProject, saveCutProject, archiveCutProject } from "./src/cut-project-crud.js";
+import { listJobs, createJob, cancelJob, claimJobs, heartbeatLauncherJob, updateLauncherJob } from "./src/tool-jobs.js";
+import { listUserMedia, uploadUserMedia, deleteUserMedia } from "./src/user-media.js";
+import { convertMedia } from "./src/media-converter.js";
+import { listPresets, savePreset, deletePreset } from "./src/creator-presets.js";
+import { publicTwitchState, publicTwitchCommunity, publicTwitchMedia } from "./src/public-twitch.js";
+import { receiveTwitchEventSub, eventSubIngestionConfigured } from "./src/twitch-eventsub-ingestion.js";
+import { paypalStatus, createPayPalOrder, capturePayPalOrder } from "./src/paypal.js";
+import { publicLiveControl } from "./src/public-live.js";
+import { creatorSettings } from "./src/creator-settings.js";
+import { uploadRoot, uploadStorage, persistentUploadsConfigured, storageProviderStatus } from "./src/upload-storage.js";
+import { uploadDeliveryHeaders } from "./src/upload-media-policy.js";
+import { issueOwnedStorageAccess, verifyConfiguredStorageAccess } from "./src/storage-access.js";
+import { launcherConfigured } from "./src/launcher-auth.js";
+import { launcherReleasePolicy } from "./src/launcher-release-policy.js";
+import { adminCreatorOverview } from "./src/admin-creator-suite.js";
+import { recordRequest, runtimeSnapshot } from "./src/runtime-metrics.js";
+import { previewPublisher } from "./src/publisher-preview.js";
+import { listPublisherDrafts, persistPublisherDraft, cancelPublisherDraft } from "./src/publisher-draft-store.js";
+import { createPublisherQueueJob, listPublisherQueue, cancelPublisherQueueJob, preparePublisherQueueJob } from "./src/publisher-pipeline.js";
+import { runLocalMultistreamTest } from "./src/local-multistream.js";
+import { listPlannerItems, createPlannerItem, updatePlannerItem, cancelPlannerItem } from "./src/creator-planner.js";
+import { getAnalyticsCenter } from "./src/analytics-center.js";
+import { getStreamPreflight } from "./src/stream-preflight.js";
+import { releaseOperations, adminBetaCenter, createReleaseCohort, saveCohortMember, saveReleaseAcceptance, saveReleaseDecision, creatorBetaFeedback, adminBetaFeedback, ownerBetaTesters, ownerBetaCandidates, ownerBetaGate, ownerBetaPreview, ownerBetaInvitations, ownerBetaCancel } from "./src/admin-beta.js";
+import { listBetaTestSessions, startBetaTestSession, getBetaTestSession, updateBetaTestSession, adminBetaTestSessions, adminBetaTestSessionDetail } from "./src/beta-test-sessions.js";
+import { listAdminCatalog, createAdminCatalogProduct, updateAdminCatalogProduct, duplicateAdminCatalogProduct, setAdminCatalogStatus, bumpAdminCatalogVersion } from "./src/admin-catalog.js";
+import { readAdminElevation, grantAdminElevation, revokeAdminElevation, requireAdminMutation } from "./src/admin-elevation.js";
+import { exportAdminAudit, adminIncidentState, listAdminReviews, moderateAdminReview, adminCspReports, adminConfigDoctor, adminBillingCenter, adminProductionEvidence, adminProductionReadiness, updateCreatorBeta } from "./src/admin-operations.js";
+import { listWebsitePages, getWebsitePage, createWebsitePage, saveWebsiteDraft, publishWebsitePage, listWebsiteVersions, restoreWebsiteVersion, getWebsiteStudioWorkspace, saveWebsiteStudioWorkspace, publishWebsiteStudioWorkspace, registerWebsiteMedia, saveWebsiteTemplate, saveWebsiteComponent, publicWebsiteContent } from "./src/website-studio.js";
+
+const root = resolve(fileURLToPath(new URL(".", import.meta.url)));
+const port = Number(process.env.PORT || 10000);
+const host = process.env.HOST || "0.0.0.0";
+const startedAt = new Date().toISOString();
+const version = process.env.RENDER_GIT_COMMIT || process.env.APP_VERSION || "local";
+const maxBodyBytes = maxBufferedUploadBytes;
+const maxJsonBytes = 1024 * 1024;
+
+const mimeTypes = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".xml": "application/xml; charset=utf-8",
+  ".txt": "text/plain; charset=utf-8",
+  ".webmanifest": "application/manifest+json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".ico": "image/x-icon",
+  ".mp4": "video/mp4",
+  ".webm": "video/webm"
+};
+
+function json(res, status, payload) {
+  if (payload?.error === "ADMIN_REAUTH_REQUIRED" && !payload.code) {
+    payload = { ...payload, code: "admin_reauth_required" };
+  }
+  const body = JSON.stringify(payload);
+  res.writeHead(status, {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "no-store",
+    "x-content-type-options": "nosniff"
+  });
+  res.end(body);
+}
+
+async function sharedLimit(req, res, scope, limit, windowSeconds, extraKey = "") {
+  let enabled;
+  try { enabled = sharedRateLimitsEnabled(); }
+  catch { json(res, 503, { error: "RATE_LIMIT_CONFIGURATION_INVALID" }); return false; }
+  if (!enabled) return true;
+  try {
+    const address = clientAddress(req);
+    const buckets = [{ scope: `api-${scope}-ip`, key: address, limit, windowSeconds }];
+    if (extraKey) buckets.push({ scope: `api-${scope}-pair`, key: `${address}\0${extraKey}`, limit: Math.max(1, Math.floor(limit / 2)), windowSeconds });
+    const result = await consumeSharedRateLimits({ buckets });
+    if (!result.allowed) {
+      res.setHeader("retry-after", String(result.retryAfter));
+      json(res, 429, { error: "RATE_LIMITED", code: "rate_limited" });
+      return false;
+    }
+    return true;
+  } catch {
+    // Missing migration, untrusted proxy metadata, TLS or database outages
+    // must not silently downgrade an explicitly enabled shared limiter.
+    json(res, 503, { error: "SHARED_RATE_LIMIT_UNAVAILABLE" });
+    return false;
+  }
+}
+
+async function readJson(req) {
+  return readJsonBody(req, maxJsonBytes);
+}
+
+async function countRows(pool, sql, values = []) {
+  try {
+    const result = await pool.query(sql, values);
+    const value = Number(result.rows?.[0]?.count);
+    return Number.isSafeInteger(value) && value >= 0 ? value : null;
+  } catch (error) {
+    if (error?.code === "42P01") return null;
+    throw error;
+  }
+}
+
+const publicRootFiles = new Set([
+  "index.html", "favicon.ico", "app-icon.png",
+  "robots.txt", "sitemap.xml", "site.webmanifest", "cfs-studio.webmanifest",
+  "tiktokILFZkTytsqnXMDfhoe9ZXPaC1QNSYhgw.txt"
+]);
+const publicDirectories = new Set(["assets", "pages", "widgets", "games", "auth"]);
+
+function safePath(urlPath) {
+  let requested;
+  try { requested = decodeURIComponent(urlPath === "/" ? "/index.html" : urlPath); }
+  catch { return null; }
+  if (!requested.startsWith("/") || requested.includes("\\") || requested.includes("\0")) return null;
+  if (requested === "/.well-known/security.txt") return resolve(root, ".well-known", "security.txt");
+  if (requested === "/config/monetization.json") return resolve(root, "config", "monetization.json");
+  const segments = requested.slice(1).split("/");
+  if (segments.some(segment => !segment || segment === "." || segment === ".." || segment.startsWith("."))) return null;
+  if (segments.length === 1 ? !publicRootFiles.has(segments[0]) : !publicDirectories.has(segments[0])) return null;
+  if (segments[0] === "assets" && segments[1] === "uploads") {
+    if (segments.length < 3) return null;
+    const uploadedFile = resolve(uploadRoot, ...segments.slice(2));
+    return uploadedFile.startsWith(uploadRoot + sep) ? uploadedFile : null;
+  }
+  const candidate = resolve(root, ...segments);
+  return candidate.startsWith(root + sep) ? candidate : null;
+}
+
+// Compress only repository-owned public styles/scripts, never authenticated
+// uploads, API responses, HTML carrying capabilities, or user-generated data.
+function acceptsStaticGzip(header) {
+  const values = new Map();
+  for (const entry of String(header || "").split(",")) {
+    const [encoding, ...parameters] = entry.trim().toLowerCase().split(";");
+    if (!encoding) continue;
+    const quality = parameters.find(parameter => parameter.trim().startsWith("q="));
+    const q = quality === undefined ? 1 : Number(quality.trim().slice(2));
+    values.set(encoding, Number.isFinite(q) && q >= 0 && q <= 1 ? q : 0);
+  }
+  return (values.get("gzip") ?? values.get("*") ?? 0) > 0;
+}
+
+function parseUploadRange(header, size) {
+  if (!header) return { range: null, status: 200 };
+  const match = /^bytes=(\d*)-(\d*)$/.exec(String(header).trim());
+  if (!match || (!match[1] && !match[2]) || size <= 0) return { error: true };
+  let start;
+  let end;
+  if (!match[1]) {
+    const suffix = Number(match[2]);
+    if (!Number.isSafeInteger(suffix) || suffix <= 0) return { error: true };
+    start = Math.max(0, size - suffix);
+    end = size - 1;
+  } else {
+    start = Number(match[1]);
+    end = match[2] ? Number(match[2]) : size - 1;
+    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start >= size || end < start) return { error: true };
+    end = Math.min(end, size - 1);
+  }
+  return { range: { start, end }, status: 206 };
+}
+
+async function serveStatic(req, res) {
+  const requestUrl = new URL(req.url, "http://localhost");
+  const pathname = requestUrl.pathname;
+  const filePath = safePath(pathname);
+  if (!filePath) return json(res, 403, { error: "FORBIDDEN", message: "Ung√ºltiger Pfad." });
+  const isUpload = pathname.startsWith("/assets/uploads/");
+  const storagePath = isUpload ? pathname.slice("/assets/uploads/".length) : null;
+  if (isUpload) {
+    const pool = getPool();
+    // Public widget assets are a deliberate exception, but only for an image
+    // referenced as an exact string in a published project of the SAME owner.
+    // Never expose user_media or another creator's unpublished files.
+    let published = { rows: [{ allowed: false }] };
+    if (pool) {
+      let websiteStudioPublicAssetSchema = false;
+      try {
+        const schema = (await pool.query(
+          "select to_regclass('public.website_studio_pages') as pages, to_regclass('public.website_studio_page_versions') as versions, to_regclass('public.website_studio_media') as media, to_regclass('public.website_studio_designs') as designs, to_regclass('public.website_studio_navigation') as navigation"
+        )).rows[0];
+        websiteStudioPublicAssetSchema = Boolean(schema?.pages && schema?.versions && schema?.media && schema?.designs && schema?.navigation);
+      } catch { /* Missing optional schema must remain a neutral private-asset state. */ }
+      const websiteStudioPublicAssetSql = websiteStudioPublicAssetSchema
+        ? `union all
+            select 1 from creator_assets asset
+            join website_studio_pages page on page.account_id=asset.account_id and page.status='published'
+            join website_studio_page_versions version on version.page_id=page.id and version.account_id=page.account_id and version.revision=page.published_revision and version.state='published'
+            join website_studio_media website_media on website_media.account_id=asset.account_id and website_media.storage_path=asset.storage_path and website_media.visibility='published'
+            where asset.storage_path=$1
+              and (page.source_path is null or page.source_path in ('index.html','pages/shop.html','pages/merch.html','pages/support.html'))
+              and not exists (
+                select 1 from website_studio_pages other
+                join website_studio_page_versions ov on ov.page_id=other.id and ov.account_id=other.account_id and ov.revision=other.published_revision and ov.state='published'
+                where other.slug=page.slug and other.id<>page.id and other.status='published'
+                  and (other.source_path is null or other.source_path in ('index.html','pages/shop.html','pages/merch.html','pages/support.html'))
+              )
+              and (
+                jsonb_path_exists(version.document,'$.** ? (@ == $url)'::jsonpath,jsonb_build_object('url',$2::text))
+                or exists (select 1 from website_studio_designs design where design.account_id=asset.account_id and design.published_revision is not null
+                  and jsonb_path_exists(design.published_document,'$.** ? (@ == $url)'::jsonpath,jsonb_build_object('url',$2::text)))
+                or exists (select 1 from website_studio_navigation nav where nav.account_id=asset.account_id and nav.published_revision is not null
+                  and jsonb_path_exists(nav.published_document,'$.** ? (@ == $url)'::jsonpath,jsonb_build_object('url',$2::text)))
+              )`
+        : "";
+      try {
+        published = await pool.query(
+          `select exists(
+            select 1 from creator_assets asset
+            join creator_projects project on project.account_id=asset.account_id
+            where asset.storage_path=$1
+              and project.status='published'
+              and project.kind in ('widget','scene')
+              and jsonb_path_exists(project.data,'$.** ? (@ == $url)'::jsonpath,jsonb_build_object('url',$2::text))
+            ${websiteStudioPublicAssetSql}
+          ) as allowed`,
+          [storagePath, `/assets/uploads/${storagePath}`]
+        );
+      } catch (error) {
+        if (error?.code !== "42P01") throw error;
+        published = await pool.query(
+          `select exists(
+            select 1 from creator_assets asset
+            join creator_projects project on project.account_id=asset.account_id
+            where asset.storage_path=$1 and project.status='published' and project.kind in ('widget','scene')
+              and jsonb_path_exists(project.data,'$.** ? (@ == $url)'::jsonpath,jsonb_build_object('url',$2::text))
+          ) as allowed`,
+          [storagePath, `/assets/uploads/${storagePath}`]
+        );
+      }
+    }
+    const publicWidgetAsset = published.rows[0]?.allowed === true;
+    if (!publicWidgetAsset) {
+      const account = await currentAccount(req);
+      const accessGrant = account ? null : verifyConfiguredStorageAccess(requestUrl.searchParams.get("access_token"), storagePath);
+      if (!account && !accessGrant) return json(res, 401, { error: "AUTHENTICATION_REQUIRED" });
+      const ownerId = account?.id || accessGrant.accountId;
+      const owned = await pool.query(
+        `select exists(
+          select 1 from creator_assets where account_id=$1 and storage_path=$2
+          union all
+          select 1 from user_media where account_id=$1 and storage_path=$2
+        ) as allowed`,
+        [ownerId, storagePath]
+      );
+      if (!owned.rows[0]?.allowed) return json(res, 404, { error: "NOT_FOUND" });
+    }
+    if (!await sharedLimit(req, res, "asset-download", 120, 3600, storagePath)) return;
+  }
+  try {
+    const info = isUpload ? await uploadStorage.head(storagePath) : await stat(filePath);
+    const parsedRange = isUpload ? parseUploadRange(req.headers.range, info.size) : { range: null, status: 200 };
+    if (parsedRange.error) {
+      res.writeHead(416, isUpload ? { "content-range": `bytes */${info.size}`, "accept-ranges": "bytes" } : {});
+      res.end();
+      return;
+    }
+    // The Stream Maker OBS page carries a revocable signed bearer capability
+    // in its URL query. Never send that URL as a Referer even to same-origin
+    // CSS/JS/image requests, and never persist the page in browser caches.
+    const signedObsPage = pathname === "/widgets/stream-maker.html";
+    if (signedObsPage) {
+      res.setHeader("referrer-policy", "no-referrer");
+      res.setHeader("x-robots-tag", "noindex, nofollow, noarchive");
+    }
+    if (isUpload) {
+      res.setHeader("referrer-policy", "no-referrer");
+      res.setHeader("x-robots-tag", "noindex, nofollow, noarchive");
+    }
+    const compressible = !isUpload && /\.(css|js)$/i.test(filePath) && info.size >= 1024;
+    const gzip = compressible && acceptsStaticGzip(req.headers["accept-encoding"]);
+    const objectRead = isUpload && req.method !== "HEAD"
+      ? await uploadStorage.openRead(storagePath, parsedRange.range) : null;
+    res.writeHead(isUpload ? parsedRange.status : 200, {
+      ...(compressible ? { "vary": "Accept-Encoding" } : {}),
+      ...(gzip ? { "content-encoding": "gzip" } : {}),
+      ...(isUpload ? uploadDeliveryHeaders(storagePath) :
+        { "content-type": mimeTypes[extname(filePath).toLowerCase()] || "application/octet-stream" }),
+      ...(isUpload ? { "accept-ranges": "bytes", "content-length": String(parsedRange.range ? parsedRange.range.end - parsedRange.range.start + 1 : info.size),
+        ...(parsedRange.range ? { "content-range": `bytes ${parsedRange.range.start}-${parsedRange.range.end}/${info.size}` } : {}) } : {}),
+      "cache-control": signedObsPage ? "no-store" :
+        isUpload ? "private, no-store" : extname(filePath) === ".html" ? "no-cache" : "public, max-age=3600"
+    });
+    if (req.method === "HEAD") return res.end();
+    if (isUpload) {
+      pipeline(objectRead.stream, res, error => {
+        if (error && !res.destroyed) res.destroy(error);
+      });
+      return;
+    }
+    const studioSlug = pathname === "/" ? "home" : pathname.match(/^\/pages\/([a-z0-9-]+)\.html$/i)?.[1];
+    if (!isUpload && extname(filePath).toLowerCase() === ".html" && studioSlug) {
+      const studio = await publicWebsiteContent(studioSlug);
+      if (studio.available) {
+        const html = await readFile(filePath, "utf8");
+        const marked = html.replace(/<body(\s[^>]*)?>/i, match => `${match.replace(/>$/, "")} data-cfs-studio-page="${studioSlug}">`).replace(/<\/head>/i, match => html.includes("cfs-public-content-v181.js") ? match : '<script src="/assets/js/cfs-public-content-v181.js" defer></script></head>');
+        res.end(marked);
+        return;
+      }
+    }
+    if (gzip) {
+      pipeline(createReadStream(filePath), createGzip({ level: 6 }), res, error => {
+        if (error && !res.destroyed) res.destroy(error);
+      });
+    } else {
+      pipeline(createReadStream(filePath), res, error => {
+        if (error && !res.destroyed) res.destroy(error);
+      });
+    }
+  } catch (error) {
+    if (res.headersSent) {
+      if (!res.destroyed) res.destroy(error);
+      return;
+    }
+    if (error?.status === 404 || error?.code === "ENOENT") {
+      json(res, 404, { error: "NOT_FOUND", message: "Die angeforderte Ressource wurde nicht gefunden." });
+    } else if (isUpload) {
+      json(res, 503, { error: error?.message === "UPLOAD_INTEGRITY_CHECK_FAILED" ? "STORAGE_INTEGRITY_FAILED" : "STORAGE_UNAVAILABLE" });
+    } else {
+      json(res, 404, { error: "NOT_FOUND", message: "Die angeforderte Ressource wurde nicht gefunden." });
+    }
+  }
+}
+
+async function handle(req, res) {
+  applySecurityHeaders(res);
+  const id = requestId(req);
+  res.setHeader("x-request-id", id);
+  const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
+  const method = req.method || "GET";
+
+  const isRateLimitExempt = url.pathname === "/api/health" || url.pathname === "/api/ready" ||
+    url.pathname === "/api/webhooks/twitch/eventsub" || /\/api\/auth\/(?:tiktok|twitch|youtube|instagram|facebook)\/callback$/.test(url.pathname);
+  if (url.pathname.startsWith("/api/") && !isRateLimitExempt &&
+      !await sharedLimit(req, res, "request", 600, 300)) return;
+  if (["/api/auth/register", "/api/account/register"].includes(url.pathname) && method === "POST" &&
+      !await sharedLimit(req, res, "registration", 12, 900)) return;
+  if (["/api/auth/login", "/api/account/login"].includes(url.pathname) && method === "POST" &&
+      !await sharedLimit(req, res, "login", 20, 900)) return;
+  if (url.pathname === "/api/account/password/forgot" && method === "POST" &&
+      !await sharedLimit(req, res, "password-reset", 5, 3600)) return;
+  if (url.pathname === "/api/account/email/verification/request" && method === "POST" &&
+      !await sharedLimit(req, res, "email-verification", 5, 3600)) return;
+  if (/^\/api\/integrations\/(?:tiktok|twitch|youtube|instagram|facebook)\/start$/.test(url.pathname) && method === "GET" &&
+      !await sharedLimit(req, res, "oauth-start", 20, 900)) return;
+  if (url.pathname.startsWith("/api/") && method === "POST" && /upload|media/.test(url.pathname) &&
+      !await sharedLimit(req, res, "upload", 30, 3600)) return;
+
+  if (method === "OPTIONS") {
+    res.writeHead(204, { "access-control-allow-methods": "GET,HEAD,POST,PUT,PATCH,DELETE,OPTIONS", "access-control-allow-headers": "content-type,x-csrf-token" });
+    return res.end();
+  }
+  if (["POST", "PUT", "PATCH", "DELETE"].includes(method) && !requestOriginAllowed(req)) {
+    return json(res, 403, { error: "ORIGIN_NOT_ALLOWED", message: "Die Anfrage stammt nicht von dieser Website." });
+  }
+
+  if (url.pathname === "/api/health" && ["GET", "HEAD"].includes(method)) {
+    return json(res, 200, { ok: true, service: "cfs-zockt", status: "healthy", started_at: startedAt, uptime_seconds: Math.floor(process.uptime()), version });
+  }
+  if (url.pathname === "/api/integrations/status" && ["GET", "HEAD"].includes(method)) {
+    return json(res, 200, { ok: true, integrations: { database: Boolean(process.env.DATABASE_URL), session_secret: Boolean(process.env.SESSION_SECRET), twitch: twitchConfigured(), twitch_eventsub_ingestion: eventSubIngestionConfigured(), tiktok: tiktokConfigured(), youtube: youtubeConfigured() || youtubePublicConfigured(), instagram: instagramConfigured(), discord: discordPublicConfigured(), facebook: facebookConfigured(), launcher: launcherConfigured(), obs: Boolean(process.env.OBS_WEBSOCKET_URL || process.env.OBS_WS_URL), email: mailStatus().email_verification_available, paypal: Boolean(process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_CLIENT_SECRET), playstation: launcherConfigured() || Boolean(process.env.PSN_PROVIDER && process.env.PSN_CLIENT_ID), storage: storageProviderStatus, persistent_upload_path: persistentUploadsConfigured }, note: "Status zeigt Konfiguration, keine dauerhafte Wiederherstellungsgarantie. Externe Ablage braucht einen getrennten Backup-/Restore-Nachweis." });
+  }
+  if (url.pathname === "/api/creator/integration-capabilities" && method === "GET") {
+    const account=await currentAccount(req); if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});
+    const providerConfig={
+      tiktok:tiktokConfigured(),
+      twitch:twitchConfigured(),
+      instagram:instagramConfigured(),
+      facebook:facebookConfigured(),
+      discord:discordPublicConfigured(),
+      youtube:youtubeConfigured(),
+      playstation:launcherConfigured() || Boolean(process.env.PSN_PROVIDER&&process.env.PSN_CLIENT_ID),
+      obs:Boolean(process.env.OBS_WEBSOCKET_URL||process.env.OBS_WS_URL)
+    };
+    let platforms = null;
+    try { platforms = await readProviderCapabilities(getPool(), account.id, providerConfig); }
+    catch { /* Preserve the route contract; metadata failure never implies readiness. */ }
+    return json(res,200,{ok:true,integrations:{platforms,platforms_status:platforms === null ? "unavailable" : "ok",oauth:[{provider:"tiktok",configured:tiktokConfigured(),oauth_implemented:true,configuration:{client_id:Boolean(process.env.TIKTOK_CLIENT_KEY),client_secret:Boolean(process.env.TIKTOK_CLIENT_SECRET),redirect_uri:Boolean(process.env.TIKTOK_REDIRECT_URI||process.env.APP_BASE_URL),session_secret:Boolean(process.env.SESSION_SECRET),provider_token_key:Boolean(process.env.PROVIDER_TOKEN_KEY)}},{provider:"twitch",configured:twitchConfigured(),oauth_implemented:true,configuration:{client_id:Boolean(process.env.TWITCH_CLIENT_ID),client_secret:Boolean(process.env.TWITCH_CLIENT_SECRET),redirect_uri:Boolean(process.env.TWITCH_REDIRECT_URI||process.env.APP_BASE_URL),session_secret:Boolean(process.env.SESSION_SECRET),provider_token_key:Boolean(process.env.PROVIDER_TOKEN_KEY)}},{provider:"youtube",configured:youtubeConfigured(),oauth_implemented:true,configuration:{client_id:Boolean(process.env.YOUTUBE_CLIENT_ID),client_secret:Boolean(process.env.YOUTUBE_CLIENT_SECRET),redirect_uri:Boolean(process.env.YOUTUBE_REDIRECT_URI||process.env.APP_BASE_URL),session_secret:Boolean(process.env.SESSION_SECRET),provider_token_key:Boolean(process.env.PROVIDER_TOKEN_KEY)}},{provider:"instagram",configured:instagramConfigured(),oauth_implemented:true,configuration:{client_id:Boolean(process.env.INSTAGRAM_APP_ID),client_secret:Boolean(process.env.INSTAGRAM_APP_SECRET),redirect_uri:Boolean(process.env.INSTAGRAM_REDIRECT_URI||process.env.APP_BASE_URL),session_secret:Boolean(process.env.SESSION_SECRET),provider_token_key:Boolean(process.env.PROVIDER_TOKEN_KEY)}},{provider:"facebook",configured:facebookConfigured(),oauth_implemented:true,configuration:{client_id:Boolean(process.env.FACEBOOK_APP_ID),client_secret:Boolean(process.env.FACEBOOK_APP_SECRET),redirect_uri:Boolean(process.env.FACEBOOK_REDIRECT_URI||process.env.APP_BASE_URL),session_secret:Boolean(process.env.SESSION_SECRET),provider_token_key:Boolean(process.env.PROVIDER_TOKEN_KEY),read_scopes:true,publish_scopes:false,stream_scopes:false}}],provider_config:providerConfig,obs_websocket:providerConfig.obs,launcher:launcherConfigured(),paypal:paypalStatus(),playstation:providerConfig.playstation}});
+  }
+
+  if (url.pathname === "/api/creator/publisher/preview" && method === "POST") {
+    const account = await currentAccount(req);
+    if (!account) return json(res, 401, { error: "AUTHENTICATION_REQUIRED" });
+    const configured = { tiktok: tiktokConfigured(), twitch: twitchConfigured(), youtube: youtubeConfigured(), instagram: instagramConfigured(), facebook: facebookConfigured() };
+    const result = await previewPublisher(getPool(), account.id, await readJson(req), configured);
+    return result.error ? json(res, result.status || 400, { error: result.error }) : json(res, 200, result);
+  }
+  if (url.pathname === "/api/creator/publisher/drafts" && method === "GET") {
+    const result = await listPublisherDrafts(req);
+    return result.error ? json(res, result.status || 401, { error: result.error }) : json(res, 200, result);
+  }
+  if (url.pathname === "/api/creator/publisher/drafts" && method === "POST") {
+    const account = await currentAccount(req);
+    if (!account) return json(res, 401, { error: "AUTHENTICATION_REQUIRED" });
+    const body = await readJson(req);
+    const result = await persistPublisherDraft(getPool(), account.id, body?.request_id, body?.draft);
+    return result.error ? json(res, result.status || 400, { error: result.error }) : json(res, result.created ? 201 : 200, result);
+  }
+  const publisherDraftMatch = url.pathname.match(/^\/api\/creator\/publisher\/drafts\/([^/]+)\/cancel$/);
+  if (publisherDraftMatch && method === "POST") {
+    const body = await readJson(req);
+    const result = await cancelPublisherDraft(req, decodeURIComponent(publisherDraftMatch[1]), body?.expected_version);
+    return result.error ? json(res, result.status || 400, { error: result.error }) : json(res, 200, result);
+  }
+  if (url.pathname === "/api/creator/publisher/jobs" && method === "GET") {
+    const result = await listPublisherQueue(req);
+    return result.error ? json(res, result.status || 401, { error: result.error }) : json(res, 200, result);
+  }
+  if (url.pathname === "/api/creator/publisher/jobs" && method === "POST") {
+    const account = await currentAccount(req);
+    if (!account) return json(res, 401, { error: "AUTHENTICATION_REQUIRED" });
+    const body = await readJson(req);
+    const { request_id: requestId, ...queueBody } = body || {};
+    const result = await createPublisherQueueJob(getPool(), account.id, requestId, queueBody);
+    return result.error ? json(res, result.status || 400, { error: result.error }) : json(res, result.created ? 201 : 200, result);
+  }
+  const publisherJobAction = url.pathname.match(/^\/api\/creator\/publisher\/jobs\/([^/]+)\/(prepare|cancel)$/);
+  if (publisherJobAction && method === "POST") {
+    const jobId = decodeURIComponent(publisherJobAction[1]);
+    if (publisherJobAction[2] === "cancel") {
+      const result = await cancelPublisherQueueJob(req, jobId);
+      return result.error ? json(res, result.status || 400, { error: result.error }) : json(res, 200, result);
+    }
+    const account = await currentAccount(req);
+    if (!account) return json(res, 401, { error: "AUTHENTICATION_REQUIRED" });
+    const body = await readJson(req);
+    const result = await preparePublisherQueueJob(getPool(), account.id, jobId, { mock: body?.mock === true });
+    return result.error ? json(res, result.status || 400, { error: result.error }) : json(res, 200, result);
+  }
+  if (url.pathname === "/api/creator/multistream/local-test" && method === "POST") {
+    const account = await currentAccount(req);
+    if (!account) return json(res, 401, { error: "AUTHENTICATION_REQUIRED" });
+    const body = await readJson(req);
+    const result = await runLocalMultistreamTest({ targets: body?.targets, payloadBytes: body?.payload_bytes, failureTarget: body?.failure_target ?? null });
+    return result.error ? json(res, 400, { error: result.error }) : json(res, 200, result);
+  }
+
+  if (url.pathname === "/api/integrations/tiktok/start" && method === "GET") {
+    const result = await startTikTok(req, res);
+    if (result?.error) return json(res, result.status || 500, { error: result.error });
+    return;
+  }
+  if (["/api/auth/tiktok/callback", "/auth/tiktok/callback"].includes(url.pathname) && method === "GET") { const result=await finishTikTok(req,res,url); if(result?.error)return json(res,result.status,{error:result.error,message:result.detail}); return; }
+  if (url.pathname === "/api/integrations/youtube/start" && method === "GET") { const result = await startYouTube(req, res); if (result?.error) return json(res, result.status || 500, { error: result.error }); return; }
+  if (["/api/auth/youtube/callback", "/auth/youtube/callback"].includes(url.pathname) && method === "GET") { const result = await finishYouTube(req,res,url); if(result?.error)return json(res,result.status,{error:result.error}); return; }
+  if (url.pathname === "/api/integrations/instagram/start" && method === "GET") { const result = await startInstagram(req, res); if (result?.error) return json(res, result.status || 500, { error: result.error }); return; }
+  if (["/api/auth/instagram/callback", "/auth/instagram/callback"].includes(url.pathname) && method === "GET") { const result=await finishInstagram(req,res,url); if(result?.redirect){res.writeHead(302,{location:result.redirect});res.end();return;} if(result?.error)return json(res,result.status,{error:result.error}); return; }
+  if (url.pathname === "/api/integrations/facebook/start" && method === "GET") { const result = await startFacebook(req, res); if (result?.error) return json(res, result.status || 500, { error: result.error }); return; }
+  if (["/api/auth/facebook/callback", "/auth/facebook/callback"].includes(url.pathname) && method === "GET") { const result=await finishFacebook(req,res,url); if(result?.redirect){res.writeHead(302,{location:result.redirect});res.end();return;} if(result?.error)return json(res,result.status,{error:result.error}); return; }
+  if (url.pathname === "/api/integrations/twitch/start" && method === "GET") {
+    const result = await startTwitch(req, res);
+    if (result?.error) return json(res, result.status || 500, { error: result.error });
+    return;
+  }
+  if (url.pathname === "/api/webhooks/twitch/eventsub" && method === "POST") {
+    const result = await receiveTwitchEventSub(req, res);
+    if (result?.error) return json(res, result.status || 500, { error: result.error });
+    if (result) return json(res, 204, result);
+    return;
+  }
+  if (["/api/auth/twitch/callback", "/auth/twitch/callback"].includes(url.pathname) && method === "GET") { const result=await finishTwitch(req,res,url); if(result?.error)return json(res,result.status,{error:result.error}); return; }
+  if (url.pathname === "/api/creator/playstation" && method === "GET") { const result=await getPlayStationState(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/playstation/visibility" && method === "GET") { const result=await getPlayStationVisibility(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/playstation/visibility" && method === "POST") { const result=await setPlayStationVisibility(req,await readJson(req)); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/playstation/import/preview" && method === "POST") { const result=await previewPlayStationImport(req,await readJson(req)); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/playstation/import" && method === "POST") { const result=await importPlayStationGames(req,await readJson(req)); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/tiktok/status" && method === "GET") { const result=await getTikTokStatus(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/tiktok/content" && method === "GET") { const result=await getTikTokContent(req,{cursor:url.searchParams.get("cursor"),maxCount:url.searchParams.get("max_count") || url.searchParams.get("maxCount") || 6}); return result.error ? json(res,result.status,result) : json(res,200,result); }
+  if (url.pathname === "/api/creator/tiktok/disconnect" && method === "POST") { const result=await disconnectTikTok(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/tiktok/sync" && method === "POST") { const result=await syncTikTok(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/youtube/status" && method === "GET") { const result=await getYouTubeStatus(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/youtube/content" && method === "GET") { const result=await getYouTubeContent(req,{pageToken:url.searchParams.get("page_token"),maxResults:url.searchParams.get("max_results") || 6}); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/youtube/disconnect" && method === "POST") { const result=await disconnectYouTube(req); if(!result.error)clearYoutubePublicCache(); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/youtube/sync" && method === "POST") { const result=await syncYouTube(req); if(!result.error)clearYoutubePublicCache(); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/youtube/visibility" && method === "GET") { const result=await getYouTubeVisibility(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/youtube/visibility" && method === "POST") { const result=await setYouTubeVisibility(req,await readJson(req)); if(!result.error)clearYoutubePublicCache(); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/instagram/status" && method === "GET") { const result=await getInstagramStatus(req); return result.error ? json(res,result.status || 503,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/instagram/content" && method === "GET") { const result=await getInstagramContent(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/instagram/disconnect" && method === "POST") { const result=await disconnectInstagram(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/instagram/sync" && method === "POST") { const result=await syncInstagram(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/instagram/visibility" && method === "GET") { const result=await getInstagramVisibility(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/instagram/visibility" && method === "POST") { const result=await setInstagramVisibility(req,await readJson(req)); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/facebook/status" && method === "GET") { const result=await getFacebookStatus(req); return result.error ? json(res,result.status || 503,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/facebook/content" && method === "GET") { const result=await getFacebookContent(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/facebook/disconnect" && method === "POST") { const result=await disconnectFacebook(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/facebook/sync" && method === "POST") { const result=await syncFacebook(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/facebook/visibility" && method === "GET") { const result=await getFacebookVisibility(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/facebook/visibility" && method === "POST") { const result=await setFacebookVisibility(req,await readJson(req)); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/twitch/status" && method === "GET") { const result=await getTwitchStatus(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/twitch/content" && method === "GET") { const result=await getTwitchContent(req,{first:url.searchParams.get("first")}); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/twitch/disconnect" && method === "POST") { const result=await disconnectTwitch(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+  if (url.pathname === "/api/creator/twitch/sync" && method === "POST") { const result=await syncTwitch(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
+
+  if (url.pathname === "/api/ready" && ["GET", "HEAD"].includes(method)) {
+    const database = await databaseCheck();
+    const ready = database.connected;
+    return json(res, ready ? 200 : 503, { ok: ready, status: ready ? "ready" : database.configured ? "database_unavailable" : "waiting_for_database", checks: { configuration: true, database }, version });
+  }
+
+  if (url.pathname === "/api/public/site-content" && ["GET", "HEAD"].includes(method)) {
+    const studioContent = await publicWebsiteContent(url.searchParams.get("slug") || "home");
+    if (studioContent.available) return json(res, 200, studioContent);
+    // Keep the explicit static fallback contract until the additive store is approved.
+    return json(res, 200, { ok: true, available: false, source: "static_page_defaults", content: {} });
+  }
+  const publicGameRuntime = url.pathname.match(/^\/api\/public\/games\/runtime\/([^/]+)$/);
+  if (publicGameRuntime && ["GET", "HEAD"].includes(method)) {
+    const result = await getPublicGameRuntime(decodeURIComponent(publicGameRuntime[1]));
+    return result.error ? json(res, result.status, { error: result.error }) : json(res, 200, result.payload);
+  }
+
+  if (url.pathname === "/api/public/status" && ["GET", "HEAD"].includes(method)) {
+    // Public status reports real account-store readiness, not a synthetic green light.
+    // Do not expose database connection strings or internal errors to visitors.
+    const database = await databaseCheck();
+    const accountsReady = database.connected === true;
+    return json(res, 200, {
+      ok: true,
+      service: "cfs-zockt",
+      environment: process.env.NODE_ENV || "production",
+      api_version: "1",
+      generated_at: new Date().toISOString(),
+      status: accountsReady ? "online" : "degraded",
+      message: accountsReady
+        ? "Website und Datenbank sind erreichbar."
+        : "Die Website ist erreichbar. Anmeldung und Creator-Speicherung sind derzeit m√∂glicherweise eingeschr√§nkt."
+    });
+  }
+
+  if (url.pathname === "/api/public/live-session" && ["GET", "HEAD"].includes(method)) {
+    return json(res, 200, await publicTwitchState());
+  }
+
+  if (url.pathname === "/api/public/twitch/media" && ["GET", "HEAD"].includes(method)) {
+    return json(res, 200, await publicTwitchMedia({ first: url.searchParams.get("first") }));
+  }
+
+  if (url.pathname === "/api/public/youtube" && ["GET", "HEAD"].includes(method)) {
+    return json(res, 200, await publicYoutube());
+  }
+
+  if (url.pathname === "/api/public/instagram" && ["GET", "HEAD"].includes(method)) {
+    return json(res, 200, await publicInstagram());
+  }
+  if (url.pathname === "/api/public/facebook" && ["GET", "HEAD"].includes(method)) {
+    return json(res, 200, await publicFacebook());
+  }
+
+  if (url.pathname === "/api/public/discord" && ["GET", "HEAD"].includes(method)) {
+    return json(res, 200, await publicDiscordCommunity());
+  }
+
+  if (url.pathname === "/api/public/community-stats" && ["GET", "HEAD"].includes(method)) {
+    return json(res, 200, {...await publicTwitchCommunity(),...await publicDiscordCommunity(),instagram:await publicInstagram(),facebook:await publicFacebook(),tiktok_followers:null,message:"Nur best√§tigte Providerdaten werden angezeigt."});
+  }
+
+  if (url.pathname === "/api/public/creator-state" && ["GET", "HEAD"].includes(method)) {
+    const twitch = await publicTwitchState();
+    const knownStatus = ["live", "offline"].includes(twitch?.status);
+    return json(res, 200, {
+      ok: true,
+      available: knownStatus,
+      online: twitch?.live === true,
+      status: twitch?.status || "unknown",
+      source: twitch?.source || "unavailable",
+      stale: twitch?.stale === true,
+      creator: {
+        name: twitch?.channel_name || twitch?.channel || "cfs_zockt",
+        profile_url: twitch?.channel_url || "https://www.twitch.tv/cfs_zockt",
+        channels: twitch?.channels || {}
+      },
+      live: {
+        active: twitch?.live === true,
+        status: twitch?.status || "unknown",
+        provider: twitch?.source === "twitch" ? "twitch" : "none",
+        title: twitch?.title || "",
+        viewers: twitch?.viewer_count ?? null,
+        started_at: twitch?.started_at || null,
+        updated_at: twitch?.last_success_at || null,
+        last_live_at: null
+      },
+      game: {
+        current: twitch?.game ? { name: twitch.game, platform: "twitch", source: "twitch_api", started_at: twitch?.started_at || null, elapsed_seconds: twitch?.duration_seconds ?? 0 } : null,
+        recent: [],
+        games: [],
+        source: twitch?.source || "unavailable",
+        updated_at: twitch?.last_success_at || null
+      },
+      social: {
+        tiktok: { available: false, followers: null },
+        discord: { available: false, members: null, online: null }
+      }
+    });
+  }
+
+  if (["/api/public/games", "/api/public/recent-games"].includes(url.pathname) && ["GET", "HEAD"].includes(method)) {
+    const state = await publicPlayStationState();
+    return json(res, 200, publicGamesFromPlayStation(state));
+  }
+  if (url.pathname === "/api/public/playstation" && ["GET", "HEAD"].includes(method)) {
+    return json(res, 200, await publicPlayStationState());
+  }
+  // Signed capability: no cookie required, no raw project/account metadata.
+  const publicMakerMatch = url.pathname.match(/^\/api\/public\/stream-maker\/([^/]+)$/);
+  if (publicMakerMatch && ["GET", "HEAD"].includes(method)) {
+    // This endpoint's path is a signed bearer capability. A direct browser
+    // navigation to it must not carry that path into future Referer headers.
+    // Set headers before any database work, including failure/404 responses.
+    res.setHeader("referrer-policy", "no-referrer");
+    res.setHeader("x-robots-tag", "noindex, nofollow, noarchive");
+    res.setHeader("cache-control", "no-store");
+    const result = await getPublicMakerBundle(publicMakerMatch[1]);
+    return result.error
+      ? json(res,result.status,{error:result.error})
+      : json(res,200,result);
+  }
+  const publicWidgetMatch = url.pathname.match(/^\/api\/public\/widgets\/([^/]+)$/);
+  if (publicWidgetMatch && ["GET", "HEAD"].includes(method)) {
+    const result = await getPublicWidget(publicWidgetMatch[1]);
+    return result.error
+      ? json(res, result.status, { error: result.error })
+      : json(res, 200, result.payload);
+  }
+  const publicSceneMatch = url.pathname.match(/^\/api\/public\/scenes\/([^/]+)$/);
+  if (publicSceneMatch && ["GET", "HEAD"].includes(method)) {
+    const result = await getPublicScene(publicSceneMatch[1]);
+    return result.error
+      ? json(res, result.status, { error: result.error })
+      : json(res, 200, result.payload);
+  }
+
+  if (url.pathname === "/api/account/me" && ["GET", "HEAD"].includes(method)) {
+    const account = await currentAccount(req);
+    const view = accountAccessView(account);
+    return json(res, 200, { authenticated: Boolean(view), account: view, admin: Boolean(view?.admin), email_verified: Boolean(view?.email_verified) });
+  }
+  if(url.pathname==="/api/account/mail/status"&&method==="GET")return json(res,200,mailStatus());
+  if(url.pathname==="/api/account/registration-status"&&method==="GET")return json(res,200,registrationPolicy());
+  if(url.pathname==="/api/account/password/forgot"&&method==="POST"){const body=await readJson(req);if(sharedRateLimitsEnabled()&&!await sharedLimit(req,res,"password-reset-identity",5,3600,String(body.email||"").trim().toLowerCase()))return;const result=await requestPasswordReset(body.email,req.socket.remoteAddress||"unknown");if(!result.error)return json(res,200,result);if(String(result.error).startsWith("MAIL_"))return json(res,200,{message:"Wenn ein passendes Konto existiert, kann eine E-Mail folgen. Die Antwort bleibt f√ºr alle Adressen gleich."});return json(res,result.status||502,{error:result.error});}
+  if(url.pathname==="/api/account/password/reset"&&method==="POST"){const body=await readJson(req),result=await resetPassword(String(body.token||""),body.new_password);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/account/email/verification/request"&&method==="POST"){const body=await readJson(req),account=await currentAccount(req);if(sharedRateLimitsEnabled()&&!await sharedLimit(req,res,"email-verification-identity",5,3600,String(account?.email||body.email||"").trim().toLowerCase()))return;const result=await requestVerifiedEmail(account?.email||body.email);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/account/email/verify"&&method==="POST"){const result=await verifyVerifiedEmail(String((await readJson(req)).token||""));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/account/profile"&&method==="PATCH"){const result=await updateProfile(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/account/password"&&method==="POST"){const result=await changePassword(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/account/sessions"&&method==="GET"){const result=await listSessions(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/account/security-events"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});const events=(await getPool().query("select event_type,created_at from account_security_events where account_id=$1 order by created_at desc limit 100",[account.id])).rows;return json(res,200,{ok:true,events,summary:{last_login_at:null,suspicious_mfa_failures_30d:events.filter(x=>x.event_type==='mfa_failed').length}});}
+  if(url.pathname==="/api/account/logout-all"&&method==="POST"){const result=await logoutAll(req);if(result.error)return json(res,result.status,{error:result.error});res.setHeader("set-cookie",cookie(sessionCookieName(),"",0));return json(res,200,result);}
+  if(url.pathname==="/api/account/export"&&method==="POST"){const body=await readJson(req),result=await exportAccount(req,body.password);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/account"&&method==="DELETE"){const account=await currentAccount(req),result=await deleteAccount(req,await readJson(req));if(result.error)return json(res,result.status,{error:result.error});if(account?.id)await clearTikTokCaches(account.id);res.setHeader("set-cookie",cookie(sessionCookieName(),"",0));return json(res,200,result);}
+  if(url.pathname==="/api/account/mfa"&&method==="GET"){const result=await mfaStatus(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/account/mfa/setup"&&method==="POST"){const result=await mfaSetup(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/account/mfa/enable"&&method==="POST"){const result=await mfaEnable(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/account/mfa/disable"&&method==="POST"){const result=await mfaDisable(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/account/mfa/recovery-codes"&&method==="POST"){const result=await mfaRecovery(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/account/passkeys"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});return json(res,200,{ok:true,available:false,passkeys:[],message:"Passkeys sind f√ºr diese Installation noch nicht aktiviert."});}
+  if(url.pathname.startsWith("/api/account/passkeys/")&&(method==="POST"||method==="DELETE")){return json(res,503,{error:"PASSKEYS_NOT_CONFIGURED",message:"WebAuthn/Passkeys sind f√ºr diese Installation noch nicht aktiviert."});}
+  if(url.pathname.startsWith("/api/account/mfa/passkey/")&&method==="POST"){return json(res,503,{error:"PASSKEYS_NOT_CONFIGURED",message:"WebAuthn/Passkeys sind f√ºr diese Installation noch nicht aktiviert."});}
+  if(url.pathname==="/api/account/mfa/login"&&method==="POST"){
+    const result=await finishMfaLogin(req,await readJson(req));
+    if(result.error)return json(res,result.status,{error:result.error});
+    res.setHeader("set-cookie",[cookie(sessionCookieName(),result.token,result.maxAge),clearPendingMfaCookie()]);
+    return json(res,200,{authenticated:true,account:result.account,recovery_code_used:result.recovery_code_used});
+  }
+  if(url.pathname==="/api/public/support/report"&&method==="POST"){const result=await createSupportReport(await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,201,result);}
+  if(url.pathname==="/api/public/reviews/merch"&&(method==="GET"||method==="POST")){const result=await publicReviews(req,method==="POST"?await readJson(req):null);return result.error?json(res,result.status,{error:result.error}):json(res,method==="POST"?201:200,result);}
+  if(url.pathname==="/api/public/tiktok/videos"&&method==="GET")return json(res,200,await publicTikTokVideos({cursor:url.searchParams.get("cursor"),maxCount:url.searchParams.get("max_count") || url.searchParams.get("maxCount") || 6}));
+  if(url.pathname==="/api/creator/modules"&&method==="GET"){const result=await modulesState(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/creator/modules/launcher/state"&&(method==="GET"||method==="PUT")){const result=await launcherModuleState(req,method==="PUT"?await readJson(req):null,method==="PUT");return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/creator/modules/audio_studio/state"&&(method==="GET"||method==="PUT")){const result=await audioModuleState(req,method==="PUT"?await readJson(req):null);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/creator/stream-ready"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});const configured={tiktok:tiktokConfigured(),twitch:twitchConfigured(),bridge:launcherConfigured()};return json(res,200,streamReadiness(await readCreatorEvidence(getPool(),account.id,configured),configured));}
+  if(url.pathname==="/api/creator/beta-web-feedback"&&(method==="GET"||method==="POST")){const result=await creatorBetaFeedback(req,method==="POST"?await readJson(req):null);return result.error?json(res,result.status,{error:result.error}):json(res,method==="POST"?201:200,result);}
+  if(url.pathname==="/api/creator/beta-test-sessions"&&method==="GET"){const result=await listBetaTestSessions(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/creator/beta-test-sessions"&&method==="POST"){const result=await startBetaTestSession(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,201,result);}
+  const betaSessionMatch=url.pathname.match(/^\/api\/creator\/beta-test-sessions\/([^/]+)$/);
+  if(betaSessionMatch&&(method==="GET"||method==="PUT")){const id=decodeURIComponent(betaSessionMatch[1]);const result=method==="GET"?await getBetaTestSession(req,id):await updateBetaTestSession(req,id,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/creator/technical-status"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});const configured={...{tiktok:tiktokConfigured(),twitch:twitchConfigured(),bridge:launcherConfigured()},mail:mailStatus().email_verification_available,paypal:paypalStatus().configured};return json(res,200,technicalStatus(await readCreatorEvidence(getPool(),account.id,configured),configured));}
+  if(url.pathname==="/api/creator/settings"&&(method==="GET"||method==="PUT")){const result=await creatorSettings(req,method==="PUT"?await readJson(req):null);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/creator/security-readiness"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});const sessionSecret=Boolean(process.env.SESSION_SECRET);return json(res,200,{ok:true,ready:sessionSecret,security:{session_secret:sessionSecret,csrf_origin_check:true,headers:true,mfa_available:true},message:sessionSecret?"Sicherheits-Baseline aktiv; Provider- und Browser-Acceptance bleiben separat.":"SESSION_SECRET fehlt; OAuth ist gesperrt."});}
+  if(url.pathname==="/api/creator/suite-readiness"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});return json(res,200,{ok:true,ready:false,checks:{database:true,account:true,creator_tools:false,persistent_uploads:persistentUploadsConfigured},message:"Account-Datenbank erreichbar; Creator-Ger√§teabnahme und dauerhafte Medienspeicherung nicht best√§tigt."});}
+  if(url.pathname==="/api/creator/release-readiness"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});return json(res,200,{ok:true,release:{local_ready:false,production_release_approved:false,production_deploy_required:true,provider_acceptance_pending:true},message:"Status-API erreichbar; lokale Abnahme, Datenbank-/Restore-Pr√ºfung und externe Freigaben separat erforderlich."});}
+  if(url.pathname==="/api/plans/catalog"&&method==="GET")return json(res,200,{ok:true,configured:false,plans:[],message:"Kein kostenpflichtiger Produktkatalog freigegeben. Statische Plan√ºbersicht bleibt verf√ºgbar."});
+  if(url.pathname==="/api/creator/billing/status"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});return json(res,200,{ok:true,configured:false,subscription:{plan:account.plan||"free",configured:false,status:"not_configured",access_active:false},paypal:paypalStatus(),message:"Billing ist vorbereitet, aber kostenpflichtige Planwechsel sind noch gesperrt."});}
+  if((url.pathname==="/api/creator/billing/checkout"||url.pathname==="/api/creator/billing/portal")&&method==="POST"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});return json(res,503,{error:"BILLING_NOT_CONFIGURED",message:"Kostenpflichtige Billing-Funktionen sind bis zur Produkt- und Providerfreigabe gesperrt."});}
+  if(url.pathname==="/api/creator/public-live-control"&&(method==="GET"||method==="POST")){const result=await publicLiveControl(req,method==="POST"?await readJson(req):null);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/creator/stream-studio/runtime"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});const evidence=await readLauncherEvidence(getPool(),account.id);return json(res,200,{ok:true,runtime:{connected:evidence.online,paired:evidence.paired,launcher:evidence.device?{machine_name:evidence.device.machine_name,client_version:evidence.device.client_version}:null,obs_connected:evidence.obs_connected,status:evidence.status,live_ready:false}});}
+  if (url.pathname === "/api/creator/stream-preflight" && method === "GET") { const result = await getStreamPreflight(req); return result.error ? json(res, result.status, { error: result.error }) : json(res, 200, result); }
+  if(url.pathname==="/api/creator/launcher/releases"&&method==="GET"){
+    const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});
+    const evidence=await readLauncherEvidence(getPool(),account.id);
+    return json(res,200,launcherReleasePolicy({
+      channel:url.searchParams.get("channel"),
+      targetVersion:process.env.LAUNCHER_VERSION,
+      currentVersion:evidence.device?.client_version,
+      configured:launcherConfigured(),
+      evidence
+    }));
+  }
+  if(url.pathname==="/api/creator/universal-builder/live-readiness"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});return json(res,200,{ok:true,ready:false,providers:{tiktok:tiktokConfigured(),twitch:twitchConfigured()},message:"Live-Daten erscheinen nach Provider-Verbindung und Ver√∂ffentlichung des Widgets."});}
+  // Creator's private Stream Maker workspace only. Public OBS token serving and
+  // template/shop publication remain disabled pending separate acceptance.
+  if (url.pathname === "/api/creator/stream-maker" && method === "GET") {
+    const result = await listMakerBundles(req);
+    return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result);
+  }
+  if (url.pathname === "/api/creator/stream-maker" && method === "POST") {
+    const result = await saveMakerBundle(req,await readJson(req));
+    return result.error ? json(res,result.status,{error:result.error}) : json(res,201,result);
+  }
+  const privateMakerMatch = url.pathname.match(/^\/api\/creator\/stream-maker\/([^/]+)(?:\/(control|rotate-token))?$/);
+  if (privateMakerMatch) {
+    const makerId=decodeURIComponent(privateMakerMatch[1]);
+    const action=privateMakerMatch[2]||"";
+    const result=action==="control"&&method==="POST"
+      ?await controlMakerBundle(req,makerId,await readJson(req))
+      :action==="rotate-token"&&method==="POST"
+        ?await rotateMakerToken(req,makerId,await readJson(req))
+        :!action&&method==="PUT"
+          ?await saveMakerBundle(req,await readJson(req),makerId)
+          :!action&&method==="DELETE"
+            ?await deleteMakerBundle(req,makerId,await readJson(req))
+            :{error:"METHOD_NOT_ALLOWED",status:405};
+    return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result);
+  }
+  if(url.pathname==="/api/creator/stream-maker-shop"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});return json(res,200,{ok:true,enabled:false,templates:[],message:"Noch keine ver√∂ffentlichten Maker-Vorlagen vorhanden."});}
+  if(url.pathname.startsWith("/api/creator/cfson/")&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});if(url.pathname.endsWith("/status"))return json(res,200,{ok:true,mode:"private_alpha",integration:"ui_preview_only",version:"Alpha",enabled:false,message:"CFSON ist nur als lokaler, lesender Diagnosetest vorbereitet."});return json(res,503,{ok:false,state:"disabled",error:"CFSON_NOT_CONNECTED",liveIngestDisabled:true,message:"Kein CFSON-Dienst verbunden. Es werden keine Konto-, Medien- oder Live-Daten freigegeben."});}
+  if((url.pathname.startsWith("/api/creator/cfs-ai/")||url.pathname.startsWith("/api/admin/cfs-ai/"))&&["GET","HEAD","POST","PUT","PATCH","DELETE"].includes(method))return json(res,410,{ok:false,error:"CFS_AI_DISABLED",message:"CFS AI ist derzeit deaktiviert. Eine sp√§tere KI-Erweiterung wird innerhalb des CFS Guide entschieden."});
+  if(url.pathname==="/api/public/launcher/releases"&&method==="GET"){return json(res,200,{ok:true,channel:String(url.searchParams.get("channel")||"stable"),build_target_version:process.env.LAUNCHER_VERSION||null,release:null,message:"Noch kein √∂ffentlicher Launcher-Download hinterlegt."});}
+  if(url.pathname==="/api/creator/modules/games/state"&&method==="GET"){const result=await gameState(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/creator/modules/games/state"&&method==="PUT"){const result=await gameState(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/creator/games/runtime"&&method==="GET"){const result=await gameRuntime(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  const gameAction=url.pathname.match(/^\/api\/creator\/games\/runtime\/(start|stop|reset|score|pause|resume|next_round|participant|event|publish|revoke)$/);if(gameAction&&method==="POST"){const result=await gameRuntime(req,gameAction[1],await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/creator/games/rules"&&(method==="GET"||method==="POST")){const result=await gameRules(req,method,null,method==="POST"?await readJson(req):{});return result.error?json(res,result.status,{error:result.error}):json(res,method==="POST"?201:200,result);}
+  const gameRule=url.pathname.match(/^\/api\/creator\/games\/rules\/([^/]+)$/);if(gameRule&&(method==="PUT"||method==="DELETE")){const result=await gameRules(req,method,decodeURIComponent(gameRule[1]),method==="PUT"?await readJson(req):{});return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/creator-suite/support-reports"&&method==="GET"){const result=await listSupportReports(req,url);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/creator-suite/overview"&&method==="GET"){const result=await adminCreatorOverview(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/creator-suite/release-operations"&&method==="GET"){const result=await releaseOperations(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/creator-suite/release-cohorts"&&method==="POST"){const result=await createReleaseCohort(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,201,result);}
+  const cohortMember=url.pathname.match(/^\/api\/admin\/creator-suite\/release-cohorts\/([^/]+)\/members\/([^/]+)$/);
+  if(cohortMember&&method==="PUT"){const result=await saveCohortMember(req,decodeURIComponent(cohortMember[1]),decodeURIComponent(cohortMember[2]),await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/creator-suite/release-acceptance"&&method==="POST"){const result=await saveReleaseAcceptance(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,201,result);}
+  if(url.pathname==="/api/admin/creator-suite/release-decisions"&&method==="POST"){const result=await saveReleaseDecision(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,201,result);}
+  if(url.pathname==="/api/admin/creator-suite/beta-center"&&method==="GET"){const result=await adminBetaCenter(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/creator-suite/beta-sessions"&&method==="GET"){const result=await adminBetaTestSessions(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  const adminBetaSessionMatch=url.pathname.match(/^\/api\/admin\/creator-suite\/beta-sessions\/([^/]+)$/);
+  if(adminBetaSessionMatch&&method==="GET"){const result=await adminBetaTestSessionDetail(req,decodeURIComponent(adminBetaSessionMatch[1]));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/owner-beta/feedback"&&method==="GET"){const result=await adminBetaFeedback(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  const betaFeedbackItem=url.pathname.match(/^\/api\/admin\/owner-beta\/feedback\/([^/]+)$/);
+  if(betaFeedbackItem&&method==="PUT"){const result=await adminBetaFeedback(req,await readJson(req),decodeURIComponent(betaFeedbackItem[1]));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/owner-beta/testers"&&(method==="GET"||method==="POST")){const result=await ownerBetaTesters(req,method==="POST"?await readJson(req):null);return result.error?json(res,result.status,{error:result.error}):json(res,method==="POST"?201:200,result);}
+  if(url.pathname==="/api/admin/owner-beta/candidates"&&method==="GET"){const result=await ownerBetaCandidates(req,url.searchParams.get("q"));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/owner-beta/invitation-gate"&&method==="PUT"){const result=await ownerBetaGate(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/owner-beta/invitation-preview"&&method==="GET"){const result=await ownerBetaPreview(req,url.searchParams.get("email"));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/owner-beta/invitations"&&method==="POST"){const result=await ownerBetaInvitations(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,202,result);}
+  const betaCancel=url.pathname.match(/^\/api\/admin\/owner-beta\/invitations\/([^/]+)\/cancel$/);
+  if(betaCancel&&method==="POST"){const result=await ownerBetaCancel(req,decodeURIComponent(betaCancel[1]));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/store/bundle-factory"&&method==="GET"){const result=await listAdminCatalog(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/store/catalog"&&method==="GET"){const result=await listAdminCatalog(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/store/catalog"&&method==="POST"){const result=await createAdminCatalogProduct(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,201,result);}
+  if(url.pathname==="/api/admin/store/media/upload"&&method==="POST"){
+    const admin=await requireAdminMutation(req);if(admin.error)return json(res,admin.status,{error:admin.error,code:admin.code});
+    const temp=await receiveRawToTemp(req);
+    try {const uploaded=await uploadAsset(req,temp);return uploaded.error?json(res,uploaded.status,{error:uploaded.error}):json(res,201,{ok:true,media:uploaded.asset});}
+    finally {await temp.cleanup();}
+  }
+  const catalogItem=url.pathname.match(/^\/api\/admin\/store\/catalog\/([^/]+)$/);
+  if(catalogItem&&method==="PATCH"){const result=await updateAdminCatalogProduct(req,decodeURIComponent(catalogItem[1]),await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  const catalogDuplicate=url.pathname.match(/^\/api\/admin\/store\/catalog\/([^/]+)\/duplicate$/);
+  if(catalogDuplicate&&method==="POST"){const result=await duplicateAdminCatalogProduct(req,decodeURIComponent(catalogDuplicate[1]));return result.error?json(res,result.status,{error:result.error}):json(res,201,result);}
+  const bundleProduct=url.pathname.match(/^\/api\/admin\/store\/bundle-products\/([^/]+)$/);
+  if(bundleProduct&&method==="PATCH"){const result=await updateAdminCatalogProduct(req,decodeURIComponent(bundleProduct[1]),await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  const bundleProductAction=url.pathname.match(/^\/api\/admin\/store\/bundle-products\/([^/]+)\/(publish|unpublish|duplicate|version)$/);
+  if(bundleProductAction&&method==="POST"){
+    const productKey=decodeURIComponent(bundleProductAction[1]),action=bundleProductAction[2];
+    const result=action==="duplicate"?await duplicateAdminCatalogProduct(req,productKey):action==="version"?await bumpAdminCatalogVersion(req,productKey,await readJson(req)):await setAdminCatalogStatus(req,productKey,action==="publish"?"ready":"paused");
+    return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
+  }
+  if(url.pathname==="/api/admin/control-center/summary"&&method==="GET"){
+    const admin=await requireAdmin(req);if(admin.error)return json(res,admin.status,{error:admin.error});
+    const pool=getPool();if(!pool)return json(res,503,{error:"DATABASE_NOT_CONFIGURED"});
+    try{
+      const [accounts,creators,projects,openSupport,websiteTotal,websitePublished,websiteDirty,shopProducts,shopDraft,shopPublished,assetsTotal]=await Promise.all([
+        countRows(pool,"select count(*)::int as count from accounts"),
+        countRows(pool,"select count(*)::int as count from accounts where role='creator'"),
+        countRows(pool,"select count(*)::int as count from creator_projects where status<>'archived'"),
+        countRows(pool,"select count(*)::int as count from support_reports where status='new'"),
+        countRows(pool,"select count(*)::int as count from website_studio_pages where status<>'archived'"),
+        countRows(pool,"select count(*)::int as count from website_studio_pages where status='published'"),
+        countRows(pool,"select count(*)::int as count from website_studio_pages where status<>'archived' and (published_revision is null or revision>coalesce(published_revision,0))"),
+        countRows(pool,"select count(*)::int as count from shop_products where status<>'archived'"),
+        countRows(pool,"select count(*)::int as count from shop_products where status='draft'"),
+        countRows(pool,"select count(*)::int as count from shop_products where status='ready'"),
+        countRows(pool,"select count(*)::int as count from creator_assets")
+      ]);
+      return json(res,200,{ok:true,summary:{accounts,creators,projects,open_support:openSupport,website:{total:websiteTotal,published:websitePublished,dirty:websiteDirty},shop:{products:shopProducts,draft:shopDraft,published:shopPublished,bundles:null},assets:{total:assetsTotal,approved:null,pending:null}}});
+    }catch(error){console.error("admin_summary_unavailable",error?.code||"UNKNOWN");return json(res,503,{error:"ADMIN_SUMMARY_UNAVAILABLE"});}
+  }
+  if(url.pathname==="/api/admin/store/checkout-readiness"&&method==="GET"){const admin=await requireAdmin(req);if(admin.error)return json(res,admin.status,{error:admin.error});const paypal=paypalStatus(),reasons=[];if(!paypal.configured)reasons.push("PayPal-Katalog oder PayPal-Variablen fehlen.");reasons.push("Produktfreigabe und Zahlungsstatus m√ºssen vor kostenpflichtigen K√§ufen gepr√ºft werden.");return json(res,200,{ok:true,paid_checkout_enabled:false,paid_preview_products:0,stripe_subscription_mode:"not_configured",paypal, reasons});}
+  if(url.pathname==="/api/admin/creator-suite/audit-events"&&method==="GET"){const admin=await requireAdmin(req);if(admin.error)return json(res,admin.status,{error:admin.error});const rows=(await getPool().query("select id,event_name,account_id,metadata,created_at from audit_events order by created_at desc limit 200")).rows;return json(res,200,{ok:true,events:rows});}
+  if(url.pathname==="/api/admin/creator-suite/elevation"&&method==="GET"){const result=await readAdminElevation(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/creator-suite/elevation"&&method==="POST"){const result=await grantAdminElevation(req,await readJson(req));return result.error?json(res,result.status,{error:result.error,code:result.code}):json(res,200,result);}
+  if(url.pathname==="/api/admin/creator-suite/elevation"&&method==="DELETE"){const result=await revokeAdminElevation(req);return result.error?json(res,result.status,{error:result.error,code:result.code}):json(res,200,result);}
+  if(url.pathname==="/api/admin/website-studio/workspace"&&method==="GET"){const result=await getWebsiteStudioWorkspace(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/website-studio/workspace"&&method==="PUT"){const result=await saveWebsiteStudioWorkspace(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/website-studio/workspace/publish"&&method==="POST"){const result=await publishWebsiteStudioWorkspace(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/website-studio/templates"&&method==="POST"){const result=await saveWebsiteTemplate(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/website-studio/components"&&method==="POST"){const result=await saveWebsiteComponent(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/website-studio/media/upload"&&method==="POST"){
+    const admin=await requireAdminMutation(req);
+    if(admin.error)return json(res,admin.status,{error:admin.error,code:admin.code});
+    const websitePool=getPool();
+    if(!websitePool)return json(res,503,{error:"WEBSITE_STUDIO_SCHEMA_REQUIRED"});
+    try { await websitePool.query("select 1 from website_studio_media limit 0"); }
+    catch(error) { return json(res,error?.code==="42P01"?503:500,{error:error?.code==="42P01"?"WEBSITE_STUDIO_SCHEMA_REQUIRED":"WEBSITE_MEDIA_SCHEMA_CHECK_FAILED"}); }
+    const temp=await receiveRawToTemp(req);
+    try {
+      const uploaded=await uploadAsset(req,temp);
+      if(uploaded.error)return json(res,uploaded.status,{error:uploaded.error});
+      const result=await registerWebsiteMedia(req,uploaded.asset,{alt_text:req.headers["x-cfs-alt-text"]});
+      return result.error?json(res,result.status,{error:result.error}):json(res,201,result);
+    } finally {await temp.cleanup();}
+  }
+  if(url.pathname==="/api/admin/website-studio/pages"&&method==="GET"){const result=await listWebsitePages(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/website-studio/pages"&&method==="POST"){const result=await createWebsitePage(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,201,result);}
+  const websitePage=url.pathname.match(/^\/api\/admin\/website-studio\/pages\/([^/]+)$/);
+  if(websitePage&&method==="GET"){const result=await getWebsitePage(req,decodeURIComponent(websitePage[1]));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(websitePage&&method==="PUT"){const result=await saveWebsiteDraft(req,decodeURIComponent(websitePage[1]),await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  const websitePagePublish=url.pathname.match(/^\/api\/admin\/website-studio\/pages\/([^/]+)\/publish$/);
+  if(websitePagePublish&&method==="POST"){const result=await publishWebsitePage(req,decodeURIComponent(websitePagePublish[1]),await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  const websitePageVersions=url.pathname.match(/^\/api\/admin\/website-studio\/pages\/([^/]+)\/versions$/);
+  if(websitePageVersions&&method==="GET"){const result=await listWebsiteVersions(req,decodeURIComponent(websitePageVersions[1]));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(websitePageVersions&&method==="POST"){const result=await restoreWebsiteVersion(req,decodeURIComponent(websitePageVersions[1]),await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/creator-suite/audit-export"&&method==="POST"){const result=await exportAdminAudit(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/creator-suite/incident-state"&&(method==="GET"||method==="PUT")){const result=await adminIncidentState(req,method==="PUT"?await readJson(req):null);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/creator-suite/public-reviews"&&method==="GET"){const result=await listAdminReviews(req,url);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   const adminReview=url.pathname.match(/^\/api\/admin\/creator-suite\/public-reviews\/([^/]+)$/);
   if(adminReview&&method==="PUT"){const result=await moderateAdminReview(req,decodeURIComponent(adminReview[1]),await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/admin/creator-suite/csp-reports"&&method==="GET"){const result=await adminCspReports(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
@@ -355,4 +1248,5 @@ function shutdown(signal) {
 }
 process.on("SIGTERM", () => shutdown("SIGTERM"));
 process.on("SIGINT", () => shutdown("SIGINT"));
+
 
