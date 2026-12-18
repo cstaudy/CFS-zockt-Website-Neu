@@ -4,7 +4,9 @@ const routes = new Map();
 const startedAt = Date.now();
 
 function safePath(path) {
-  const value = String(path || "/").split("?")[0];
+  let value = "/";
+  try { value = new URL(String(path || "/"), "http://cfs.invalid").pathname; } catch {}
+  value = value.replace(/[\u0000-\u001f\u007f]/g, "");
   return value.length <= 240 ? value : `${value.slice(0, 237)}...`;
 }
 

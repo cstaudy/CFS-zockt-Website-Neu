@@ -40,4 +40,11 @@ assert.deepEqual(safeFailure, {
   status: 502, error_name: "Error", error_code: "ETIMEDOUT"
 });
 assert.doesNotMatch(JSON.stringify(safeFailure), /synthetic-oauth-code|synthetic-state|redact-me|token=/);
+const absoluteUrlFailure = requestFailureSummary({
+  method: "GET",
+  path: `https://user:${syntheticSecret}@provider.invalid/api/auth/tiktok/callback?code=${syntheticSecret}`,
+  error: new Error("synthetic")
+});
+assert.equal(absoluteUrlFailure.path, "/api/auth/tiktok/callback");
+assert.doesNotMatch(JSON.stringify(absoluteUrlFailure), /provider\.invalid|synthetic-oauth-code/);
 console.log("HTTP request IDs and OAuth-safe request-error summaries passed.");
