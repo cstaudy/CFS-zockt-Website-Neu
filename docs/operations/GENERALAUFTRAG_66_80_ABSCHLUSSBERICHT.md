@@ -2237,3 +2237,7 @@ Freigabeentscheidung: GO / NO-GO: _____________________________
 - Bundle des Release-Candidate-HEAD 99ffbe499c90a22bea98e4a4777f55bd4c124caf wurde im vorhandenen privaten Backupordner abgelegt: cfs-website-1.0-rc-99ffbe4.bundle.
 - git bundle verify bestätigte vollständige Historie. SHA-256 der temporären Quelle und der privaten Kopie stimmen überein: 51FE5617242CE29D68E6FE604E950064538379C4A224B5E954EBA56B71C401A5.
 - Das Bundle enthält keine Datenbankdateien oder Zugangsdaten. Die ursprüngliche OneDrive-Projektkopie blieb unangetastet.
+### Ursprüngliche OneDrive-Kopie
+
+- Diese Arbeit erfolgte ausschließlich im isolierten RC-Worktree; an der ursprünglichen OneDrive-Kopie wurden keine Schreibbefehle ausgeführt.
+- Die abschließende reine Git-Statusabfrage der ursprünglichen Projektwurzel wurde durch Git wegen abweichenden Dateieigentümers („dubious ownership“) blockiert. Es wurde weder safe.directory gesetzt noch Eigentümer/ACL geändert. Die zuvor gemeldeten 45 Statuszeilen konnten in dieser Ausführungsumgebung daher nicht erneut gezählt werden.
