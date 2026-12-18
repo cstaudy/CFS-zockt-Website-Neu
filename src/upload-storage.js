@@ -336,6 +336,18 @@ export const uploadStorage = activeStorage;
 export const persistentUploadsConfigured = storageProvider === 's3' || Boolean(
   configuredPathIsDirectory && String(process.env.ASSET_UPLOAD_PERSISTENCE_CONFIRMED || '').trim().toLowerCase() === 'yes'
 );
-export const storageProviderStatus = Object.freeze({ provider: storageProvider, configured: storageProvider === 'local' || Boolean(activeStorage), persistentConfigured: persistentUploadsConfigured });
+const releaseMode = String(process.env.CFS_RELEASE_MODE || '').trim().toLowerCase() === 'yes';
+const persistenceVerified = String(process.env.ASSET_STORAGE_PERSISTENCE_VERIFIED || '').trim().toLowerCase() === 'yes';
+const releaseUploadsExplicitlyEnabled = String(process.env.CFS_MEDIA_UPLOADS_ENABLED || '').trim().toLowerCase() === 'true';
+export const mediaUploadsEnabled = releaseMode
+  ? releaseUploadsExplicitlyEnabled && persistentUploadsConfigured && persistenceVerified
+  : String(process.env.CFS_MEDIA_UPLOADS_ENABLED || '').trim().toLowerCase() !== 'false';
+export const storageProviderStatus = Object.freeze({
+  provider: storageProvider,
+  configured: storageProvider === 'local' || Boolean(activeStorage),
+  persistentConfigured: persistentUploadsConfigured,
+  persistenceVerified,
+  uploadsEnabled: mediaUploadsEnabled
+});
 
 export function createLocalUploadStorage(root) { return createLocalAdapter(resolve(root)); }

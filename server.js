@@ -64,7 +64,7 @@ import { receiveTwitchEventSub, eventSubIngestionConfigured } from "./src/twitch
 import { paypalStatus, createPayPalOrder, capturePayPalOrder } from "./src/paypal.js";
 import { publicLiveControl } from "./src/public-live.js";
 import { creatorSettings } from "./src/creator-settings.js";
-import { uploadRoot, uploadStorage, persistentUploadsConfigured, storageProviderStatus } from "./src/upload-storage.js";
+import { uploadRoot, uploadStorage, persistentUploadsConfigured, mediaUploadsEnabled, storageProviderStatus } from "./src/upload-storage.js";
 import { uploadDeliveryHeaders } from "./src/upload-media-policy.js";
 import { issueOwnedStorageAccess, verifyConfiguredStorageAccess } from "./src/storage-access.js";
 import { launcherConfigured } from "./src/launcher-auth.js";
@@ -130,6 +130,10 @@ function json(res, status, payload) {
 }
 
 async function receiveUploadTemp(req, res, sizeError, maxBytes = maxBufferedUploadBytes) {
+  if (!mediaUploadsEnabled) {
+    json(res, 503, { error: "MEDIA_UPLOADS_DISABLED", reason: "DURABLE_MEDIA_STORAGE_NOT_VERIFIED" });
+    return null;
+  }
   try { return await receiveRawToTemp(req, maxBytes); }
   catch (error) {
     if (error?.message === "UPLOAD_CLIENT_ABORTED" || req.destroyed || res.destroyed) return null;
@@ -991,6 +995,7 @@ async function handle(req, res) {
   if(url.pathname==="/api/creator/cut-studio/jobs"&&method==="GET"){const result=await listJobs(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/creator/upload-sessions"&&method==="POST"){
     const account=await requireAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});
+    if(!mediaUploadsEnabled)return json(res,503,{error:"MEDIA_UPLOADS_DISABLED",reason:"DURABLE_MEDIA_STORAGE_NOT_VERIFIED"});
     try {const result=await createUploadSession(getPool(),account.id,await readJson(req));return json(res,201,{ok:true,session:result});}
     catch(error){const code=error?.code||"UPLOAD_SESSION_UNAVAILABLE";return json(res,error?.status||503,{error:new Set(["INVALID_UPLOAD_SESSION","AUTHENTICATION_REQUIRED","UPLOAD_RESERVATION_LIMIT","ACCOUNT_STORAGE_LIMIT_REACHED","ASSET_RESERVATION_LIMIT","MEDIA_RESERVATION_LIMIT"]).has(code)?code:"UPLOAD_SESSION_UNAVAILABLE"});}
   }
@@ -1010,6 +1015,7 @@ async function handle(req, res) {
       catch(error){const code=error?.code||"UPLOAD_SESSION_UNAVAILABLE";return json(res,error?.status||503,{error:new Set(["UPLOAD_SESSION_NOT_FOUND"]).has(code)?code:"UPLOAD_SESSION_UNAVAILABLE"});}
     }
     if(uploadSession[2]===undefined&&url.pathname===`/api/creator/upload-sessions/${uploadSession[1]}/finalize`&&method==="POST"){
+      if(!mediaUploadsEnabled)return json(res,503,{error:"MEDIA_UPLOADS_DISABLED",reason:"DURABLE_MEDIA_STORAGE_NOT_VERIFIED"});
       try {const result=await finalizeUploadSession(getPool(),req,account.id,sessionId);return result.error?json(res,result.status||400,{error:result.error}):json(res,200,result);}
       catch(error){const code=error?.code||"UPLOAD_FINALIZE_FAILED";const known=new Set(["UPLOAD_SESSION_NOT_FOUND","UPLOAD_SESSION_EXPIRED","UPLOAD_SESSION_FINALIZING","UPLOAD_PARTS_MISSING","UPLOAD_PART_INTEGRITY_FAILED","UPLOAD_SIZE_MISMATCH","UPLOAD_CHECKSUM_MISMATCH"]);const payload={error:known.has(code)?code:"UPLOAD_FINALIZE_FAILED"};if(Array.isArray(error?.missing_parts))payload.missing_parts=error.missing_parts;return json(res,error?.status||500,payload);}
     }
