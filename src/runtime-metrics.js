@@ -8,6 +8,26 @@ function safePath(path) {
   return value.length <= 240 ? value : `${value.slice(0, 237)}...`;
 }
 
+const SAFE_LABEL = /^[A-Za-z0-9_.-]{1,64}$/;
+const SAFE_METHODS = new Set(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]);
+
+// Request failures are useful to correlate, but exception messages and stacks
+// can contain provider URLs, OAuth codes, tokens, or database connection data.
+// Keep this summary deliberately allowlisted and never serialize the Error.
+export function requestFailureSummary({ requestId = "", method = "", path = "/", status = 500, error } = {}) {
+  const numericStatus = Number(status);
+  const errorName = String(error?.name || "Error");
+  const errorCode = String(error?.code || "");
+  return {
+    request_id: SAFE_LABEL.test(String(requestId)) ? String(requestId) : "unavailable",
+    method: SAFE_METHODS.has(String(method).toUpperCase()) ? String(method).toUpperCase() : "UNKNOWN",
+    path: safePath(path),
+    status: Number.isInteger(numericStatus) && numericStatus >= 100 && numericStatus <= 599 ? numericStatus : 500,
+    error_name: SAFE_LABEL.test(errorName) ? errorName : "Error",
+    ...(SAFE_LABEL.test(errorCode) ? { error_code: errorCode } : {})
+  };
+}
+
 export function recordRequest(path, method, status, durationMs) {
   const key = `${String(method || "GET").toUpperCase()} ${safePath(path)}`;
   if (!routes.has(key) && routes.size >= MAX_ROUTES) return;

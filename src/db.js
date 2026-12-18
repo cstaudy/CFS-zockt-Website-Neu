@@ -51,7 +51,10 @@ export function getPool() {
   if (!databaseConfigured()) return null;
   if (!pool) {
     pool = new Pool(databasePoolOptions());
-    pool.on("error", error => console.error("database_pool_error", error.message));
+    pool.on("error", error => console.error("database_pool_error", {
+      error_name: /^[A-Za-z0-9_.-]{1,64}$/.test(String(error?.name || "")) ? error.name : "Error",
+      error_code: /^[A-Za-z0-9_.-]{1,64}$/.test(String(error?.code || "")) ? error.code : undefined
+    }));
   }
   return pool;
 }

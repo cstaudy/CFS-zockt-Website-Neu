@@ -70,7 +70,7 @@ import { issueOwnedStorageAccess, verifyConfiguredStorageAccess } from "./src/st
 import { launcherConfigured } from "./src/launcher-auth.js";
 import { launcherReleasePolicy } from "./src/launcher-release-policy.js";
 import { adminCreatorOverview } from "./src/admin-creator-suite.js";
-import { recordRequest, runtimeSnapshot } from "./src/runtime-metrics.js";
+import { recordRequest, requestFailureSummary, runtimeSnapshot } from "./src/runtime-metrics.js";
 import { previewPublisher } from "./src/publisher-preview.js";
 import { listPublisherDrafts, persistPublisherDraft, cancelPublisherDraft } from "./src/publisher-draft-store.js";
 import { createPublisherQueueJob, listPublisherQueue, cancelPublisherQueueJob, preparePublisherQueueJob } from "./src/publisher-pipeline.js";
@@ -425,6 +425,7 @@ async function serveStatic(req, res) {
 async function handle(req, res) {
   applySecurityHeaders(res);
   const id = requestId(req);
+  req.cfsRequestId = id;
   res.setHeader("x-request-id", id);
   const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
   const method = req.method || "GET";
@@ -1314,7 +1315,13 @@ const server = createServer((req, res) => {
   if (contentLength > maxBodyBytes) return json(res, 413, { error: "PAYLOAD_TOO_LARGE" });
   const started = performance.now();
   handle(req, res).catch(error => {
-    console.error("request_failed", error);
+    console.error("request_failed", requestFailureSummary({
+      requestId: req.cfsRequestId,
+      method: req.method,
+      path: req.url,
+      status: error?.status,
+      error
+    }));
     if (!res.headersSent) json(res, error.status || 500, { error: error.message === "INVALID_JSON" ? "INVALID_JSON" : error.status === 413 ? "PAYLOAD_TOO_LARGE" : "INTERNAL_SERVER_ERROR" });
     else res.destroy();
   }).finally(() => recordRequest(req.url, req.method, res.statusCode, performance.now() - started));
