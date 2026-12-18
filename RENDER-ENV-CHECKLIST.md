@@ -100,7 +100,7 @@ Admin-Elevation-, CSRF- und Launcher-Varianten.
 2. Aktuellen Code in das mit Render verbundene GitHub-Repository committen.
 3. Render deployen.
 4. `/api/ready` prüfen.
-5. `/api/integrations/status` prüfen.
+5. `/api/integrations/status` ausschließlich in einer gültigen angemeldeten Sitzung prüfen: anonym ist HTTP 401 (`AUTHENTICATION_REQUIRED`) erwartet; authentifiziert ist HTTP 200 mit `integrations.storage.uploadsEnabled` (Boolean) erwartet. Keine Session-Cookies oder Zugangsdaten protokollieren.
 6. TikTok-Verbindung über `/api/integrations/tiktok/start` starten.
 
 Alle noch nicht protokollierten Datenbankmigrationen laufen beim Start automatisch, sobald `DATABASE_URL` gesetzt ist. Vor dem ersten Start mit einer bestehenden Datenbank Backup und Staging-Durchlauf durchführen. Der Produktionsstart darf erst nach erfolgreichem `/api/ready` und geprüften Logs als bereit gelten.

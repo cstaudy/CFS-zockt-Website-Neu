@@ -44,9 +44,12 @@ RENDER_SERVICE_ID
 
 ## Wichtige Interpretation
 
-`true` im Endpoint `/api/integrations/status` bedeutet derzeit nur, dass die
-erforderlichen Variablen vorhanden sind. Es bedeutet noch nicht, dass Twitch,
-TikTok, PlayStation, PayPal oder der Launcher erfolgreich verbunden sind.
+`GET /api/integrations/status` ist nur mit gültiger Sitzung erreichbar: anonym
+antwortet die Route mit HTTP 401. Authentifiziert liefert sie ausschließlich
+`integrations.storage.uploadsEnabled`; `true` bedeutet, dass das Medien-Upload-
+Gate derzeit aktiviert ist. Daraus folgt keine Verbindung zu Twitch, TikTok,
+PlayStation, PayPal oder dem Launcher. Deren Status gehört zum getrennten,
+authentifizierten Endpunkt `/api/creator/integration-capabilities`.
 
 Für die aktuelle Datenbankfunktion sind nur diese Variablen wirklich erforderlich:
 

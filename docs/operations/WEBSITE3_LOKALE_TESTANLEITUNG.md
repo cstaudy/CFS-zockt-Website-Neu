@@ -1,6 +1,6 @@
 # Website 3 – lokale Testanleitung (Auftrag 14.11)
 
-Stand: 01.12.2026. Diese Anleitung verwendet ausschließlich die isolierte PostgreSQL-18.6-Instanz und synthetische Creator-Konten.
+Stand: 18.12.2026. Diese Anleitung verwendet ausschließlich eine isolierte PostgreSQL-18.6-Instanz und synthetische Creator-/Admin-Konten.
 
 ## Laufzeit
 
@@ -13,10 +13,50 @@ Stand: 01.12.2026. Diese Anleitung verwendet ausschließlich die isolierte Postg
 
 ```powershell
 Invoke-RestMethod http://localhost:10001/api/ready
-Invoke-RestMethod http://localhost:10001/api/integrations/status
 ```
 
-Erwartet werden `ok=true`, verbundene lokale Datenbank und keine ausgegebenen Secrets. EventSub, Chat, Billing, Commerce und CFS AI bleiben deaktiviert.
+Erwartet werden `ok=true` und eine verbundene lokale Datenbank. `GET /api/integrations/status` ist kontogeschützt: ohne Sitzung ist HTTP 401 mit `AUTHENTICATION_REQUIRED` korrekt; mit gültiger lokaler Testsitzung ist HTTP 200 mit `integrations.storage.uploadsEnabled` als Boolean zu erwarten. Der Endpunkt liefert keine weiteren Provider- oder Konfigurationswerte. Prüfe ihn nach der Anmeldung über die Studio-Oberfläche beziehungsweise im authentifizierten Browserkontext; keine Sitzungscookies in PowerShell-Verlauf, Dateien oder Berichte kopieren. EventSub, Chat, Billing, Commerce und CFS AI bleiben deaktiviert.
+
+## Isolierte lokale Creator-/Admin-Abnahme
+
+Voraussetzungen: PostgreSQL 18.6 ist lokal installiert; die ursprüngliche Datenbank und vorhandene Website-Prozesse bleiben unberührt. Es werden ausschließlich synthetische `example.test`-Konten und die vom Runner neu erzeugte temporäre Datenbank verwendet.
+
+In einem normalen Windows-PowerShell-Fenster ohne Administratorrechte:
+
+```powershell
+if ($env:DATABASE_URL -or $env:WEBSITE_STUDIO_LOCAL_SOURCE_DATABASE_URL -or $env:NEON_DATABASE_URL -or $env:TIKTOK_REVIEW_DATABASE_URL -or $env:RENDER) {
+  throw 'Abbruch: erst eine getrennte PowerShell ohne externe Datenbank-/Providerkonfiguration öffnen.'
+}
+$env:CFS_LOCAL_INTERACTIVE_ACCEPTANCE = 'yes'
+npm.cmd run local:interactive
+```
+
+Der Runner prüft vorab, dass `127.0.0.1:64549` und `127.0.0.1:10001` frei sind; bei Belegung stoppt er, ohne den belegenden Prozess anzuhalten. Er erzeugt eine temporäre PostgreSQL-18.6-Instanz, wendet ausschließlich registrierte Migrationen 001–036 darauf an und erstellt synthetische Creator-/Admin-Konten. Anmeldung, Rollen, CSRF, Launcher-Paarung, Heartbeat und Widerruf werden lokal geprüft. Keine PostgreSQL-Installation, fremde Datenbank oder externe Provider werden verändert. Während der interaktiven Sitzung beide Ausgaben der Runner-Konsole privat behandeln; die synthetischen Anmeldedaten nicht in Berichte kopieren. Mit Ctrl+C kontrolliert beenden und auf die bestätigte Bereinigung warten.
+
+Nach erfolgreichem Start im angemeldeten Creator-Browser nacheinander diese neun Studioseiten öffnen und jeweils den Statushinweis prüfen: Audio Studio, Cut Studio, Media Converter, Shop Studio, Stream Maker, Stream Studio, Universal Builder, Website Studio und Widget Studio. HTTP 200 muss den tatsächlichen Boolean-Status zeigen. Bei `false` muss der Hinweis erklären, dass eine lokale Vorschau keine dauerhafte Mediathek-Speicherung ist. Bei `true` darf der Deaktivierungshinweis nicht erscheinen. Abmelden oder eine abgelaufene Sitzung muss den Status wieder unbekannt/sicher behandeln; es darf kein erfolgreicher Speichervorgang behauptet werden.
+
+### Authentifizierte lokale Performance-Messung
+
+Diese optionale Messung benötigt die oben gestartete datenbankgestützte Website auf `127.0.0.1:10001` und das synthetische Creator-Konto aus derselben temporären Sitzung. In einem zweiten PowerShell-Fenster Zugangsdaten verdeckt einlesen; das Passwort wird nur kurz als Prozessumgebungsvariable an das lokale Messskript übergeben, nie ausgegeben:
+
+```powershell
+$env:CFS_LOCAL_PERF_ALLOW_AUTH = 'yes'
+$env:CFS_LOCAL_PERF_BASE_URL = 'http://127.0.0.1:10001/'
+$env:CFS_LOCAL_PERF_TEST_EMAIL = Read-Host 'Synthetische Creator-E-Mail aus der lokalen Runner-Konsole'
+$securePassword = Read-Host 'Synthetisches Creator-Passwort' -AsSecureString
+$passwordBstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($securePassword)
+try {
+  $env:CFS_LOCAL_PERF_TEST_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($passwordBstr)
+  node scripts/measure-local-performance.mjs
+} finally {
+  [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($passwordBstr)
+  Remove-Item Env:CFS_LOCAL_PERF_TEST_PASSWORD -ErrorAction SilentlyContinue
+  Remove-Item Env:CFS_LOCAL_PERF_TEST_EMAIL, Env:CFS_LOCAL_PERF_BASE_URL, Env:CFS_LOCAL_PERF_ALLOW_AUTH -ErrorAction SilentlyContinue
+  $securePassword.Dispose()
+}
+```
+
+Das Skript akzeptiert nur Loopback-Port 10001 und `@example.test`, meldet sich regulär an, verifiziert `/api/account/me`, misst ausschließlich echte HTTP-200-Antworten des authentifizierten Statusendpunkts und meldet anonyme HTTP-401 separat als erwartete Zugriffssperre. Es beendet die eigene synthetische Sitzung und bestätigt die anschließende 401-Antwort. Ohne diese Freigabevariablen misst der isolierte No-DB-Modus nur öffentliche Endpunkte; der authentifizierte Status bleibt ausdrücklich `NOT_MEASURED`.
 
 ## Regressionen
 
