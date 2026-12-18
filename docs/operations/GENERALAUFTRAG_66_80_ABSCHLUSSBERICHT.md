@@ -2169,3 +2169,66 @@ Render Free besitzt kein persistentes Dateisystem. Die Website 3 S3-kompatible S
 - Geändert: `assets/js/universal-builder.js`, `assets/js/cfs-design-studio-integration.js`, `scripts/test-phase35-design-workspace.mjs` sowie dieser zentrale Abschlussbericht.
 - Zurücknahme des Codefixes: die Statuslistener aus der Studiointegration, die dedizierten Speichervorgang-Ereignisse aus `saveBundle()` und die zugehörigen Regressionassertions entfernen; die vorangegangene RC-Änderung bleibt unberührt. Keine Datenmigration oder Nutzerdaten-Rücknahme nötig.
 - Der RC-Branch war vor diesem Nachtrag sauber auf `1fb108bbb2df7497005a401fa8ef644d01bd1091`. Die vier geprüften Dateien wurden danach lokal committet. Das Aktualisieren der bestehenden privaten Bare-Backup-Referenz wurde von Git wegen des abweichenden Windows-Dateieigentümers abgewiesen; weder `safe.directory` noch ACL-/Eigentümeränderungen wurden vorgenommen. Stattdessen wurde ein vollständiges Git-Bundle des finalen RC-Commits in den vorhandenen privaten Backupordner kopiert. `git bundle verify` bestätigte die vollständige Historie; SHA-256 von Quelle und privater Kopie stimmten überein. Kein Push zum GitHub-Remote. Die OneDrive-Hauptkopie wurde nicht bearbeitet.
+
+## WEBSITE 1.0 – P0 TikTok-Callback und Releaseabsicherung – 18.12.2026
+
+### Geprüfter Stand und Diagnoseergebnis
+
+- Ausgangspunkt: RC 1fb108bbb2df7497005a401fa8ef644d01bd1091 auf release/website-1.0-rc-20261218; dieser Commit ist Vorfahr des lokalen Korrekturcommits d6de33c7d93eef110482e80b8ec2506313e994c0. Der aktive ältere Render-Staging-Deploy bleibt 8f94d3fec49e0cb1c183d3c2897874ce4af35b67. Kein Push, Restart oder Deployment.
+- Render-Metadaten zeigen cfs-zockt-staging als live, Free in Frankfurt, nicht suspendiert, Auto-Deploy aus. Render ist auf Branch codex/platform-design-20261212 konfiguriert. In der gefilterten 30-Tage-Abfrage (18.11.–18.12.2026 UTC) gab es keine Request-Logs für /api/auth/tiktok/callback und keine request_failed-App-Logs. Die 24-Stunden-Callback-Metrikabfrage lieferte ebenfalls keine Werte. Das belegt weder einen erfolgreichen noch einen fehlgeschlagenen Callback.
+- Die gemeldeten HTTP 503/429 wurden nicht reproduziert. Ein Render-live-Deploy beweist keine erfolgreiche Health-/Readiness-Antwort. Die Web-Prüfoberfläche konnte die Health-/Readiness-Endpunkte nicht abrufen. Kaltstart, Render-Limit, TikTok-Rate-Limit und Datenbankausfall bleiben unbestätigte Erklärungen; keiner davon wird als Ursache behauptet.
+- RC und aktiver Staging-Commit enthalten dieselben Dateien src/tiktok.js, src/provider-oauth.js, src/provider-http.js, src/provider-token-crypto.js und src/auth.js. Der Callback-Code selbst wurde für diesen Befund nicht geändert. Die Abweichungen zwischen RC und Staging in server.js liegen nicht im TikTok-Callbackpfad; die neue server.js-Änderung betrifft nur Fehlerprotokollierung.
+- Im Render-Dienst sind die Variablennamen APP_BASE_URL, TIKTOK_REDIRECT_URI, TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET, SESSION_SECRET und PROVIDER_TOKEN_KEY vorhanden. Ihre Werte wurden weder ausgelesen noch ausgegeben. Der tatsächliche TikTok-Portalwert wurde hier nicht unabhängig verifiziert. PC-Codex hatte den Staging-Callback als registriert gemeldet; das ist kein direkter Portalnachweis. Die exakte Übereinstimmung von APP_BASE_URL, TIKTOK_REDIRECT_URI, Request-Origin und Portal-Callback bleibt offen.
+
+### OAuth-, Cookie-, Datenbank- und Tokenpfad im Quellcode
+
+- src/provider-oauth.js: Callback /api/auth/tiktok/callback. Die primäre Redirect-URI stammt aus TIKTOK_REDIRECT_URI, sonst aus APP_BASE_URL; sie muss HTTPS verwenden, darf keine Query/Fragment/Benutzerinfo enthalten und muss den exakten Callbackpfad haben. Bei Start und Rückkehr wird dieselbe konfigurierte URI verwendet; der Anfrage-Origin muss einer erlaubten URI entsprechen.
+- src/tiktok.js: State wird mit 32 zufälligen Bytes erzeugt, nur gehasht kontogebunden in oauth_states gespeichert und nach 600 Sekunden ungültig. Callback-State und HttpOnly-State-Cookie werden konstantzeitlich verglichen; der DB-Eintrag wird einmalig verbraucht. Fehler liefern begrenzte Fehlercodes. Token-Austausch nutzt dieselbe Redirect-URI. Bei vorhandenem Basic-Scope wird open_id geprüft; die Verbindung wird unter account_id gespeichert und Tokens werden versiegelt.
+- src/auth.js: Session-Cookie ist HttpOnly; Secure; SameSite=Lax; Path=/, ohne Domain-Attribut. Damit ist es hostgebunden und für eine Top-Level-GET-Rückkehr ausgelegt. Der __Host-Präfix ist durch CFS_REVIEW_HOST_COOKIE_PREFIX=yes schaltbar; ob diese Variable im aktiven Dienst gesetzt ist, wurde nicht ausgelesen. Auch das TikTok-State-Cookie ist kurzlebig und wird nach Callback-Prüfung gelöscht.
+- src/provider-token-crypto.js: neue Tokens nutzen AES-256-GCM mit PROVIDER_TOKEN_KEY; Legacy-Einträge können mit SESSION_SECRET gelesen werden. tiktokConfigured() verlangt Client-ID, Secret, valide Redirect-Konfiguration und mindestens einen konfigurierten Token-Schlüssel. Der aktive Laufzeitwert und die tatsächliche DB-Verbindung wurden nicht eingesehen. Wenn DB-State-Verbrauch oder anschließendes Speichern scheitert, ist kein erfolgreicher Abschluss belegt; aktuelle Render-Logs zeigen dafür keinen verwertbaren Callback-Eintrag.
+- TikToks offizielle Web-Anleitung verlangt eine registrierte exakte HTTPS-Redirect-URI ohne Parameter oder Fragment und empfiehlt den State-Abgleich gegen CSRF. Der lokale Flow erfüllt diese Quellcodeprüfungen. TikTok Login Kit Web: https://developers.tiktok.com/docs/en/login-kit-web (Dokumentstand 26.11.2026). Das ersetzt weder den Developer-Portal-Abgleich noch einen echten Callback-Nachweis.
+
+### Korrektur vertraulicher Diagnoseausgaben
+
+- Befund: Der allgemeine Request-Catch protokollierte das vollständige Error-Objekt einschließlich Stack; der PostgreSQL-Pool protokollierte error.message. Solche Inhalte können in unerwarteten Provider- oder Treiberfehlern vertrauliche Requestdetails enthalten.
+- Änderung in src/runtime-metrics.js und server.js: Requestfehler protokollieren künftig nur allowlist-geprüfte Request-ID, Methode, query-freien Pfad, HTTP-Status sowie Fehlername/-code. Error-Meldung, Stack, Provider-Payload und vollständige Callback-URL werden nicht serialisiert. src/db.js protokolliert bei Poolfehlern nur geprüften Fehlernamen/-code, keine native Meldung. Die bestehende Clientantwort enthält weiterhin begrenzte Fehlercodes.
+- Änderung in .env.example: der servicefremde TikTok-Callback-Beispielwert wurde entfernt. TIKTOK_REDIRECT_URI bleibt leer und ist mit dem Hinweis versehen, pro Dienst nur den dort exakt registrierten HTTPS-Callback einzutragen. Es wurde keine aktive Render- oder TikTok-Konfiguration geändert.
+- scripts/test-request-id.mjs prüft synthetische Callback-Code-/State-/Tokenwerte gegen die Redaktionsfunktion. scripts/test-runtime-metrics.mjs prüft zusätzlich gegen rohe Request-/DB-Fehlerlogs. Der einmalige reale OAuth-Code aus der Browserdiagnose wurde nicht wiederverwendet, kopiert oder protokolliert.
+
+### Tatsächliche Prüfungen
+
+- PASS: npm.cmd run check, Exitcode 0, vollständige vorhandene Projektprüfkette. Die Bash-/Docker-spezifischen Backup-Refusal-Prüfungen wurden unter Windows entsprechend dem bestehenden Vertrag lokal übersprungen; sie sind dadurch nicht als Windows-Laufzeitnachweis zu werten.
+- PASS: gezielt node --check auf server.js, src/runtime-metrics.js und src/db.js; scripts/test-request-id.mjs; scripts/test-runtime-metrics.mjs; scripts/test-tiktok-integration.mjs; scripts/test-provider-configuration.mjs; git diff --check.
+- PASS: 1fb108bbb2df7497005a401fa8ef644d01bd1091 ist Vorfahr von d6de33c7d93eef110482e80b8ec2506313e994c0; der RC-Worktree war nach dem Codecommit sauber. Der Berichtsnachtrag wird separat committet und anschließend im privaten lokalen Backup gebündelt.
+- BLOCKED: echter authentifizierter TikTok-Rücklauf mit dem bestehenden Sandboxkonto; Portalwertabgleich; Einsicht in vertrauliche Render-Variablen; DB-State-/Tokenpersistenz im aktiven Staging; aktuelle Health-/Readiness-Antwort; Ursache der berichteten 503/429. Die fehlenden Nachweise können nicht aus Vertragstests oder leeren Logs abgeleitet werden. Bestehende Sandbox-Verbindung blieb unangetastet.
+
+### Gitleaks und Rechtstexte
+
+- Die 15 historischen Gitleaks-Treffer, die Abweichung 14/15, ein tatsächlicher und ein potenziell gültiger Schlüssel sowie die nicht bestätigte Rotation bleiben persönlich zu klassifizieren. Keine Secret-Werte wurden geöffnet oder ausgegeben; keine Rotation, Ausnahme oder History-Änderung erfolgte. Die Anbieterzuordnung des möglichen S3-Schlüssels ist weiterhin unbestätigt.
+- Die vorhandenen Rechtsseiten sagen weiterhin Privat-Beta. Für eine öffentliche Fassung müssen Betreiber-/Kontaktangaben, tatsächlicher Registrierungsstatus, tatsächliche Render-/Datenbank-/Medienanbieter, Empfänger, Speicherorte, konkrete Aufbewahrungsfristen, Kontolöschungsablauf sowie Rechtsgrundlagen und Widerruf der optionalen TikTok-Verbindung durch den Betreiber und juristisch geprüft werden. Der aktive DATABASE_URL-Zielhost und der Medienprovider sind nicht bestätigt; daher werden diese Angaben nicht erfunden und es wurde kein Rechtstext veröffentlicht.
+- Der Review-Host review.cfs-zockt.de, sein DNS/TLS, eine separate Review-Datenbank und die TikTok-Akzeptanz dieser Domain sind nicht hergestellt beziehungsweise nicht bestätigt. Keine DNS-, Provider-, Ressourcen- oder Kontoveränderung vorgenommen.
+
+### Freigabevorlage und Entscheidung
+
+Kontrollierte Staging-Freigabe – noch nicht erteilt:
+
+```text
+Ziel: ausschließlich Render-Staging / Dienst cfs-zockt-staging
+Freizugebender lokaler Commit: d6de33c7d93eef110482e80b8ec2506313e994c0
+Branch: release/website-1.0-rc-20261218
+CI: vollständiger lokaler Check PASS; GitHub-CI für diesen Commit noch nicht vorhanden
+Datenbank: Zielhost/Projekt/Branch durch autorisierten Betreiber bestätigen; keine Migration ohne eigene Freigabe
+TikTok: APP_BASE_URL = tatsächlicher Staging-Origin; TIKTOK_REDIRECT_URI = https://cfs-zockt-staging.onrender.com/api/auth/tiktok/callback
+TikTok Developer Portal: dieselbe URI exakt bestätigen; aktive Sandbox-Verbindung erhalten
+Secrets: nur Namen/Vorhandensein im Dashboard prüfen; Werte nicht in Tickets, Shellausgaben oder Logs kopieren
+Backup/Restore: aktuelles zielbezogenes Backup und isolierter Restore vor Änderungen bestätigen
+Health/Readiness: nach Freigabe einmal kontrolliert prüfen; /api/health und /api/ready müssen PASS sein
+Rücknahme: Render auf den letzten bekannten Deploy-Commit 8f94d3fec49e0cb1c183d3c2897874ce4af35b67 zurückstellen;
+          keine Datenbankrollbackaktion ohne separaten geprüften Plan
+Genehmigende Person / Zeitpunkt: ______________________________
+Freigabeentscheidung: GO / NO-GO: _____________________________
+```
+
+- Website 1.0: NO-GO bis persönliche Gitleaks-Klassifizierung/erforderliche Rotation, bestätigte Speicher- und Datenbankziele, Rechtstextfreigabe und sichere Online-Abnahme erledigt sind.
+- TikTok-Review/Einreichung: NO-GO bis exakte Umgebungs- und Portal-Callbackübereinstimmung, akzeptierter isolierter Review-Host, separate Datenbank sowie echter authentifizierter Callback mit Rückleitung zum Creator-Hub nachgewiesen sind. Die vorhandenen älteren Sandbox-Funktionsnachweise bleiben erhalten und wurden nicht unnötig wiederholt.
+- Kein Push, PR, Merge, DNS-/Portalvorgang, produktive Änderung, Migration, Deployment oder kostenpflichtige Ressource wurde ausgelöst.
