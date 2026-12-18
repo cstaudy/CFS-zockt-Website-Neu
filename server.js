@@ -65,6 +65,7 @@ import { paypalStatus, createPayPalOrder, capturePayPalOrder } from "./src/paypa
 import { publicLiveControl } from "./src/public-live.js";
 import { creatorSettings } from "./src/creator-settings.js";
 import { uploadRoot, uploadStorage, persistentUploadsConfigured, mediaUploadsEnabled, storageProviderStatus } from "./src/upload-storage.js";
+import { mediaUploadStatusPayload } from "./src/media-upload-status.js";
 import { uploadDeliveryHeaders } from "./src/upload-media-policy.js";
 import { issueOwnedStorageAccess, verifyConfiguredStorageAccess } from "./src/storage-access.js";
 import { launcherConfigured } from "./src/launcher-auth.js";
@@ -463,7 +464,9 @@ async function handle(req, res) {
     return json(res, 200, { ok: true, service: "cfs-zockt", status: "healthy", started_at: startedAt, uptime_seconds: Math.floor(process.uptime()), version });
   }
   if (url.pathname === "/api/integrations/status" && ["GET", "HEAD"].includes(method)) {
-    return json(res, 200, { ok: true, integrations: { database: Boolean(process.env.DATABASE_URL), session_secret: Boolean(process.env.SESSION_SECRET), twitch: twitchConfigured(), twitch_eventsub_ingestion: eventSubIngestionConfigured(), tiktok: tiktokConfigured(), youtube: youtubeConfigured() || youtubePublicConfigured(), instagram: instagramConfigured(), discord: discordPublicConfigured(), facebook: facebookConfigured(), launcher: launcherConfigured(), obs: Boolean(process.env.OBS_WEBSOCKET_URL || process.env.OBS_WS_URL), email: mailStatus().email_verification_available, paypal: Boolean(process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_CLIENT_SECRET), playstation: launcherConfigured() || Boolean(process.env.PSN_PROVIDER && process.env.PSN_CLIENT_ID), storage: storageProviderStatus, persistent_upload_path: persistentUploadsConfigured }, note: "Status zeigt Konfiguration, keine dauerhafte Wiederherstellungsgarantie. Externe Ablage braucht einen getrennten Backup-/Restore-Nachweis." });
+    const account = await currentAccount(req);
+    if (!account) return json(res, 401, { error: "AUTHENTICATION_REQUIRED" });
+    return json(res, 200, mediaUploadStatusPayload(mediaUploadsEnabled));
   }
   if (url.pathname === "/api/creator/integration-capabilities" && method === "GET") {
     const account=await currentAccount(req); if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});

@@ -611,11 +611,10 @@ function Show-LocalStatus {
     Write-Host "Lokale Datenbank: nicht startbereit ($($_.Exception.Message))." -ForegroundColor Yellow
   }
   $ready = Get-LocalJson '/api/ready'
-  $integrations = Get-LocalJson '/api/integrations/status'
-  if ($null -eq $ready -and $null -eq $integrations) { Write-Host "Website: nicht erreichbar unter $baseUrl (kein verwalteter Bereitschaftsdienst aktiv)."; return }
+  if ($null -eq $ready) { Write-Host "Website: nicht erreichbar unter $baseUrl (kein verwalteter Bereitschaftsdienst aktiv)."; return }
   if ($ready -and $ready.ok -ne $true) { Write-Host "Website: HTTP erreichbar, aber nicht bereit ($($ready.status)); Datenbank-/Readinessfehler werden nicht als Website-Ausfall verschleiert." -ForegroundColor Yellow }
   Write-Host ("Readiness: {0}" -f ($(if ($ready) { $ready.ok } else { 'unbekannt' })))
-  if ($integrations) { $integrations.integrations | Format-List }
+  Write-Host 'Integrations- und Uploadstatus sind nur nach Anmeldung über die Website verfügbar.'
   Write-Host 'Keine Secrets werden ausgegeben; Commerce, Billing, Publishing und Streaming bleiben deaktiviert.'
 }
 

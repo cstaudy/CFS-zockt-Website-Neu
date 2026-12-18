@@ -27,7 +27,7 @@ try {
     const started = performance.now();
     const responses = (await Promise.all(Array.from({ length: users }, () => Promise.all(paths.map(path => request(base, path)))))).flat();
     const after = snapshot(child.pid);
-    const failures = responses.filter(result => result.status !== 200 || result.error);
+    const failures = responses.filter(result => (result.status !== 200 && !(result.path === "/api/integrations/status" && result.status === 401)) || result.error);
     assert.equal(failures.length, 0, `${users}-user load had unexpected failures: ${JSON.stringify(failures.slice(0, 3))}`);
     levels[users] = { requests: responses.length, wall_ms: Number((performance.now() - started).toFixed(2)), response: summarize(responses.map(result => result.ms)), rss_delta_bytes: before && after ? after.WorkingSet64 - before.WorkingSet64 : null, cpu_delta_ms: before && after ? after.cpu_ms - before.cpu_ms : null };
   }

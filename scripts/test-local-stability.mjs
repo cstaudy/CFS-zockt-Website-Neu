@@ -27,7 +27,7 @@ try {
   while (Date.now() < end) {
     const statuses = await Promise.all(["/", "/api/health", "/api/integrations/status", "/pages/creator-suite.html"].map(path => request(base, path)));
     requestCount += statuses.length;
-    failures += statuses.filter(status => status !== 200).length;
+    failures += statuses.filter((status, index) => status !== 200 && !(index === 2 && status === 401)).length;
     const current = snapshot(child.pid);
     if (current) samples.push(current);
     await delay(500);

@@ -95,7 +95,11 @@ assert(route.indexOf('if(!account)return json(res,401') < route.indexOf('readPro
 assert(route.includes('platforms_status:platforms === null ? "unavailable" : "ok"'));
 assert(route.includes('oauth:'));
 assert(route.includes('playstation:launcherConfigured() || Boolean(process.env.PSN_PROVIDER&&process.env.PSN_CLIENT_ID)'));
-assert(server.includes('playstation: launcherConfigured() || Boolean(process.env.PSN_PROVIDER && process.env.PSN_CLIENT_ID)'));
+const uploadStatusRoute = server.slice(server.indexOf('if (url.pathname === "/api/integrations/status"'), server.indexOf('if (url.pathname === "/api/creator/integration-capabilities"'));
+assert(uploadStatusRoute.includes('const account = await currentAccount(req)'));
+assert(uploadStatusRoute.includes('if (!account) return json(res, 401, { error: "AUTHENTICATION_REQUIRED" })'));
+assert(uploadStatusRoute.includes('mediaUploadStatusPayload(mediaUploadsEnabled)'));
+assert.doesNotMatch(uploadStatusRoute, /tiktok:|twitch:|paypal:|session_secret|persistent_upload_path/);
 const html = await readFile(new URL("../pages/integrations.html", import.meta.url), "utf8");
 const ui = await readFile(new URL("../assets/js/page-integrations.js", import.meta.url), "utf8");
 assert.equal((html.match(/id="platformCapabilitiesGrid"/g)||[]).length, 1);
