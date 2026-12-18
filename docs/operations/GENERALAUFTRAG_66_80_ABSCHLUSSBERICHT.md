@@ -2241,3 +2241,93 @@ Freigabeentscheidung: GO / NO-GO: _____________________________
 
 - Diese Arbeit erfolgte ausschließlich im isolierten RC-Worktree; an der ursprünglichen OneDrive-Kopie wurden keine Schreibbefehle ausgeführt.
 - Die abschließende reine Git-Statusabfrage der ursprünglichen Projektwurzel wurde durch Git wegen abweichenden Dateieigentümers („dubious ownership“) blockiert. Es wurde weder safe.directory gesetzt noch Eigentümer/ACL geändert. Die zuvor gemeldeten 45 Statuszeilen konnten in dieser Ausführungsumgebung daher nicht erneut gezählt werden.
+## WEBSITE 1.0 – P0 endgültiger technischer Releaseabschluss – 18.12.2026
+
+### RC-Freeze und Stand
+
+- PC-Codex bestätigter Freeze-Baseline-Commit: 886e828b777a132bf0db21d89286894bc810f55c auf release/website-1.0-rc-20261218; die Widget-/Bundle-Speicherabnahme bleibt erhalten. Der Commit ist Vorfahr des aktuellen lokalen, nicht veröffentlichten RC-HEAD 64664d25f8f0b3f583a490170b1b7cd40c7831e3. Dieser enthält ausschließlich die releasekritischen Callback-Logredaktions- und Medien-Persistenz-Gates sowie Berichtsnachträge; keine neuen Creator-Funktionen.
+- GitHub-Push, PR, Merge, DNS-/Portaländerung, Ressourcenanlage, Restart, Deployment und produktive Datenbankaktion fanden nicht statt. Der private Backup-Ref backup/website-1.0-rc-886e828 bleibt unverändert. Ein privates Bundle des früheren geprüften RC liegt unter cfs-website-1.0-rc-945a63e.bundle; das neue Medien-Gate und dieser Berichtsnachtrag sind noch nicht in diesem früheren Bundle enthalten und werden vor Übergabe gemeinsam gesichert.
+
+### Callback und Protokollschutz
+
+- Die Ursache des gemeldeten TikTok-Fehlerseiten-Rücklaufs bleibt UNGEKLÄRT. Der tatsächliche Staging-Service war im Render-Metadatenabruf live; die 30-Tage-Callback- und request_failed-Abfragen waren leer. Health/Readiness ließen sich in dieser Umgebung nicht abrufen. 503/429 wurden nicht reproduziert. Das belegt keine erfolgreiche Callbackverarbeitung und unterscheidet nicht zwischen Provider, DB, Kaltstart oder Portal-/Origin-Konfiguration.
+- APP_BASE_URL, TIKTOK_REDIRECT_URI und TikTok-Portalwert wurden nicht aus vertraulichen Dashboards ausgelesen. In .env.example war zuvor ein Callback des anderen Dienstes eingetragen; dieser wurde auf einen leeren, ausdrücklich je Umgebung zu setzenden Wert korrigiert. Es gab keinen echten OAuth-Wiederholungsversuch; vorhandene Sandboxverbindung und einmaliger Code blieben unberührt.
+- Der Request-Catch und DB-Pool loggen seit lokalen RC-Patches nur geprüfte Fehlerzusammenfassungen statt Error-Nachricht/Stack. Synthetische Code-/State-/Tokenwerte werden in der Regression nicht ausgegeben. Der Quellcodepfad bleibt wie im vorherigen P0-Nachtrag dokumentiert.
+
+### Neon Object Storage: Beleglage und Testfreigabe
+
+- Die App-S3-Implementierung unter src/upload-storage.js unterstützt private serverseitige Objekte mit SigV4/Path-Style, bedingtem PutObject (If-None-Match: *), Metadaten/Hash, Head/Get, Range-Get und Delete. Lokale Fake-S3-Tests belegen nur den Adaptervertrag. Es gab keine Verbindung zu Neon Object Storage.
+- Neons aktuelle S3-Kompatibilitätsseite führt PutObject, HeadObject, Range-GetObject und DeleteObject als unterstützt auf, dokumentiert aber die hier benötigte If-None-Match-Bedingung nicht. Sie beschreibt außerdem DeleteObject als Soft-Delete sowie gespeicherte Versionierung als nicht durchgesetzt. Daher sind atomare Konkurrenzanlage und ein eigenständiges Backup/Restore des Neon-Objektbestands offen, nicht PASS. Quelle: https://neon.com/docs/storage/s3-compatibility (aktualisiert 30.11.2026).
+- Neon dokumentiert Frankfurt als unterstützte Object-Storage-Region. Der aktuelle Free-Plan führt 5 GB Object Storage je Projekt und 5 GB Netzwerktransfer je Projekt auf. Das sind Planwerte, keine Kontingent- oder Verfügbarkeitsbestätigung für ein konkretes Konto/Projekt; tatsächliche Nutzung ist vor Teststart im Dashboard zu prüfen. Quelle: https://neon.com/docs/storage/get-started und https://neon.com/docs/introduction/plans (Pläne aktualisiert 18.12.2026).
+- Freigabevorlage für einen kostenlosen Wegwerf-Test: eigenes leeres Neon-Free-Projekt, Region Frankfurt, neuer isolierter Branch/Endpoint, privater Bucket, keine Production-/Staging-Daten. Erst nach ausdrücklicher Freigabe anlegen. Branchgebundene Read/Write-Credentials nur im lokalen sicheren Benutzerkontext beziehungsweise als Render Secrets verwalten, nie in Git oder Chat. Vor Credentials Projekt/Branch/Endpoint/Host bestätigen; DB-Review-Guard verlangt direkten Neon-Endpoint ohne Pooler und getrennte Identitäten.
+- Synthetische Prüfreihenfolge nach Freigabe: (1) zwei parallele PutObject-Aufrufe auf denselben frischen Key mit If-None-Match:*; genau ein Create muss erfolgreich sein, der Verlierer darf das Objekt nicht überschreiben; (2) gestreamter Upload über den App-Adapter; (3) Head-Größe und SHA-256-Metadaten; (4) Range-Download bytegenau; (5) ausschließlich über zwei synthetische App-Konten kontogebundener Abruf und negatives Fremdkonto; (6) App-Neustart und frischer Prozessabruf; (7) kontrollierter Delete/Soft-Delete-Nachweis; (8) Manifest-Export aller Testobjekte, Wiederherstellung in separaten leeren Test-Bucket/Branch und Hashvergleich; (9) Quoten-/Stopgrenzen im Dashboard prüfen. Keine echten Medien oder produktiven Referenzen verwenden.
+- Render Free speichert lokale Dateisystemänderungen nicht über Spin-down, Restart oder Redeploy; sein Free-Webdienst schläft nach 15 Minuten Inaktivität ein und kann erst nach ungefähr einer Minute wieder bereit sein. Render warnt, Free-Instanzen nicht für Produktionsanwendungen zu nutzen. Kostenlose Webdienste können Custom Domains/TLS unterstützen, aber aktueller Domain-Slot und Workspace-Nutzung müssen im Dashboard bestätigt werden. Quelle: https://render.com/docs/free und https://render.com/docs/custom-domains.
+
+### Umgesetztes Medien-Release-Gate
+
+- Änderung: src/upload-storage.js berechnet nun storageProviderStatus.uploadsEnabled. Im Release-Modus CFS_RELEASE_MODE=yes sind Uploads nur aktiv, wenn CFS_MEDIA_UPLOADS_ENABLED=true, persistent konfigurierter Speicher vorhanden und ASSET_STORAGE_PERSISTENCE_VERIFIED=yes gesetzt ist. Die drei Bedingungen sind getrennt; eine Bucket-Angabe allein reicht nicht. Außerhalb des Release-Modus bleibt der lokale Entwicklungsstandard verfügbar, mit optionalem explizitem CFS_MEDIA_UPLOADS_ENABLED=false.
+- Änderung: server.js weist Upload-Bodyannahme, neue Upload-Sessions und Finalisierung bei geschlossenem Gate mit HTTP 503 MEDIA_UPLOADS_DISABLED ab, bevor Medienbytes gespeichert beziehungsweise neue DB-Teile angenommen werden. Lesen und Auflisten bestehender Medien wird nicht durch dieses Gate deaktiviert; Löschen bleibt eine separate vorhandene Aktion und wurde nicht ausgeführt.
+- Release-Einstellung solange Neon-Kompatibilität/Restore ungeprüft ist: CFS_RELEASE_MODE=yes; CFS_MEDIA_UPLOADS_ENABLED=false; ASSET_STORAGE_PERSISTENCE_VERIFIED=no; ASSET_STORAGE_PROVIDER=local. Das verhindert neue Uploads, aber macht vorhandene lokale Render-Dateien nicht dauerhaft und kann verlorene Dateien nicht wiederherstellen.
+- Aktivierung nach erfolgreichem Test ausschließlich mit bestätigter Zielkonfiguration: private S3-Konfiguration über ASSET_STORAGE_PROVIDER=s3, ASSET_STORAGE_BUCKET, ASSET_STORAGE_ENDPOINT, ASSET_STORAGE_REGION, ASSET_STORAGE_ACCESS_KEY_ID, ASSET_STORAGE_SECRET_ACCESS_KEY und ASSET_STORAGE_SERVICE=s3; zusätzlich erst nach isoliertem Beleg ASSET_STORAGE_PERSISTENCE_VERIFIED=yes und CFS_MEDIA_UPLOADS_ENABLED=true. Keine Credentials in Bericht/Repository. Kein S3-Multipart wurde ergänzt.
+- Testnachweis: scripts/test-media-persistence-status.mjs deckt lokalen Entwicklungsstandard, ausdrückliche Sperre, Release-Modus ohne persistenten Mount, fehlende Bestätigung und freigabefähigen bestätigten Mount ab. Integriert in npm.cmd run check; vollständige Regression bestand mit Exitcode 0. Das ist Konfigurations-/Vertragstest, kein echter Neon-End-to-End- oder Restoretest.
+
+### Konkrete Review-Konfiguration zur späteren Freigabe
+
+Ziel bleibt optional review.cfs-zockt.de mit Callback https://review.cfs-zockt.de/api/auth/tiktok/callback. TikTok-Akzeptanz der Subdomain und aktueller Render-Domain-Slot sind unbestätigt. Keine Ressource, DNS-Zone oder Portaloption wurde angelegt/geändert.
+
+Nach persönlicher Freigabe in Render/Neon manuell konfigurieren; keine Werte aus Platzhaltern direkt einsetzen:
+
+```text
+Render: neuer Node-Webdienst, Frankfurt, Free nur für Review, eigener Branch/Service, Auto-Deploy aus bis zur geprüften Freigabe
+Build: npm ci
+Start: npm start
+APP_BASE_URL=https://review.cfs-zockt.de
+DATABASE_SSL=true
+CFS_TIKTOK_REVIEW_MODE=yes
+CFS_REVIEW_HOST_COOKIE_PREFIX=yes
+CFS_REVIEW_DATABASE_PROJECT_ID=<neues leeres Review-Projekt>
+CFS_REVIEW_DATABASE_BRANCH_ID=<neuer Review-Branch>
+CFS_REVIEW_DATABASE_ENDPOINT_ID=<direkter Review-Endpoint>
+CFS_REVIEW_DATABASE_HOST=<zum Endpoint passender direkter Host, kein Pooler>
+CFS_REVIEW_DATABASE_ROLE=<eigene minimale Review-Rolle>
+CFS_REVIEW_DATABASE_NAME=<Review-Datenbank>
+CFS_PRODUCTION_DATABASE_PROJECT_ID=<nur bestätigte Produktionsidentität>
+CFS_PRODUCTION_DATABASE_BRANCH_ID=<nur bestätigte Produktionsidentität>
+CFS_PRODUCTION_DATABASE_ENDPOINT_ID=<nur bestätigte Produktionsidentität>
+CFS_PRODUCTION_DATABASE_HOST=<nur bestätigter Hostname>
+CFS_PRODUCTION_DATABASE_ROLE=<nur Rollenname>
+CFS_PRODUCTION_DATABASE_NAME=<nur Datenbankname>
+DATABASE_URL=<separate Review-Rolle am direkten Review-Host; Secret Store>
+SESSION_SECRET=<neuer zufälliger Review-Secretwert; Secret Store>
+PROVIDER_TOKEN_KEY=<anderer neuer Review-Secretwert; Secret Store>
+TIKTOK_CLIENT_KEY=<freigegebene Sandbox-App; Secret Store>
+TIKTOK_CLIENT_SECRET=<freigegebene Sandbox-App; Secret Store>
+TIKTOK_REDIRECT_URI=https://review.cfs-zockt.de/api/auth/tiktok/callback
+CFS_RELEASE_MODE=yes
+CFS_MEDIA_UPLOADS_ENABLED=false
+ASSET_STORAGE_PERSISTENCE_VERIFIED=no
+ASSET_STORAGE_PROVIDER=local
+```
+
+Vor Betrieb: Render-/Neon-Free-Verbrauch und allfällige Domain-Slots ablesen; getrennte Review-Datenbankidentität mit scripts/verify-review-db-isolation.mjs read-only verifizieren; keine Produktions-IDs/Secrets wiederverwenden; zunächst nur synthetisches Konto; Domain erst im Render-Dashboard hinzufügen und DNS nach persönlicher Freigabe setzen; Managed TLS abwarten; exakt denselben statischen HTTPS-Callback in TikTok Portal eintragen und dortige Zulässigkeit bestätigen; Review-CSP, Host-Cookies, Health/Readiness und echte Anmeldung prüfen. Render Free ist nur Review/Staging, nicht als Produktionshosting freigeben.
+
+Rücknahme: Auto-Deploy aus lassen; bei Fehler Review-Service stoppen oder Domainzuordnung zurücknehmen nach separater Freigabe; keine produktive DNS-/DB-Aktion. Testobjekte ausschließlich im Wegwerfprojekt löschen und vorher Backupmanifest/Hash verifizieren; keine fremden Branches löschen.
+
+### Rechtstext-Arbeitsfassung und persönliche Freigaben
+
+Keine öffentlichen Rechtstexte geändert oder veröffentlicht. Die aktuelle Privat-Beta-Aussage darf bis zur geklärten öffentlichen Verfügbarkeit nicht stillschweigend entfernt werden. Für die spätere redaktionelle Fassung sind im Impressum Betreibername/Rechtsform, ladungsfähige Anschrift und Kontakt durch den Betreiber zu bestätigen. Datenschutz benötigt tatsächlichen öffentlichen Registrierungsstatus, tatsächliche Datenbank-/Medienziele und Anbieter, Zwecke/Datenfelder, Empfänger/Verarbeitung, Speicherort, konkrete Aufbewahrungs-/Löschfristen, Kontolöschungsablauf sowie optionale TikTok-Scopes, Synchronisierung, Tokenbehandlung, Rechtsgrundlage und Widerruf. Nutzungsbedingungen benötigen tatsächliche Verfügbarkeit, kostenfreie/entgeltliche Leistung, zulässige Nutzung, Nutzerinhalte, Sperrung/Kündigung, Support und Haftungs-/Gewährleistungsprüfung.
+
+Offen markierte Fakten: aktive Render-DATABASE_URL-Zielidentität, tatsächlicher Storage-Provider und Nutzung, tatsächliche Registrierungsöffnung, konkrete Retention, öffentliche Empfänger und Betreiberfreigabe. Diese Felder brauchen Betreiber-/juristische Prüfung; keine Rechtsgrundlagen oder Fristen wurden erfunden.
+
+### Secret-Status und Releaseentscheidung
+
+- Nach jüngstem PC-Codex-Stand: 14 Treffer im privaten Bericht gegenüber ursprünglich 15; 5 vorläufige Einstufungen, 9 ungeklärte Treffer; Rotation und Widerruf nicht bestätigt. Keine Werte wurden geöffnet, ausgegeben oder geändert. Keine Scanner-Ausnahme, History-Rewrite oder Force-Push. Die Abweichung bleibt BLOCKED; persönliche Providerprüfung und Widerruf/Rotation falls nötig.
+- Website 1.0 Production: NO-GO. Gründe: Gitleaks-Klassifikation/Rotation offen, Rechtstextfreigabe offen, Provider-/Datenbank-/Storage-Ziele und authentifizierte Online-Abnahme fehlen; zusätzlich rät Render ausdrücklich von Free-Instanzen für Produktion ab.
+- TikTok-Review/Einreichung: NO-GO bis exakte Umgebungs-/Portal-URI, akzeptierter isolierter Review-Host und echter autorisierter Callback mit Rückleitung bestätigt sind. Kein neuer OAuth-Versuch ist Teil dieser Arbeit.
+- Staging-Konfiguration nach Freigabe: ausschließlich Review-/Staging-Ziel, separater Datenbank- und Session-/Token-Schlüsselraum, Migration nur bei eigener Freigabe und aktueller Zielprüfung, Mediengate zunächst geschlossen, Backup/Restore- und Health/Readiness-Nachweis vor Online-Abnahme. Produktionsfreigabe ist separates späteres GO.
+
+### Tatsächliche Änderungen, Checks und Rollback
+
+- Codeänderung: src/upload-storage.js, server.js, scripts/test-media-persistence-status.mjs, .env.example. Kein produktiver Datensatz oder Medium verändert. Test: gezielte Syntax- und Mediengate-Prüfung PASS; npm.cmd run check PASS, Exitcode 0; git diff --check PASS.
+- Rücknahme des Medien-Gates: nur die neu hinzugefügte Gate-Berechnung, Checks und Release-Umgebungsvariablen entfernen. Keine Schemaänderung und kein Nutzerdaten-Rollback erforderlich. Bei Release kann CFS_MEDIA_UPLOADS_ENABLED=false die Schreibsperre sofort halten, ohne Cloud- oder DB-Daten anzufassen.
+- Verbindlicher PC-Codex-Stand 886e828 bleibt im Branchverlauf enthalten; neuester lokaler RC 64664d25f8f0b3f583a490170b1b7cd40c7831e3. Der vollständige Regressionstest lief nach den Codeänderungen vor dem reinen Berichtsnachtrag. Kein Push, PR, Merge oder Deployment.
