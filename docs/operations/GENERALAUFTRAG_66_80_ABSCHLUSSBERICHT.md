@@ -1899,3 +1899,92 @@ Am 17.12.2026 erneut ausgefuehrt: `scripts/test-storage-access.mjs` PASS (Konten
 2. Mit der freigegebenen isolierten PostgreSQL-18-Testdatenbank und synthetischen Creator-Konten Bundle anlegen, Widget im eingebetteten Editor verändern, speichern, Browser neu laden, Bundle und Widget erneut öffnen, weiterbearbeiten und die Übergabe an Scene Studio kontrollieren.
 3. Auf Windows bei 320/360/390/414/768/1440 px sowie 125-%-/200-%-Zoom die echte Oberfläche und Touchbedienung prüfen; Screenshots lokal im vorgesehenen privaten Nachweisordner ablegen.
 4. Erst nach privater Gitleaks-Klassifizierung, authentifizierter DB-Abnahme und sauberem Zielbranch eine mögliche PR-Übernahme entscheiden. Bis dahin bleibt dieser Stand lokal.
+## BERICHT A – WEBSITE 1.0 – RELEASE CANDIDATE (2026-12-18)
+
+### Abgrenzung und Sicherung
+
+- Aus der sauberen lokalen Sicherung `ed4257c3181fab460813921096a9d36144a91a6c` wurde ausschließlich in `work/website-1.0-rc-20261218` der lokale Branch `release/website-1.0-rc-20261218` angelegt. Der RC enthält den bereits geprüften Code-Commit `4634f78dece655cca37829e2912489d3abec3134` und dessen Berichtsnachtrag `ed4257c…`. Die ursprüngliche OneDrive-Kopie blieb unangetastet; ihr Status mit 45 Statuszeilen wurde nicht verändert.
+- Dieser RC ist ein lokaler Prüfstand. Es gab keinen Push, PR, Merge, DNS-/Provideränderung, Datenbankänderung, Migration oder Deployment.
+- Die nachfolgende Prüfung verengt den Releaseumfang auf bestehende Website- und TikTok-Funktionen. Weitere Studio- oder KI-Erweiterungen sind zurückgestellt.
+
+### Abnahmematrix
+
+| Bereich | Ergebnis | Nachweis und Grenze |
+|---|---|---|
+| Öffentliche Seiten und Navigation | PASS, statischer Vertrag | `scripts/test-static-boundary.mjs`: 51 HTML-Seitenrouten erreichbar; interne Dateien und geschützte Uploads korrekt gesperrt; Cross-Origin-Mutationen abgewiesen. Das ist keine Live-HTTP- oder visuelle Browserabnahme. |
+| Öffentliche Startseite und echte Daten | PASS, statischer Vertrag | `scripts/test-public-home.mjs`: eindeutige IDs/Anker, Links, echte eindeutige Videos und neutrale Daten-Fallbacks. |
+| Login-/Kontoschutz | PASS, synthetische Verträge | E-Mail-Verifizierung inklusive paralleler Requests, sichere Weiterleitungsziele, Passwortregeln, neutrale Recovery-Antworten/Rate Limits, MFA-Setup-Schutz und Registrierungsrichtlinie bestanden. Registrierung bleibt standardmäßig geschlossen. Kein aktueller authentifizierter End-to-End-Login mit realem Browserkonto. |
+| Creator-/Medienfunktionen | PASS, bisherige CI plus gezielte Verträge | Vorherige vollständige `npm.cmd run check` auf dem Code-Commit `4634f78…` war PASS; diese Phase wiederholte sie nicht. Die aktuellen Tests decken hier weder eine angemeldete PostgreSQL-End-to-End-Sitzung noch jede Funktion aller Creator-Editoren ab. |
+| Providerarchitektur | PASS, synthetische Verträge | `scripts/test-provider-configuration.mjs` und `scripts/test-provider-architecture.mjs`: Kontobindung, Berechtigungsmetadaten, Token-Grenzen, sichere Projektionen und Refresh-Verträge. Keine echte Providerautorisierung oder Live-Datenabfrage. |
+| TikTok Login Kit/Display API | PASS, Code-/Vertragsprüfung; externe Abnahme BLOCKED | Vier reine Lese-Scopes im Code: `user.info.basic`, `user.info.profile`, `user.info.stats`, `video.list`. TikTok-Test PASS: Ablauf/Rotation, `open_id`-Bindung, sichere URLs, Pagination, Rate Limits, Cache- und Kontogrenzen, Public-Allowlist und keine vorgetäuschte LIVE-Funktion. Code verwendet den offiziellen Web-Autorisierungsendpunkt und unterstützt die ausdrückliche Consent-Anzeige. Ohne autorisierte TikTok-Sandbox und gültige Review-Domain sind OAuth, Tokens, Sync und tatsächliche Display-API-Antworten nicht live bestätigt. |
+| Review-Datenbank | BLOCKED | Fail-closed Zielprüfung und read-only Isolationsprüfungsverträge bestanden. Es existiert kein nachgewiesener leerer, eigener Review-Zweig mit separaten Zugangsdaten. Vorhandener `staging-isolated-test`-Zweig ist vom Neon-Produktionszweig abgeleitet und wird nicht als isolierte Review-DB verwendet. Keine Datenbank erstellt oder abgefragt. |
+| Review-Domain/Callback | BLOCKED | Render-Read-only-Abfrage zeigt die vorhandenen Dienste `cfs-zockt-staging` (Branch `codex/platform-design-20261212`, Free, Auto-Deploy aus; LIVE-Deployment `dep-dchonc1ksfps739v44b0` auf `8f94d3fec49e0cb1c183d3c2897874ce4af35b67`) und `CFS-TikTok-Backend` (Branch `security/production-neon-tls-20261125`). Keiner ist als isolierter Review-Dienst ausgewiesen; kein Review-Custom-Domain-Eintrag wurde festgestellt. `review.cfs-zockt.de` war über den verfügbaren öffentlichen Browserabruf nicht erreichbar; damit ist DNS/TLS nicht nachgewiesen. Render-Service-Variablennamen enthalten für diese Dienste keine Review-Modus-/Review-DB-Host-/Review-DB-Namen-Variablen. Geheimniswerte wurden nicht gelesen. |
+| Impressum, Datenschutz, Nutzungsbedingungen | OWNER/LEGAL REVIEW REQUIRED | Alle drei Seiten und ihre Links sind vorhanden. Inhalt ist noch nicht persönlich/rechtlich freigegeben; tatsächliche Anbieter-, Kontakt-, Zweck-, Speicher- und Dienstleisterangaben müssen vom Betreiber geprüft werden. Keine privaten Kontaktdaten in diesen Bericht übernommen. |
+| Gitleaks-Historie | BLOCKED, höchste Sicherheitspriorität | Im bisherigen Bericht stehen 15 historische Treffer, weiterhin ohne private Klassifizierung. Gitleaks war in der aktuellen Sandbox nicht installiert; keine Trefferwerte, Secrets oder Quellzeilen wurden geöffnet oder ausgegeben. Lokale Windows-Helfer sind ungetrackte Änderungen in der ursprünglichen Kopie und wurden nicht in den RC übernommen. |
+| Öffentliche Website/Video-/TikTok-App-Review | BLOCKED | Render meldet das bestehende Staging als LIVE; tatsächliche HTTP-/Browser-Erreichbarkeit und vollständige öffentliche Review-Website konnten in diesem Lauf nicht bestätigt werden. Der aktive Staging-Code ist `8f94d3f…`, nicht der neuere lokale RC. |
+
+### Tatsächlich ausgeführte Prüfungen in diesem RC
+
+- PASS: `scripts/test-tiktok-integration.mjs`, `scripts/test-registration-policy.mjs`, `scripts/test-registration-throttle.mjs`, `scripts/test-account-delete-storage.mjs`, `scripts/test-static-boundary.mjs`, `scripts/test-review-db-target.mjs`.
+- PASS: `scripts/test-email-verification-contract.mjs`, `scripts/test-login-destination.mjs`, `scripts/test-password-policy.mjs`, `scripts/test-password-recovery-contract.mjs`, `scripts/test-mfa-setup-guard.mjs`, `scripts/test-public-home.mjs`, `scripts/test-provider-configuration.mjs`, `scripts/test-provider-architecture.mjs`.
+- PASS: `node --check` auf `server.js`, `src/tiktok.js`, `src/auth.js`, `src/db.js` und `src/review-db-target.js`.
+- Diese Prüfungen sind synthetische lokale Tests. Keine Testdatenbank, kein echter TikTok-Account und keine externen Zugangsdaten wurden verwendet.
+
+### PR #160 und #161
+
+| PR | Tatsächlicher Stand | RC-Abgleich | Entscheidung |
+|---|---|---|---|
+| #160 – TikTok-Scopes, geschlossene Registrierung, Kontolebenszyklus | Offen, Draft, GitHub `mergeable=false`; CI-Lauf 874 erfolgreich; keine Reviews oder Review-Threads | Von 17 geänderten Dateien sind 7 bytegleich zum RC. 10 Dateien divergieren; darunter `server.js`, `src/auth.js`, Registrierungs-/Cleanup-Code und Tests. Die zugehörigen lokalen Verträge laufen PASS, ersetzen aber keinen vollständigen Patch-Review. | Nicht mergen. Vor einer Übernahme erst die 10 Abweichungen einzeln gegen RC-Verhalten prüfen und nur noch fehlende Änderungen gezielt übernehmen. |
+| #161 – Review-DB-Zielschutz | Offen, Draft, auf #160 gestapelt; GitHub `mergeable=true`; CI-Lauf 875 erfolgreich; keine Reviews oder Review-Threads | Alle 4 Dateien unterscheiden sich blobseitig vom RC. Der RC hat bereits strengere lokale Review-Ziel-/Isolationsprüfungen, die in `test-review-db-target.mjs` PASS liefen; Live-Zielidentität ist weiterhin nicht bewiesen. | Nicht mergen oder deployen, bis #160 geklärt und eine echte, leere, getrennte Review-DB nachgewiesen ist. Den RC-Guard nicht durch den engeren PR-Patch abschwächen. |
+
+### TikTok-Review-Infrastruktur: erforderliche Konfiguration
+
+- Exakte Web-Callback-URI aus dem aktuellen Codepfad: `https://review.cfs-zockt.de/api/auth/tiktok/callback` (statisch, HTTPS, ohne Query oder Fragment); dieselbe URI muss im TikTok Developer Portal registriert sein. `APP_BASE_URL` und `TIKTOK_REDIRECT_URI` müssen exakt dazu passen.
+- Review-Laufzeit benötigt getrennte Werte für `DATABASE_URL`, `DATABASE_SSL`, `SESSION_SECRET`, `PROVIDER_TOKEN_KEY`, `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`, `TIKTOK_REDIRECT_URI`, `APP_BASE_URL`, Review-DB-Identität und `CFS_TIKTOK_REVIEW_MODE=yes`. `CFS_REVIEW_HOST_COOKIE_PREFIX=yes` muss die hostgebundenen `__Host-`-OAuth-Cookies aktivieren. Nur Variablennamen/Presence wurden eingesehen, niemals Secretwerte.
+- Das Neon-Ziel muss ein separat bestätigter, leerer, nicht aus Production abgeleiteter Review-Datensatz sein. Die im RC vorhandene Prüffunktion allein beweist weder Leere noch Herkunft eines Remote-Ziels.
+- Render kann laut aktueller Dokumentation Custom Domains und gemanagtes TLS auf unterstützten Webdiensten bereitstellen. Hobby enthält zwei Domains; jede zusätzliche Domain kostet laut Dokumentation 0,25 USD/Monat. Das aktuelle Kontingent ist nicht bekannt. Vor irgendeiner Einrichtung muss der Betreiber die freie Domainquote, DNS-Zugriff, Compute-/Bandbreitenverbrauch und mögliche Überziehungen im Dashboard prüfen. Keine Ressource oder Domain wurde eingerichtet.
+- Render-Free-Dateisystem ist flüchtig und der Webdienst fährt nach Inaktivität herunter. Review-Uploads dürfen nicht als dauerhaft behandelt werden; nur synthetische Medien verwenden und Uploads bis zu einem getrennten persistierenden Speicher-/Backup-Nachweis deaktiviert lassen.
+
+### TikTok-Videoaufnahme und Einreichung – Übergabe an PC-Codex
+
+1. Erst nach Freigabe den vollständig funktionsfähigen, öffentlich erreichbaren Review-Stand auf `https://review.cfs-zockt.de` bereitstellen. Die im Developer Portal eingetragene Website-URL, der im Video sichtbare Host und die registrierte Callback-Domain müssen zusammenpassen.
+2. Mit dem genehmigten TikTok-Sandbox-Konto auf der Review-Website normal anmelden; dort ausdrücklich „TikTok verbinden“ anklicken. Den TikTok-Login, die Consent-Anzeige mit genau den vier vorhandenen Scopes, den Rücksprung zum exakt registrierten Callback, den echten Verbindungsstatus und einen tatsächlichen Profil-/Statistik-/Videoabruf in der Website zeigen.
+3. Die Kontotrennung durch ein zweites freigegebenes synthetisches Website-Konto oder ein vom Portal erlaubtes zweites Sandbox-Konto prüfen, ohne fremde Profildaten zu zeigen. Anschließend die Verbindung trennen und die lokale Bereinigung bestätigen. Keine Mock-Antworten als Providererfolg vorführen.
+4. Kein Secret, Token, Recovery-Code, private E-Mail-Adresse, Datenbankwert oder nicht freigegebener Nutzerinhalt im Bild. Keine öffentliche Veröffentlichung und keinen Livestream starten.
+5. Vor Upload App-Name/Icon, Produktbeschreibung, Website-URL, sichtbare und aktive Datenschutz-/Nutzungsbedingungen, registrierten Web-Callback und ausgewählte Scopes im Portal prüfen. Demo auf den tatsächlichen Integrationsablauf begrenzen; TikTok nennt maximal fünf Demo-Videos und 50 MB je Video. Für die erste Review ist im Developer Portal eine Sandbox zu verwenden. Die Rechtstexte und die öffentliche Verfügbarkeit müssen vorher persönlich freigegeben werden.
+
+### Deployment- und Rücknahmeplan (nur nach separater Freigabe)
+
+1. Release-Gates erfüllen: private Gitleaks-Klassifizierung/erforderliche Rotationen; persönliche Rechtsfreigabe; Review-Domain/TLS; leerer separater Review-Datensatz plus getestetes Backup/Restore; TikTok-Portalberechtigungen und echtes Sandbox-Ende-zu-Ende-Ergebnis.
+2. RC-Commit/Tree mit CI-Commit vergleichen; nur diesen festgelegten SHA in den getrennten Review-Service deployen. Auto-Deploy bleibt aus. Keine Migrationen 037–040 und keine Produktions-DB verwenden.
+3. Danach öffentliche HTTP-/TLS-/Callback-Prüfung, Login, Consent, echten read-only API-Abruf, Kontentrennung und Disconnect prüfen. Review-Website, Login, TikTok-Aktion und die drei Legal-Links im tatsächlichen Browser dokumentieren.
+4. Bei Fehler: Review-Service auf den vorigen erfolgreichen Commit zurückrollen; Review-Datenbank unverändert sichern, nicht auf Production restaurieren; Review-Tokens widerrufen/löschen und nur Review-Schlüssel rotieren. DNS erst nach Prüfung zurücknehmen. Kein Rollback durch Löschen oder Zurücksetzen irgendeiner bestehenden Datenbank.
+5. Staging oder Production bleiben von diesem Review-Plan unberührt. Es erfolgte kein Deployment.
+
+### Offene persönliche Schritte / Freigabeblocker
+
+1. Im normalen Windows-Benutzerkonto Gitleaks 8.30.1 über den vorhandenen lokal gespeicherten, SHA-256-geprüften Installer installieren und die vorhandene DPAPI-Klassifizierung lokal ausführen. Jeden der 15 Treffer privat anhand Commit/Datei/Zeile klassifizieren. Aktive oder zweifelhafte Zugangsdaten beim jeweiligen Anbieter widerrufen/rotieren; nur aggregierte Klassifizierungen mitteilen, keine Werte oder Inhalte.
+2. Anbieter/Rechtsinhaber prüfen und Datenschutz, Nutzungsbedingungen, Impressum sowie den öffentlichen Beta-/Registrierungsstatus ausdrücklich freigeben. TikTok erklärt, dass Website-Apps im Entwicklungs-/Testzustand nicht reviewfähig sind; die aktuelle Kennzeichnung „geschlossene Beta“ muss daher vor Einreichung geklärt werden.
+3. Render-Dashboard: Domainquote und Free-Service-Usage ohne Upgrade bestätigen; TikTok-Developer-Portal: Sandbox, erlaubte Produkte/Scopes, Website, App-Details und Callback vorbereiten. Keine Zustimmung automatisch erteilen.
+4. Einen separaten leeren Review-Datenbankzweig mit eigener Rolle/Zugangsdaten nur nach persönlicher Freigabe bereitstellen und dessen tatsächlichen Host/DB/Rollenstatus privat bestätigen. Keine Verbindungszeichenfolge senden.
+5. PC-Codex benötigt danach ausschließlich den freigegebenen Review-Host, die genehmigten Testkonten und den normalen Browserzugriff zum Aufnehmen; Credentials bleiben in ihren jeweiligen Secret-Managern.
+
+### Quellenstand
+
+- TikTok Login Kit Web: https://developers.tiktok.com/docs/en/login-kit-web
+- TikTok Display API: https://developers.tiktok.com/docs/en/display-api-overview
+- TikTok Scopes Reference: https://developers.tiktok.com/docs/en/tiktok-api-scopes
+- TikTok App Review Guidelines: https://developers.tiktok.com/docs/en/app-review-guidelines
+- Render Custom Domains: https://render.com/docs/custom-domains
+- Render Free: https://render.com/docs/free
+#### Konkreter Windows-Befehl für die private Gitleaks-Prüfung
+
+In einer normalen PowerShell-Sitzung des Projektinhabers, ohne Administratorrechte und ohne ExecutionPolicy-Umgehung:
+
+```powershell
+powershell.exe -NoProfile -File "C:\Users\cstau\OneDrive\Desktop\CFS-zockt-Website-Neu\scripts\install-gitleaks-private.ps1" -Repository "C:\Users\cstau\OneDrive\Desktop\CFS-zockt-Website-Neu\work\website-1.0-rc-20261218"
+$encryptedReport = Read-Host "Pfad der privaten DPAPI-Datei aus der Ausgabe"
+powershell.exe -NoProfile -File "C:\Users\cstau\OneDrive\Desktop\CFS-zockt-Website-Neu\scripts\classify-gitleaks-private.ps1" -EncryptedReport $encryptedReport
+```
+
+Die erste Ausgabe enthält nur Trefferanzahl und Pfad der verschlüsselten Datei. Die zweite Eingabe öffnet die lokale redigierte Klassifizierung; weder Secretwerte noch Freitextkommentare werden angezeigt/gespeichert. Die DPAPI-Datei bleibt an dasselbe Windows-Benutzerkonto gebunden. Bei einer durch PowerShell-Richtlinie abgewiesenen Skriptausführung nicht die Richtlinie umgehen; der normale Windows-Administrator muss die signierte/zugelassene Ausführung erlauben.
