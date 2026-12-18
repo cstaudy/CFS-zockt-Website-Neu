@@ -1856,3 +1856,46 @@ Keine Migration, Produktionsaenderung, Zahlung, OAuth-Zustimmung, Provideraktion
 ### Gezielte Nachpruefung nach dem Archivlauf
 
 Am 17.12.2026 erneut ausgefuehrt: `scripts/test-storage-access.mjs` PASS (Konten-/Objektbindung, TTL-Obergrenze, Ablauf und Manipulation); `scripts/test-upload-storage-s3.mjs` PASS gegen einen lokalen Fake-Endpunkt (SigV4, CRUD, conditional create und Integritaetsfehler, ohne Cloud); `scripts/test-asset-quota.mjs` und `scripts/test-media-quota.mjs` PASS fuer Vertrags-/Serialisierungs-, Grenzwert-, Rollback- und Fehlerisolation; `scripts/test-widget-scene-library.mjs` PASS fuer Adaptervertrag und vorhandene PostgreSQL-E2E-Testabdeckung. Diese Tests sind keine echte PostgreSQL-18-Mehrinstanz- oder authentifizierte Browserausfuehrung. `git diff --check` PASS; ausgegeben wurden nur bekannte LF/CRLF-Hinweise.
+## BERICHT A – VS CODE – ENTWICKLUNGSPHASE 35 (2026-12-18)
+
+### Lokaler Entwicklungsstand
+
+- Ausgangscommit: `9bbe693e3870080e9145a4dcff6e26595a5af491`; Arbeitszweig: `codex/phase35-design-workspace-20261218`.
+- Lokaler Codecommit: `4634f78dece655cca37829e2912489d3abec3134` (`Build embedded shared design workspace`). Er enthält ausschließlich 11 gezielt geprüfte Website-, CSS-, JavaScript-, Paket- und Regressionstestdateien.
+- Die ursprüngliche OneDrive-Arbeitskopie wurde nicht für Codeänderungen, Stage, Commit oder Reset verwendet. Der bestehende zentrale Bericht wurde um diesen Nachtrag ergänzt.
+- Der Commit wurde zusätzlich in das vorhandene private lokale Bare-Backup importiert: `refs/heads/codex/phase35-design-workspace-20261218`. SHA-Abgleich ergab denselben Commit; `git fsck --connectivity-only` war erfolgreich. Es gab keinen GitHub-Push, PR, Merge oder Deployment.
+
+### Umgesetzte Funktionen und Fehlerkorrekturen
+
+- Der Universal Builder bettet den vorhandenen Widget-Studio-Editor direkt im Bundle-Arbeitsbereich ein. Er verwendet weiterhin dieselbe Widget-Projekt-API, Sitzung, Renderer und Speicherroutine; es wurde keine dritte Editor-Engine erstellt. Neue Widgets werden angelegt, dem Bundle zugeordnet und im eingebetteten Editor geöffnet. Referenzen außerhalb des aktuellen Bundles oder nicht verfügbare Widgets werden nicht zur Bearbeitung freigegeben.
+- Nach bestätigtem Speichern meldet der eingebettete Editor die Widget-ID ausschließlich an sein Elternfenster. Der Empfänger prüft exakten Origin, `contentWindow`, aktive Widget-ID und aktuelle Bundle-Zuordnung, bevor er die Widgetliste aktualisiert. Das Speichern der Bundle-Änderung bleibt eine ausdrückliche separate Aktion.
+- Der Widget-Editor blendet im eingebetteten Modus die doppelte globale Seitennavigation aus und nutzt den verfügbaren Arbeitsbereich. CSS-Cacheversionen für die beteiligten Widget- und Builder-Seiten wurden aktualisiert.
+- Das mobile Dock kann „Widgets“ in seiner Schaltflächenzelle umbrechen. Bei sehr schmaler effektiver CSS-Breite wechselt es zu drei Spalten, damit die fünf Ziele bei 200-%-Zoom bedienbar bleiben.
+- Die sechs Inspector-Schritte verwenden in der schmalen rechten Seitenleiste zwei Spalten und bei sehr geringer Containerbreite eine Spalte. Schritttexte, Schrittsteuerung und „Meine Marke“ dürfen umbrechen und bleiben innerhalb ihrer Bedienelemente.
+- „twitch_chat“ bleibt wie zuvor als nicht verfügbar gekennzeichnet. Es wurden weder Chatdaten simuliert noch Providerzugriffe ergänzt.
+
+### Tatsächliche Prüfungen
+
+- `npm.cmd run check`: **PASS**, Exitcode 0. Der Lauf enthielt die Phase-35-Prüfung sowie die vollständige bestehende Projektregression. Die Windows-Ausgabe kennzeichnete einzelne Bash-/Docker-spezifische PG18-Prüfungen erwartungsgemäß als lokal übersprungen.
+- `scripts/test-phase35-design-workspace.mjs`: **PASS**, 11 Chromium-Fälle. Geprüft wurden Dock-Touchziele und Text innerhalb der Viewports 320, 360, 390, 414, 768 und 1440 px, 125-%-/200-%-Zoom bei 320 px CSS-Ausgangsbreite, Inspector-/Markenbeschriftungen sowie Bearbeiten, Erstellen, Schließen und die sichere Behandlung von Speicherbenachrichtigungen im eingebetteten Arbeitsbereich.
+- `scripts/test-phase24-responsive-controls.mjs`: **PASS**, 15 vorhandene Browserfälle.
+- `scripts/test-creator-studios.mjs`: **PASS**, bestehende Studio-/Bundle-Verträge und neue Same-Origin-Einbettungsverträge.
+- JavaScript-Syntaxprüfungen, `package.json`-JSON-Prüfung und `git diff --check`: **PASS**.
+- Der neue Browserworkflow wurde mit synthetischen Builder-Daten geprüft. Keine authentifizierte PostgreSQL-End-to-End-Speicherung oder echte lokale Website-Sitzung wurde in dieser Umgebung ausgeführt. Die bisherigen, im PC-Bericht bestätigten Datenbanktests betreffen die vorangegangene Baseline und sind kein Nachweis für eine neue authentifizierte Bearbeitung dieses iframe-Pfads. Ein Screenshot einer laufenden, angemeldeten Website wurde nicht erstellt.
+
+### Noch offene Teile und Schutzgrenzen
+
+- Markenprofile sind weiterhin über die vorhandenen kontogebundenen Studioeinstellungen synchronisiert. Die geforderte Profilversionierung mit erweiterten Feldern und expliziter Erhaltung individueller Elementüberschreibungen wurde in dieser Phase nicht erweitert.
+- Panel-Set-Backend und bestehender Panel Builder blieben unverändert; eine direkte Panel-Set-Bearbeitung im gemeinsamen Arbeitsbereich, Panel-Projekt-/Bundle-Adapter und gemeinsame Exporte sind offen.
+- Bundle-Modi/Vorlagen, vollständige gemeinsame Layer-/Eigenschaftsbearbeitung und die Anwendung eines Markenprofils auf mindestens fünf Elementtypen sind noch nicht vollständig umgesetzt.
+- Die lokale CFS-AI-Schnittstelle für Qwen/llama.cpp wurde nicht erweitert. S3-Multipart, produktiv persistenter Objektspeicher, Storage-Neustartwiederherstellung und kombinierter Datenbank-/Objekt-Backup bleiben getrennte offene Arbeitspakete; das Uploadlimit bleibt 16 MiB.
+- Authentifizierte Benutzerabnahme auf PostgreSQL 18 sowie Screenshots der echten Arbeitsoberfläche sind für den normalen Windows-Benutzerkontext noch erforderlich. Der frühere Prozessstart-/Restricted-Token-Blocker wurde nicht umgangen oder erneut ausgeführt.
+- Die 15 historischen Gitleaks-Treffer bleiben unklassifiziert. Es wurden keine Secrets ausgegeben, keine Schlüssel rotiert und keine Git-Historie umgeschrieben. Wegen des weiterhin offenen Secret-Scan-Gates wurde nichts nach GitHub übertragen.
+- Es wurden keine Migrationen registriert oder angewendet; keine Produktions- oder Provideränderung, Zahlung, Veröffentlichung, zusätzlicher Dienst, Merge oder Deployment ausgeführt.
+
+### Übergabe an PC-Codex
+
+1. Den lokalen Commit `4634f78dece655cca37829e2912489d3abec3134` aus dem privaten Backupzweig gezielt in eine saubere, zulässige Website-Arbeitskopie übernehmen.
+2. Mit der freigegebenen isolierten PostgreSQL-18-Testdatenbank und synthetischen Creator-Konten Bundle anlegen, Widget im eingebetteten Editor verändern, speichern, Browser neu laden, Bundle und Widget erneut öffnen, weiterbearbeiten und die Übergabe an Scene Studio kontrollieren.
+3. Auf Windows bei 320/360/390/414/768/1440 px sowie 125-%-/200-%-Zoom die echte Oberfläche und Touchbedienung prüfen; Screenshots lokal im vorgesehenen privaten Nachweisordner ablegen.
+4. Erst nach privater Gitleaks-Klassifizierung, authentifizierter DB-Abnahme und sauberem Zielbranch eine mögliche PR-Übernahme entscheiden. Bis dahin bleibt dieser Stand lokal.
