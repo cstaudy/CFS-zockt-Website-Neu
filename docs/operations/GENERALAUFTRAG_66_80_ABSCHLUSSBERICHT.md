@@ -1999,3 +1999,9 @@ powershell.exe -NoProfile -File "C:\Users\cstau\OneDrive\Desktop\CFS-zockt-Websi
 ```
 
 Gitleaks v8.30.1 ist bereits installiert. Der Scan gibt nur Trefferanzahl und Pfad der verschlüsselten Datei aus. Für eine zusätzliche RC-spezifische Reichweitenprüfung muss PC-Codex die im privaten Bericht aufgeführten Commit-IDs gegen den RC-HEAD prüfen; niemals Werte oder Rohberichte weitergeben. Die zweite Eingabe öffnet die lokale redigierte Klassifizierung; weder Secretwerte noch Freitextkommentare werden angezeigt/gespeichert. Die DPAPI-Datei bleibt an dasselbe Windows-Benutzerkonto gebunden. Bei einer durch PowerShell-Richtlinie abgewiesenen Skriptausführung nicht die Richtlinie umgehen; der normale Windows-Administrator muss die signierte/zugelassene Ausführung erlauben.
+### Private Git-Sicherung des Release Candidates
+
+- RC-Code-/Abnahmebranch vor diesem Sicherungsnachtrag: `release/website-1.0-rc-20261218` bei `96ea66a30c28b9ce61548e929e265dad5df7e20f`.
+- Im vorhandenen privaten Bare-Backup `C:\Users\cstau\.codex\backups\cfs-phase35-9bbe693e.git` wurde ausschließlich derselbe Branchref angelegt/aktualisiert. Vorhandene abweichende Refs wurden nicht überschrieben; es gab keine Git-Konfigurations-, Ownership- oder ACL-Änderung.
+- Git-Bundle `verify`: PASS; `cat-file` auf dem Backup-Commit: PASS; `fsck --connectivity-only --no-dangling`: PASS. Bundle-SHA-256: `E9102FCF009A6B9E8EDAA7D69DDB34022CAE89EABA2A77B609E9FFEFB66BD101`.
+- Der Bundle-Export enthält Git-Historie und wird nach dem finalen Abgleich aus dem Projektarbeitsbereich entfernt. Die dauerhafte Sicherung liegt ausschließlich im privaten lokalen Bare-Repository, nicht in GitHub.
