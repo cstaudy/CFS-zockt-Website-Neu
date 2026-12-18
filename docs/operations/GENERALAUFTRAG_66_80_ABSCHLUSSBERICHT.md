@@ -2005,3 +2005,127 @@ Gitleaks v8.30.1 ist bereits installiert. Der Scan gibt nur Trefferanzahl und Pf
 - Im vorhandenen privaten Bare-Backup `C:\Users\cstau\.codex\backups\cfs-phase35-9bbe693e.git` wurde ausschließlich derselbe Branchref angelegt/aktualisiert. Vorhandene abweichende Refs wurden nicht überschrieben; es gab keine Git-Konfigurations-, Ownership- oder ACL-Änderung.
 - Der finale Branch-HEAD wurde per Fast-Forward aus einem vollständigen Git-Bundle ins Bare-Backup übernommen. `git bundle verify`, `cat-file` auf dem Backup-Commit und `fsck --connectivity-only --no-dangling`: PASS. SHA-256 des finalen Bundles: `A3106451009514C01BBFFCD5E0D533081EB717E627EDCE91F8C256E7B27DF002`; Backup-Ref zeigte danach auf denselben HEAD.
 - Der Bundle-Export enthält Git-Historie und wird nach dem finalen Abgleich aus dem Projektarbeitsbereich entfernt. Die dauerhafte Sicherung liegt ausschließlich im privaten lokalen Bare-Repository, nicht in GitHub.
+## BERICHT A – WEBSITE 1.0 – P0 RELEASEKORREKTUREN (2026-12-18)
+
+### Widget API: Ursache und Korrektur
+
+- Ursache in `src/widget-adapter.js`, `listWidgets()`: die erfolgreiche authentifizierte Antwort enthielt `widgets`, `registry`, Limits, Entitlements und Statusfelder, aber nicht `ok: true`. Der Universal Builder prüft erfolgreiche API-Antworten zentral über `CFSApiResponseContract.validSuccess()` und verlangt dieses Kennzeichen. Nach Änderungen im eingebetteten Widget-Editor schlug dadurch die Widget-Neuladung fehl; der gespeicherte Bundle-Überblick konnte nicht zuverlässig aktualisiert werden.
+- Korrektur: ausschließlich die erfolgreiche Listenantwort ergänzt `ok: true`. Alle bestehenden Nutzdaten bleiben unverändert. Nicht authentifizierte Aufrufe liefern weiterhin einen 401-Fehler ohne Erfolgskennzeichen.
+- Regression: `scripts/test-widget-scene-library.mjs` prüft den Erfolgsvertrag, den Erhalt der Antwortfelder und dass die Authentifizierungsfehler nicht als Erfolg markiert werden. `scripts/test-account-creator-flow.mjs` prüft zusätzlich mit einer echten lokalen Testdatenbank die erfolgreiche Owner-Aktualisierung, Liste/Registry/Limits und dass ein zweites Konto das Widget nicht in seiner Liste sieht.
+- Ähnliche Aufrufpfade: `builderState()` hat bereits `ok: true`; die Widgetlisten-Antwort war die abweichende Form. Die separate Stream-Studio-Antwort wird von ihrem eigenen Adapter zusammengesetzt und wurde nicht unnötig geändert.
+
+### Tatsächliche Prüfungen dieses RC-Arbeitsschritts
+
+- PASS: vollständige `npm.cmd run check`-Prüfkette im sauberen RC-Worktree; inklusive Responsive-/Chromium-Workspace- und Zoomprüfungen, Projektgrenze, Sicherheitsverträgen, Migration-/Target-Guards, Medien- und Studio-Verträgen sowie PowerShell-5.1-Parser für 13 Skripte.
+- PASS: `node scripts/test-widget-scene-library.mjs` mit neuer Erfolgsantwort- und Fehlerklassifizierungsregression.
+- PASS: `node --check scripts/test-account-creator-flow.mjs` und `git diff --check`.
+- BLOCKED: echter authentifizierter Widget-/Universal-Builder-API-Lauf und Browserpersistenztest. `DATABASE_URL` ist in dieser Ausführungsumgebung nicht gesetzt; `CFS_CI_DATABASE_ACCEPTANCE=yes` und `CFS_BROWSER_ACCEPTANCE=yes` allein führten zu den erwarteten fail-closed Vorbedingungen. Es wurde keine Datenbankverbindung versucht, keine Testdatenbank erzeugt und kein Konto angelegt. Der bestehende E2E-Test wurde um die benötigten konkreten Assertions erweitert, kann aber erst mit der ausdrücklich isolierten lokalen Wegwerf-PostgreSQL-Datenbank ausgeführt werden.
+- BLOCKED: die vom PC-Codex erwähnten Dateien `navigation-320.png`, `embedded-mobile-390.png`, `embedded-desktop.png`, `browser-zoom-200.png` und `outputs/website1-rc-2026-12-18/BERICHT-B-WEBSITE-1.0.md` liegen nicht in der bereitgestellten Arbeitskopie. Der Worktree enthält kein `outputs/`-Verzeichnis. Daher wurde kein unbelegter Smartphone-Layoutpatch vorgenommen. Vorhandene Phase-35 Zoom-, Dock- und Inspector-Korrekturen bleiben unverändert; die automatisierten 320–1440-Pixel-/Zoomverträge in `npm run check` bestanden.
+
+### Review-Infrastruktur: aktuelle lesende Kontrollen
+
+- Render-Kontingent laut letztem vom PC-Codex bestätigten Dashboard-Snapshot: Hobby/Free, 163,18 von 750 Web-Service-Stunden verbraucht (586,82 verbleibend), ein von zwei inkludierten Domainplätzen belegt, Frankfurt; Auto-Deploy bleibt aus. Diese Werte wurden in diesem Durchlauf nicht erneut aus Render abgerufen. Eine weitere kostenpflichtige Domain, ein Upgrade oder ein Service wurde nicht angelegt.
+- Neon Free: lesende Neon-Abfrage bestätigt Organisation Free und vier aktive Projekte. Die offizielle Planseite vom 18.12.2026 nennt 100 Projekte, 10 Branches/Projekt, 100 CU-Stunden/Projekt/Monat, 1 GB Postgres-Speicher/Projekt, 20 GB Postgres-Speicher kontoweit, 5 GB Object Storage/Projekt und 5 GB Netzwerktransfer/Projekt. Damit sind rechnerisch 96 Projektplätze frei. `cfs-zockt-render-migration` (PostgreSQL 18, Frankfurt) weist für 2026-12-01 bis 2027-01-01 46.993 Compute-Sekunden (rund 13,05 CU-Stunden) und 4.830.667 Bytes Netzwerktransfer aus. Ein neues Review-Projekt hätte bei Erstellung ein separates Free-Kontingent; seine Verbrauchswerte beginnen erst nach Anlage. Kein Projekt wurde erzeugt. Es gibt keinen Datenpunkt zum gesamten noch verfügbaren Account-Speicher; die projektbezogene S3-/Egress-Nutzung muss nach Freigabe separat überwacht werden. Die vorhandenen produktionsabgeleiteten Branches werden nicht als Review-Ziel verwendet.
+- Render-Dokumentation bestätigt Free-Web-Service mit Custom Domain und Managed TLS, ephemeres lokales Dateisystem sowie 750 kostenlose Service-Stunden je Workspace und Kalendermonat. TikTok hat die Eignung von `review.cfs-zockt.de` nicht bestätigt. Kein Render-/Neon-Schreibzugriff, DNS-Eintrag, OAuth-Portal oder Deployment wurde ausgeführt.
+
+### Unmittelbar ausführbare Freigabe- und Einrichtungsblatt-Vorlage
+
+Erst ausführen, wenn alle Kästchen persönlich mit **JA** bestätigt und der Domain-/Review-Host von TikTok als zulässig bestätigt sind. Dies ist eine manuelle Provider-Checkliste, keine bereits erfolgte Konfiguration.
+
+```text
+FREIGABE REVIEW-UMGEBUNG – Website 1.0 / TikTok Sandbox
+
+[ ] JA – Einen separaten Render Free Web Service in Frankfurt aus dem festgelegten RC-Commit anlegen.
+[ ] JA – Ein neues, leeres Neon-Free-Projekt in AWS Frankfurt ohne Produktions-/Staging-Elternbranch anlegen; keine Produktionsdaten kopieren. Im neuen Root-Branch einen privaten `cfs-review-media`-Bucket anlegen (innerhalb der 5-GB-Free-Grenze).
+[ ] JA – Render-DNS für review.cfs-zockt.de setzen, sobald Render den exakten Zielhost liefert; Render-TLS erst nach DNS-Verifikation prüfen.
+[ ] JA – review.cfs-zockt.de wurde für die TikTok-Sandbox-/Review-Konfiguration bestätigt.
+[ ] JA – Separates Sandbox-Clientpaar und Callback im TikTok Developer Portal verwenden; bestehende Sandbox-Verbindung bleibt getrennt und unangetastet.
+[ ] JA – Migrationsrunner ausschließlich gegen die neue leere Review-Datenbank ausführen; erwarteten Ledger und Schema vor/nach Lauf belegen.
+[ ] JA – Den privaten Neon Object Storage Bucket dieses neuen Review-Projekts mit eigener branch-gebundener `storage:read`/`storage:write`-Zugangsdatenvergabe nutzen; Upload, Download und Restore mit synthetischen Testdateien prüfen.
+[ ] JA – Gesamtkosten bleiben 0 EUR/USD; wenn eine Dashboardwarnung, ein Upgrade oder eine Überschreitung erscheint: abbrechen.
+
+Release-Candidate-Commit: ______________________________
+Freigegebener TikTok-Review-Host: _______________________
+Freigegebener Betreiber: ________________________________
+Datum und Uhrzeit (Europe/Berlin): ______________________
+Bestätigung der Domainakzeptanz / Portalnachweis: ________
+Freigabe der isolierten Neon-Projektanlage: ______________
+Freigabe der Render-Free-Serviceanlage: _________________
+Freigabe des DNS- und TLS-Schritts: ______________________
+Freigabe der Migrationen nur auf leerer Review-DB: _______
+```
+
+Nach Freigabe folgende Render-Servicewerte setzen. Secrets ausschließlich im Render Secret-Environment eingeben; niemals in Git, URL, Bericht oder Chat:
+
+```text
+Service: neuer Web Service, Frankfurt, Free, Auto-Deploy disabled
+Repository: cstaudy/CFS-zockt-Website-Neu
+Branch/Commit: ausschließlich der gesondert freigegebene RC-Branch und Commit
+Build: npm ci
+Start: npm start
+Health check: /api/health
+Custom domain: review.cfs-zockt.de (DNS-Ziel erst nach Render-Ausgabe übernehmen)
+NODE_ENV=production
+APP_BASE_URL=https://review.cfs-zockt.de
+CFS_TIKTOK_REVIEW_MODE=yes
+CFS_REVIEW_HOST_COOKIE_PREFIX=yes
+DATABASE_SSL=true
+DATABASE_URL=<neues separates Review-Projekt, direkter Neon-Host ohne -pooler>
+CFS_REVIEW_DATABASE_PROJECT_ID=<neues Review-Projekt>
+CFS_REVIEW_DATABASE_BRANCH_ID=<neuer Review-Branch>
+CFS_REVIEW_DATABASE_ENDPOINT_ID=<Review-Endpoint>
+CFS_REVIEW_DATABASE_HOST=<exakter direkter Review-Host>
+CFS_REVIEW_DATABASE_ROLE=<Review-Rolle>
+CFS_REVIEW_DATABASE_NAME=<Review-Datenbank>
+CFS_PRODUCTION_DATABASE_PROJECT_ID=<bekannte Produktionsidentität, nur Metadaten>
+CFS_PRODUCTION_DATABASE_BRANCH_ID=<bekannte Produktionsidentität, nur Metadaten>
+CFS_PRODUCTION_DATABASE_ENDPOINT_ID=<bekannte Produktionsidentität, nur Metadaten>
+CFS_PRODUCTION_DATABASE_HOST=<bekannte Produktionsidentität, nur Hostname>
+CFS_PRODUCTION_DATABASE_ROLE=<bekannte Produktionsrolle>
+CFS_PRODUCTION_DATABASE_NAME=<bekannter Produktionsdatenbankname>
+SESSION_SECRET=<eigener zufälliger Review-Schlüssel>
+PROVIDER_TOKEN_KEY=<anderer zufälliger Review-Schlüssel>
+TIKTOK_CLIENT_KEY=<freigegebene TikTok-Sandbox-Client-ID>
+TIKTOK_CLIENT_SECRET=<freigegebenes TikTok-Sandbox-Secret>
+TIKTOK_REDIRECT_URI=https://review.cfs-zockt.de/api/auth/tiktok/callback
+ASSET_STORAGE_PROVIDER=s3
+ASSET_STORAGE_ENDPOINT=<AWS_ENDPOINT_URL_S3 aus dem neuen Review-Branch>
+ASSET_STORAGE_BUCKET=cfs-review-media
+ASSET_STORAGE_REGION=<AWS_REGION aus dem neuen Review-Branch>
+ASSET_STORAGE_ACCESS_KEY_ID=<AWS_ACCESS_KEY_ID/token_id, nur Render Secret-Environment>
+ASSET_STORAGE_SECRET_ACCESS_KEY=<AWS_SECRET_ACCESS_KEY/s3_secret_access_key, nur Render Secret-Environment>
+ASSET_STORAGE_SERVICE=s3
+ASSET_STORAGE_MAX_OBJECT_MB=256
+```
+
+Render Free besitzt kein persistentes Dateisystem. Die Website 3 S3-kompatible Storage-Abstraktion kann stattdessen den privaten Neon Object Storage Bucket auf dem neuen Review-Projekt verwenden. Neon dokumentiert Frankfurt (`aws-eu-central-1`) als unterstützte Region sowie 5 GB Object Storage und 5 GB Netzwerktransfer je Free-Projekt. Die Credentials sind branchgebunden; sie müssen ausschließlich als Render Secrets gesetzt werden. Im Neon- und Render-Dashboard Verbrauch überwachen und vor Erreichen der Inklusivgrenze Uploads stoppen; keine kostenpflichtige Fortsetzung freigeben. Der OAuth-Callback muss an diesen drei Stellen exakt gleich lauten: Codepfad `src/provider-oauth.js` (`/api/auth/tiktok/callback`), Render-Variable `TIKTOK_REDIRECT_URI` und TikTok-Portal-Web-Callback `https://review.cfs-zockt.de/api/auth/tiktok/callback`. Vor Ausführung im Live-Portal ist der tatsächliche OAuth-Rücksprung auf dem RC noch persönlich zu bestätigen. Review-CSP wird durch den Review-Modus aktiviert; OAuth-/Session-Cookies erhalten den `__Host-`-Präfix. Diese Vorlagenwerte ersetzen weder ein separates Sandbox-App-Secret noch den geschützten Zielidentitätsnachweis. `ASSET_STORAGE_PROVIDER=s3` darf erst gesetzt werden, nachdem der separate vorhandene Review-Bucket und sein kostenfreies Kontingent bestätigt wurden; bis dahin bleibt die Review-Serviceanlage gesperrt.
+
+### Sicherheits-/Release-Gates bleiben offen
+
+- Gitleaks v8.30.1 ist bereits installiert. Die 15 historischen Treffer sind weiterhin nicht persönlich klassifiziert; keine Trefferwerte geöffnet, keine Ausnahmen ergänzt und keine Schlüssel rotiert. Ein potenziell aktives Google-OAuth-Secret darf nur der Kontoinhaber beim Provider rotieren.
+- TikTok-Sandbox-Nachweise zu Profilinformationen, Statistiken, Cover-Abfragen, allen vier bestehenden Scopes und Pagination bleiben als frühere reale Nachweise erhalten. Die Release-Candidate- und Review-Host-Abnahme fehlt weiterhin; keine Sandbox-Verbindung getrennt.
+- Rechtstexte sind noch persönlich/rechtlich zu prüfen. Website-Release und TikTok-Einreichung sind getrennte Freigabemeilensteine.
+- Kein Push, PR, Merge, DNS-/Provideränderung, Datenbankanlage, Migration, Deployment oder Produktionseingriff in diesem Arbeitsschritt.
+
+### Aktuelle Quelländerungen und lokaler RC-Stand
+
+- Geändert: `src/widget-adapter.js`, `scripts/test-account-creator-flow.mjs`, `scripts/test-widget-scene-library.mjs` sowie dieser zentrale Bericht.
+- Der RC-Worktree bleibt `work/website-1.0-rc-20261218`, Branch `release/website-1.0-rc-20261218`. Geprüfte Allowlist: genau die vier oben genannten Dateien; keine privaten oder generierten Dateien wurden gestaged. Diff-Secretmusterprüfung: 0 Treffer. `git diff --check`: PASS. Der ursprüngliche OneDrive-Arbeitsbaum steht weiterhin bei 45 Statuszeilen.
+- Lokaler Commit erstellt, ohne Push: `fix: align widget list success contract for universal builder`. Der private Bare-Backup-Branch wurde über ein vollständiges Git-Bundle ausschließlich per Fast-Forward aktualisiert; Bundle-Prüfung, Commitobjekt und `git fsck --connectivity-only --no-dangling`: PASS. Nach der finalen Berichtskonsolidierung wird die Backup-Ref nochmals auf den endgültigen RC-HEAD abgeglichen. Temporäres Bundle nach diesem Abgleich entfernen.
+
+### Abschlussstatus dieses P0-Schritts
+
+- Erfolgreich: vollständige `npm.cmd run check`-Prüfkette, gezielter Widget-/Scene-API-Vertrag, Chromium-Prüfung des tatsächlichen Shared-Response-Vertrags (`ok:true` akzeptiert; alte Antwortform ohne Marker abgewiesen), 13 PowerShell-Skripte, Diff-/Allowlist-/lokaler Secretmuster-Review.
+- BLOCKED: echter authentifizierter POST/PUT/GET-Widget- und Universal-Builder-Speicher-/Wiederöffnungsablauf, da in dieser Sandbox keine lokale Wegwerf-PostgreSQL-Verbindung konfiguriert ist. Kein Netzwerkziel oder vorhandenes Datenbankschema wurde ausprobiert.
+- BLOCKED: manuelle Responsive-Nachprüfung der vier vom PC-Codex genannten Screenshots, da Dateien und deren Berichtsordner in dieser Arbeitskopie fehlen. Automatisierte Chromium-Responsive-/Zoomregressionen bestanden.
+- BLOCKED: persönliche Klassifizierung der 15 Gitleaks-Treffer, Providerrotation falls erforderlich, TikTok-Domainakzeptanz/Portalcallback, Rechtstextfreigabe und Erstellung der neuen Review-Umgebung. Kein Push, PR, Merge, DNS-/Portalvorgang, Migration, Cloud-Ressource oder Deployment wurde ausgeführt.
+
+### Quellen
+
+- [Neon Plans](https://neon.com/docs/introduction/plans) (aktualisiert 18.12.2026; Free-Projekt-, Speicher-, Compute- und Netzwerkgrenzen)
+- [Neon Object Storage Quickstart](https://neon.com/docs/storage/get-started) (Frankfurt, private Buckets und branchgebundene AWS-Variablen)
+- [Neon S3 Compatibility](https://neon.com/docs/storage/s3-compatibility) (Path-Style/SigV4 und unterstützte CRUD-Operationen)
+- [Render Free](https://render.com/docs/free)
+- [Render Custom Domains](https://render.com/docs/custom-domains)
+- [TikTok Login Kit Web](https://developers.tiktok.com/docs/en/login-kit-web)
+- [TikTok App Review Guidelines](https://developers.tiktok.com/docs/en/app-review-guidelines)

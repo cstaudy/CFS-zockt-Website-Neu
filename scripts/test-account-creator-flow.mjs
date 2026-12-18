@@ -378,9 +378,19 @@ try {
   assert.equal(widgetCreated.status, 201, `Widget creation failed: ${JSON.stringify(widgetCreated.data)}`);
   const widgetId = widgetCreated.data.widget?.id;
   assert(widgetId);
-  assert(!(await request('GET', '/api/creator/widget-studio/widgets', {
+  const foreignWidgetList = await request('GET', '/api/creator/widget-studio/widgets', {
     cookie: otherCookie
-  })).data.widgets?.some(widget => widget.id === widgetId),
+  });
+  assert.equal(foreignWidgetList.status, 200);
+  assert.equal(foreignWidgetList.data.ok, true, 'Authenticated widget list must satisfy the shared success response contract');
+  assert(Array.isArray(foreignWidgetList.data.widgets));
+  assert(Array.isArray(foreignWidgetList.data.registry));
+  assert(Number.isSafeInteger(foreignWidgetList.data.limits?.max_widgets));
+  const ownerWidgetList = await request('GET', '/api/creator/widget-studio/widgets', { cookie: created.cookie });
+  assert.equal(ownerWidgetList.status, 200);
+  assert.equal(ownerWidgetList.data.ok, true);
+  assert(ownerWidgetList.data.widgets.some(widget => widget.id === widgetId), 'Widget list response must retain the created widget after refresh');
+  assert(!foreignWidgetList.data.widgets?.some(widget => widget.id === widgetId),
     'Creator B must not see creator A widgets');
   for (const [verb, suffix] of [['GET', ''], ['PUT', '/draft'], ['POST', '/publish']]) {
     const denied = await request(verb, `/api/creator/widget-studio/widgets/${widgetId}${suffix}`, {
