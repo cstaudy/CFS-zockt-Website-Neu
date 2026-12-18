@@ -2232,3 +2232,8 @@ Freigabeentscheidung: GO / NO-GO: _____________________________
 - Website 1.0: NO-GO bis persönliche Gitleaks-Klassifizierung/erforderliche Rotation, bestätigte Speicher- und Datenbankziele, Rechtstextfreigabe und sichere Online-Abnahme erledigt sind.
 - TikTok-Review/Einreichung: NO-GO bis exakte Umgebungs- und Portal-Callbackübereinstimmung, akzeptierter isolierter Review-Host, separate Datenbank sowie echter authentifizierter Callback mit Rückleitung zum Creator-Hub nachgewiesen sind. Die vorhandenen älteren Sandbox-Funktionsnachweise bleiben erhalten und wurden nicht unnötig wiederholt.
 - Kein Push, PR, Merge, DNS-/Portalvorgang, produktive Änderung, Migration, Deployment oder kostenpflichtige Ressource wurde ausgelöst.
+### Privates RC-Backup
+
+- Bundle des Release-Candidate-HEAD 99ffbe499c90a22bea98e4a4777f55bd4c124caf wurde im vorhandenen privaten Backupordner abgelegt: cfs-website-1.0-rc-99ffbe4.bundle.
+- git bundle verify bestätigte vollständige Historie. SHA-256 der temporären Quelle und der privaten Kopie stimmen überein: 51FE5617242CE29D68E6FE604E950064538379C4A224B5E954EBA56B71C401A5.
+- Das Bundle enthält keine Datenbankdateien oder Zugangsdaten. Die ursprüngliche OneDrive-Projektkopie blieb unangetastet.
