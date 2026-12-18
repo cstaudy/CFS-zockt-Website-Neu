@@ -5332,7 +5332,15 @@ body.cfs-os-v24 .cfs-welcome-contract-launcher{margin-top:18px}
  body.cfs-os-v24 .cfs-mobile-dock.cfs-mobile-only{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:4px}
  body.cfs-os-v24 .cfs-mobile-dock a,body.cfs-os-v24 .cfs-mobile-dock button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:48px;padding:4px 3px;gap:4px;font-size:clamp(10px,2.8vw,12px);line-height:1.15;text-align:center}
  body.cfs-os-v24 .cfs-mobile-dock-icon{display:grid;place-items:center;width:20px;min-height:18px;line-height:1;flex:0 0 18px}
- body.cfs-os-v24 .cfs-mobile-dock a>span:last-child,body.cfs-os-v24 .cfs-mobile-dock button>span:last-child{white-space:nowrap;overflow-wrap:normal}
+ body.cfs-os-v24 .cfs-mobile-dock a>span:last-child,body.cfs-os-v24 .cfs-mobile-dock button>span:last-child{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+}
+
+@media(max-width:280px){
+ body.cfs-os-v24 .cfs-mobile-dock.cfs-mobile-only{left:4px!important;right:4px!important;gap:2px!important;padding:3px!important}
+ body.cfs-os-v24 .cfs-mobile-dock a,body.cfs-os-v24 .cfs-mobile-dock button{min-height:48px!important;padding:3px 2px!important}
+}
+@media(max-width:220px){
+ body.cfs-os-v24 .cfs-mobile-dock.cfs-mobile-only{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 }
 
 /* Reserve the floating guide column on Universal Builder so editor controls remain reachable. */

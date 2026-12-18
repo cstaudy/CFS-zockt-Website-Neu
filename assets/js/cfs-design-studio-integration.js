@@ -6,16 +6,30 @@
   const panel = document.createElement("section");
   panel.className = "cfs-design-integration";
   panel.setAttribute("aria-labelledby", "cfsDesignIntegrationTitle");
-  panel.innerHTML = `<header><div><span>STUDIO-ÜBERGREIFENDER WORKFLOW</span><h2 id="cfsDesignIntegrationTitle">Widgets in diesem Bundle</h2><p>Widget Studio bleibt der Editor. Dieses Bundle speichert sichere Verweise auf deine Widgets.</p></div><button type="button" data-cfs-widget-refresh>Widgets aktualisieren</button></header>
+  panel.innerHTML = `<header><div><span>STUDIO-ÜBERGREIFENDER WORKFLOW</span><h2 id="cfsDesignIntegrationTitle">Gemeinsamer Design-Arbeitsbereich</h2><p>Wähle ein Widget aus deinem Bundle und bearbeite es direkt hier mit dem vorhandenen Widget-Studio-Editor.</p></div><button type="button" data-cfs-widget-refresh>Widgets aktualisieren</button></header>
     <div class="cfs-design-integration-controls"><label>Eigenes Widget<select data-cfs-widget-select><option value="">Widget auswählen …</option></select></label><button type="button" data-cfs-widget-create>Leeres Widget erstellen</button><button type="button" data-cfs-widget-attach>Zum Bundle hinzufügen</button></div>
     <p class="cfs-design-integration-status" role="status" aria-live="polite" data-cfs-widget-status>Widget-Projekte werden geladen …</p><div class="cfs-design-widget-list" data-cfs-widget-list></div>
-    <small>Referenzen bleiben kontogebunden und werden mit „Im Creator-Konto speichern“ im Bundle gesichert. Der statische OBS-ZIP-Export enthält weiterhin keine dynamischen Live-Widgets.</small>`;
+    <section class="cfs-design-editor" data-cfs-design-editor hidden aria-label="Widget im gemeinsamen Arbeitsbereich bearbeiten"><header><div><span>GEMEINSAMER ARBEITSBEREICH</span><strong data-cfs-design-editor-title>Widget bearbeiten</strong><small>Änderungen werden über den bestehenden Widget-Studio-Speicher im Creator-Konto gesichert.</small></div><button type="button" data-cfs-widget-editor-close>Editor schließen</button></header><iframe title="Widget im gemeinsamen Design-Arbeitsbereich" data-cfs-widget-editor-frame loading="lazy" referrerpolicy="same-origin"></iframe></section>
+    <small>Bundle-Verweise bleiben kontogebunden und werden mit „Im Creator-Konto speichern“ im Bundle gesichert. Statische OBS-Exporte enthalten keine dynamischen Live-Widgets.</small>`;
   mount.querySelector(".ub65-work-area")?.append(panel);
   const select = panel.querySelector("[data-cfs-widget-select]");
   const status = panel.querySelector("[data-cfs-widget-status]");
   const list = panel.querySelector("[data-cfs-widget-list]");
+  const editor = panel.querySelector("[data-cfs-design-editor]");
+  const editorFrame = panel.querySelector("[data-cfs-widget-editor-frame]");
+  const editorTitle = panel.querySelector("[data-cfs-design-editor-title]");
   let busy = false;
+  let activeWidgetId = "";
   function snapshot() { return window.CFSUniversalBuilder?.snapshot?.() || null; }
+  function openEditor(widget) {
+    if (!widget?.id) return;
+    activeWidgetId = String(widget.id);
+    editorTitle.textContent = `${widget.name || "Widget bearbeiten"} · vorhandener Editor`;
+    const nextSrc = `/pages/widget-studio.html?widget=${encodeURIComponent(activeWidgetId)}&from=design-studio&embed=design-studio`;
+    if (editorFrame.getAttribute("src") !== nextSrc) editorFrame.src = nextSrc;
+    editor.hidden = false;
+    editor.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
   function render() {
     const data = snapshot();
     if (!data?.ready) return;
@@ -28,12 +42,21 @@
       const current = widgets.find(widget => String(widget.id) === String(ref.widget_id));
       const name = current?.name || ref.name || "Nicht mehr verfügbares Widget";
       const version = current?.version ?? ref.version;
-      const href = `/pages/widget-studio.html?widget=${encodeURIComponent(ref.widget_id)}&from=design-studio`;
-      return `<article><div><strong>${safe(name)}</strong><small>${current ? `Version ${safe(version)} · ${safe(current.status || "Entwurf")}` : "Widget nicht verfügbar · gespeicherte Referenz bleibt erhalten"}</small></div><a href="${href}" target="_blank" rel="noopener">Im Widget Studio bearbeiten</a><button type="button" data-cfs-widget-remove="${safe(ref.widget_id)}" aria-label="${safe(name)} aus Bundle entfernen">Entfernen</button></article>`;
+      return `<article><div><strong>${safe(name)}</strong><small>${current ? `Version ${safe(version)} · ${safe(current.status || "Entwurf")}` : "Widget nicht verfügbar · gespeicherte Referenz bleibt erhalten"}</small></div><button type="button" data-cfs-widget-edit="${safe(ref.widget_id)}" ${current ? "" : "disabled"}>Im Arbeitsbereich bearbeiten</button><button type="button" data-cfs-widget-remove="${safe(ref.widget_id)}" aria-label="${safe(name)} aus Bundle entfernen">Entfernen</button></article>`;
     }).join("") : `<p>Noch keine Widget-Referenzen in diesem Bundle.</p>`;
+    if (activeWidgetId && !attached.some(ref => String(ref.widget_id) === activeWidgetId)) {
+      activeWidgetId = "";
+      editor.hidden = true;
+      editorFrame.removeAttribute("src");
+    }
     list.querySelectorAll("[data-cfs-widget-remove]").forEach(button => button.addEventListener("click", () => {
       try { window.CFSUniversalBuilder.detachWidget(button.dataset.cfsWidgetRemove); status.textContent = "Referenz entfernt. Bundle speichern, um die Änderung dauerhaft zu übernehmen."; render(); }
       catch (error) { status.textContent = error.message; }
+    }));
+    list.querySelectorAll("[data-cfs-widget-edit]").forEach(button => button.addEventListener("click", () => {
+      const id = button.dataset.cfsWidgetEdit;
+      if (!attached.some(ref => String(ref.widget_id) === id)) return;
+      openEditor(widgets.find(widget => String(widget.id) === id));
     }));
   }
   async function act(work) {
@@ -56,10 +79,27 @@
   panel.querySelector("[data-cfs-widget-create]").addEventListener("click", () => act(async () => {
     const widget = await window.CFSUniversalBuilder.createWidget("Mein Design-Widget");
     window.CFSUniversalBuilder.attachWidget(widget.id);
-    status.textContent = "Leeres Widget erstellt und zugeordnet. Öffne den Editor in einem neuen Tab; nach dem Speichern hier das Bundle sichern.";
+    openEditor(widget);
+    status.textContent = "Widget erstellt und dem Bundle zugeordnet. Bearbeite es hier und speichere anschließend das Bundle.";
   }));
+  panel.querySelector("[data-cfs-widget-editor-close]").addEventListener("click", () => {
+    editor.hidden = true;
+    activeWidgetId = "";
+    editorFrame.removeAttribute("src");
+  });
+  window.addEventListener("message", event => {
+    if (event.origin !== location.origin || event.source !== editorFrame.contentWindow) return;
+    const data = event.data;
+    if (!data || data.type !== "cfs:widget-saved" || String(data.widgetId) !== activeWidgetId) return;
+    const current = snapshot();
+    if (!current?.widget_refs?.some(ref => String(ref.widget_id) === activeWidgetId)) return;
+    status.textContent = "Widget-Änderung im Creator-Konto gespeichert. Bundle-Version bei Bedarf ebenfalls speichern.";
+    void window.CFSUniversalBuilder.refreshWidgets().then(render).catch(() => {
+      status.textContent = "Widget wurde gespeichert; die Bundle-Übersicht konnte nicht aktualisiert werden.";
+    });
+  });
   window.addEventListener("cfs:builder-ready", render);
   window.addEventListener("cfs:builder-changed", render);
-  window.addEventListener("cfs:builder-session-expired", () => { select.replaceChildren(); list.replaceChildren(); status.textContent = "Sitzung abgelaufen. Bitte erneut anmelden."; });
+  window.addEventListener("cfs:builder-session-expired", () => { select.replaceChildren(); list.replaceChildren(); editor.hidden = true; editorFrame.removeAttribute("src"); status.textContent = "Sitzung abgelaufen. Bitte erneut anmelden."; });
   if (window.CFSUniversalBuilder?.snapshot?.().ready) render();
 })();

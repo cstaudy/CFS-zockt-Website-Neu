@@ -42,8 +42,12 @@ assert.match(builderSource, /where account_id=\$1 and kind='widget'.*id=any\(\$2
   "bundle widget references must be resolved only against the authenticated account");
 assert.match(bridge, /createWidget\(name\).*widget_type:'obs_overlay'.*template_key:'blank'/,
   "Design Studio must create a blank project through the existing Widget Studio API");
-assert.match(integration, /widget-studio\.html\?widget=.*from=design-studio/,
-  "bundle references must open the existing Widget Studio editor");
+assert.match(integration, /widget-studio\.html\?widget=.*from=design-studio&embed=design-studio/,
+  "bundle references must mount the existing Widget Studio editor in the shared workspace");
+assert.match(integration, /event\.origin !== location\.origin \|\| event\.source !== editorFrame\.contentWindow/,
+  "embedded editor messages must be limited to the expected same-origin frame");
+assert.doesNotMatch(integration, /target=["']_blank["']/,
+  "bundle widget editing must stay in the shared workspace");
 const panelSet={platform:"twitch",name:"Mein Panels",description:"Eigene Panels",style:"platform",accent:"#9146ff",logo_asset_id:null,logo_position:"left",design_variant:"classic",items:[{panel_type:"about",title:"ÜBER MICH",body:"Gaming und Community",order:0,overrides:{},generated_media_id:null}]};
 assert.equal(validatePanelSet(panelSet).items[0].panel_type,"about");
 assert.equal(validatePanelSet({...panelSet,items:[{...panelSet.items[0],panel_type:"unsupported"}]}),null);
@@ -98,6 +102,8 @@ const audioPage = await readFile(new URL("../assets/js/page-audio-studio.js", im
 assert.match(audioPage, /expected_version:audioVersion/);
 const widgetPage = await readFile(new URL("../assets/js/widget-studio.js", import.meta.url), "utf8");
 const widgetMarkup = await readFile(new URL("../pages/widget-studio.html", import.meta.url), "utf8");
+assert.match(widgetPage, /designStudioEmbed&&window\.parent!==window\)window\.parent\.postMessage\(\{type:"cfs:widget-saved",widgetId\},location\.origin\)/,
+  "successful embedded saves must notify the parent using the exact same origin");
 const renderCreateStart = widgetPage.indexOf("function renderCreate(){");
 const renderCreateEnd = widgetPage.indexOf("async function createWidget(", renderCreateStart);
 assert(renderCreateStart >= 0 && renderCreateEnd > renderCreateStart, "Widget create renderer should remain inspectable");
