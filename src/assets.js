@@ -50,9 +50,10 @@ export async function uploadAsset(req, body) {
     const result = await storeUploadWithRecord(stored, body, () =>
       registerAssetWithinQuota(getPool(), account.id, {
         name: cleanName(original), mime, size, stored,
-        mediaType: image ? "image" : video ? "video" : "audio", category: image ? "image" : video ? "video" : "audio"
+        mediaType: image ? "image" : video ? "video" : "audio", category: req.uploadSessionCategory || (image ? "image" : video ? "video" : "audio"),
+        uploadSessionId: req.uploadSessionId || null
       }), { contentType: mime });
-    return { asset: asset(result.rows[0]) };
+    return { ok: true, asset: asset(result.rows[0]) };
   } catch (error) {
     if (["ASSET_LIMIT_REACHED", "ASSET_STORAGE_LIMIT_REACHED", "ACCOUNT_STORAGE_LIMIT_REACHED",
       "INVALID_ASSET_SIZE", "AUTHENTICATION_REQUIRED"].includes(error?.code)) {

@@ -17,7 +17,7 @@ export async function listUserMedia(req,folder,url){const a=await requireAccount
 export async function uploadUserMedia(req,body,folder){const a=await requireAccount(req);if(!a)return{error:"AUTHENTICATION_REQUIRED",status:401};if(!["videos","clips"].includes(folder))return{error:"INVALID_MEDIA_FOLDER",status:400};const mime=String(req.headers["content-type"]||"").split(";")[0];if(!allowed.test(mime))return{error:"UNSUPPORTED_MEDIA_TYPE",status:415};const size=Buffer.isBuffer(body)?body.length:Number(body?.size);const prefix=Buffer.isBuffer(body)?body:body?.prefix;if(!Number.isSafeInteger(size)||size<1||size>maxBufferedUploadBytes)return{error:"INVALID_MEDIA_SIZE",status:413};if(!validVideoSignature(mime,prefix))return{error:"INVALID_MEDIA_SIGNATURE",status:415};const durationMs=parseUploadDurationMs(req.headers["x-cfs-duration-ms"]);if(durationMs===undefined)return{error:"INVALID_MEDIA_DURATION",status:400};const original=decodeUploadFilename(req.headers["x-cfs-file-name"], "video");if(original===null)return{error:"INVALID_FILE_NAME",status:400};const stored=`${a.id}-${randomUUID()}${uploadStorageExtension(mime)}`;try {
   const r=await storeUploadWithRecord(stored,body,()=>registerMediaWithinQuota(
     getPool(),a.id,{folder,name:clean(original),mime,size,stored,
-      durationMs,metadata:JSON.stringify({source:"user_upload"})}
+      durationMs,metadata:JSON.stringify({source:"user_upload"}),uploadSessionId:req.uploadSessionId||null}
   ), { contentType: mime });
   return{ok:true,media:view(r.rows[0])};
 }catch(error){

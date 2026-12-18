@@ -54,6 +54,9 @@ import { listMakerBundles, saveMakerBundle, controlMakerBundle, rotateMakerToken
 import { createCutProject, saveCutProject, archiveCutProject } from "./src/cut-project-crud.js";
 import { listJobs, createJob, cancelJob, claimJobs, heartbeatLauncherJob, updateLauncherJob } from "./src/tool-jobs.js";
 import { listUserMedia, uploadUserMedia, deleteUserMedia } from "./src/user-media.js";
+import { abortUploadSession, createUploadSession, expireUploadSessions, getUploadSession, putUploadSessionPart, uploadSessionPolicy } from "./src/upload-sessions.js";
+import { finalizeUploadSession } from "./src/upload-session-finalize.js";
+import { deletePanelSet, duplicatePanelSet, listPanelSets, savePanelSet } from "./src/panel-sets.js";
 import { convertMedia } from "./src/media-converter.js";
 import { listPresets, savePreset, deletePreset } from "./src/creator-presets.js";
 import { publicTwitchState, publicTwitchCommunity, publicTwitchMedia } from "./src/public-twitch.js";
@@ -84,6 +87,10 @@ import { listWebsitePages, getWebsitePage, createWebsitePage, saveWebsiteDraft, 
 
 const root = resolve(fileURLToPath(new URL(".", import.meta.url)));
 await cleanupStaleUploadTempDirs().catch(error => console.error("upload_temp_cleanup_failed", error?.code || "UNKNOWN"));
+const uploadSessionCleanupTimer = setInterval(() => {
+  expireUploadSessions(getPool()).catch(error => console.error("upload_session_cleanup_failed", error?.code || "UNKNOWN"));
+}, 15 * 60 * 1000);
+uploadSessionCleanupTimer.unref();
 const port = Number(process.env.PORT || 10000);
 const host = process.env.HOST || "0.0.0.0";
 const startedAt = new Date().toISOString();
@@ -122,9 +129,10 @@ function json(res, status, payload) {
   res.end(body);
 }
 
-async function receiveUploadTemp(req, res, sizeError) {
-  try { return await receiveRawToTemp(req); }
+async function receiveUploadTemp(req, res, sizeError, maxBytes = maxBufferedUploadBytes) {
+  try { return await receiveRawToTemp(req, maxBytes); }
   catch (error) {
+    if (error?.message === "UPLOAD_CLIENT_ABORTED" || req.destroyed || res.destroyed) return null;
     if (error?.message === "PAYLOAD_EMPTY") {
       json(res, 400, { error: sizeError });
       return null;
@@ -133,7 +141,6 @@ async function receiveUploadTemp(req, res, sizeError) {
       json(res, 413, { error: "PAYLOAD_TOO_LARGE" });
       return null;
     }
-    if (error?.message === "UPLOAD_CLIENT_ABORTED" || req.destroyed || res.destroyed) return null;
     if (error?.message === "UPLOAD_CONCURRENCY_LIMIT") {
       res.shouldKeepAlive = false;
       res.setHeader("connection", "close");
@@ -981,6 +988,35 @@ async function handle(req, res) {
     return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
   }
   if(url.pathname==="/api/creator/cut-studio/jobs"&&method==="GET"){const result=await listJobs(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/creator/upload-sessions"&&method==="POST"){
+    const account=await requireAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});
+    try {const result=await createUploadSession(getPool(),account.id,await readJson(req));return json(res,201,{ok:true,session:result});}
+    catch(error){const code=error?.code||"UPLOAD_SESSION_UNAVAILABLE";return json(res,error?.status||503,{error:new Set(["INVALID_UPLOAD_SESSION","AUTHENTICATION_REQUIRED","UPLOAD_RESERVATION_LIMIT","ACCOUNT_STORAGE_LIMIT_REACHED","ASSET_RESERVATION_LIMIT","MEDIA_RESERVATION_LIMIT"]).has(code)?code:"UPLOAD_SESSION_UNAVAILABLE"});}
+  }
+  const uploadSession=url.pathname.match(/^\/api\/creator\/upload-sessions\/([^/]+)(?:\/parts\/([^/]+)|\/finalize)?$/);
+  if(uploadSession){
+    const account=await requireAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});
+    const sessionId=decodeURIComponent(uploadSession[1]);
+    if(uploadSession[2]!==undefined&&method==="PUT"){
+      const partNumber=/^(0|[1-9][0-9]*)$/.test(uploadSession[2])?Number(uploadSession[2]):NaN;
+      const temp=await receiveUploadTemp(req,res,"INVALID_UPLOAD_PART",uploadSessionPolicy.partBytes);if(!temp)return;
+      try {const result=await putUploadSessionPart(getPool(),account.id,sessionId,partNumber,await readFile(temp.path));return json(res,200,{ok:true,session:result});}
+      catch(error){const code=error?.code||"UPLOAD_SESSION_UNAVAILABLE";const known=new Set(["INVALID_UPLOAD_PART","INVALID_UPLOAD_PART_SIZE","UPLOAD_SESSION_NOT_FOUND","UPLOAD_SESSION_EXPIRED","UPLOAD_SESSION_NOT_OPEN","UPLOAD_PART_CONFLICT"]);return json(res,error?.status||503,{error:known.has(code)?code:"UPLOAD_SESSION_UNAVAILABLE"});}
+      finally {await temp.cleanup();}
+    }
+    if(uploadSession[2]===undefined&&url.pathname===`/api/creator/upload-sessions/${uploadSession[1]}`&&method==="GET"){
+      try{return json(res,200,{ok:true,session:await getUploadSession(getPool(),account.id,sessionId)});}
+      catch(error){const code=error?.code||"UPLOAD_SESSION_UNAVAILABLE";return json(res,error?.status||503,{error:new Set(["UPLOAD_SESSION_NOT_FOUND"]).has(code)?code:"UPLOAD_SESSION_UNAVAILABLE"});}
+    }
+    if(uploadSession[2]===undefined&&url.pathname===`/api/creator/upload-sessions/${uploadSession[1]}/finalize`&&method==="POST"){
+      try {const result=await finalizeUploadSession(getPool(),req,account.id,sessionId);return result.error?json(res,result.status||400,{error:result.error}):json(res,200,result);}
+      catch(error){const code=error?.code||"UPLOAD_FINALIZE_FAILED";const known=new Set(["UPLOAD_SESSION_NOT_FOUND","UPLOAD_SESSION_EXPIRED","UPLOAD_SESSION_FINALIZING","UPLOAD_PARTS_MISSING","UPLOAD_PART_INTEGRITY_FAILED","UPLOAD_SIZE_MISMATCH","UPLOAD_CHECKSUM_MISMATCH"]);const payload={error:known.has(code)?code:"UPLOAD_FINALIZE_FAILED"};if(Array.isArray(error?.missing_parts))payload.missing_parts=error.missing_parts;return json(res,error?.status||500,payload);}
+    }
+    if(uploadSession[2]===undefined&&url.pathname===`/api/creator/upload-sessions/${uploadSession[1]}`&&method==="DELETE"){
+      try{return json(res,200,await abortUploadSession(getPool(),account.id,sessionId));}
+      catch(error){const code=error?.code||"UPLOAD_SESSION_ABORT_FAILED";return json(res,error?.status||503,{error:new Set(["UPLOAD_SESSION_NOT_FOUND","UPLOAD_SESSION_ALREADY_COMPLETED"]).has(code)?code:"UPLOAD_SESSION_ABORT_FAILED"});}
+    }
+  }
   const mediaList=url.pathname.match(/^\/api\/creator\/media\/(videos|clips)$/);
   if(mediaList&&method==="GET"){const result=await listUserMedia(req,mediaList[1],url);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(mediaList&&method==="POST"){
@@ -1174,6 +1210,23 @@ async function handle(req, res) {
     return result.error ? json(res, result.status, { error: result.error }) : json(res, 200, result);
   }
 
+  if(url.pathname==="/api/creator/widget-studio/panel-sets"&&method==="GET"){
+    const result=await listPanelSets(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
+  }
+  if(url.pathname==="/api/creator/widget-studio/panel-sets"&&method==="POST"){
+    const result=await savePanelSet(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,201,result);
+  }
+  const panelSetMatch=url.pathname.match(/^\/api\/creator\/widget-studio\/panel-sets\/([^/]+)(?:\/(duplicate))?$/);
+  if(panelSetMatch&&panelSetMatch[2]==="duplicate"&&method==="POST"){
+    const result=await duplicatePanelSet(req,decodeURIComponent(panelSetMatch[1]));return result.error?json(res,result.status,{error:result.error}):json(res,201,result);
+  }
+  if(panelSetMatch&&!panelSetMatch[2]&&method==="PUT"){
+    const result=await savePanelSet(req,await readJson(req),decodeURIComponent(panelSetMatch[1]));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
+  }
+  if(panelSetMatch&&!panelSetMatch[2]&&method==="DELETE"){
+    const result=await deletePanelSet(req,decodeURIComponent(panelSetMatch[1]),await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
+  }
+
   if (url.pathname === "/api/creator/widget-studio/assets" && method === "GET") {
     const result = await listAssets(req);
     return result.error ? json(res, result.status, { error: result.error }) : json(res, 200, result);
@@ -1285,5 +1338,4 @@ function shutdown(signal) {
 }
 process.on("SIGTERM", () => shutdown("SIGTERM"));
 process.on("SIGINT", () => shutdown("SIGINT"));
-
 

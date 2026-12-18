@@ -45,7 +45,23 @@ export async function registerMediaWithinQuota(pool, accountId, fields) {
       "select count(*)::text as count from user_media where account_id=$1 and folder=$2",
       [accountId, fields.folder]
     );
-    const violation = mediaQuotaViolation(usage.rows?.[0]?.count);
+    const uploadSessionsTable = (await client.query("select to_regclass('public.creator_upload_sessions') as table_name")).rows[0]?.table_name;
+    let reservedFolderCount = 0n;
+    let reservedAccountBytes = 0n;
+    if (uploadSessionsTable) {
+      const reservations = (await client.query(`select count(*)::text as count,coalesce(sum(reserved_bytes),0)::text as bytes
+        from creator_upload_sessions where account_id=$1 and target_kind='media' and folder=$2 and status in ('open','finalizing')
+        and ($3::uuid is null or id<>$3)`, [accountId, fields.folder, fields.uploadSessionId || null])).rows[0];
+      reservedFolderCount = BigInt(reservations.count);
+      reservedAccountBytes = BigInt((await client.query(`select coalesce(sum(reserved_bytes),0)::text as bytes from creator_upload_sessions
+        where account_id=$1 and status in ('open','finalizing') and ($2::uuid is null or id<>$2)`,
+      [accountId, fields.uploadSessionId || null])).rows[0].bytes);
+    }
+    const storedCountViolation = mediaQuotaViolation(usage.rows?.[0]?.count);
+    if (storedCountViolation) {
+      throw quotaError(storedCountViolation, storedCountViolation === "MEDIA_LIMIT_REACHED" ? 402 : 503);
+    }
+    const violation = mediaQuotaViolation(BigInt(usage.rows[0].count) + reservedFolderCount);
     if (violation) {
       throw quotaError(violation, violation === "MEDIA_LIMIT_REACHED" ? 402 : 503);
     }
@@ -54,8 +70,13 @@ export async function registerMediaWithinQuota(pool, accountId, fields) {
       "coalesce((select sum(greatest(size_bytes,0)) from user_media where account_id=$1),0))::text as total_bytes",
       [accountId]
     );
-    if (BigInt(accountUsage.rows?.[0]?.total_bytes || "0") + BigInt(fields.size) > BigInt(mediaQuota.max_account_bytes)) {
+    if (BigInt(accountUsage.rows?.[0]?.total_bytes || "0") + reservedAccountBytes + BigInt(fields.size) > BigInt(mediaQuota.max_account_bytes)) {
       throw quotaError("ACCOUNT_STORAGE_LIMIT_REACHED", 402);
+    }
+
+    if (fields.uploadSessionId) {
+      const session = (await client.query("select target_kind,folder,expected_bytes,status from creator_upload_sessions where id=$1 and account_id=$2 for update", [fields.uploadSessionId, accountId])).rows[0];
+      if (!session || session.target_kind !== "media" || session.folder !== fields.folder || Number(session.expected_bytes) !== fields.size || session.status !== "finalizing") throw quotaError("UPLOAD_SESSION_STATE_CONFLICT", 409);
     }
 
     const inserted = await client.query(
@@ -67,6 +88,12 @@ export async function registerMediaWithinQuota(pool, accountId, fields) {
       [accountId, fields.folder, fields.name, fields.mime, fields.size,
         fields.stored, fields.durationMs, fields.metadata]
     );
+    if (fields.uploadSessionId) {
+      await client.query(`update creator_upload_sessions set status='completed',reserved_bytes=0,final_record_kind='media',
+        final_record_id=$3,completed_at=now(),finalize_started_at=null where id=$1 and account_id=$2`,
+      [fields.uploadSessionId, accountId, inserted.rows[0].id]);
+      await client.query("delete from creator_upload_session_parts where session_id=$1 and account_id=$2", [fields.uploadSessionId, accountId]);
+    }
     await client.query("COMMIT");
     return inserted;
   } catch (error) {

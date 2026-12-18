@@ -48,16 +48,31 @@ export async function registerAssetWithinQuota(pool, accountId, fields) {
       "from creator_assets where account_id=$1",
       [accountId]
     );
+    let reserved = { count: "0", bytes: "0" };
+    const uploadSessionsTable = (await client.query("select to_regclass('public.creator_upload_sessions') as table_name")).rows[0]?.table_name;
+    if (uploadSessionsTable) {
+      reserved = (await client.query(`select count(*)::text as count,coalesce(sum(reserved_bytes),0)::text as bytes
+        from creator_upload_sessions where account_id=$1 and target_kind='asset' and status in ('open','finalizing')
+        and ($2::uuid is null or id<>$2)`, [accountId, fields.uploadSessionId || null])).rows[0];
+    }
     const { count, used_bytes: usedBytes } = usage.rows[0];
-    const violation = assetQuotaViolation(count, usedBytes, fields.size);
+    const violation = assetQuotaViolation(BigInt(count) + BigInt(reserved.count), BigInt(usedBytes) + BigInt(reserved.bytes), fields.size);
     if (violation) throw quotaError(violation, 402);
     const accountUsage = await client.query(
       "select (coalesce((select sum(greatest(size_bytes,0)) from creator_assets where account_id=$1),0) + " +
       "coalesce((select sum(greatest(size_bytes,0)) from user_media where account_id=$1),0))::text as total_bytes",
       [accountId]
     );
-    if (BigInt(accountUsage.rows?.[0]?.total_bytes || "0") + BigInt(fields.size) > BigInt(assetQuota.max_account_bytes)) {
+    const accountReserved = uploadSessionsTable ? BigInt((await client.query(`select coalesce(sum(reserved_bytes),0)::text as bytes
+      from creator_upload_sessions where account_id=$1 and status in ('open','finalizing') and ($2::uuid is null or id<>$2)`,
+      [accountId, fields.uploadSessionId || null])).rows[0].bytes) : 0n;
+    if (BigInt(accountUsage.rows?.[0]?.total_bytes || "0") + accountReserved + BigInt(fields.size) > BigInt(assetQuota.max_account_bytes)) {
       throw quotaError("ACCOUNT_STORAGE_LIMIT_REACHED", 402);
+    }
+
+    if (fields.uploadSessionId) {
+      const session = (await client.query("select target_kind,expected_bytes,status from creator_upload_sessions where id=$1 and account_id=$2 for update", [fields.uploadSessionId, accountId])).rows[0];
+      if (!session || session.target_kind !== "asset" || Number(session.expected_bytes) !== fields.size || session.status !== "finalizing") throw quotaError("UPLOAD_SESSION_STATE_CONFLICT", 409);
     }
 
     const inserted = await client.query(
@@ -66,6 +81,12 @@ export async function registerAssetWithinQuota(pool, accountId, fields) {
       "size_bytes, storage_path, category, created_at",
       [accountId, fields.name, fields.mediaType || "image", fields.mime, fields.size, fields.stored, fields.category || "image"]
     );
+    if (fields.uploadSessionId) {
+      await client.query(`update creator_upload_sessions set status='completed',reserved_bytes=0,final_record_kind='asset',
+        final_record_id=$3,completed_at=now(),finalize_started_at=null where id=$1 and account_id=$2`,
+      [fields.uploadSessionId, accountId, inserted.rows[0].id]);
+      await client.query("delete from creator_upload_session_parts where session_id=$1 and account_id=$2", [fields.uploadSessionId, accountId]);
+    }
     await client.query("COMMIT");
     return inserted;
   } catch (error) {

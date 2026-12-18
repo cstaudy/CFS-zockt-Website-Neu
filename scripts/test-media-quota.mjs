@@ -25,6 +25,7 @@ function fakePool({ count = "0", accountBytes = 0, owner = true, insertError = n
     async query(sql, params) {
       queries.push({ sql, params });
       if (["BEGIN", "COMMIT", "ROLLBACK"].includes(sql)) return {};
+      if (sql.includes("to_regclass('public.creator_upload_sessions')")) return { rows: [{ table_name: null }] };
       if (sql.includes("from accounts where id=$1 for update")) {
         return { rowCount: owner ? 1 : 0 };
       }

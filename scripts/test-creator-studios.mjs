@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import vm from "node:vm";
 import { normalizeAudioPreset } from "../src/modules.js";
 import { validateUniversalBundleConfig } from "../src/universal-builder.js";
+import { validatePanelSet } from "../src/panel-sets.js";
+import { registry as widgetRegistry } from "../src/widget-adapter.js";
 
 const audio = { preset_name: "Mein Stream", master: 80, voice: 85, game: 65, soundboard: 70 };
 assert.deepEqual(normalizeAudioPreset(audio), audio);
@@ -27,6 +30,51 @@ assert.equal(validateUniversalBundleConfig(bundle), bundle);
 assert.equal(validateUniversalBundleConfig({ ...bundle, platforms: ["obs", "obs"] }), null);
 assert.equal(validateUniversalBundleConfig({ ...bundle, elements: [{ ...bundle.elements[0], source_url: "https://external.example/image.png" }] }), null);
 assert.equal(validateUniversalBundleConfig({ ...bundle, elements: Array.from({ length: 25 }, (_, index) => ({ ...bundle.elements[0], id: `item_${index}` })) }), null);
+const widgetId = "11111111-1111-4111-8111-111111111111";
+assert.equal(validateUniversalBundleConfig({ ...bundle, widget_refs: [widgetId] }).widget_refs[0], widgetId,
+  "bundle may retain an owner-validated Widget Studio reference");
+assert.equal(validateUniversalBundleConfig({ ...bundle, widget_refs: ["not-a-widget-id"] }), null);
+assert.equal(validateUniversalBundleConfig({ ...bundle, widget_refs: Array.from({ length: 13 }, (_, index) => `11111111-1111-4111-8111-${String(index + 1).padStart(12, "0")}`) }), null);
+const builderSource = await readFile(new URL("../src/universal-builder.js", import.meta.url), "utf8");
+const bridge = await readFile(new URL("../assets/js/universal-builder.js", import.meta.url), "utf8");
+const integration = await readFile(new URL("../assets/js/cfs-design-studio-integration.js", import.meta.url), "utf8");
+assert.match(builderSource, /where account_id=\$1 and kind='widget'.*id=any\(\$2::uuid\[\]\)/,
+  "bundle widget references must be resolved only against the authenticated account");
+assert.match(bridge, /createWidget\(name\).*widget_type:'obs_overlay'.*template_key:'blank'/,
+  "Design Studio must create a blank project through the existing Widget Studio API");
+assert.match(integration, /widget-studio\.html\?widget=.*from=design-studio/,
+  "bundle references must open the existing Widget Studio editor");
+const panelSet={platform:"twitch",name:"Mein Panels",description:"Eigene Panels",style:"platform",accent:"#9146ff",logo_asset_id:null,logo_position:"left",design_variant:"classic",items:[{panel_type:"about",title:"ÜBER MICH",body:"Gaming und Community",order:0,overrides:{},generated_media_id:null}]};
+assert.equal(validatePanelSet(panelSet).items[0].panel_type,"about");
+assert.equal(validatePanelSet({...panelSet,items:[{...panelSet.items[0],panel_type:"unsupported"}]}),null);
+assert.equal(validatePanelSet({...panelSet,items:[{...panelSet.items[0],generated_media_id:"bad-id"}]}),null);
+assert.equal(validatePanelSet({...panelSet,items:[{...panelSet.items[0],overrides:{script:"unsafe"}}]}),null);
+assert.match(builderSource, /id=any\(\$2::uuid\[\]\)/, "widget refs must be owner-scoped in SQL");
+const panelBackend=await readFile(new URL("../src/panel-sets.js",import.meta.url),"utf8");
+const panelServer=await readFile(new URL("../server.js",import.meta.url),"utf8");
+assert.match(panelBackend,/creator_projects\(account_id,kind,name,data\)/);
+assert.match(panelBackend,/account_id=\$1 and id=any\(\$2::uuid\[\]\) for key share/);
+assert.match(panelBackend,/version=\$5 returning/);
+assert.match(panelServer,/api\/creator\/widget-studio\/panel-sets/);
+assert.equal(widgetRegistry.find(item=>item.key==="twitch_chat")?.available,false,
+  "chat is explicitly disabled until a real authorized data pipeline is enabled");
+const widgetUi=await readFile(new URL("../assets/js/widget-studio.js",import.meta.url),"utf8");
+assert.match(widgetUi,/const unavailable=state\.registryMap\[b\.dataset\.widgetType\]\?\.available===false;if\(unavailable\)\{b\.disabled=true;b\.setAttribute\('aria-disabled','true'\).*Datenquelle nicht aktiviert/s,
+  "unavailable provider widgets are visibly disabled in the creator UI");
+assert.match(widgetUi,/registry\.find\(d=>d\.available!==false\)\|\|registry\[0\]/,
+  "platform changes default to an enabled widget when one exists");
+const assetsSource=await readFile(new URL("../src/assets.js",import.meta.url),"utf8");
+const builderBrowser=await readFile(new URL("../assets/js/universal-builder.js",import.meta.url),"utf8");
+assert.match(assetsSource,/return \{ ok: true, asset: asset\(result\.rows\[0\]\) \}/,
+  "successful asset uploads must match the Builder's strict ok:true response contract");
+assert.match(builderBrowser,/validSuccess\(response,data\)/);
+const responseContractSource=await readFile(new URL("../assets/js/cfs-api-response-contract.js",import.meta.url),"utf8");
+const responseContext={};responseContext.globalThis=responseContext;vm.runInNewContext(responseContractSource,responseContext);
+assert.equal(responseContext.CFSApiResponseContract.validSuccess({ok:true,status:201},{ok:true,asset:{id:"synthetic"}}),true);
+for(const status of [401,403,413,500])assert.equal(responseContext.CFSApiResponseContract.validSuccess({ok:false,status},{error:"SYNTHETIC"}),false,`HTTP ${status} must not be treated as a successful upload`);
+for(const body of [null,[],"<html>",{ok:false},{asset:{id:"synthetic"}}])assert.equal(responseContext.CFSApiResponseContract.validSuccess({ok:true,status:200},body),false,"malformed or incomplete success response must fail closed");
+assert.match(builderBrowser,/if\(response\.status===401\)expireBuilderSession\(\)/);
+assert.match(builderBrowser,/if\(status===403\)/);assert.match(builderBrowser,/status===413/);assert.match(builderBrowser,/status>=500/);
 
 const modules = await readFile(new URL("../src/modules.js", import.meta.url), "utf8");
 assert.match(modules, /AUDIO_PRESET_VERSION_CONFLICT/);

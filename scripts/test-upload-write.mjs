@@ -150,4 +150,3 @@ try {
   await rm(root, { recursive: true, force: true });
 }
 console.log(`Upload compensation: successful writes persist; DB failure removes orphan; wx collision and parallel creation are safe; private file mode tested where supported; same-filesystem inode=${sameFilesystemPromotion}; cross-filesystem copy=${crossFilesystemCopy}.`);
-

@@ -87,7 +87,8 @@
     "migrate": "node scripts/migrate.js",
     "migrate:baseline": "node scripts/baseline-migrations.js",
     "admin:preflight": "node scripts/check-admin-readiness.mjs",
-    "release:preflight": "node scripts/check-release-readiness.mjs"
+    "release:preflight": "node scripts/check-release-readiness.mjs",
+    "test:upload-sessions": "node scripts/test-upload-session-contract.mjs && node scripts/test-upload-sessions-isolated.mjs"
   },
   "dependencies": {
     "pg": "^8.16.3"

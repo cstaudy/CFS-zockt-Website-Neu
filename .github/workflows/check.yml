@@ -49,6 +49,12 @@ jobs:
           node scripts/test-native-timeline-e2e.mjs
       - name: Beta session schema draft contract
         run: node scripts/test-beta-session-contract.mjs
+      - name: Persistent upload sessions on isolated PostgreSQL 18
+        env:
+          UPLOAD_SESSION_SCHEMA_TEST_DATABASE_URL: postgresql://cfs_ci:ci_test_only_password@127.0.0.1:5432/postgres
+          DATABASE_SSL: 'false'
+          NODE_ENV: test
+        run: npm run test:upload-sessions
       - name: Website-3 launcher adapter and read-only OBS simulations
         run: |
           npm --prefix launcher run check

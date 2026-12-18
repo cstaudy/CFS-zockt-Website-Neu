@@ -1,6 +1,7 @@
 import { getPool } from "./db.js";
 import { requireAccount } from "./projects.js";
 import { listAssets } from "./assets.js";
+import { listWidgets } from "./widget-adapter.js";
 
 const designs=[
   {key:"blitze",label:"Blitze",description:"Klarer Neon-Look für Gaming",accent:"#20c7ff",second:"#8be9ff",surface:"#071827"},
@@ -12,13 +13,14 @@ const registry=[{key:"follower_goal",label:"Follower Goal",description:"Follower
 const MAX_BUNDLE_BYTES=512*1024,MAX_ELEMENTS=24,UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const object=value=>value!==null&&typeof value==="object"&&!Array.isArray(value);
 const designKeys=new Set(designs.map(row=>row.key)),platformKeys=new Set(platforms.map(row=>row.key));
-function view(row){const data=row.data||{},config=data.config||{};return{id:row.id,name:row.name,design_key:config.design_key||"blitze",platforms:Array.isArray(config.platforms)?config.platforms:["obs"],elements:Array.isArray(config.elements)?config.elements:[],settings:config.settings||{},version:row.version||1,created_at:row.created_at,updated_at:row.updated_at};}
+function view(row){const data=row.data||{},config=data.config||{};return{id:row.id,name:row.name,design_key:config.design_key||"blitze",platforms:Array.isArray(config.platforms)?config.platforms:["obs"],elements:Array.isArray(config.elements)?config.elements:[],widget_refs:Array.isArray(config.widget_refs)?config.widget_refs:[],settings:config.settings||{},version:row.version||1,created_at:row.created_at,updated_at:row.updated_at};}
 async function account(req){return requireAccount(req);}
 export function validateUniversalBundleConfig(value){
   if(!object(value)||typeof value.design_key!=="string"||!designKeys.has(value.design_key)||
     !Array.isArray(value.platforms)||value.platforms.length<1||value.platforms.length>3||
     new Set(value.platforms).size!==value.platforms.length||value.platforms.some(key=>typeof key!=="string"||!platformKeys.has(key))||
     !Array.isArray(value.elements)||value.elements.length<1||value.elements.length>MAX_ELEMENTS||
+    value.widget_refs!==undefined&&(!Array.isArray(value.widget_refs)||value.widget_refs.length>12||new Set(value.widget_refs).size!==value.widget_refs.length||value.widget_refs.some(id=>typeof id!=="string"||!UUID.test(id)))||
     !object(value.settings)||Buffer.byteLength(JSON.stringify(value),"utf8")>MAX_BUNDLE_BYTES)return null;
   const ids=new Set();
   for(const element of value.elements){
@@ -35,12 +37,23 @@ export function validateUniversalBundleConfig(value){
   return value;
 }
 function validVersion(value){return Number.isSafeInteger(value)&&value>=1;}
-export async function builderState(req){const a=await account(req);if(!a)return{error:"AUTHENTICATION_REQUIRED",status:401};const assets=await listAssets(req);const result=await getPool().query("select id,name,data,status,version,created_at,updated_at from creator_projects where account_id=$1 and kind='design' and status <> 'archived' and coalesce(data->>'type','')='universal_bundle' order by updated_at desc",[a.id]);return{ok:true,designs,platforms,registry,assets:assets.assets||[],bundles:result.rows.map(view),access:{plan:a.plan||"free"},settings:{}};}
+async function resolveWidgetReferences(pool,accountId,ids){
+  const wanted=Array.isArray(ids)?ids:[];
+  if(wanted.length>12||new Set(wanted).size!==wanted.length||wanted.some(id=>typeof id!=="string"||!UUID.test(id)))return null;
+  if(!wanted.length)return [];
+  const rows=await pool.query("select id,name,data,version from creator_projects where account_id=$1 and kind='widget' and status <> 'archived' and id=any($2::uuid[])",[accountId,wanted]);
+  if(rows.rowCount!==wanted.length)return null;
+  const byId=new Map(rows.rows.map(row=>[String(row.id),row]));
+  return wanted.map(id=>{const row=byId.get(id);return{widget_id:row.id,version:Number(row.version)||1,name:String(row.name||"Widget").slice(0,160),widget_type:String(row.data?.widget_type||row.data?.config?.widgetType||"obs_overlay").slice(0,80),kind:"reference"};});
+}
+export async function builderState(req){const a=await account(req);if(!a)return{error:"AUTHENTICATION_REQUIRED",status:401};const [assets,widgets]=await Promise.all([listAssets(req),listWidgets(req)]);const result=await getPool().query("select id,name,data,status,version,created_at,updated_at from creator_projects where account_id=$1 and kind='design' and status <> 'archived' and coalesce(data->>'type','')='universal_bundle' order by updated_at desc",[a.id]);return{ok:true,designs,platforms,registry,assets:assets.assets||[],widgets:widgets.widgets||[],bundles:result.rows.map(view),access:{plan:a.plan||"free"},settings:{}};}
 export async function saveBundle(req,body,id=null){
   const a=await account(req);if(!a)return{error:"AUTHENTICATION_REQUIRED",status:401};
   if(!object(body)||body.name!==undefined&&(typeof body.name!=="string"||!body.name.trim()||body.name.length>140))return{error:"INVALID_BUNDLE_REQUEST",status:400};
   const config=validateUniversalBundleConfig(body.config);if(!config)return{error:"INVALID_BUNDLE_CONFIG",status:400};
   const name=(body.name||"Mein Creator Bundle").trim().slice(0,140),pool=getPool();
+  const widgetRefs=await resolveWidgetReferences(pool,a.id,config.widget_refs||[]);if(!widgetRefs)return{error:"BUNDLE_WIDGET_REFERENCE_INVALID",status:400};
+  config.widget_refs=widgetRefs;
   if(id){
     if(!UUID.test(String(id)))return{error:"BUNDLE_NOT_FOUND",status:404};
     if(!validVersion(body.version))return{error:"INVALID_BUNDLE_VERSION",status:400};
