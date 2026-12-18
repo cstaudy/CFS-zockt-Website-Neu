@@ -237,8 +237,9 @@ function resetBundle(){
 }
 async function saveBundle(){
  if(state.saving)return;
- if(!state.elements.length||state.elements.length>24){message("Zum Speichern sind 1 bis 24 Elemente erlaubt.","error");if(!state.elements.length)setStep("widget");return}
+ if(!state.elements.length||state.elements.length>24){message("Zum Speichern sind 1 bis 24 Elemente erlaubt.","error");window.dispatchEvent(new CustomEvent("cfs:builder-save-failed"));if(!state.elements.length)setStep("widget");return}
  state.saving=true;const button=$("#ubSaveBundle");if(button)button.disabled=true;
+ window.dispatchEvent(new CustomEvent("cfs:builder-save-started"));
  const name=$("#ubBundleName").value.trim()||"Mein Creator Bundle";
  const url=state.bundleId?`/api/creator/universal-builder/bundles/${encodeURIComponent(state.bundleId)}`:"/api/creator/universal-builder/bundles";
  const method=state.bundleId?"PUT":"POST";
@@ -249,8 +250,8 @@ async function saveBundle(){
   const confirmed=persistedBundleOrThrow(data.bundle,{id:state.bundleId,previousVersion:state.bundleId?state.bundleVersion:null});
   state.bundleId=confirmed.id;state.bundleVersion=confirmed.version;
   state.data.bundles=[confirmed,...(state.data.bundles||[]).filter(x=>x.id!==confirmed.id)];
-  message("Bundle gespeichert. Du kannst es jederzeit weiterbearbeiten.");renderSavedBundles();notifyChange("saved");window.dispatchEvent(new CustomEvent("cfs:builder-saved"));return data.bundle;
- }catch(error){state.lastError=readableError(error);message(state.lastError.message,"error");return null}finally{state.saving=false;if(button)button.disabled=false}
+  message("Bundle gespeichert. Du kannst es jederzeit weiterbearbeiten.");renderSavedBundles();notifyChange("saved");window.dispatchEvent(new CustomEvent("cfs:builder-saved"));window.dispatchEvent(new CustomEvent("cfs:builder-save-succeeded",{detail:{id:confirmed.id,version:confirmed.version}}));return data.bundle;
+ }catch(error){state.lastError=readableError(error);message(state.lastError.message,"error");window.dispatchEvent(new CustomEvent("cfs:builder-save-failed"));return null}finally{state.saving=false;if(button)button.disabled=false}
 }
 function manifest(){const d=selectedDesign(),s=state.data.settings||{};return{schema:"cfs-universal-bundle-v203",name:$("#ubBundleName").value.trim()||"Mein Creator Bundle",design:{key:d.key,label:d.label,accent:s.accent||d.accent,second:d.second},platforms:state.platforms,elements:state.elements.map(x=>({...x,source_url:x.source_url||(state.data.widgets||[]).find(w=>w.id===x.widget_type)?.source_url||""})),widget_refs:state.widgetRefs.map(ref=>({name:String(ref.name||"Widget").slice(0,160),widget_type:String(ref.widget_type||"obs_overlay").slice(0,80),kind:"private-reference-omitted-from-export"})),settings:s,pricing:{beta:true,label:priceLabel(state.elements.length)},exports:{obs_html:"obs/index.html",cfs_manifest:"manifest.json"},created_at:new Date().toISOString()};}
 function downloadText(name,text,mime="application/json"){const blob=new Blob([text],{type:mime}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),500);}

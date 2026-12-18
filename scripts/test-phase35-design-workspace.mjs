@@ -3,13 +3,14 @@ import { readFile } from "node:fs/promises";
 import { chromium } from "@playwright/test";
 
 const read = path => readFile(new URL(`../${path}`, import.meta.url), "utf8");
-const [dockCss, inspectorCss, widgetCss, integrationCss, integrationJs, widgetJs] = await Promise.all([
+const [dockCss, inspectorCss, widgetCss, integrationCss, integrationJs, widgetJs, builderJs] = await Promise.all([
   read("assets/css/cfs-ui-v18.css"),
   read("assets/css/cfs-suite-v203.css"),
   read("assets/css/widget-studio.css"),
   read("assets/css/cfs-design-studio-integration.css"),
   read("assets/js/cfs-design-studio-integration.js"),
-  read("assets/js/widget-studio.js")
+  read("assets/js/widget-studio.js"),
+  read("assets/js/universal-builder.js")
 ]);
 
 assert.match(dockCss, /white-space:normal;overflow-wrap:anywhere;word-break:normal/);
@@ -19,6 +20,9 @@ assert.match(widgetCss, /body\.cfs-design-studio-embed \.site-header/);
 assert.match(integrationCss, /\.cfs-design-editor iframe\{display:block;width:100%/);
 assert.match(integrationJs, /event\.origin !== location\.origin \|\| event\.source !== editorFrame\.contentWindow/);
 assert.match(widgetJs, /type:"cfs:widget-saved",widgetId\},location\.origin/);
+assert.match(builderJs, /cfs:builder-save-started/);
+assert.match(builderJs, /cfs:builder-save-failed/);
+assert.match(builderJs, /cfs:builder-saved"\)\);window\.dispatchEvent\(new CustomEvent\("cfs:builder-save-succeeded",\{detail:\{id:confirmed\.id,version:confirmed\.version\}\}\)\)/);
 
 const browser = await chromium.launch({ headless: true });
 let cases = 0;
@@ -89,7 +93,8 @@ try {
   await runtimePage.evaluate(() => {
     const data={ready:true,widgets:[{id:"widget-1",name:"Test Widget",status:"draft",version:2}],widget_refs:[{widget_id:"widget-1",name:"Test Widget",version:2}]};
     window.__refreshCount=0;
-    window.CFSUniversalBuilder={snapshot:()=>data,refreshWidgets:async()=>{window.__refreshCount++;return data},attachWidget:id=>{if(!data.widget_refs.some(ref=>ref.widget_id===id))data.widget_refs.push({widget_id:id,name:"Neues Widget",version:1})},detachWidget:id=>{data.widget_refs=data.widget_refs.filter(ref=>ref.widget_id!==id)},createWidget:async name=>{const widget={id:"widget-2",name,status:"draft",version:1};data.widgets.push(widget);return widget}};
+    window.__refreshPromise=new Promise((_resolve,reject)=>{window.__rejectRefresh=reject});
+    window.CFSUniversalBuilder={snapshot:()=>data,refreshWidgets:()=>{window.__refreshCount++;return window.__refreshPromise},attachWidget:id=>{if(!data.widget_refs.some(ref=>ref.widget_id===id))data.widget_refs.push({widget_id:id,name:"Neues Widget",version:1})},detachWidget:id=>{data.widget_refs=data.widget_refs.filter(ref=>ref.widget_id!==id)},createWidget:async name=>{const widget={id:"widget-2",name,status:"draft",version:1};data.widgets.push(widget);return widget}};
   });
   await runtimePage.addScriptTag({content:integrationJs});
   await runtimePage.locator('[data-cfs-widget-edit="widget-1"]').click();
@@ -107,6 +112,17 @@ try {
     window.dispatchEvent(new MessageEvent("message",{origin:location.origin,source:frame.contentWindow,data:{type:"cfs:widget-saved",widgetId:"widget-1"}}));
   });
   await runtimePage.waitForFunction(()=>window.__refreshCount===1);
+  await runtimePage.evaluate(() => window.dispatchEvent(new CustomEvent("cfs:builder-save-started")));
+  assert.equal(await runtimePage.locator("[data-cfs-widget-status]").textContent(), "Bundle wird gespeichert …");
+  await runtimePage.evaluate(() => window.dispatchEvent(new CustomEvent("cfs:builder-save-failed")));
+  assert.equal(await runtimePage.locator("[data-cfs-widget-status]").textContent(), "Bundle nicht gespeichert. Prüfe die Builder-Fehlermeldung und versuche es erneut.");
+  await runtimePage.evaluate(() => window.dispatchEvent(new CustomEvent("cfs:builder-saved")));
+  assert.equal(await runtimePage.locator("[data-cfs-widget-status]").textContent(), "Bundle nicht gespeichert. Prüfe die Builder-Fehlermeldung und versuche es erneut.", "legacy state-change events must not be reported as a successful bundle save");
+  await runtimePage.evaluate(() => window.__rejectRefresh(new Error("synthetic widget refresh failure")));
+  await runtimePage.waitForTimeout(25);
+  assert.equal(await runtimePage.locator("[data-cfs-widget-status]").textContent(), "Bundle nicht gespeichert. Prüfe die Builder-Fehlermeldung und versuche es erneut.", "a late widget-list refresh failure must not overwrite the current bundle save failure");
+  await runtimePage.evaluate(() => window.dispatchEvent(new CustomEvent("cfs:builder-save-succeeded", { detail: { id: "bundle-1", version: 2 } })));
+  assert.equal(await runtimePage.locator("[data-cfs-widget-status]").textContent(), "Bundle wurde erfolgreich gespeichert.");
   await runtimePage.locator("[data-cfs-widget-editor-close]").click();
   await runtimePage.locator("[data-cfs-widget-create]").click();
   assert.match(await frame.getAttribute("src"),/widget=widget-2.*embed=design-studio/);

@@ -19,6 +19,7 @@
   const editorFrame = panel.querySelector("[data-cfs-widget-editor-frame]");
   const editorTitle = panel.querySelector("[data-cfs-design-editor-title]");
   let busy = false;
+  let statusRevision = 0;
   let activeWidgetId = "";
   function snapshot() { return window.CFSUniversalBuilder?.snapshot?.() || null; }
   function openEditor(widget) {
@@ -93,10 +94,23 @@
     if (!data || data.type !== "cfs:widget-saved" || String(data.widgetId) !== activeWidgetId) return;
     const current = snapshot();
     if (!current?.widget_refs?.some(ref => String(ref.widget_id) === activeWidgetId)) return;
-    status.textContent = "Widget-Änderung im Creator-Konto gespeichert. Bundle-Version bei Bedarf ebenfalls speichern.";
+    const refreshRevision = ++statusRevision;
+    status.textContent = "Widget im Creator-Konto gespeichert. Änderungen am Bundle bitte separat speichern.";
     void window.CFSUniversalBuilder.refreshWidgets().then(render).catch(() => {
-      status.textContent = "Widget wurde gespeichert; die Bundle-Übersicht konnte nicht aktualisiert werden.";
+      if (statusRevision === refreshRevision) status.textContent = "Widget wurde gespeichert; die Bundle-Übersicht konnte nicht aktualisiert werden.";
     });
+  });
+  window.addEventListener("cfs:builder-save-started", () => {
+    statusRevision += 1;
+    status.textContent = "Bundle wird gespeichert …";
+  });
+  window.addEventListener("cfs:builder-save-failed", () => {
+    statusRevision += 1;
+    status.textContent = "Bundle nicht gespeichert. Prüfe die Builder-Fehlermeldung und versuche es erneut.";
+  });
+  window.addEventListener("cfs:builder-save-succeeded", () => {
+    statusRevision += 1;
+    status.textContent = "Bundle wurde erfolgreich gespeichert.";
   });
   window.addEventListener("cfs:builder-ready", render);
   window.addEventListener("cfs:builder-changed", render);
