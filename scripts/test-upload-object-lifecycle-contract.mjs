@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const [migrationList, journal, writer, lifecycle, storage, assetQuota, mediaQuota, isolatedTest, server] = await Promise.all([
+const [migrationList, journal, writer, lifecycle, storage, assetQuota, mediaQuota, isolatedTest, server, operator] = await Promise.all([
   readFile(new URL("../src/migrations.js", import.meta.url), "utf8"),
   readFile(new URL("../migrations/042_upload_object_lifecycle.sql", import.meta.url), "utf8"),
   readFile(new URL("../src/upload-write.js", import.meta.url), "utf8"),
@@ -10,7 +10,8 @@ const [migrationList, journal, writer, lifecycle, storage, assetQuota, mediaQuot
   readFile(new URL("../src/asset-quota.js", import.meta.url), "utf8"),
   readFile(new URL("../src/media-quota.js", import.meta.url), "utf8"),
   readFile(new URL("./test-upload-sessions-isolated.mjs", import.meta.url), "utf8"),
-  readFile(new URL("../server.js", import.meta.url), "utf8")
+  readFile(new URL("../server.js", import.meta.url), "utf8"),
+  readFile(new URL("./manage-upload-object-cleanup.mjs", import.meta.url), "utf8")
 ]);
 
 assert.match(migrationList, /037_resumable_upload_sessions\.sql'[\s\S]*042_upload_object_lifecycle\.sql/);
@@ -48,8 +49,23 @@ assert.match(isolatedTest, /late PUT completed after an initial orphan cleanup/)
 assert.match(isolatedTest, /database uniqueness rejects forced physical-key reuse/);
 assert.match(isolatedTest, /independent cleanup workers claim and delete an object at most once/);
 assert.match(isolatedTest, /pending writes count against per-account storage quota/);
+assert.match(isolatedTest, /uploadStorage\.provider, "local"/);
+assert.match(isolatedTest, /uploadRoot, storageRoot/);
+assert.doesNotMatch(isolatedTest, /\bstorage\.(provider|uploadRoot|put|head|get|openRead|delete)\b/);
+assert.match(lifecycle, /with candidates as materialized/);
+assert.match(lifecycle, /for update of w skip locked/);
+assert.match(lifecycle, /export async function getUploadObjectCleanupMetrics/);
+assert.match(lifecycle, /export async function recheckUnknownUploadObject/);
+assert.match(lifecycle, /where id=\$1 and state='unknown' for update skip locked/);
+assert.match(lifecycle, /cleanupOne\(pool, storage, claimed, \{ verifyOnly: true \}\)/);
+assert.match(lifecycle, /if \(verifyOnly\)[\s\S]*verified_pending_cleanup/);
+assert.match(operator, /UPLOAD_CLEANUP_ADMIN_DATABASE_URL/);
+assert.match(operator, /REFUSING_NON_LOCAL_OR_RELEASE_TARGET/);
+assert.match(operator, /!apply[\s\S]*dryRun: true/);
+assert.match(operator, /recheckUnknownUploadObject\(pool, uploadStorage, id, \{ dryRun: false \}\)/);
 assert.match(server, /CFS_UPLOAD_OBJECT_CLEANUP_ENABLED === "yes"/);
 assert.match(server, /CFS_UPLOAD_OBJECT_CLEANUP_APPLY !== "yes"/);
 assert.match(server, /batchSize: 10/);
 assert.match(server, /15 \* 60 \* 1000/);
+assert.match(server, /void runUploadObjectCleanup\(\)/);
 console.log("Upload object lifecycle contract PASS: migration 042 is registered after 037; 038-041 remain excluded; durable late-PUT tombstone and cleanup rechecks; atomic owner-scoped media registration; unique key and ownership metadata; quota reservations wired into isolated PostgreSQL rehearsal.");

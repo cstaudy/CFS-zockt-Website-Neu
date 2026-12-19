@@ -199,6 +199,14 @@ const referenceQuery = `select
   exists(select 1 from creator_projects where status <> 'archived' and
     jsonb_path_exists(data,'$.** ? (@ == $url)'::jsonpath,jsonb_build_object('url',$2::text))) as referenced`;
 
+const cleanupEligiblePredicate = `((w.state in ('reserved','uploading','put_complete','cleanup_pending') and w.cleanup_after<=now() and w.next_attempt_at<=now()
+      and (w.lease_until is null or w.lease_until<=now())) or
+    (w.state='settling' and w.cleanup_after<=now() and w.next_attempt_at<=now()
+      and (w.lease_until is null or w.lease_until<=now())) or
+    (w.state='registered' and w.cleanup_after<=now() and (w.lease_until is null or w.lease_until<=now())
+      and not exists(select 1 from creator_assets a where a.storage_path=w.object_key)
+      and not exists(select 1 from user_media m where m.storage_path=w.object_key)))`;
+
 async function referencedObject(client, row) {
   const result = await client.query(referenceQuery, [row.object_key, `/assets/uploads/${row.object_key}`]);
   if (result.rows?.[0]?.referenced !== false) return true;
@@ -216,39 +224,25 @@ async function referencedObject(client, row) {
 async function cleanupCandidates(pool, batchSize, dryRun) {
   if (dryRun) {
     const result = await pool.query(`select count(*)::int as count from (select w.id from creator_upload_object_writes w
-      where ((w.state in ('reserved','uploading','put_complete','cleanup_pending') and w.cleanup_after<=now() and w.next_attempt_at<=now()
-        and (w.lease_until is null or w.lease_until<=now())) or
-        (w.state='settling' and w.cleanup_after<=now() and w.next_attempt_at<=now()
-          and (w.lease_until is null or w.lease_until<=now())) or
-        (w.state='registered' and w.cleanup_after<=now() and (w.lease_until is null or w.lease_until<=now())
-          and not exists(select 1 from creator_assets a where a.storage_path=w.object_key)
-          and not exists(select 1 from user_media m where m.storage_path=w.object_key)))
+      where ${cleanupEligiblePredicate}
       order by w.cleanup_after,w.next_attempt_at,w.created_at limit $1) candidates`, [batchSize]);
     return { dryRun: true, candidates: Number(result.rows?.[0]?.count || 0), removed: 0, retried: 0, unknown: 0 };
   }
 
   const client = await begin(pool);
   try {
-    const candidates = (await client.query(`select w.id from creator_upload_object_writes w
-      where ((w.state in ('reserved','uploading','put_complete','cleanup_pending') and w.cleanup_after<=now() and w.next_attempt_at<=now()
-        and (w.lease_until is null or w.lease_until<=now())) or
-        (w.state='settling' and w.cleanup_after<=now() and w.next_attempt_at<=now()
-          and (w.lease_until is null or w.lease_until<=now())) or
-        (w.state='registered' and w.cleanup_after<=now() and (w.lease_until is null or w.lease_until<=now())
-          and not exists(select 1 from creator_assets a where a.storage_path=w.object_key)
-          and not exists(select 1 from user_media m where m.storage_path=w.object_key)))
-      order by w.cleanup_after,w.next_attempt_at,w.created_at limit $1 for update of w skip locked`, [batchSize])).rows;
-    const claimed = [];
-    for (const candidate of candidates) {
-      const token = randomUUID();
-      const row = (await client.query(`update creator_upload_object_writes set
-        state=case when state='registered' then 'registered' else 'cleanup_pending' end,
-        lease_token=$2,lease_until=now()+interval '5 minutes',
-        attempt_count=least(attempt_count+1,1000),
-        updated_at=now()
-        where id=$1 returning id,object_key,expected_bytes,expected_sha256,owner_id,state,lease_token,attempt_count`, [candidate.id, token])).rows[0];
-      if (row) claimed.push(row);
-    }
+    const claimed = (await client.query(`with candidates as materialized (
+        select w.id from creator_upload_object_writes w
+        where ${cleanupEligiblePredicate}
+        order by w.cleanup_after,w.next_attempt_at,w.created_at
+        limit $1 for update of w skip locked
+      )
+      update creator_upload_object_writes w set
+        state=case when w.state='registered' then 'registered' else 'cleanup_pending' end,
+        lease_token=gen_random_uuid(),lease_until=now()+interval '5 minutes',
+        attempt_count=least(w.attempt_count+1,1000),updated_at=now()
+      from candidates c where w.id=c.id
+      returning w.id,w.object_key,w.expected_bytes,w.expected_sha256,w.owner_id,w.state,w.lease_token,w.attempt_count`, [batchSize])).rows;
     await client.query("COMMIT");
     return claimed;
   } catch (error) {
@@ -293,7 +287,7 @@ async function verifyObjectBytes(storage, key, expectedSize, expectedDigest) {
   return size === expectedSize && hash.digest("hex") === expectedDigest;
 }
 
-async function cleanupOne(pool, storage, row) {
+async function cleanupOne(pool, storage, row, { verifyOnly = false } = {}) {
   const client = await begin(pool);
   try {
     const locked = (await client.query(`select * from creator_upload_object_writes where id=$1 and state in ('registered','cleanup_pending')
@@ -334,6 +328,14 @@ async function cleanupOne(pool, storage, row) {
         last_error_code='OBJECT_CONTENT_UNVERIFIED',updated_at=now(),lease_token=null,lease_until=null where id=$1`, [locked.id]);
       await client.query("COMMIT");
       return "unknown";
+    }
+
+    if (verifyOnly) {
+      await client.query(`update creator_upload_object_writes set state='cleanup_pending',cleanup_after=now(),next_attempt_at=now(),
+        last_error_code='OPERATOR_RECHECK_VERIFIED',updated_at=now(),lease_token=null,lease_until=null where id=$1 and lease_token=$2`,
+      [locked.id, locked.lease_token]);
+      await client.query("COMMIT");
+      return "verified_pending_cleanup";
     }
 
     // Keep the journal row locked from the final reference check through the
@@ -377,6 +379,70 @@ export async function cleanupOrphanUploadObjects(pool, storage, { dryRun = true,
     result[outcome] = (result[outcome] || 0) + 1;
   }
   return result;
+}
+
+/** Read-only operational counters; no storage key, owner ID, or credentials are returned. */
+export async function getUploadObjectCleanupMetrics(pool) {
+  const result = await pool.query(`select
+    (select coalesce(jsonb_object_agg(state,item_count),'{}'::jsonb) from
+      (select state,count(*)::int item_count from creator_upload_object_writes group by state) counts) as state_counts,
+    (select count(*)::int from creator_upload_object_writes w where ${cleanupEligiblePredicate}) as due_count,
+    (select coalesce(max(extract(epoch from (now()-least(w.cleanup_after,w.next_attempt_at)))),0)::bigint
+      from creator_upload_object_writes w where ${cleanupEligiblePredicate}) as oldest_due_age_seconds,
+    (select count(*)::int from creator_upload_object_writes where state='unknown') as unknown_count,
+    (select coalesce(max(extract(epoch from (now()-created_at))),0)::bigint from creator_upload_object_writes where state='unknown') as oldest_unknown_age_seconds,
+    (select coalesce(jsonb_object_agg(error_code,item_count),'{}'::jsonb) from (
+      select case when last_error_code ~ '^[A-Z0-9_]{1,64}$' then last_error_code else 'OTHER' end error_code,
+        count(*)::int item_count from creator_upload_object_writes where state='unknown' group by 1) errors) as unknown_error_categories,
+    (select count(*)::int from creator_upload_object_writes where state='settling' and updated_at>=now()-interval '24 hours') as settling_recently_updated`);
+  const row = result.rows?.[0] || {};
+  return {
+    stateCounts: row.state_counts || {},
+    dueCount: Number(row.due_count || 0),
+    oldestDueAgeSeconds: Number(row.oldest_due_age_seconds || 0),
+    unknownCount: Number(row.unknown_count || 0),
+    oldestUnknownAgeSeconds: Number(row.oldest_unknown_age_seconds || 0),
+    unknownErrorCategories: row.unknown_error_categories || {},
+    settlingRecentlyUpdated: Number(row.settling_recently_updated || 0),
+    theoreticalDailyCandidateLimit: 960,
+    recommendedBetaTombstoneLimit: 400,
+    recommendedBetaWarningThreshold: 200,
+    recommendedBetaDueBacklogLimit: 100
+  };
+}
+
+/** Recheck one exact unknown journal row. Dry-run is read-only and the default. */
+export async function recheckUnknownUploadObject(pool, storage, id, { dryRun = true } = {}) {
+  if (!uuid.test(String(id || ""))) throw fail("INVALID_UPLOAD_OBJECT_ID", 400);
+  const client = await begin(pool);
+  let claimed = null;
+  try {
+    const row = (await client.query(`select id,state,last_error_code,created_at from creator_upload_object_writes
+      where id=$1 and state='unknown' for update skip locked`, [id])).rows[0];
+    if (!row) {
+      await client.query("COMMIT");
+      return { dryRun, status: "unknown_not_found_or_locked", id };
+    }
+    if (dryRun) {
+      await client.query("COMMIT");
+      return { dryRun: true, status: "would_recheck", id, errorCategory: row.last_error_code || "NO_ERROR_CODE" };
+    }
+    const token = randomUUID();
+    claimed = (await client.query(`update creator_upload_object_writes set state='cleanup_pending',cleanup_after=now(),next_attempt_at=now(),
+      attempt_count=0,last_error_code='OPERATOR_RECHECK_REQUESTED',lease_token=$2,lease_until=now()+interval '5 minutes',updated_at=now()
+      where id=$1 and state='unknown' returning id,object_key,expected_bytes,expected_sha256,owner_id,state,lease_token,attempt_count`,
+    [id, token])).rows[0];
+    if (!claimed) {
+      await client.query("COMMIT");
+      return { dryRun: false, status: "unknown_not_found_or_locked", id };
+    }
+    await client.query("COMMIT");
+  } catch (error) {
+    await rollback(client);
+    throw error;
+  } finally { client.release(); }
+  const outcome = await cleanupOne(pool, storage, claimed, { verifyOnly: true });
+  return { dryRun: false, status: outcome, id };
 }
 
 export function uploadObjectDigest(bytes) {
