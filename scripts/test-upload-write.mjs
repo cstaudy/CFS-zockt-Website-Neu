@@ -10,6 +10,8 @@ const root = await mkdtemp(join(tmpdir(), "cfs-upload-atomic-test-"));
 let sameFilesystemPromotion = false;
 let crossFilesystemCopy = false;
 try {
+  await assert.rejects(storeUploadWithRecord("journal-required.png", Buffer.from("test"), async () => ({ id: "unused" })),
+    { message: "UPLOAD_OBJECT_JOURNAL_REQUIRED" }, "the configured application storage root cannot bypass the durable journal");
   const bytes = Buffer.from("CI-ONLY-PRIVATE-BYTES");
   let observedFileDuringRegistration = false;
   const record = { id: "ci-test-record" };
@@ -35,8 +37,10 @@ try {
   const fileReceipt = await localStorage.putFile("stream-copy.png", {
     path: join(root, "valid-test.png"), size: bytes.length,
     sha256: createHash("sha256").update(bytes).digest("hex")
-  }, { contentType: "image/png" });
+  }, { contentType: "image/png", writeId: "123e4567-e89b-42d3-a456-426614174128" });
   assert.equal(fileReceipt.size, bytes.length);
+  assert.equal((await localStorage.head("stream-copy.png")).writeId, "123e4567-e89b-42d3-a456-426614174128",
+    "local object metadata retains its journal identity for later orphan verification");
   assert.deepEqual(await readFile(join(root, "stream-copy.png")), bytes, "Local storage accepts a digest-verified file stream");
   const [sourceInfo, destinationInfo] = await Promise.all([
     stat(join(root, "valid-test.png")), stat(join(root, "stream-copy.png"))

@@ -21,8 +21,8 @@ function quotaError(code, status) {
 /**
  * Serialize a creator's uploads through the existing accounts row lock.
  * The folder-specific count and INSERT happen in one transaction.
- * storeUploadWithRecord() removes newly written bytes on any rejection.
- * No live database schema or migration changes are required.
+ * A journal-aware caller provides the transaction client and reservation id;
+ * otherwise this helper owns its transaction for existing isolated callers.
  */
 export async function registerMediaWithinQuota(pool, accountId, fields) {
   if (!Number.isSafeInteger(fields?.size) || fields.size <= 0) {
@@ -32,9 +32,10 @@ export async function registerMediaWithinQuota(pool, accountId, fields) {
     throw quotaError("INVALID_MEDIA_FOLDER", 400);
   }
 
-  const client = await pool.connect();
+  const ownsClient = !fields.client;
+  const client = fields.client || await pool.connect();
   try {
-    await client.query("BEGIN");
+    if (ownsClient) await client.query("BEGIN");
     const account = await client.query(
       "select id from accounts where id=$1 for update", [accountId]
     );
@@ -56,6 +57,17 @@ export async function registerMediaWithinQuota(pool, accountId, fields) {
       reservedAccountBytes = BigInt((await client.query(`select coalesce(sum(reserved_bytes),0)::text as bytes from creator_upload_sessions
         where account_id=$1 and status in ('open','finalizing') and ($2::uuid is null or id<>$2)`,
       [accountId, fields.uploadSessionId || null])).rows[0].bytes);
+    }
+    const journalTable = Boolean(fields.uploadObjectWriteId);
+    if (journalTable) {
+      const journalReservations = (await client.query(`select count(*)::text as count,coalesce(sum(expected_bytes),0)::text as bytes
+        from creator_upload_object_writes where account_id=$1 and target_kind='media' and target_folder=$2
+          and state in ('reserved','uploading','cleanup_pending','unknown') and ($3::uuid is null or id<>$3)`,
+      [accountId, fields.folder, fields.uploadObjectWriteId || null])).rows[0];
+      reservedFolderCount += BigInt(journalReservations.count);
+      reservedAccountBytes += BigInt((await client.query(`select coalesce(sum(expected_bytes),0)::text as bytes
+        from creator_upload_object_writes where account_id=$1 and state in ('reserved','uploading','cleanup_pending','unknown')
+          and ($2::uuid is null or id<>$2)`, [accountId, fields.uploadObjectWriteId || null])).rows[0].bytes);
     }
     const storedCountViolation = mediaQuotaViolation(usage.rows?.[0]?.count);
     if (storedCountViolation) {
@@ -94,12 +106,12 @@ export async function registerMediaWithinQuota(pool, accountId, fields) {
       [fields.uploadSessionId, accountId, inserted.rows[0].id]);
       await client.query("delete from creator_upload_session_parts where session_id=$1 and account_id=$2", [fields.uploadSessionId, accountId]);
     }
-    await client.query("COMMIT");
+    if (ownsClient) await client.query("COMMIT");
     return inserted;
   } catch (error) {
-    try { await client.query("ROLLBACK"); } catch {}
+    if (ownsClient) try { await client.query("ROLLBACK"); } catch {}
     throw error;
   } finally {
-    client.release();
+    if (ownsClient) client.release();
   }
 }

@@ -86,6 +86,7 @@ import { listAdminCatalog, createAdminCatalogProduct, updateAdminCatalogProduct,
 import { readAdminElevation, grantAdminElevation, revokeAdminElevation, requireAdminMutation } from "./src/admin-elevation.js";
 import { exportAdminAudit, adminIncidentState, listAdminReviews, moderateAdminReview, adminCspReports, adminConfigDoctor, adminBillingCenter, adminProductionEvidence, adminProductionReadiness, updateCreatorBeta } from "./src/admin-operations.js";
 import { listWebsitePages, getWebsitePage, createWebsitePage, saveWebsiteDraft, publishWebsitePage, listWebsiteVersions, restoreWebsiteVersion, getWebsiteStudioWorkspace, saveWebsiteStudioWorkspace, publishWebsiteStudioWorkspace, registerWebsiteMedia, saveWebsiteTemplate, saveWebsiteComponent, publicWebsiteContent } from "./src/website-studio.js";
+import { cleanupOrphanUploadObjects } from "./src/upload-object-lifecycle.js";
 
 const root = resolve(fileURLToPath(new URL(".", import.meta.url)));
 await cleanupStaleUploadTempDirs().catch(error => console.error("upload_temp_cleanup_failed", error?.code || "UNKNOWN"));
@@ -1337,6 +1338,25 @@ const server = createServer((req, res) => {
   }).finally(() => recordRequest(req.url, req.method, res.statusCode, performance.now() - started));
 });
 
+let uploadCleanupTimer = null;
+let uploadCleanupRunning = false;
+async function runUploadObjectCleanup() {
+  if (uploadCleanupRunning) return;
+  uploadCleanupRunning = true;
+  try {
+    const pool = getPool();
+    if (!pool) return;
+    const dryRun = process.env.CFS_UPLOAD_OBJECT_CLEANUP_APPLY !== "yes";
+    const result = await cleanupOrphanUploadObjects(pool, uploadStorage, { dryRun, batchSize: 10 });
+    console.log("upload_object_cleanup", JSON.stringify(result));
+  } catch (error) {
+    const code = /^[A-Z0-9_]{1,64}$/.test(String(error?.code || "")) ? error.code : "CLEANUP_PASS_FAILED";
+    console.error("upload_object_cleanup", code);
+  } finally {
+    uploadCleanupRunning = false;
+  }
+}
+
 server.listen(port, host, () => {
   if (oauthStateCleanupEnabled()) startOAuthStateCleanup({ poolProvider: getPool });
   if (process.env.CFS_SHARED_RATE_LIMITS_ENABLED === "yes") {
@@ -1345,11 +1365,17 @@ server.listen(port, host, () => {
     }, 15 * 60 * 1000);
     cleanupTimer.unref();
   }
+  if (process.env.CFS_UPLOAD_OBJECT_CLEANUP_ENABLED === "yes") {
+    void runUploadObjectCleanup();
+    uploadCleanupTimer = setInterval(runUploadObjectCleanup, 15 * 60 * 1000);
+    uploadCleanupTimer.unref?.();
+  }
   console.log(`CFS Zockt server listening on ${host}:${port}`);
 });
 
 function shutdown(signal) {
   console.log(`${signal}: shutting down`);
+  if (uploadCleanupTimer) clearInterval(uploadCleanupTimer);
   server.close(async () => { await closeDatabase().catch(() => {}); process.exit(0); });
   setTimeout(() => process.exit(1), 10000).unref();
 }

@@ -2499,3 +2499,29 @@ Mit dem persönlichen lokalen Testkonto anmelden und je eine der neun oben genan
 - **Tests:** Gezielte S3-SigV4-, Migration-Runner-, Vorbereitungsmanifest-, additive-Paket- und HTTP-Fehlervertragstests PASS. Legacy-Baseline-Vertrag nach Korrektur der erwarteten registrierten Liste PASS; die Baseline selbst bleibt 001–021. Der vollständige `npm.cmd run check` endete mit Exitcode 0; PowerShell 5.1 Parser: 14 Skripte PASS. Der isolierte PostgreSQL-Rehearsal-Lauf wurde **nicht** bestanden oder behauptet: Loopback-Port `127.0.0.1:64549` war nicht erreichbar, und der isolierte Runner übersprang den DB-Test ohne ausdrücklich übergebene lokale Wartungs-URL. Dadurch sind tatsächliche Migration, 036→037-Upgrade, parallele Finalisierung, Persistenz über Prozessneustart und verifizierte Wegwerf-DB-Bereinigung hier noch nicht nachgewiesen.
 - **Normalbenutzer-Abnahme:** `scripts/test-upload-sessions-normal-user.ps1` / `docs/operations/UPLOAD_SESSION_ISOLATED_TEST.md` nutzen ausschließlich den bereits laufenden PostgreSQL-18-Loopback-Server, fragen das lokale Passwort verdeckt ab, sperren konfigurierte externe Datenbankziele, erzeugen zufällig benannte Testdatenbanken, führen den Upload-Session-Test aus und prüfen anschließend die Entfernung. Das Skript startet oder beendet keinen PostgreSQL-Prozess. Ausführung im RC-Verzeichnis: `powershell.exe -NoProfile -File scripts/test-upload-sessions-normal-user.ps1`.
 - **Arbeitsgrenzen:** Keine Neon-/Render-/Produktionsverbindung, keine Providerzugriffe, keine Migration auf einer Datenbank, kein Push, Merge oder Deployment. Ursprüngliche OneDrive-Projektkopie unverändert. Die private RC-Sicherung wurde nach dem gezielten lokalen Commit separat bytegleich geprüft; Commit, Sicherungspfad und Hash werden in der Abschlussmeldung genannt.
+
+## BERICHT A – WEBSITE 1.0 – ABSTURZSICHERE MEDIENABLAGE (19.12.2026)
+
+### Umsetzung
+
+- Creator-Assets, Mediathek und Media-Converter-Ausgaben erstellen vor dem Storage-PUT eine eindeutige persistente DB-Reservierung. Der Status `uploading` wird vor dem PUT committet und während langer Uploads per begrenzter DB-Lease erneuert. Asset-/Media-Datensatz und Wechsel zu `registered` werden atomar in derselben PostgreSQL-Transaktion gespeichert. Aktive und ungeklärte Reservierungen zählen kontoisoliert gegen Quoten.
+- Der S3-Adapter behält pro Upload einen neuen physischen Objektschlüssel; der Datenbank-Unique-Constraint weist erzwungene Wiederverwendung ab. Eine SigV4-signierte `x-amz-meta-cfs-write-id`-Kennung, Größe und SHA-256 müssen bei der Bereinigung zu Journal und tatsächlichem gestreamten Objektinhalt passen.
+- Der Cleanup läuft optional im bestehenden Serverprozess, kein neuer Dienst. Standardmäßig aus. `CFS_UPLOAD_OBJECT_CLEANUP_ENABLED=yes` aktiviert zunächst nur Dry-Run; Löschungen brauchen zusätzlich `CFS_UPLOAD_OBJECT_CLEANUP_APPLY=yes`. Batch maximal 10, Intervall 15 Minuten, 24-Stunden-Sicherheitsfrist, DB-Leases und `SKIP LOCKED`, erneute Referenzprüfung unter Sperre, exponentielle begrenzte Wiederholungen. Fremde, aktive, referenzierte oder nicht verifizierbare Objekte bleiben erhalten; unbekannte Objekte werden quarantänisiert. Logs enthalten nur Status-/Fehlercodes und Zähler.
+- Additiver SQL-Entwurf: `migrations/drafts/upload_object_lifecycle.sql`, SHA-256 `605621BD6F607500414A2161C65E234365F5A0F7ED68982DC331E4E05E05333D`. Nicht im regulären Migrationsregister, nicht registriert und nicht auf einer dauerhaften Datenbank angewandt. Migration 037 und historische Ledger unverändert; vorgesehene Drafts 038–040 und 041 nicht verändert.
+
+### Testergebnisse
+
+- `npm.cmd run check`: PASS. Gezielte Upload-Write-, Quota-, S3-SigV4-/Storage- und Objektlebenszyklus-Vertragsprüfungen: PASS. Node-Syntaxprüfungen: PASS. Der PowerShell-5.1-Parser der Repositoryskripte meldete PASS.
+- Der isolierte PostgreSQL-18-E2E-Test wurde erweitert um Crash vor/nach PUT, unvollständige/fremde Metadaten, Schutz aktiver/registrierter Objekte, Dry-Run, erzwungene Schlüsselwiederverwendung, parallele Cleanup-Prozesse, Retry/Backoff, Owner-Isolation, Quotenbelegung/Freigabe und sichere DB-Bereinigung. **Nicht lokal ausgeführt:** `127.0.0.1:64549` war in dieser verwalteten Umgebung nicht erreichbar. Daher kein behaupteter Datenbank-Laufzeit-PASS für den neuen Entwurf. Keine Provider-/Neon-/Render-Verbindung.
+
+### Normalbenutzer-Abnahme für PC-Codex
+
+1. Im normalen Windows-Benutzerkonto den bestehenden PostgreSQL-18-Server auf Loopback-Port `64549` starten; bestehende Cluster/Prozesse nicht ersetzen.
+2. Im RC-Verzeichnis `powershell.exe -NoProfile -File scripts/test-upload-sessions-normal-user.ps1 -HostAddress 127.0.0.1 -Port 64549` ausführen. Das Skript fragt den lokalen Datenbankbenutzer und ein Passwort verdeckt ab, verweigert externe Ziele, pinnt die Testablage im Kindprozess auf temporären lokalen Speicher, wendet den Entwurf ausschließlich isoliert an und verifiziert, dass die Wegwerf-Datenbanken entfernt wurden. Es startet oder beendet PostgreSQL nicht.
+3. Bei PASS den bereinigten Testbericht/Exitcode an VS-Code-Codex übergeben. Bei Fehler keine Wiederholung gegen Neon, Render oder Production.
+
+### Sicherung und Blocker
+
+- Nur der isolierte RC-Worktree wurde geändert. Keine Provideraktionen, Pushes, PRs, Merges, Deployments oder dauerhaften Migrationen. Ursprüngliche OneDrive-Projektkopie blieb unangetastet.
+- Der gezielte lokale RC-Commit und das private Git-Bundle sichern genau diesen geprüften Stand. Commit-SHA, Bundle-Datei und Bundle-SHA-256 sind in der Übergabe ausgewiesen.
+- **Abnahme BLOCKED** bis der obige normale Windows-Benutzer-Test mit PostgreSQL 18 PASS bestätigt ist. Das Medien-Sicherheitsgate bleibt unverändert geschlossen.

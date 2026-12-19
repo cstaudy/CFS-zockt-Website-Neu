@@ -15,6 +15,7 @@ export const uploadRoot = configuredRoot
 const storageProvider = String(process.env.ASSET_STORAGE_PROVIDER || 'local').trim().toLowerCase();
 const STORAGE_SEGMENT = /^(?!\.)(?!.*\.\.)[A-Za-z0-9][A-Za-z0-9._-]{0,199}$/;
 const sha256 = value => createHash('sha256').update(value).digest('hex');
+const canonicalUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const hmac = (key, value, encoding) => createHmac('sha256', key).update(value).digest(encoding);
 const encodePath = value => value.split('/').map(part => encodeURIComponent(part).replace(/[!'()*]/g, c => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)).join('/');
 const missing = error => error?.code === 'ENOENT';
@@ -66,7 +67,8 @@ function createLocalAdapter(root) {
       await mkdir(join(root, dirname(key)), { recursive: true });
       const path = join(root, key);
       const metaPath = localMetadataPath(root, key);
-      const info = { sha256: sha256(bytes), size: bytes.length, contentType: String(metadata.contentType || 'application/octet-stream') };
+      const info = { sha256: sha256(bytes), size: bytes.length, contentType: String(metadata.contentType || 'application/octet-stream'),
+        writeId: canonicalUuid.test(metadata.writeId || '') ? metadata.writeId : null };
       await writeExclusive(path, bytes); // Never overwrite an existing object.
       try { await writeExclusive(metaPath, Buffer.from(JSON.stringify(info))); }
       catch (error) { await unlink(path).catch(() => {}); throw error; }
@@ -115,7 +117,8 @@ function createLocalAdapter(root) {
         await unlink(path).catch(() => {});
         throw error;
       }
-      const info = { sha256: file.sha256, size: file.size, contentType: String(metadata.contentType || 'application/octet-stream') };
+      const info = { sha256: file.sha256, size: file.size, contentType: String(metadata.contentType || 'application/octet-stream'),
+        writeId: canonicalUuid.test(metadata.writeId || '') ? metadata.writeId : null };
       try { await writeExclusive(metaPath, Buffer.from(JSON.stringify(info))); }
       catch (error) { await unlink(path).catch(() => {}); throw error; }
       return { provider: 'local', key, created: true, ...info };
@@ -138,7 +141,7 @@ function createLocalAdapter(root) {
       let metadata = null;
       try { metadata = JSON.parse(await readFile(localMetadataPath(root, key), 'utf8')); }
       catch (error) { if (!missing(error)) throw new Error('UPLOAD_METADATA_INVALID'); }
-      return { size: info.size, sha256: metadata?.sha256 || null, contentType: metadata?.contentType || 'application/octet-stream' };
+      return { size: info.size, sha256: metadata?.sha256 || null, contentType: metadata?.contentType || 'application/octet-stream', writeId: metadata?.writeId || null };
     },
     async get(key) {
       const expected = await this.head(key);
@@ -221,6 +224,9 @@ export function buildS3Adapter(env, { clock = () => new Date() } = {}) {
       headers['if-none-match'] = '*';
       headers['x-amz-meta-cfs-sha256'] = payloadHash;
       headers['x-amz-meta-cfs-content-type'] = contentType;
+      if (canonicalUuid.test(extraHeaders['x-amz-meta-cfs-write-id'] || '')) {
+        headers['x-amz-meta-cfs-write-id'] = String(extraHeaders['x-amz-meta-cfs-write-id']);
+      }
     }
     for (const [name, value] of Object.entries(extraHeaders)) headers[name.toLowerCase()] = String(value);
     if (Number.isSafeInteger(payload.size)) headers['content-length'] = String(payload.size);
@@ -247,15 +253,17 @@ export function buildS3Adapter(env, { clock = () => new Date() } = {}) {
     async put(key, bytes, metadata = {}) {
       if (!Buffer.isBuffer(bytes) || bytes.length > maxStoredObjectBytes) throw new Error('UPLOAD_OBJECT_LIMIT_EXCEEDED');
       const contentType = String(metadata.contentType || 'application/octet-stream').slice(0, 127);
-      await request('PUT', key, bytes, contentType);
-      return { provider: 's3', key, created: true, size: bytes.length, sha256: sha256(bytes), contentType };
+      const extra = metadata.writeId ? { 'x-amz-meta-cfs-write-id': metadata.writeId } : {};
+      await request('PUT', key, bytes, contentType, extra);
+      return { provider: 's3', key, created: true, size: bytes.length, sha256: sha256(bytes), contentType, writeId: metadata.writeId || null };
     },
     async putFile(key, file, metadata = {}) {
       if (!file || typeof file.path !== 'string' || !Number.isSafeInteger(file.size) || file.size < 1 ||
           file.size > maxStoredObjectBytes || !/^[0-9a-f]{64}$/.test(file.sha256 || '')) throw new Error('UPLOAD_OBJECT_LIMIT_EXCEEDED');
       const contentType = String(metadata.contentType || 'application/octet-stream').slice(0, 127);
-      await request('PUT', key, createReadStream(file.path), contentType, {}, file);
-      return { provider: 's3', key, created: true, size: file.size, sha256: file.sha256, contentType };
+      const extra = metadata.writeId ? { 'x-amz-meta-cfs-write-id': metadata.writeId } : {};
+      await request('PUT', key, createReadStream(file.path), contentType, extra, file);
+      return { provider: 's3', key, created: true, size: file.size, sha256: file.sha256, contentType, writeId: metadata.writeId || null };
     },
     async rollbackPut(key, receipt) {
       if (!receipt?.created || receipt.provider !== 's3' || receipt.key !== key) return false;
@@ -267,8 +275,9 @@ export function buildS3Adapter(env, { clock = () => new Date() } = {}) {
       const size = Number(response.headers.get('content-length'));
       const hash = response.headers.get('x-amz-meta-cfs-sha256');
       const contentType = response.headers.get('x-amz-meta-cfs-content-type') || 'application/octet-stream';
+      const writeId = response.headers.get('x-amz-meta-cfs-write-id') || null;
       if (!Number.isSafeInteger(size) || size < 0 || !/^[0-9a-f]{64}$/.test(hash || '')) throw new Error('UPLOAD_METADATA_INVALID');
-      return { size, sha256: hash, contentType };
+      return { size, sha256: hash, contentType, writeId };
     },
     async get(key) {
       const expected = await this.head(key);

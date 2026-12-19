@@ -15,10 +15,12 @@ const clean=v=>String(v||"video").replace(/[^a-z0-9._-]/gi,"-").slice(0,120)||"v
 function view(row){return{id:row.id,folder:row.folder,name:row.name,mime_type:row.mime_type,size:Number(row.size_bytes),duration_ms:row.duration_ms,metadata:row.metadata||{},url:`/assets/uploads/${row.storage_path}`,created_at:row.created_at,updated_at:row.updated_at};}
 export async function listUserMedia(req,folder,url){const a=await requireAccount(req);if(!a)return{error:"AUTHENTICATION_REQUIRED",status:401};const f=["videos","clips"].includes(folder)?folder:null;const page=parsePagination(url);const values=f?[a.id,f,page.limit+1,page.offset]:[a.id,page.limit+1,page.offset];const r=await getPool().query(`select id,folder,name,mime_type,size_bytes,storage_path,duration_ms,metadata,created_at,updated_at from user_media where account_id=$1${f?" and folder=$2":""} order by created_at desc limit $${values.length-1} offset $${values.length}`,values);const result=pageResult(r.rows,page);return{ok:true,folder:f,media:result.rows.map(view),pagination:result.pagination,pagination_limits:paginationLimits,limits:{max_file_bytes:maxBufferedUploadBytes,...mediaQuota}};}
 export async function uploadUserMedia(req,body,folder){const a=await requireAccount(req);if(!a)return{error:"AUTHENTICATION_REQUIRED",status:401};if(!["videos","clips"].includes(folder))return{error:"INVALID_MEDIA_FOLDER",status:400};const mime=String(req.headers["content-type"]||"").split(";")[0];if(!allowed.test(mime))return{error:"UNSUPPORTED_MEDIA_TYPE",status:415};const size=Buffer.isBuffer(body)?body.length:Number(body?.size);const prefix=Buffer.isBuffer(body)?body:body?.prefix;if(!Number.isSafeInteger(size)||size<1||size>maxBufferedUploadBytes)return{error:"INVALID_MEDIA_SIZE",status:413};if(!validVideoSignature(mime,prefix))return{error:"INVALID_MEDIA_SIGNATURE",status:415};const durationMs=parseUploadDurationMs(req.headers["x-cfs-duration-ms"]);if(durationMs===undefined)return{error:"INVALID_MEDIA_DURATION",status:400};const original=decodeUploadFilename(req.headers["x-cfs-file-name"], "video");if(original===null)return{error:"INVALID_FILE_NAME",status:400};const stored=`${a.id}-${randomUUID()}${uploadStorageExtension(mime)}`;try {
-  const r=await storeUploadWithRecord(stored,body,objectKey=>registerMediaWithinQuota(
-    getPool(),a.id,{folder,name:clean(original),mime,size,stored:objectKey,
-      durationMs,metadata:JSON.stringify({source:"user_upload"}),uploadSessionId:req.uploadSessionId||null}
-  ), { contentType: mime });
+  const pool = getPool();
+  const r=await storeUploadWithRecord(stored,body,(objectKey,transaction)=>registerMediaWithinQuota(
+    pool,a.id,{folder,name:clean(original),mime,size,stored:objectKey,
+      durationMs,metadata:JSON.stringify({source:"user_upload"}),uploadSessionId:req.uploadSessionId||null,
+      client:transaction.client,uploadObjectWriteId:transaction.uploadObjectWriteId}
+  ), { contentType: mime, pool, accountId: a.id, targetKind: "media", folder, uploadSessionId: req.uploadSessionId || null });
   return{ok:true,media:view(r.rows[0])};
 }catch(error){
   if(["MEDIA_LIMIT_REACHED","MEDIA_QUOTA_UNAVAILABLE","ACCOUNT_STORAGE_LIMIT_REACHED","INVALID_MEDIA_SIZE",

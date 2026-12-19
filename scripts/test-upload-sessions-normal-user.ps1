@@ -42,5 +42,5 @@ try {
   if ($bstr -ne [IntPtr]::Zero) { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
   $securePassword.Dispose()
 }
-if ($exitCode -ne 0) { throw "Upload-session isolated test failed with exit code $exitCode. The test owns only its uniquely named temporary database and verifies its removal." }
-Write-Host 'Isolated upload-session test passed. The script verified removal of its temporary database; the existing local PostgreSQL cluster was left running.'
+if ($exitCode -ne 0) { throw "Isolated upload-session/object-lifecycle test failed with exit code $exitCode. Review the sanitized Node error; the harness verifies that each owned temporary database was removed." }
+Write-Host 'Isolated upload-session and crash-safe object-lifecycle tests passed. Temporary PostgreSQL databases were removed and verified; the existing local PostgreSQL cluster was left running.'

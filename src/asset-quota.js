@@ -26,16 +26,17 @@ function quotaError(code, status) {
 /**
  * Serialize uploads for ONE account using the existing accounts row as the
  * lock. The count, total size and INSERT run in the same DB transaction.
- * The caller wraps this in storeUploadWithRecord(), so every rejected INSERT
- * also removes its uniquely created temporary file.
+ * A journal-aware caller can provide its transaction client and reservation
+ * id so the asset row and object lifecycle state commit atomically.
  */
 export async function registerAssetWithinQuota(pool, accountId, fields) {
   if (!Number.isSafeInteger(fields?.size) || fields.size < 0) {
     throw quotaError("INVALID_ASSET_SIZE", 400);
   }
-  const client = await pool.connect();
+  const ownsClient = !fields.client;
+  const client = fields.client || await pool.connect();
   try {
-    await client.query("BEGIN");
+    if (ownsClient) await client.query("BEGIN");
     const account = await client.query(
       "select id from accounts where id=$1 for update", [accountId]
     );
@@ -55,6 +56,15 @@ export async function registerAssetWithinQuota(pool, accountId, fields) {
         from creator_upload_sessions where account_id=$1 and target_kind='asset' and status in ('open','finalizing')
         and ($2::uuid is null or id<>$2)`, [accountId, fields.uploadSessionId || null])).rows[0];
     }
+    const journalTable = Boolean(fields.uploadObjectWriteId);
+    if (journalTable) {
+      const objectReservations = (await client.query(`select count(*)::text as count,coalesce(sum(expected_bytes),0)::text as bytes
+        from creator_upload_object_writes where account_id=$1 and target_kind='asset'
+          and state in ('reserved','uploading','cleanup_pending','unknown') and ($2::uuid is null or id<>$2)`,
+      [accountId, fields.uploadObjectWriteId || null])).rows[0];
+      reserved.count = (BigInt(reserved.count) + BigInt(objectReservations.count)).toString();
+      reserved.bytes = (BigInt(reserved.bytes) + BigInt(objectReservations.bytes)).toString();
+    }
     const { count, used_bytes: usedBytes } = usage.rows[0];
     const violation = assetQuotaViolation(BigInt(count) + BigInt(reserved.count), BigInt(usedBytes) + BigInt(reserved.bytes), fields.size);
     if (violation) throw quotaError(violation, 402);
@@ -66,7 +76,10 @@ export async function registerAssetWithinQuota(pool, accountId, fields) {
     const accountReserved = uploadSessionsTable ? BigInt((await client.query(`select coalesce(sum(reserved_bytes),0)::text as bytes
       from creator_upload_sessions where account_id=$1 and status in ('open','finalizing') and ($2::uuid is null or id<>$2)`,
       [accountId, fields.uploadSessionId || null])).rows[0].bytes) : 0n;
-    if (BigInt(accountUsage.rows?.[0]?.total_bytes || "0") + accountReserved + BigInt(fields.size) > BigInt(assetQuota.max_account_bytes)) {
+    const objectReserved = journalTable ? BigInt((await client.query(`select coalesce(sum(expected_bytes),0)::text as bytes
+      from creator_upload_object_writes where account_id=$1 and state in ('reserved','uploading','cleanup_pending','unknown')
+        and ($2::uuid is null or id<>$2)`, [accountId, fields.uploadObjectWriteId || null])).rows[0].bytes) : 0n;
+    if (BigInt(accountUsage.rows?.[0]?.total_bytes || "0") + accountReserved + objectReserved + BigInt(fields.size) > BigInt(assetQuota.max_account_bytes)) {
       throw quotaError("ACCOUNT_STORAGE_LIMIT_REACHED", 402);
     }
 
@@ -87,12 +100,12 @@ export async function registerAssetWithinQuota(pool, accountId, fields) {
       [fields.uploadSessionId, accountId, inserted.rows[0].id]);
       await client.query("delete from creator_upload_session_parts where session_id=$1 and account_id=$2", [fields.uploadSessionId, accountId]);
     }
-    await client.query("COMMIT");
+    if (ownsClient) await client.query("COMMIT");
     return inserted;
   } catch (error) {
-    try { await client.query("ROLLBACK"); } catch {}
+    if (ownsClient) try { await client.query("ROLLBACK"); } catch {}
     throw error;
   } finally {
-    client.release();
+    if (ownsClient) client.release();
   }
 }

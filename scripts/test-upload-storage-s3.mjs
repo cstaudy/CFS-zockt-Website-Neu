@@ -35,19 +35,20 @@ const server = createServer(async (req, res) => {
   const signedMatch = /SignedHeaders=([^,]+), Signature=/.exec(req.headers.authorization || "");
   observedRequests.push({ method: req.method, key, signedNames: signedMatch?.[1]?.split(";") || [],
     contentLength: req.headers["content-length"], range: req.headers.range,
-    metadataHash: req.headers["x-amz-meta-cfs-sha256"], metadataType: req.headers["x-amz-meta-cfs-content-type"] });
+    metadataHash: req.headers["x-amz-meta-cfs-sha256"], metadataType: req.headers["x-amz-meta-cfs-content-type"],
+    metadataWriteId: req.headers["x-amz-meta-cfs-write-id"] });
   if (!validSignature(req, pathname) || req.headers["x-amz-content-sha256"] !== digest(Buffer.concat(chunks))) { res.writeHead(403).end(); return; }
   if (req.method === "PUT") {
     if (req.headers["if-none-match"] !== "*") { res.writeHead(400).end(); return; }
     if (objects.has(key) && !ignoreConditionalWrites) { res.writeHead(412).end(); return; }
-    objects.set(key, { bytes: Buffer.concat(chunks), sha: req.headers["x-amz-meta-cfs-sha256"], type: req.headers["x-amz-meta-cfs-content-type"] });
+    objects.set(key, { bytes: Buffer.concat(chunks), sha: req.headers["x-amz-meta-cfs-sha256"], type: req.headers["x-amz-meta-cfs-content-type"], writeId: req.headers["x-amz-meta-cfs-write-id"] });
     res.writeHead(200).end(); return;
   }
   const object = objects.get(key);
   if (!object) { res.writeHead(404).end(); return; }
   if (req.method === "HEAD") {
     res.writeHead(200, { "content-length": object.bytes.length, "x-amz-meta-cfs-sha256": object.sha,
-      "x-amz-meta-cfs-content-type": object.type }).end(); return;
+      "x-amz-meta-cfs-content-type": object.type, ...(object.writeId ? { "x-amz-meta-cfs-write-id": object.writeId } : {}) }).end(); return;
   }
   if (req.method === "GET") {
     const range = /^bytes=(\d+)-(\d+)$/.exec(req.headers.range || "");
@@ -100,11 +101,15 @@ try {
   assert.equal(uploadStorage.provider, "s3");
   const key = "123e4567-e89b-42d3-a456-426614174000-123e4567-e89b-42d3-a456-426614174123.png";
   const bytes = Buffer.from("synthetic object-storage bytes");
-  const created = await uploadStorage.put(key, bytes, { contentType: "image/png" });
+  const lifecycleWriteId = "123e4567-e89b-42d3-a456-426614174128";
+  const created = await uploadStorage.put(key, bytes, { contentType: "image/png", writeId: lifecycleWriteId });
   assert.equal(created.created, true);
   assert.equal(created.size, bytes.length);
   assert.match(created.sha256, /^[0-9a-f]{64}$/);
   assert.deepEqual((await uploadStorage.head(key)).size, bytes.length);
+  assert.equal((await uploadStorage.head(key)).writeId, lifecycleWriteId, "S3 ownership metadata survives PUT/HEAD for orphan verification");
+  assert(observedRequests.find(item => item.method === "PUT" && item.key.endsWith(key)).signedNames.includes("x-amz-meta-cfs-write-id"),
+    "journal ownership metadata is included in the SigV4 signed headers");
   assert.deepEqual((await uploadStorage.get(key)).bytes, bytes);
   const streamBytes = Buffer.alloc(2 * 1024 * 1024, 0x5a);
   const streamPath = join(tempDir, "stream-input.bin");
@@ -152,11 +157,11 @@ try {
     storeUploadWithRecord(preferredKey, losingBytes, async objectKey => {
       assert.notEqual(objectKey, preferredKey);
       throw failedRegistration;
-    }),
+    }, { allowUnjournaled: true }),
     storeUploadWithRecord(preferredKey, winningBytes, async objectKey => {
       assert.notEqual(objectKey, preferredKey);
       return { objectKey };
-    })
+    }, { allowUnjournaled: true })
   ]);
   assert.equal(loser.status, "rejected");
   assert.equal(loser.reason, failedRegistration);

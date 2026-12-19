@@ -98,14 +98,14 @@ export async function convertMedia(req, body) {
       const durationMs = Math.max(0, Math.round(Number(parsed.format?.duration || 0) * 1000));
       const info = await stat(outputPath);
       const bytes = await readFile(outputPath);
-      const row = (await storeUploadWithRecord(outputStorage, bytes, objectKey => registerMediaWithinQuota(pool, account.id, { folder: "videos", name: `${normalized.name}${extname(normalized.name) ? "" : "-"}${spec.profile.width}x${spec.profile.height}.mp4`, mime: spec.mime, size: info.size, stored: objectKey, durationMs, metadata: JSON.stringify({ source: "cfs_media_converter", output: normalized.output, processor: "ffmpeg", verified: true }) }), { contentType: spec.mime })).rows[0];
+      const row = (await storeUploadWithRecord(outputStorage, bytes, (objectKey, transaction) => registerMediaWithinQuota(pool, account.id, { folder: "videos", name: `${normalized.name}${extname(normalized.name) ? "" : "-"}${spec.profile.width}x${spec.profile.height}.mp4`, mime: spec.mime, size: info.size, stored: objectKey, durationMs, metadata: JSON.stringify({ source: "cfs_media_converter", output: normalized.output, processor: "ffmpeg", verified: true }), client: transaction.client, uploadObjectWriteId: transaction.uploadObjectWriteId }), { contentType: spec.mime, pool, accountId: account.id, targetKind: "media", folder: "videos" })).rows[0];
       return { ok: true, processor: "ffmpeg", output: normalized.output, media: mediaView(row), progress: 100 };
     }
     const audio = streams.find(item => item.codec_type === "audio");
     if (!audio) return fail("MEDIA_CONVERSION_VERIFICATION_FAILED", 503);
     const info = await stat(outputPath);
     const bytes = await readFile(outputPath);
-    const row = (await storeUploadWithRecord(outputStorage, bytes, objectKey => registerAssetWithinQuota(pool, account.id, { name: `${normalized.name}${spec.extension}`, mediaType: "audio", category: "audio", mime: spec.mime, size: info.size, stored: objectKey }), { contentType: spec.mime })).rows[0];
+    const row = (await storeUploadWithRecord(outputStorage, bytes, (objectKey, transaction) => registerAssetWithinQuota(pool, account.id, { name: `${normalized.name}${spec.extension}`, mediaType: "audio", category: "audio", mime: spec.mime, size: info.size, stored: objectKey, client: transaction.client, uploadObjectWriteId: transaction.uploadObjectWriteId }), { contentType: spec.mime, pool, accountId: account.id, targetKind: "asset" })).rows[0];
     return { ok: true, processor: "ffmpeg", output: normalized.output, asset: assetView(row), progress: 100 };
   } catch (error) {
     return fail(error?.code === "MEDIA_PROCESSOR_CANCELED" ? "MEDIA_CONVERSION_CANCELED" : error?.code || "MEDIA_CONVERSION_FAILED", error?.code === "MEDIA_PROCESSOR_CANCELED" ? 499 : 503);

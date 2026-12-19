@@ -47,12 +47,14 @@ export async function uploadAsset(req, body) {
   // Store by validated MIME, not a client-chosen filename extension.
   const stored = `${account.id}-${randomUUID()}${uploadStorageExtension(mime)}`;
   try {
-    const result = await storeUploadWithRecord(stored, body, objectKey =>
-      registerAssetWithinQuota(getPool(), account.id, {
+    const pool = getPool();
+    const result = await storeUploadWithRecord(stored, body, (objectKey, transaction) =>
+      registerAssetWithinQuota(pool, account.id, {
         name: cleanName(original), mime, size, stored: objectKey,
         mediaType: image ? "image" : video ? "video" : "audio", category: req.uploadSessionCategory || (image ? "image" : video ? "video" : "audio"),
-        uploadSessionId: req.uploadSessionId || null
-      }), { contentType: mime });
+        uploadSessionId: req.uploadSessionId || null, client: transaction.client,
+        uploadObjectWriteId: transaction.uploadObjectWriteId
+      }), { contentType: mime, pool, accountId: account.id, targetKind: "asset", uploadSessionId: req.uploadSessionId || null });
     return { ok: true, asset: asset(result.rows[0]) };
   } catch (error) {
     if (["ASSET_LIMIT_REACHED", "ASSET_STORAGE_LIMIT_REACHED", "ACCOUNT_STORAGE_LIMIT_REACHED",
