@@ -225,7 +225,11 @@ assert.equal(registered.rows[0].storage_path, stored, "the pinned local adapter 
     "registration wins its transaction while concurrent cleanup leaves the active row untouched");
 
   const active = await lifecycle.reserveUploadObjectWrite(pool, journalOptions(`${accountA}-active.mp4`));
+  assert.equal((await pool.query("select state from creator_upload_object_writes where id=$1", [active.id])).rows[0].state, "reserved",
+    "a newly reserved journal row remains reserved before the write begins");
   await lifecycle.beginUploadObjectWrite(pool, active);
+  assert.equal((await pool.query("select state from creator_upload_object_writes where id=$1", [active.id])).rows[0].state, "uploading",
+    "beginUploadObjectWrite persists uploading before storage I/O");
   const beforeHeartbeat = (await pool.query("select lease_until from creator_upload_object_writes where id=$1", [active.id])).rows[0].lease_until;
   assert.equal(await lifecycle.heartbeatUploadObjectWrite(pool2, active), true, "upload lease refresh is coordinated through PostgreSQL across processes");
   const afterHeartbeat = (await pool.query("select lease_until from creator_upload_object_writes where id=$1", [active.id])).rows[0].lease_until;
@@ -233,8 +237,8 @@ assert.equal(registered.rows[0].storage_path, stored, "the pinned local adapter 
   await pool.query("update creator_upload_object_writes set cleanup_after=now()-interval '1 second' where id=$1", [active.id]);
   const activeDry = await lifecycle.cleanupOrphanUploadObjects(pool, uploadStorage, { dryRun: true, batchSize: 1 });
   assert.equal(activeDry.candidates, 0, "unexpired reservation leases are excluded from bounded cleanup dry-run");
-  assert.equal((await pool.query("select state from creator_upload_object_writes where id=$1", [active.id])).rows[0].state, "reserved",
-    "dry-run performs no state mutation");
+  assert.equal((await pool.query("select state from creator_upload_object_writes where id=$1", [active.id])).rows[0].state, "uploading",
+    "dry-run preserves the uploading state already persisted before the write");
 
   const prePut = await lifecycle.reserveUploadObjectWrite(pool, journalOptions(`${accountA}-before-put.mp4`));
   await ageForCleanup(prePut.id);
@@ -382,7 +386,10 @@ assert.equal(registered.rows[0].storage_path, stored, "the pinned local adapter 
   assert.deepEqual((await uploadStorage.get(unknownKey)).bytes, crashBytes, "unknown objects are retained for manual review");
   const unknownWriteId = (await pool.query("select id from creator_upload_object_writes where object_key=$1", [unknownKey])).rows[0].id;
   const opsMetrics = await lifecycle.getUploadObjectCleanupMetrics(pool);
-  assert(opsMetrics.unknownCount >= 1 && opsMetrics.oldestUnknownAgeSeconds >= 0);
+  assert(opsMetrics.unknownCount >= 1 && Number.isFinite(opsMetrics.oldestUnknownStateAgeSeconds) && opsMetrics.oldestUnknownStateAgeSeconds >= 0,
+    "unknown state duration is reported from the supported state-age field");
+  assert(Number.isFinite(opsMetrics.oldestUnknownJournalAgeSeconds) && opsMetrics.oldestUnknownJournalAgeSeconds >= 0,
+    "unknown journal age is reported separately from state duration");
   assert(opsMetrics.unknownErrorCategories.OBJECT_OWNERSHIP_UNVERIFIED >= 1);
   assert.equal(opsMetrics.theoreticalDailyCandidateLimit, 960);
   const unknownPreview = await lifecycle.recheckUnknownUploadObject(pool, null, unknownWriteId);
@@ -556,7 +563,7 @@ assert.equal(registered.rows[0].storage_path, stored, "the pinned local adapter 
   const ageMetrics = await getUploadObjectCleanupMetrics(pool);
   assert(ageMetrics.oldestUnknownStateAgeSeconds >= 55 && ageMetrics.oldestUnknownStateAgeSeconds <= 65,
     "unknown-state duration is approximately 60 seconds from updated_at");
-  assert(ageMetrics.oldestUnknownJournalAgeSeconds >= 863900,
+  assert(ageMetrics.oldestUnknownJournalAgeSeconds >= 864000 && ageMetrics.oldestUnknownJournalAgeSeconds <= 864005,
     "unknown journal age separately reflects the approximately 10-day created_at timestamp");
   assert(ageMetrics.oldestDueBacklogAgeSeconds >= 55 && ageMetrics.oldestDueBacklogAgeSeconds <= 65,
     "due backlog age is approximately 60 seconds from the latest eligibility timestamp");
