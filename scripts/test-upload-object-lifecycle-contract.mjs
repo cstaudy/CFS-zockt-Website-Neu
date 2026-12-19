@@ -26,7 +26,9 @@ assert.match(writer, /heartbeatUploadObjectWrite\(metadata\.pool, reservation\)/
 assert.match(writer, /markUploadObjectPutCompleted\(metadata\.pool, reservation\)/);
 assert.match(lifecycle, /state='settling'/);
 assert.match(lifecycle, /LATE_PUT_COMPLETED/);
-assert.match(lifecycle, /put_deadline_at>now\(\)/);
+assert.match(lifecycle, /settleRecheckMs: 24 \* 60 \* 60 \* 1000/);
+assert.doesNotMatch(lifecycle, /state=case when put_deadline_at>now\(\) then 'settling' else 'deleted' end/,
+  "write-window expiry cannot permanently forget an object that a provider may complete later");
 assert.match(lifecycle, /state='put_complete'/);
 assert.match(writer, /UPLOAD_OBJECT_JOURNAL_REQUIRED/);
 assert.match(writer, /process\.env\.NODE_ENV === "test" && metadata\?\.allowUnjournaled === true/);
@@ -36,6 +38,12 @@ assert.match(storage, /canonicalUuid\.test/);
 assert.match(assetQuota, /uploadObjectWriteId/);
 assert.match(mediaQuota, /uploadObjectWriteId/);
 assert.match(isolatedTest, /verified object left after PUT and before DB commit/);
+assert.match(isolatedTest, /upgradePool = new Pool\(/,
+  "the upgrade path passes an actual pool to helpers that acquire and release transactional clients");
+assert.match(isolatedTest, /createUploadSession\(upgradePool/);
+assert.match(isolatedTest, /abortUploadSession\(upgradePool/);
+assert.match(isolatedTest, /await upgradePool\.end\(\)/);
+assert.match(isolatedTest, /await upgradePool\?\.end\(\)\.catch/);
 assert.match(isolatedTest, /late PUT completed after an initial orphan cleanup/);
 assert.match(isolatedTest, /database uniqueness rejects forced physical-key reuse/);
 assert.match(isolatedTest, /independent cleanup workers claim and delete an object at most once/);

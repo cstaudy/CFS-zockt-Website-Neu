@@ -6,7 +6,7 @@ export const uploadObjectLifecyclePolicy = Object.freeze({
   safetyDelayMs: 24 * 60 * 60 * 1000,
   uploadLeaseMs: 10 * 60 * 1000,
   heartbeatMs: 60 * 1000,
-  settleRecheckMs: 60 * 1000,
+  settleRecheckMs: 24 * 60 * 60 * 1000,
   registrationLeaseMs: 2 * 60 * 1000,
   cleanupLeaseMs: 5 * 60 * 1000,
   maxBatchSize: 20,
@@ -218,11 +218,12 @@ async function cleanupCandidates(pool, batchSize, dryRun) {
     const result = await pool.query(`select count(*)::int as count from (select w.id from creator_upload_object_writes w
       where ((w.state in ('reserved','uploading','put_complete','cleanup_pending') and w.cleanup_after<=now() and w.next_attempt_at<=now()
         and (w.lease_until is null or w.lease_until<=now())) or
-        (w.state='settling' and w.next_attempt_at<=now() and (w.lease_until is null or w.lease_until<=now())) or
+        (w.state='settling' and w.cleanup_after<=now() and w.next_attempt_at<=now()
+          and (w.lease_until is null or w.lease_until<=now())) or
         (w.state='registered' and w.cleanup_after<=now() and (w.lease_until is null or w.lease_until<=now())
           and not exists(select 1 from creator_assets a where a.storage_path=w.object_key)
           and not exists(select 1 from user_media m where m.storage_path=w.object_key)))
-      order by w.cleanup_after,w.created_at limit $1) candidates`, [batchSize]);
+      order by w.cleanup_after,w.next_attempt_at,w.created_at limit $1) candidates`, [batchSize]);
     return { dryRun: true, candidates: Number(result.rows?.[0]?.count || 0), removed: 0, retried: 0, unknown: 0 };
   }
 
@@ -231,17 +232,20 @@ async function cleanupCandidates(pool, batchSize, dryRun) {
     const candidates = (await client.query(`select w.id from creator_upload_object_writes w
       where ((w.state in ('reserved','uploading','put_complete','cleanup_pending') and w.cleanup_after<=now() and w.next_attempt_at<=now()
         and (w.lease_until is null or w.lease_until<=now())) or
-        (w.state='settling' and w.next_attempt_at<=now() and (w.lease_until is null or w.lease_until<=now())) or
+        (w.state='settling' and w.cleanup_after<=now() and w.next_attempt_at<=now()
+          and (w.lease_until is null or w.lease_until<=now())) or
         (w.state='registered' and w.cleanup_after<=now() and (w.lease_until is null or w.lease_until<=now())
           and not exists(select 1 from creator_assets a where a.storage_path=w.object_key)
           and not exists(select 1 from user_media m where m.storage_path=w.object_key)))
-      order by w.cleanup_after,w.created_at limit $1 for update of w skip locked`, [batchSize])).rows;
+      order by w.cleanup_after,w.next_attempt_at,w.created_at limit $1 for update of w skip locked`, [batchSize])).rows;
     const claimed = [];
     for (const candidate of candidates) {
       const token = randomUUID();
       const row = (await client.query(`update creator_upload_object_writes set
         state=case when state='registered' then 'registered' else 'cleanup_pending' end,
-        lease_token=$2,lease_until=now()+interval '5 minutes',attempt_count=least(attempt_count+1,1000),updated_at=now()
+        lease_token=$2,lease_until=now()+interval '5 minutes',
+        attempt_count=least(attempt_count+1,1000),
+        updated_at=now()
         where id=$1 returning id,object_key,expected_bytes,expected_sha256,owner_id,state,lease_token,attempt_count`, [candidate.id, token])).rows[0];
       if (row) claimed.push(row);
     }
@@ -256,7 +260,7 @@ async function cleanupCandidates(pool, batchSize, dryRun) {
 async function markUnknown(pool, row, code) {
   await pool.query(`update creator_upload_object_writes set state='unknown',registered_record_kind=null,registered_record_id=null,
     last_error_code=$3,updated_at=now(),lease_token=null,lease_until=null
-    where id=$1 and state in ('registered','cleanup_pending') and lease_token=$2`, [row.id, row.lease_token, code]);
+    where id=$1 and state in ('registered','cleanup_pending','settling') and lease_token=$2`, [row.id, row.lease_token, code]);
   return true;
 }
 
@@ -271,7 +275,7 @@ async function retryLater(pool, row, error) {
   try {
     await client.query(`update creator_upload_object_writes set state='cleanup_pending',registered_record_kind=null,registered_record_id=null,
       next_attempt_at=now()+($3::bigint * interval '1 millisecond'),last_error_code=$4,updated_at=now(),lease_token=null,lease_until=null
-      where id=$1 and state in ('registered','cleanup_pending') and lease_token=$2`, [row.id, row.lease_token, delayMs, safeError(error)]);
+      where id=$1 and state in ('registered','cleanup_pending','settling') and lease_token=$2`, [row.id, row.lease_token, delayMs, safeError(error)]);
     return "retried";
   } finally { client.release(); }
 }
@@ -312,7 +316,7 @@ async function cleanupOne(pool, storage, row) {
     try { head = await storage.head(locked.object_key); }
     catch (error) {
       if (error?.status === 404 || error?.code === "ENOENT" || error?.message === "UPLOAD_OBJECT_NOT_FOUND") {
-        await settleOrDelete(client, locked);
+        await scheduleReconciliation(client, locked);
         await client.query("COMMIT");
         return "absent";
       }
@@ -335,7 +339,7 @@ async function cleanupOne(pool, storage, row) {
     // Keep the journal row locked from the final reference check through the
     // provider DELETE. Writers require state=reserved and this same lock.
     const removed = await storage.delete(locked.object_key);
-    await settleOrDelete(client, locked);
+    await scheduleReconciliation(client, locked);
     await client.query("COMMIT");
     return removed ? "removed" : "absent";
   } catch (error) {
@@ -346,26 +350,20 @@ async function cleanupOne(pool, storage, row) {
 
 /**
  * A provider delete is not proof that a PUT already in flight cannot finish
- * afterward. Keep an unregistered tombstone and probe it across the reserved
- * write window. Only finalize as deleted after the window has elapsed and a
- * later pass has confirmed absence. The row is retained permanently, so a
- * delayed completion can reopen it even after a prior absence check.
+ * afterward. Keep an unregistered tombstone permanently and probe it daily.
+ * There is no finite provider-independent deadline after which a delayed PUT
+ * can be ruled out. A successful late callback also reopens this row at once.
  */
-async function settleOrDelete(client, row) {
-  if (row.state === "registered") {
-    await client.query(`update creator_upload_object_writes set state='deleted',registered_record_kind=null,registered_record_id=null,
-      deleted_at=now(),updated_at=now(),lease_token=null,lease_until=null,last_error_code=null where id=$1`, [row.id]);
-    return;
-  }
+async function scheduleReconciliation(client, row) {
   await client.query(`update creator_upload_object_writes set
-    state=case when put_deadline_at>now() then 'settling' else 'deleted' end,
+    state='settling',
     registered_record_kind=null,registered_record_id=null,
-    deleted_at=case when put_deadline_at>now() then null else now() end,
-    cleanup_after=case when put_deadline_at>now() then now()+($2::bigint * interval '1 millisecond') else cleanup_after end,
-    next_attempt_at=case when put_deadline_at>now() then now()+($2::bigint * interval '1 millisecond') else next_attempt_at end,
-    attempt_count=case when put_deadline_at>now() then 0 else attempt_count end,
+    deleted_at=null,
+    cleanup_after=now()+($2::bigint * interval '1 millisecond'),
+    next_attempt_at=now()+($2::bigint * interval '1 millisecond'),
+    attempt_count=0,
     updated_at=now(),lease_token=null,lease_until=null,last_error_code=null
-    where id=$1 and state='cleanup_pending'`, [row.id, uploadObjectLifecyclePolicy.settleRecheckMs]);
+    where id=$1 and state in ('registered','cleanup_pending')`, [row.id, uploadObjectLifecyclePolicy.settleRecheckMs]);
 }
 
 /** One bounded maintenance pass. Dry-run is the default and has no DB writes. */
