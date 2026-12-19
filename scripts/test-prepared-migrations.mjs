@@ -11,7 +11,7 @@ assert.equal(manifest.explicit_approval_required, true);
 assert.equal(manifest.migrations.length, 3);
 
 const migrationNumbers = manifest.migrations.map((item) => item.number);
-assert.deepEqual(migrationNumbers, ["037", "038", "039"]);
+assert.deepEqual(migrationNumbers, ["038", "039", "040"]);
 assert.deepEqual(manifest.migrations.map((item) => item.sequence), [1, 2, 3]);
 
 function stripComments(sql) {
@@ -56,9 +56,9 @@ for (const item of manifest.migrations) {
   for (const key of ["tables", "indexes", "constraint_counts", "foreign_key_targets", "delete_rules", "permissions", "data_writes"]) {
     assert.deepEqual(actual[key], item[key], `${key} stimmt nicht fuer ${item.source_draft}`);
   }
-  assert.equal((await readFile(new URL(`../migrations/${item.number}.sql`, import.meta.url)).catch(() => null)) === null, true, `${item.number} darf noch nicht registriert sein`);
+  assert.equal((await readFile(new URL(`../migrations/${item.intended_filename}`, import.meta.url)).catch(() => null)) === null, true, `${item.intended_filename} darf noch nicht registriert sein`);
 }
 
 const draftBundle = await readFile(new URL("../docs/operations/WEBSITE3_SCHEMA_FREIGABE_GESAMTENTWURF.sql", import.meta.url), "utf8");
 assert.equal(createHash("sha256").update(canonicalText(draftBundle), "utf8").digest("hex").toUpperCase(), manifest.combined_draft.sha256);
-console.log("Prepared migrations 037-039: checksums, order, schema objects, constraints, indexes, delete rules, permissions and unregistered guard passed.");
+console.log("Prepared migrations 038-040: checksums, order, schema objects, constraints, indexes, delete rules, permissions and unregistered guard passed.");

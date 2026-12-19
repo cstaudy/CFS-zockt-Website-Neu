@@ -26,8 +26,15 @@ assert.deepEqual(activeAdditiveMigrations, [
   "033_youtube_channel_projection.sql",
   "034_twitch_eventsub_ingestion.sql",
   "035_admin_elevation.sql",
-  "036_instagram_read_model.sql"
+  "036_instagram_read_model.sql",
+  "037_resumable_upload_sessions.sql"
 ], "Only reviewed additive migration files may be active");
+const uploadSessionsMigration = await readFile(new URL("../migrations/037_resumable_upload_sessions.sql", import.meta.url), "utf8");
+assert.match(uploadSessionsMigration, /create table if not exists creator_upload_sessions/);
+assert.match(uploadSessionsMigration, /create table if not exists creator_upload_session_parts/);
+assert.match(uploadSessionsMigration, /references accounts\(id\) on delete cascade/);
+assert.doesNotMatch(uploadSessionsMigration, /\b(insert into|update\s+[a-z_]|delete from|grant|revoke)\b/i,
+  "resumable upload migration must be additive DDL only");
 const sharedRateLimitDraft = await readFile(new URL("../migrations/041_shared_rate_limit_store.sql", import.meta.url), "utf8");
 assert.match(sharedRateLimitDraft, /^-- Draft only\./);
 assert.match(sharedRateLimitDraft, /never store raw IPs, emails, tokens/i);

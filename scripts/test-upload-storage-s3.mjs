@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const objects = new Map();
+const observedRequests = [];
 let ignoreConditionalWrites = false;
 const digest = value => createHash("sha256").update(value).digest("hex");
 const hmac = (key, value, encoding) => createHmac("sha256", key).update(value).digest(encoding);
@@ -16,7 +17,7 @@ function validSignature(req, pathname) {
   const [, scope, signed, signature] = match;
   const date = req.headers["x-amz-date"];
   const payloadHash = req.headers["x-amz-content-sha256"];
-  const canonicalHeaders = signed.split(";").map(name => `${name}:${String(req.headers[name] || "").trim().replace(/\s+/g, " ")}`).join("\n");
+  const canonicalHeaders = signed.split(";").map(name => `${name}:${String(req.headers[name] || "").trim().replace(/\s+/g, " ")}`).join("\n") + "\n";
   const canonicalRequest = [req.method, pathname, "", canonicalHeaders, signed, payloadHash].join("\n");
   const stringToSign = `AWS4-HMAC-SHA256\n${date}\n${scope}\n${digest(canonicalRequest)}`;
   const [day, region, service] = scope.split("/");
@@ -31,6 +32,10 @@ const server = createServer(async (req, res) => {
   const key = pathname.replace(/^\/ci-storage\//, "");
   const chunks = [];
   for await (const chunk of req) chunks.push(chunk);
+  const signedMatch = /SignedHeaders=([^,]+), Signature=/.exec(req.headers.authorization || "");
+  observedRequests.push({ method: req.method, key, signedNames: signedMatch?.[1]?.split(";") || [],
+    contentLength: req.headers["content-length"], range: req.headers.range,
+    metadataHash: req.headers["x-amz-meta-cfs-sha256"], metadataType: req.headers["x-amz-meta-cfs-content-type"] });
   if (!validSignature(req, pathname) || req.headers["x-amz-content-sha256"] !== digest(Buffer.concat(chunks))) { res.writeHead(403).end(); return; }
   if (req.method === "PUT") {
     if (req.headers["if-none-match"] !== "*") { res.writeHead(400).end(); return; }
@@ -73,8 +78,25 @@ Object.assign(process.env, {
   ASSET_STORAGE_SECRET_ACCESS_KEY: "synthetic-ci-only-secret", NODE_ENV: "test"
 });
 try {
-  const { uploadStorage } = await import(`../src/upload-storage.js?storage-ci=${Date.now()}`);
+  const { uploadStorage, s3Authorization, encodeS3Path } = await import(`../src/upload-storage.js?storage-ci=${Date.now()}`);
   const { storeUploadWithRecord } = await import(`../src/upload-write.js?storage-write-ci=${Date.now()}`);
+  const vectorPayload = Buffer.from("Neon SigV4 vector\n");
+  const vectorHash = "febdcec04a3d893d599a72d633a51033e53e1beec251a9efa303d5340e05b298";
+  assert.equal(digest(vectorPayload), vectorHash);
+  assert.equal(encodeS3Path("a b/!'()*~"), "a%20b/%21%27%28%29%2A~", "RFC-3986 path-segment encoding vector");
+  const vectorHeaders = {
+    "content-length": "18", "content-type": "application/octet-stream", host: "storage.example.test",
+    "if-none-match": "*", "x-amz-content-sha256": vectorHash, "x-amz-date": "20261219T120000Z",
+    "x-amz-meta-cfs-content-type": "application/octet-stream", "x-amz-meta-cfs-sha256": vectorHash
+  };
+  const vector = s3Authorization({ method: "PUT", pathname: "/cfs-test/a%20b/%21%27%28%29%2A.txt", headers: vectorHeaders,
+    payloadHash: vectorHash, region: "eu-central-1", accessKey: "AKIDEXAMPLE",
+    secretKey: "wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY", amzDate: "20261219T120000Z", shortDate: "20261219" });
+  const expectedCanonicalRequest = "PUT\n/cfs-test/a%20b/%21%27%28%29%2A.txt\n\ncontent-length:18\ncontent-type:application/octet-stream\nhost:storage.example.test\nif-none-match:*\nx-amz-content-sha256:febdcec04a3d893d599a72d633a51033e53e1beec251a9efa303d5340e05b298\nx-amz-date:20261219T120000Z\nx-amz-meta-cfs-content-type:application/octet-stream\nx-amz-meta-cfs-sha256:febdcec04a3d893d599a72d633a51033e53e1beec251a9efa303d5340e05b298\n\ncontent-length;content-type;host;if-none-match;x-amz-content-sha256;x-amz-date;x-amz-meta-cfs-content-type;x-amz-meta-cfs-sha256\nfebdcec04a3d893d599a72d633a51033e53e1beec251a9efa303d5340e05b298";
+  assert.equal(vector.canonicalRequest, expectedCanonicalRequest, "fixed independent AWS SigV4 canonical request vector");
+  assert.equal(vector.canonicalRequestHash, "a526122c91238a95e65e760736ed3b8a7bd5ceb2fa789795be874bdb0f1f1144");
+  assert.equal(vector.authorization,
+    "AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE/20261219/eu-central-1/s3/aws4_request, SignedHeaders=content-length;content-type;host;if-none-match;x-amz-content-sha256;x-amz-date;x-amz-meta-cfs-content-type;x-amz-meta-cfs-sha256, Signature=31bc3b56c627571ef7bf68f7d3b8ac67da657a37b4df24f9df2563a56c0e0e83");
   assert.equal(uploadStorage.provider, "s3");
   const key = "123e4567-e89b-42d3-a456-426614174000-123e4567-e89b-42d3-a456-426614174123.png";
   const bytes = Buffer.from("synthetic object-storage bytes");
@@ -90,6 +112,11 @@ try {
   const streamKey = "123e4567-e89b-42d3-a456-426614174000-123e4567-e89b-42d3-a456-426614174125.png";
   const streamed = await uploadStorage.putFile(streamKey, { path: streamPath, size: streamBytes.length, sha256: digest(streamBytes) }, { contentType: "image/png" });
   assert.equal(streamed.size, streamBytes.length);
+  const streamRequest = observedRequests.find(item => item.method === "PUT" && item.key.endsWith(streamKey));
+  assert.equal(streamRequest.contentLength, String(streamBytes.length), "stream upload signs exact Content-Length");
+  assert(streamRequest.signedNames.includes("content-length"));
+  assert(streamRequest.signedNames.includes("x-amz-meta-cfs-sha256"));
+  assert(streamRequest.signedNames.includes("x-amz-meta-cfs-content-type"));
   assert.deepEqual((await uploadStorage.get(streamKey)).bytes, streamBytes, "S3 adapter streams file bodies without Buffer API");
   await uploadStorage.delete(streamKey);
   const wholeStream = await uploadStorage.openRead(key);
@@ -101,6 +128,9 @@ try {
   for await (const chunk of rangeStream.stream) rangeChunks.push(chunk);
   assert.equal(rangeStream.statusCode, 206);
   assert.deepEqual(Buffer.concat(rangeChunks), bytes.subarray(2, 9));
+  const rangeRequest = observedRequests.find(item => item.method === "GET" && item.key.endsWith(key) && item.range);
+  assert.equal(rangeRequest.range, "bytes=2-8");
+  assert(rangeRequest.signedNames.includes("range"), "Range is included in the signed request");
   await assert.rejects(uploadStorage.openRead(key, { start: bytes.length, end: bytes.length }), { message: "UPLOAD_RANGE_INVALID" });
   await assert.rejects(uploadStorage.put(key, bytes), { message: "UPLOAD_OBJECT_ALREADY_EXISTS" });
   const racedKey = "123e4567-e89b-42d3-a456-426614174000-123e4567-e89b-42d3-a456-426614174126.png";

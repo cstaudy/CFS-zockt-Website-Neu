@@ -1,6 +1,6 @@
 import pg from "pg";
 import { PART_BYTES, syntheticMp4, digest } from "./upload-session-test-fixture.mjs";
-import { createUploadSession, putUploadSessionPart } from "../src/upload-sessions.js";
+import { claimUploadSessionFinalize, createUploadSession, putUploadSessionPart } from "../src/upload-sessions.js";
 
 const { Pool } = pg;
 const pool = new Pool({ connectionString: process.env.UPLOAD_SESSION_TEST_DATABASE_URL, ssl: false, max: 1, connectionTimeoutMillis: 5000 });
@@ -14,6 +14,15 @@ try {
       process.stdout.write(JSON.stringify({ok:true,session_id:session.id,account_id:process.env.UPLOAD_SESSION_TEST_ACCOUNT_ID}));
     }catch(error){
       if(error?.code!=="UPLOAD_RESERVATION_LIMIT")throw error;
+      process.stdout.write(JSON.stringify({ok:false,error:error.code}));
+    }
+    process.exitCode=0;
+  }else if(process.env.UPLOAD_SESSION_TEST_MODE==="finalize"){
+    try{
+      const result=await claimUploadSessionFinalize(pool,process.env.UPLOAD_SESSION_TEST_ACCOUNT_ID,process.env.UPLOAD_SESSION_TEST_SESSION_ID);
+      process.stdout.write(JSON.stringify({ok:true,session_id:process.env.UPLOAD_SESSION_TEST_SESSION_ID,bytes:result.content.length}));
+    }catch(error){
+      if(error?.code!=="UPLOAD_SESSION_FINALIZING")throw error;
       process.stdout.write(JSON.stringify({ok:false,error:error.code}));
     }
     process.exitCode=0;

@@ -37,3 +37,13 @@ keine automatische
 Veröffentlichung. Migration 026 bleibt ein separater Release-Blocker; alle
 neuen Dateien benötigen vor einem Zielsystem-Lauf den isolierten PostgreSQL-18-
 Restore-/Checksum-Nachweis und eine Betreiberfreigabe.
+
+`037_resumable_upload_sessions.sql` fügt die kontoisolierten Resume-Upload-
+Sessions und ihre unveränderlichen Upload-Parts additiv hinzu. Es enthält nur
+DDL; die Application-API antwortet bis zur Ausführung dieser Migration mit
+`UPLOAD_SESSION_SCHEMA_REQUIRED`, statt fehlende Tabellen offenzulegen. Der
+isolierte PG18-Test prüft Neuaufbau, Upgrade aus Ledger 001–036, Wiederholung,
+Kontentrennung und Session-Lebenszyklus. Das Registrieren im Laufzeitmanifest
+heißt nicht, dass die Migration auf einem entfernten oder produktiven Ziel
+freigegeben ist; `npm start` würde sie beim nächsten Start mit passendem Ledger
+automatisch anwenden.

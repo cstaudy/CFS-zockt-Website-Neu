@@ -13,10 +13,10 @@ assert.equal(process.env.GITHUB_REPOSITORY, "cstaudy/CFS-zockt-Website-Neu");
 assert.equal(process.env.GITHUB_JOB, "check");
 assert.equal(process.env.CFS_CI_DATABASE_ACCEPTANCE, "yes");
 assert.equal(process.env.DATABASE_URL, expectedUrl);
-assert.equal(migrationFiles.length, 36, "This rehearsal must not register drafts in the runtime manifest");
+assert.equal(migrationFiles.length, 37, "Only resumable uploads are registered; feature drafts remain unregistered");
 const manifest = JSON.parse(await readFile(new URL("../docs/operations/AUFTRAG_14_16_MIGRATIONEN_037_039_VORBEREITUNG.json", import.meta.url), "utf8"));
 assert.equal(manifest.status, "PREPARED_UNREGISTERED");
-assert.deepEqual(manifest.migrations.map(m => m.number), ["037","038","039"]);
+assert.deepEqual(manifest.migrations.map(m => m.number), ["038","039","040"]);
 const sha = value => createHash("sha256").update(value).digest("hex");
 const draftSql = new Map();
 for (const item of manifest.migrations) {
@@ -75,7 +75,7 @@ try {
   }
   source = clientFor(sourceName); await source.connect();
   await applyMigrations(source,migrationFiles,loadMigrationSql);
-  assert.deepEqual(await ledger(source),expectedLedger.slice(0,36));
+  assert.deepEqual(await ledger(source),expectedLedger.slice(0,37));
   const account = (await source.query("insert into accounts(email,display_name,role) values('schema-rehearsal@example.invalid','Synthetic rehearsal','admin') returning id")).rows[0].id;
   await source.query("insert into provider_sync_states(account_id,provider,state,source) values($1,'twitch','not_connected','synthetic-ci')",[account]);
   await source.query("insert into creator_projects(account_id,kind,name) values($1,'widget','Synthetic retained project')",[account]);
@@ -87,7 +87,7 @@ try {
   docker(["exec","-i",container,"pg_restore","--list"],archive);
   docker(["exec","-i",container,"pg_restore","-U","cfs_ci","-d",targetName,"--no-owner","--no-acl","--exit-on-error"],archive);
   target = clientFor(targetName); await target.connect();
-  assert.deepEqual(await ledger(target),expectedLedger.slice(0,36));
+  assert.deepEqual(await ledger(target),expectedLedger.slice(0,37));
   assert.deepEqual(await tables(target),oldTables);
   assert.deepEqual(await fingerprints(target,oldColumns),before);
   await applyMigrations(target,files,load);
@@ -106,9 +106,9 @@ try {
   await applyMigrations(target,files,load);
   assert.deepEqual((await target.query("select * from schema_migrations order by name")).rows,ledgerBeforeRepeat);
   assert.deepEqual(await fingerprints(target,allColumns),upgraded);
-  assert.deepEqual(await ledger(source),expectedLedger.slice(0,36));
+  assert.deepEqual(await ledger(source),expectedLedger.slice(0,37));
   assert.deepEqual(await fingerprints(source,oldColumns),before);
-  evidence = {status:"PASS",postgres_version:version,source_ledger:36,restored_upgraded_ledger:39,checksums_verified:39,added_tables:added.length,application_tables:newTables.length-1,synthetic_dump_bytes:archive.length,synthetic_dump_sha256:sha(archive),restore_verified:true,existing_rows_preserved:true,repeat_noop:true,source_unchanged:true,runtime_manifest_registered:false};
+  evidence = {status:"PASS",postgres_version:version,source_ledger:37,restored_upgraded_ledger:40,checksums_verified:40,added_tables:added.length,application_tables:newTables.length-1,synthetic_dump_bytes:archive.length,synthetic_dump_sha256:sha(archive),restore_verified:true,existing_rows_preserved:true,repeat_noop:true,source_unchanged:true,runtime_manifest_registered_for_upload_sessions:true,feature_drafts_still_unregistered:true};
 } finally {
   await source?.end();
   await target?.end();

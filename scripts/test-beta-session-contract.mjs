@@ -8,7 +8,7 @@ const routes = await readFile("server.js", "utf8");
 const moduleSource = await readFile("src/beta-test-sessions.js", "utf8");
 const page = await readFile("assets/js/page-beta-acceptance-v32057.js", "utf8");
 const admin = await readFile("assets/js/admin-creators.js", "utf8");
-assert.equal(migrationFiles.some(file => /040|beta.*session/i.test(file)), false, "candidate 040 must remain outside the regular migration ledger");
+assert.equal(migrationFiles.some(file => /beta.*session/i.test(file)), false, "beta session draft must remain outside the regular migration ledger");
 assert.match(draft, /references beta_cohorts\(id\) on delete restrict/);
 assert.match(draft, /references accounts\(id\) on delete cascade/);
 assert.match(draft, /create trigger beta_test_sessions_active_member_trg/);

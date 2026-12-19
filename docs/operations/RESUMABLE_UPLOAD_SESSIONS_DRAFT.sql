@@ -1,6 +1,6 @@
--- UNREGISTERED DRAFT. Apply only to an isolated disposable PostgreSQL database.
+-- Historical pre-registration draft; superseded by migrations/037_resumable_upload_sessions.sql.
 -- Stores bounded 256 KiB chunks in PostgreSQL so an application restart does
--- not lose progress. Product maximum remains 16 MiB per object.
+-- not lose progress. Do not apply this file separately.
 create table if not exists creator_upload_sessions (
   id uuid primary key default gen_random_uuid(),
   account_id uuid not null references accounts(id) on delete cascade,

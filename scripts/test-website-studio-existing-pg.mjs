@@ -53,7 +53,7 @@ try {
       "BETA_TEST_SESSIONS_MIGRATION_040_DRAFT.sql"
     ]) await isolated.query(await readFile(join(root, "docs", "operations", draft), "utf8"));
     const ledger = Number((await isolated.query("select count(*)::int as count from public.schema_migrations")).rows[0].count);
-    assert.equal(ledger, migrationFiles.length, "Isolated browser database must contain exactly migrations 001-036.");
+    assert.equal(ledger, migrationFiles.length, "Isolated browser database must contain exactly migrations 001-037.");
     const studioTables = Number((await isolated.query("select count(*)::int as count from information_schema.tables where table_schema='public' and table_name = any(array['website_studio_pages','website_studio_page_versions','website_studio_designs','website_studio_navigation','website_studio_templates','website_studio_components','website_studio_media','website_studio_audit'])")).rows[0].count);
     assert.equal(studioTables, 8, "The isolated browser database must contain all eight Website Studio tables.");
   } finally {

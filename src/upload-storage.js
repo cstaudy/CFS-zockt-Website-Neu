@@ -18,6 +18,30 @@ const sha256 = value => createHash('sha256').update(value).digest('hex');
 const hmac = (key, value, encoding) => createHmac('sha256', key).update(value).digest(encoding);
 const encodePath = value => value.split('/').map(part => encodeURIComponent(part).replace(/[!'()*]/g, c => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)).join('/');
 const missing = error => error?.code === 'ENOENT';
+
+export function canonicalS3Request(method, pathname, headers, payloadHash) {
+  const signedNames = Object.keys(headers).sort();
+  // SigV4 requires the final LF on CanonicalHeaders and an additional LF
+  // between that block and SignedHeaders in the canonical request.
+  const canonicalHeaders = signedNames.map(name => `${name}:${headers[name].trim().replace(/\s+/g, ' ')}`).join('\n') + '\n';
+  return { signedNames, canonicalHeaders,
+    canonicalRequest: [method, pathname, '', canonicalHeaders, signedNames.join(';'), payloadHash].join('\n') };
+}
+
+export function s3Authorization({ method, pathname, headers, payloadHash, region, accessKey, secretKey, amzDate, shortDate }) {
+  const { signedNames, canonicalHeaders, canonicalRequest } = canonicalS3Request(method, pathname, headers, payloadHash);
+  const scope = `${shortDate}/${region}/s3/aws4_request`;
+  const stringToSign = `AWS4-HMAC-SHA256\n${amzDate}\n${scope}\n${sha256(canonicalRequest)}`;
+  const dateKey = hmac(`AWS4${secretKey}`, shortDate);
+  const regionKey = hmac(dateKey, region);
+  const serviceKey = hmac(regionKey, 's3');
+  const signingKey = hmac(serviceKey, 'aws4_request');
+  const signature = hmac(signingKey, stringToSign, 'hex');
+  return { signedNames, canonicalHeaders, canonicalRequest, canonicalRequestHash: sha256(canonicalRequest), scope,
+    authorization: `AWS4-HMAC-SHA256 Credential=${accessKey}/${scope}, SignedHeaders=${signedNames.join(';')}, Signature=${signature}` };
+}
+
+export { encodePath as encodeS3Path };
 export const maxStoredObjectBytes = Math.max(16, Math.min(512, Number(process.env.ASSET_STORAGE_MAX_OBJECT_MB) || 256)) * 1024 * 1024;
 
 function safeKey(key) {
@@ -160,7 +184,7 @@ function createLocalAdapter(root) {
   };
 }
 
-function buildS3Adapter(env) {
+export function buildS3Adapter(env, { clock = () => new Date() } = {}) {
   const endpointText = String(env.ASSET_STORAGE_ENDPOINT || '').trim();
   const bucket = String(env.ASSET_STORAGE_BUCKET || '').trim();
   const region = String(env.ASSET_STORAGE_REGION || '').trim();
@@ -180,7 +204,7 @@ function buildS3Adapter(env) {
 
   async function request(method, key, body = null, contentType = 'application/octet-stream', extraHeaders = {}, payload = {}) {
     safeKey(key);
-    const now = new Date();
+    const now = clock();
     const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, '');
     const shortDate = amzDate.slice(0, 8);
     const url = new URL(endpoint.origin);
@@ -200,16 +224,8 @@ function buildS3Adapter(env) {
     }
     for (const [name, value] of Object.entries(extraHeaders)) headers[name.toLowerCase()] = String(value);
     if (Number.isSafeInteger(payload.size)) headers['content-length'] = String(payload.size);
-    const signedNames = Object.keys(headers).sort();
-    const canonicalHeaders = signedNames.map(name => `${name}:${headers[name].trim().replace(/\s+/g, ' ')}`).join('\n');
-    const canonicalRequest = [method, url.pathname, '', canonicalHeaders, signedNames.join(';'), payloadHash].join('\n');
-    const scope = `${shortDate}/${region}/s3/aws4_request`;
-    const stringToSign = `AWS4-HMAC-SHA256\n${amzDate}\n${scope}\n${sha256(canonicalRequest)}`;
-    const dateKey = hmac(`AWS4${secretKey}`, shortDate);
-    const regionKey = hmac(dateKey, region);
-    const serviceKey = hmac(regionKey, 's3');
-    const signingKey = hmac(serviceKey, 'aws4_request');
-    headers.authorization = `AWS4-HMAC-SHA256 Credential=${accessKey}/${scope}, SignedHeaders=${signedNames.join(';')}, Signature=${hmac(signingKey, stringToSign, 'hex')}`;
+    headers.authorization = s3Authorization({ method, pathname: url.pathname, headers, payloadHash, region,
+      accessKey, secretKey, amzDate, shortDate }).authorization;
     let response;
     try {
       response = await fetch(url, { method, headers, body: body === null ? undefined : body,

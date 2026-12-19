@@ -5,7 +5,6 @@ import { mkdtemp, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import pg from "pg";
-import { readFile as readText } from "node:fs/promises";
 import { migrationFiles, loadMigrationSql } from "../src/migrations.js";
 import { applyMigrations } from "../src/migration-runner.js";
 import { abortUploadSession, claimUploadSessionFinalize, createUploadSession, expireUploadSessions, getUploadSession, putUploadSessionPart, uploadSessionPolicy } from "../src/upload-sessions.js";
@@ -27,22 +26,53 @@ const { Client, Pool } = pg;
 const ssl = process.env.DATABASE_SSL === "false" ? false : undefined;
 const quote = value => `"${String(value).replaceAll('"', '""')}"`;
 const dbName = `cfs_upload_sessions_${process.pid}_${randomUUID().replaceAll("-", "").slice(0, 8)}`;
+const upgradeDbName = `cfs_upload_upgrade_${process.pid}_${randomUUID().replaceAll("-", "").slice(0, 8)}`;
 const maintenanceUrl = new URL(parsed.toString()); maintenanceUrl.pathname = "/postgres";
 const tempRoot = await mkdtemp(join(tmpdir(), "cfs-upload-session-acceptance-"));
-let maintenance, target, pool, pool2, storageRoot;
+let maintenance, target, upgrade, pool, pool2, storageRoot;
 try {
   maintenance = new Client({ connectionString: maintenanceUrl.toString(), ssl, connectionTimeoutMillis: 5000 });
   await maintenance.connect();
   await maintenance.query(`create database ${quote(dbName)}`);
+  await maintenance.query(`create database ${quote(upgradeDbName)}`);
   await maintenance.end(); maintenance = null;
 
   const isolatedUrl = new URL(parsed.toString()); isolatedUrl.pathname = `/${dbName}`;
   target = new Client({ connectionString: isolatedUrl.toString(), ssl, connectionTimeoutMillis: 5000 });
   await target.connect();
   await applyMigrations(target, migrationFiles, loadMigrationSql);
-  await target.query(await readText("docs/operations/RESUMABLE_UPLOAD_SESSIONS_DRAFT.sql", "utf8"));
   const ledger = Number((await target.query("select count(*) from schema_migrations")).rows[0].count);
-  assert.equal(ledger, migrationFiles.length, "candidate remains outside the regular migration ledger");
+  assert.equal(ledger, migrationFiles.length, "registered session schema is present in the regular test ledger");
+  assert.equal(migrationFiles.at(-1), "037_resumable_upload_sessions.sql");
+
+  const upgradeUrl = new URL(parsed.toString()); upgradeUrl.pathname = `/${upgradeDbName}`;
+  upgrade = new Client({ connectionString: upgradeUrl.toString(), ssl, connectionTimeoutMillis: 5000 });
+  await upgrade.connect();
+  const previousFiles = migrationFiles.slice(0, -1);
+  await applyMigrations(upgrade, previousFiles, loadMigrationSql);
+  assert.equal((await upgrade.query("select to_regclass('public.creator_upload_sessions') as relation")).rows[0].relation, null);
+  const retainedAccount = (await upgrade.query("insert into accounts(email,display_name,role) values($1,'Retained migration fixture','creator') returning id", [`upload-upgrade-${process.pid}@invalid.local`])).rows[0].id;
+  const retainedAsset = (await upgrade.query("insert into creator_assets(account_id,name,media_type,mime_type,size_bytes,storage_path,category) values($1,'retained.png','image','image/png',3,'retained-upgrade.png','image') returning id", [retainedAccount])).rows[0].id;
+  await assert.rejects(createUploadSession(upgrade, retainedAccount, {
+    target_kind: "media", folder: "clips", name: "before-migration.mp4", mime_type: "video/mp4",
+    expected_bytes: 32, expected_sha256: "c".repeat(64)
+  }), error => error?.code === "42P01", "the 36-migration schema reproduces the missing upload-session relation");
+  await applyMigrations(upgrade, migrationFiles, loadMigrationSql);
+  assert.equal(Number((await upgrade.query("select count(*) from schema_migrations")).rows[0].count), 37);
+  assert.equal((await upgrade.query("select id from creator_assets where id=$1 and account_id=$2", [retainedAsset, retainedAccount])).rowCount, 1,
+    "upgrading from 036 preserves pre-existing creator rows");
+  const upgradedSession = await createUploadSession(upgrade, retainedAccount, {
+    target_kind: "media", folder: "clips", name: "after-migration.mp4", mime_type: "video/mp4",
+    expected_bytes: 32, expected_sha256: "d".repeat(64)
+  });
+  assert.equal(upgradedSession.status, "open", "the registered migration enables real session creation after upgrade");
+  assert.equal(Number((await upgrade.query("select reserved_bytes from creator_upload_sessions where id=$1", [upgradedSession.id])).rows[0].reserved_bytes), 32);
+  const upgradeLedger = (await upgrade.query("select name,checksum from schema_migrations order by name")).rows;
+  await applyMigrations(upgrade, migrationFiles, loadMigrationSql);
+  assert.deepEqual((await upgrade.query("select name,checksum from schema_migrations order by name")).rows, upgradeLedger,
+    "a repeat migration run is a no-op");
+  await abortUploadSession(upgrade, retainedAccount, upgradedSession.id);
+  await upgrade.end(); upgrade = null;
 
   const accountA = (await target.query("insert into accounts(email,password_hash,display_name,role) values($1,'fixture','Upload A','creator') returning id", [`upload-a-${process.pid}@invalid.local`])).rows[0].id;
   const accountB = (await target.query("insert into accounts(email,password_hash,display_name,role) values($1,'fixture','Upload B','creator') returning id", [`upload-b-${process.pid}@invalid.local`])).rows[0].id;
@@ -79,6 +109,37 @@ try {
   const claimed = await claimUploadSessionFinalize(pool, accountA, sessionId);
   assert.deepEqual(claimed.content, bytes);
   assert.equal(createHash("sha256").update(claimed.content).digest("hex"), digest(bytes));
+
+  const concurrentFinalizeBytes = Buffer.alloc(32, 3);
+  const concurrentFinalize = await createUploadSession(pool, accountA, { target_kind: "media", folder: "clips", name: "parallel-finalize.mp4", mime_type: "video/mp4", expected_bytes: concurrentFinalizeBytes.length, expected_sha256: digest(concurrentFinalizeBytes) });
+  await putUploadSessionPart(pool, accountA, concurrentFinalize.id, 0, concurrentFinalizeBytes);
+  const finalizeClaims = await Promise.allSettled([
+    claimUploadSessionFinalize(pool, accountA, concurrentFinalize.id),
+    claimUploadSessionFinalize(pool2, accountA, concurrentFinalize.id)
+  ]);
+  assert.equal(finalizeClaims.filter(item => item.status === "fulfilled").length, 1, "only one concurrent finalizer claims a session");
+  assert.equal(finalizeClaims.filter(item => item.status === "rejected" && item.reason?.code === "UPLOAD_SESSION_FINALIZING").length, 1);
+  await abortUploadSession(pool, accountA, concurrentFinalize.id);
+
+  const processFinalizeBytes = Buffer.alloc(32, 4);
+  const processFinalizeSession = await createUploadSession(pool, accountA, { target_kind: "media", folder: "clips", name: "process-finalize.mp4", mime_type: "video/mp4", expected_bytes: processFinalizeBytes.length, expected_sha256: digest(processFinalizeBytes) });
+  await putUploadSessionPart(pool, accountA, processFinalizeSession.id, 0, processFinalizeBytes);
+  const processFinalizeResults = await Promise.all(Array.from({ length: 2 }, () => new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, ["scripts/test-upload-session-process.mjs"], {
+      cwd: process.cwd(), env: { ...process.env, UPLOAD_SESSION_TEST_DATABASE_URL: poolUrl,
+        UPLOAD_SESSION_TEST_ACCOUNT_ID: accountA, UPLOAD_SESSION_TEST_SESSION_ID: processFinalizeSession.id,
+        UPLOAD_SESSION_TEST_MODE: "finalize", DATABASE_SSL: "false" }, stdio: ["ignore", "pipe", "pipe"]
+    });
+    let stdout="",stderr="";child.stdout.setEncoding("utf8");child.stderr.setEncoding("utf8");
+    child.stdout.on("data",part=>stdout+=part);child.stderr.on("data",part=>stderr+=part);
+    child.once("error",reject);child.once("close",code=>{
+      if(code!==0)return reject(new Error(`finalize child failed: ${stderr.slice(-500)}`));
+      try{resolve(JSON.parse(stdout))}catch{return reject(new Error(`finalize child returned invalid result: ${stderr.slice(-500)}`))}
+    });
+  })));
+  assert.equal(processFinalizeResults.filter(item=>item.ok===true).length,1,"independent processes serialize claims with PostgreSQL row locking");
+  assert.equal(processFinalizeResults.filter(item=>item.ok===false&&item.error==="UPLOAD_SESSION_FINALIZING").length,1);
+  await abortUploadSession(pool, accountA, processFinalizeSession.id);
 
   storageRoot = join(tempRoot, "objects");
   // The actual storage modules are initialized only after this explicit pin;
@@ -144,16 +205,16 @@ try {
   assert.equal((await pool.query("select count(*)::int as count from creator_upload_session_parts where session_id=$1", [expiring.id])).rows[0].count, 0,
     "expiry deletes part bytes and releases reservation");
   await rm(storage.uploadRoot, { recursive: true, force: true });
-  console.log(`Resumable upload isolated PostgreSQL rehearsal PASS: loopback PG; regular ledger=${ledger}; draft-only tables; child process restart; owner isolation; duplicate-part guard; SHA-256; local object finalization; idempotent finalization; two-pool and five-process reservation limits; expiry and cleanup.`);
+  console.log(`Resumable upload isolated PostgreSQL rehearsal PASS: loopback PG; regular ledger=${ledger}; empty-database apply and 036-to-037 upgrade with retained data; repeat migration no-op; actual 42P01 reproduction before 037; registered upload tables; child process restart; owner isolation; duplicate-part guard; SHA-256; local object finalization; idempotent finalization; same-pool and cross-process concurrent finalization; two-pool and five-process reservation limits; expiry and cleanup.`);
 } finally {
+  await upgrade?.end().catch(() => {});
   await pool2?.end().catch(() => {});
   await pool?.end().catch(() => {});
   await target?.end().catch(() => {});
   await maintenance?.end().catch(() => {});
   maintenance = new Client({ connectionString: maintenanceUrl.toString(), ssl, connectionTimeoutMillis: 5000 });
-  try { await maintenance.connect(); await maintenance.query(`drop database if exists ${quote(dbName)} with (force)`);
-    const leaked = await maintenance.query("select 1 from pg_database where datname=$1", [dbName]);
-    assert.equal(leaked.rowCount, 0, "isolated upload test database drop is verified"); }
+  try { await maintenance.connect(); for (const name of [dbName, upgradeDbName]) await maintenance.query(`drop database if exists ${quote(name)} with (force)`);
+    for (const name of [dbName, upgradeDbName]) { const leaked = await maintenance.query("select 1 from pg_database where datname=$1", [name]); assert.equal(leaked.rowCount, 0, `isolated database ${name} removal is verified`); } }
   finally { await maintenance.end().catch(() => {}); }
   if (storageRoot) await rm(storageRoot, { recursive: true, force: true }).catch(() => {});
   await rm(tempRoot, { recursive: true, force: true });
