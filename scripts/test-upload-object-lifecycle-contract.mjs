@@ -55,6 +55,8 @@ assert.match(isolatedTest, /set cleanup_after=now\(\)-interval '1 second',next_a
   "provider delete retry fixtures make both eligibility timestamps due");
 assert.match(isolatedTest, /set cleanup_after=now\(\)-interval '1 second',next_attempt_at=now\(\)-interval '1 second' where id=\$1\", \[recoveryWrite\.id\]\)/,
   "unknown recovery retry fixtures make both eligibility timestamps due");
+assert.match(isolatedTest, /next_attempt_at=now\(\)-interval '1 second',lease_token=\$3,lease_until=now\(\)-interval '1 second'[\s\S]*\[id, writeWindowElapsed, randomUUID\(\)\]/,
+  "cleanup-age fixture keeps the expired lease token and deadline paired per the database check constraint");
 assert.match(isolatedTest, /database uniqueness rejects forced physical-key reuse/);
 assert.match(isolatedTest, /independent cleanup workers claim and delete an object at most once/);
 assert.match(isolatedTest, /pending writes count against per-account storage quota/);

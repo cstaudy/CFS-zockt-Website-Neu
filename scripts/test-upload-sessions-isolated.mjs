@@ -186,8 +186,8 @@ assert.equal(registered.rows[0].storage_path, stored, "the pinned local adapter 
   const journalOptions = (key, owner = accountA, size = 32) => ({ accountId: owner, objectKey: key,
     targetKind: "media", folder: "clips", size, digest: "c".repeat(64), contentType: "video/mp4" });
   const ageForCleanup = async (id, writeWindowElapsed = true) => pool.query(`update creator_upload_object_writes set cleanup_after=now()-interval '1 second',
-    next_attempt_at=now()-interval '1 second',lease_until=now()-interval '1 second',
-    put_deadline_at=case when $2 then now()-interval '1 second' else now()+interval '1 hour' end where id=$1`, [id, writeWindowElapsed]);
+    next_attempt_at=now()-interval '1 second',lease_token=$3,lease_until=now()-interval '1 second',
+    put_deadline_at=case when $2 then now()-interval '1 second' else now()+interval '1 hour' end where id=$1`, [id, writeWindowElapsed, randomUUID()]);
   async function orphanAfterPut(key, content, metadataWriteId = null) {
     const reservation = await lifecycle.reserveUploadObjectWrite(pool, { ...journalOptions(key, accountA, content.length), digest: digest(content) });
     await lifecycle.beginUploadObjectWrite(pool, reservation);
