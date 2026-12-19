@@ -283,7 +283,7 @@ assert.equal(registered.rows[0].storage_path, stored, "the pinned local adapter 
   await ageForCleanup(restart.id, false);
   await lifecycle.cleanupOrphanUploadObjects(pool, uploadStorage, { dryRun: false, batchSize: 1 });
   await uploadStorage.put(restartKey, restartBytes, { contentType: "video/mp4", writeId: restart.id });
-  await pool.query("update creator_upload_object_writes set next_attempt_at=now()-interval '1 second' where id=$1", [restart.id]);
+  await pool.query("update creator_upload_object_writes set cleanup_after=now()-interval '1 second',next_attempt_at=now()-interval '1 second' where id=$1", [restart.id]);
   const restartWorker = spawn(process.execPath, ["scripts/test-upload-cleanup-worker.mjs"], {
     cwd: process.cwd(),
     env: { ...process.env, UPLOAD_CLEANUP_WORKER_DATABASE_URL: poolUrl, ASSET_UPLOAD_ROOT: storageRoot, NODE_ENV: "test", DATABASE_SSL: "false" },
@@ -419,7 +419,7 @@ assert.equal(registered.rows[0].storage_path, stored, "the pinned local adapter 
   const headRetry = await lifecycle.cleanupOrphanUploadObjects(pool, headRetryStorage, { dryRun: false, batchSize: 1 });
   assert.equal(headRetry.retried, 1, "a network failure during recheck is persisted and rescheduled");
   assert.deepEqual((await uploadStorage.get(retryKey)).bytes, crashBytes, "HEAD outage cannot authorize deletion");
-  await pool.query("update creator_upload_object_writes set next_attempt_at=now()-interval '1 second' where id=$1", [retry.id]);
+  await pool.query("update creator_upload_object_writes set cleanup_after=now()-interval '1 second',next_attempt_at=now()-interval '1 second' where id=$1", [retry.id]);
   const headRetryPass = await lifecycle.cleanupOrphanUploadObjects(pool, headRetryStorage, { dryRun: false, batchSize: 1 });
   assert.equal(headRetryPass.removed, 1, "a recheck after the network recovers verifies and removes only the owned object");
 
@@ -431,7 +431,7 @@ assert.equal(registered.rows[0].storage_path, stored, "the pinned local adapter 
   }};
   const firstRetry = await lifecycle.cleanupOrphanUploadObjects(pool, retryStorage, { dryRun: false, batchSize: 1 });
   assert.equal(firstRetry.retried, 1, "failed provider delete is rescheduled instead of being forgotten");
-  await pool.query("update creator_upload_object_writes set next_attempt_at=now()-interval '1 second' where id=$1", [deleteRetry.id]);
+  await pool.query("update creator_upload_object_writes set cleanup_after=now()-interval '1 second',next_attempt_at=now()-interval '1 second' where id=$1", [deleteRetry.id]);
   const secondRetry = await lifecycle.cleanupOrphanUploadObjects(pool, retryStorage, { dryRun: false, batchSize: 1 });
   assert.equal(secondRetry.removed, 1, "a later idempotent retry removes the verified orphan");
 
@@ -441,7 +441,7 @@ assert.equal(registered.rows[0].storage_path, stored, "the pinned local adapter 
   const repeatedOutage = { head: async () => { throw Object.assign(new Error("synthetic persistent HEAD outage"), { code: "SYNTHETIC_HEAD_OUTAGE" }); },
     openRead: (...args) => uploadStorage.openRead(...args), delete: (...args) => uploadStorage.delete(...args) };
   for (let attempt = 1; attempt <= 6; attempt++) {
-    await pool.query("update creator_upload_object_writes set next_attempt_at=now()-interval '1 second' where id=$1", [recoveryWrite.id]);
+    await pool.query("update creator_upload_object_writes set cleanup_after=now()-interval '1 second',next_attempt_at=now()-interval '1 second' where id=$1", [recoveryWrite.id]);
     const outcome = await lifecycle.cleanupOrphanUploadObjects(pool, repeatedOutage, { dryRun: false, batchSize: 1 });
     assert.equal(attempt < 6 ? outcome.retried : outcome.unknown, 1,
       `storage outage attempt ${attempt} remains bounded and quarantines only after configured retry limit`);

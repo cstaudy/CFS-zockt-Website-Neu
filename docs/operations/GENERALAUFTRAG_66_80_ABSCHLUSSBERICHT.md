@@ -2616,3 +2616,12 @@ Ausgangscommit `fa473249a124a63f6c3c4bb163174e79bd56e5c9`, Branch `release/websi
 - Geänderte Dateien in diesem Nachtrag: `scripts/test-upload-sessions-isolated.mjs` und dieser Bericht. Kein produktiver Storage-Code und keine Migration geändert.
 - Tatsächlich ausgeführt: `node --check scripts/test-upload-sessions-isolated.mjs`, Upload-Session-Vertrag, Objektlebenszyklusvertrag, Cleanup-Operationssimulation lokal/S3 und `git diff --check` PASS. Vollständiges `npm.cmd run check` PASS, Exitcode 0; PowerShell-5.1-Prüfung 14 Skripte PASS.
 - PostgreSQL: die 19 unabhängigen Prüfungen sind als persönliche PC-Codex-Ergebnisse bestätigt; in dieser verwalteten Ausführung wurde kein erneuter Datenbankstart versucht. Der vollständige isolierte Harness bleibt daher hier nicht neu ausgeführt.
+## BERICHT A – WEBSITE 1.0 – ABSCHLIESSENDE HARNESS-ZEITKORREKTUR (19.12.2026)
+
+Ausgangscommit `b4fed53074026c64fc12bad3ce5a4a3a4f473b9c`, Branch `release/website-1.0-rc-20261218`.
+
+- Neustart-Late-PUT-Test: vor dem isolierten Bereinigungsworker werden nun sowohl `cleanup_after` als auch `next_attempt_at` auf fällig gesetzt; zuvor wurde nur `next_attempt_at` geändert.
+- Vollständige Zeitprüfung fand dieselbe unvollständige Fälligkeitsvorbereitung in drei Storage-Retryfällen (HEAD-Retry, DELETE-Retry und Unknown-Wiederaufnahme). Alle setzen jetzt beide Eligibility-Zeitpunkte fällig.
+- Andere zeitabhängige Fälle abgeglichen: Grace-/Tombstone-Termine, `put_deadline_at`, `created_at`/`updated_at`, Lease-Ablauf, bounded candidate count sowie Unknown-/Tombstone-Nachprüfungen. Negativfälle für aktive Leases und zukünftige Termine bleiben erhalten.
+- Geänderte Testdateien: `scripts/test-upload-sessions-isolated.mjs` (nur SQL-Testdaten) und `scripts/test-upload-object-lifecycle-contract.mjs` (statische Regression für doppelte Fälligkeitsbedingungen). Produktiver Anwendungscode, Storage-Architektur und Migrationsmanifest bleiben unverändert. Migration 042 SHA-256: `BE7178BFBBAEA4E4702EE907D1E0F9B0B45DB982FDEB6290E9FC57271538F2E0`; Entwürfe 038–041 bleiben inaktiv.
+- Tatsächlich ausgeführt: `npm.cmd run check` PASS, Exitcode 0; gezielte Upload-Session-, Lifecycle- und Cleanup-Contracts PASS; Node-Syntaxprüfung, `git diff --check` und Geheimnismustersuche PASS. Der PostgreSQL-E2E-Harness wurde nicht erneut gestartet. Die 19 PostgreSQL-Prüfungen sind vorherige PC-Codex-Bestätigung, keine neue Laufzeitausführung dieses Nachtrags.

@@ -47,6 +47,14 @@ assert.match(isolatedTest, /abortUploadSession\(upgradePool/);
 assert.match(isolatedTest, /await upgradePool\.end\(\)/);
 assert.match(isolatedTest, /await upgradePool\?\.end\(\)\.catch/);
 assert.match(isolatedTest, /late PUT completed after an initial orphan cleanup/);
+assert.match(isolatedTest, /set cleanup_after=now\(\)-interval '1 second',next_attempt_at=now\(\)-interval '1 second' where id=\$1\", \[restart\.id\]\)/,
+  "the post-restart late PUT fixture makes both cleanup eligibility timestamps due");
+assert.match(isolatedTest, /set cleanup_after=now\(\)-interval '1 second',next_attempt_at=now\(\)-interval '1 second' where id=\$1\", \[retry\.id\]\)/,
+  "network recovery fixtures make both retry and grace timestamps due");
+assert.match(isolatedTest, /set cleanup_after=now\(\)-interval '1 second',next_attempt_at=now\(\)-interval '1 second' where id=\$1\", \[deleteRetry\.id\]\)/,
+  "provider delete retry fixtures make both eligibility timestamps due");
+assert.match(isolatedTest, /set cleanup_after=now\(\)-interval '1 second',next_attempt_at=now\(\)-interval '1 second' where id=\$1\", \[recoveryWrite\.id\]\)/,
+  "unknown recovery retry fixtures make both eligibility timestamps due");
 assert.match(isolatedTest, /database uniqueness rejects forced physical-key reuse/);
 assert.match(isolatedTest, /independent cleanup workers claim and delete an object at most once/);
 assert.match(isolatedTest, /pending writes count against per-account storage quota/);
