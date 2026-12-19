@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const [migrationList, journal, writer, lifecycle, storage, assetQuota, mediaQuota, isolatedTest, server, operator] = await Promise.all([
+const [migrationList, journal, writer, lifecycle, operatorTarget, storage, assetQuota, mediaQuota, isolatedTest, server, operator] = await Promise.all([
   readFile(new URL("../src/migrations.js", import.meta.url), "utf8"),
   readFile(new URL("../migrations/042_upload_object_lifecycle.sql", import.meta.url), "utf8"),
   readFile(new URL("../src/upload-write.js", import.meta.url), "utf8"),
   readFile(new URL("../src/upload-object-lifecycle.js", import.meta.url), "utf8"),
+  readFile(new URL("../src/upload-cleanup-operator-target.js", import.meta.url), "utf8"),
   readFile(new URL("../src/upload-storage.js", import.meta.url), "utf8"),
   readFile(new URL("../src/asset-quota.js", import.meta.url), "utf8"),
   readFile(new URL("../src/media-quota.js", import.meta.url), "utf8"),
@@ -54,15 +55,24 @@ assert.match(isolatedTest, /uploadRoot, storageRoot/);
 assert.doesNotMatch(isolatedTest, /\bstorage\.(provider|uploadRoot|put|head|get|openRead|delete)\b/);
 assert.match(lifecycle, /with candidates as materialized/);
 assert.match(lifecycle, /for update of w skip locked/);
+assert.match(lifecycle, /case when w\.state='registered'[\s\S]*greatest\(w\.cleanup_after,w\.next_attempt_at/);
 assert.match(lifecycle, /export async function getUploadObjectCleanupMetrics/);
+assert.match(lifecycle, /oldest_due_backlog_age_seconds/);
+assert.match(lifecycle, /oldest_unknown_state_age_seconds/);
+assert.match(lifecycle, /oldest_unknown_journal_age_seconds/);
+assert.doesNotMatch(lifecycle, /now\(\)-least\(w\.cleanup_after,w\.next_attempt_at/);
 assert.match(lifecycle, /export async function recheckUnknownUploadObject/);
 assert.match(lifecycle, /where id=\$1 and state='unknown' for update skip locked/);
 assert.match(lifecycle, /cleanupOne\(pool, storage, claimed, \{ verifyOnly: true \}\)/);
 assert.match(lifecycle, /if \(verifyOnly\)[\s\S]*verified_pending_cleanup/);
-assert.match(operator, /UPLOAD_CLEANUP_ADMIN_DATABASE_URL/);
-assert.match(operator, /REFUSING_NON_LOCAL_OR_RELEASE_TARGET/);
+assert.match(operator, /resolveUploadCleanupOperatorTarget/);
+assert.match(operatorTarget, /UPLOAD_CLEANUP_ADMIN_DATABASE_URL/);
+assert.match(operatorTarget, /UPLOAD_CLEANUP_EXPECTED_DATABASE_HOST/);
+assert.match(operatorTarget, /UPLOAD_CLEANUP_EXPECTED_STORAGE_BUCKET/);
+assert.match(operatorTarget, /CLEANUP_TARGET_MAPPING_CONFIRMATION_REQUIRED/);
 assert.match(operator, /!apply[\s\S]*dryRun: true/);
-assert.match(operator, /recheckUnknownUploadObject\(pool, uploadStorage, id, \{ dryRun: false \}\)/);
+assert.match(operator, /recheckUnknownUploadObject\(pool, storage, id, \{ dryRun: false \}\)/);
+assert.match(operator, /buildS3Adapter\(process\.env\)/);
 assert.match(server, /CFS_UPLOAD_OBJECT_CLEANUP_ENABLED === "yes"/);
 assert.match(server, /CFS_UPLOAD_OBJECT_CLEANUP_APPLY !== "yes"/);
 assert.match(server, /batchSize: 10/);

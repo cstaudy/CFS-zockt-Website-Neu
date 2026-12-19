@@ -245,9 +245,12 @@ assert.equal(registered.rows[0].storage_path, stored, "the pinned local adapter 
   const crashBytes = Buffer.from("synthetic object after process crash");
   const crashKey = `${accountA}-${randomUUID()}.mp4`;
   const crash = await orphanAfterPut(crashKey, crashBytes);
+  assert.equal((await pool.query("select state from creator_upload_object_writes where id=$1", [crash.id])).rows[0].state, "uploading",
+    "journal transitions from reserved to uploading before the successful provider PUT is reconciled");
   const cleanupPreview = await lifecycle.cleanupOrphanUploadObjects(pool, uploadStorage, { dryRun: true, batchSize: 1 });
   assert.equal(cleanupPreview.dryRun, true);
-  assert.equal((await pool.query("select state from creator_upload_object_writes where id=$1", [crash.id])).rows[0].state, "reserved");
+  assert.equal((await pool.query("select state from creator_upload_object_writes where id=$1", [crash.id])).rows[0].state, "uploading",
+    "after beginUploadObjectWrite and a successful PUT, the durable journal remains uploading until PUT completion is recorded");
   const removedCrash = await lifecycle.cleanupOrphanUploadObjects(pool, uploadStorage, { dryRun: false, batchSize: 1 });
   assert.equal(removedCrash.removed, 1, "a verified object left after PUT and before DB commit is removed");
   await assert.rejects(uploadStorage.head(crashKey), error => error.status === 404, "verified orphan is absent after cleanup");
@@ -529,6 +532,34 @@ assert.equal(registered.rows[0].storage_path, stored, "the pinned local adapter 
   assert.equal(await expireUploadSessions(pool), 1);
   assert.equal((await pool.query("select count(*)::int as count from creator_upload_session_parts where session_id=$1", [expiring.id])).rows[0].count, 0,
     "expiry deletes part bytes and releases reservation");
+
+  // Distinguish state duration from journal age and due backlog duration using
+  // intentionally different timestamps in this disposable database.
+  await pool.query(`update creator_upload_object_writes set cleanup_after=now()+interval '1 day',
+    next_attempt_at=now()+interval '1 day' where state in ('reserved','uploading','put_complete','cleanup_pending','settling','registered')`);
+  await pool.query("update creator_upload_object_writes set updated_at=now() where state='unknown'");
+  const metricUnknownId = randomUUID();
+  await pool.query(`insert into creator_upload_object_writes
+    (id,account_id,owner_id,object_key,target_kind,target_folder,expected_bytes,expected_sha256,content_type,state,
+     created_at,updated_at,cleanup_after,next_attempt_at)
+    values($1,$2,$2,$3,'media','clips',3,$4,'video/mp4','unknown',now()-interval '10 days',now()-interval '60 seconds',
+      now()+interval '1 day',now()+interval '1 day')`,
+  [metricUnknownId, accountA, `${accountA}-${metricUnknownId}.metric-unknown`, "e".repeat(64)]);
+  const metricDueId = randomUUID();
+  await pool.query(`insert into creator_upload_object_writes
+    (id,account_id,owner_id,object_key,target_kind,target_folder,expected_bytes,expected_sha256,content_type,state,
+     created_at,updated_at,cleanup_after,next_attempt_at)
+    values($1,$2,$2,$3,'media','clips',3,$4,'video/mp4','cleanup_pending',now()-interval '10 days',now(),
+      now()-interval '10 days',now()-interval '60 seconds')`,
+  [metricDueId, accountA, `${accountA}-${metricDueId}.metric-due`, "f".repeat(64)]);
+  const { getUploadObjectCleanupMetrics } = await import("../src/upload-object-lifecycle.js");
+  const ageMetrics = await getUploadObjectCleanupMetrics(pool);
+  assert(ageMetrics.oldestUnknownStateAgeSeconds >= 55 && ageMetrics.oldestUnknownStateAgeSeconds <= 65,
+    "unknown-state duration is approximately 60 seconds from updated_at");
+  assert(ageMetrics.oldestUnknownJournalAgeSeconds >= 863900,
+    "unknown journal age separately reflects the approximately 10-day created_at timestamp");
+  assert(ageMetrics.oldestDueBacklogAgeSeconds >= 55 && ageMetrics.oldestDueBacklogAgeSeconds <= 65,
+    "due backlog age is approximately 60 seconds from the latest eligibility timestamp");
   await rm(uploadRoot, { recursive: true, force: true });
   console.log(`Resumable upload and crash-safe object lifecycle isolated PostgreSQL rehearsal PASS: loopback PG; regular ledger=${ledger}; empty-database apply and 036-to-042 upgrade with retained data; migration 042 repeatability; child-process resume and post-restart late-PUT cleanup; account isolation; atomic media/journal commit; late PUT recheck; simultaneous registration and cleanup; partial and unknown object retention; registered-object protection; dry-run; forced-key uniqueness; cross-process cleanup lease; interrupted-cleanup recovery; network retry/backoff; reserved-byte quotas and release; session expiry.`);
 } finally {

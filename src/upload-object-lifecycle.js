@@ -206,6 +206,9 @@ const cleanupEligiblePredicate = `((w.state in ('reserved','uploading','put_comp
     (w.state='registered' and w.cleanup_after<=now() and (w.lease_until is null or w.lease_until<=now())
       and not exists(select 1 from creator_assets a where a.storage_path=w.object_key)
       and not exists(select 1 from user_media m where m.storage_path=w.object_key)))`;
+const cleanupDueAtExpression = `case when w.state='registered'
+  then greatest(w.cleanup_after,coalesce(w.lease_until,'-infinity'::timestamptz))
+  else greatest(w.cleanup_after,w.next_attempt_at,coalesce(w.lease_until,'-infinity'::timestamptz)) end`;
 
 async function referencedObject(client, row) {
   const result = await client.query(referenceQuery, [row.object_key, `/assets/uploads/${row.object_key}`]);
@@ -225,7 +228,7 @@ async function cleanupCandidates(pool, batchSize, dryRun) {
   if (dryRun) {
     const result = await pool.query(`select count(*)::int as count from (select w.id from creator_upload_object_writes w
       where ${cleanupEligiblePredicate}
-      order by w.cleanup_after,w.next_attempt_at,w.created_at limit $1) candidates`, [batchSize]);
+      order by ${cleanupDueAtExpression},w.created_at limit $1) candidates`, [batchSize]);
     return { dryRun: true, candidates: Number(result.rows?.[0]?.count || 0), removed: 0, retried: 0, unknown: 0 };
   }
 
@@ -234,7 +237,7 @@ async function cleanupCandidates(pool, batchSize, dryRun) {
     const claimed = (await client.query(`with candidates as materialized (
         select w.id from creator_upload_object_writes w
         where ${cleanupEligiblePredicate}
-        order by w.cleanup_after,w.next_attempt_at,w.created_at
+        order by ${cleanupDueAtExpression},w.created_at
         limit $1 for update of w skip locked
       )
       update creator_upload_object_writes w set
@@ -387,10 +390,11 @@ export async function getUploadObjectCleanupMetrics(pool) {
     (select coalesce(jsonb_object_agg(state,item_count),'{}'::jsonb) from
       (select state,count(*)::int item_count from creator_upload_object_writes group by state) counts) as state_counts,
     (select count(*)::int from creator_upload_object_writes w where ${cleanupEligiblePredicate}) as due_count,
-    (select coalesce(max(extract(epoch from (now()-least(w.cleanup_after,w.next_attempt_at)))),0)::bigint
-      from creator_upload_object_writes w where ${cleanupEligiblePredicate}) as oldest_due_age_seconds,
+    (select coalesce(max(extract(epoch from (now()-(${cleanupDueAtExpression})))),0)::bigint
+      from creator_upload_object_writes w where ${cleanupEligiblePredicate}) as oldest_due_backlog_age_seconds,
     (select count(*)::int from creator_upload_object_writes where state='unknown') as unknown_count,
-    (select coalesce(max(extract(epoch from (now()-created_at))),0)::bigint from creator_upload_object_writes where state='unknown') as oldest_unknown_age_seconds,
+    (select coalesce(max(extract(epoch from (now()-updated_at))),0)::bigint from creator_upload_object_writes where state='unknown') as oldest_unknown_state_age_seconds,
+    (select coalesce(max(extract(epoch from (now()-created_at))),0)::bigint from creator_upload_object_writes where state='unknown') as oldest_unknown_journal_age_seconds,
     (select coalesce(jsonb_object_agg(error_code,item_count),'{}'::jsonb) from (
       select case when last_error_code ~ '^[A-Z0-9_]{1,64}$' then last_error_code else 'OTHER' end error_code,
         count(*)::int item_count from creator_upload_object_writes where state='unknown' group by 1) errors) as unknown_error_categories,
@@ -399,9 +403,10 @@ export async function getUploadObjectCleanupMetrics(pool) {
   return {
     stateCounts: row.state_counts || {},
     dueCount: Number(row.due_count || 0),
-    oldestDueAgeSeconds: Number(row.oldest_due_age_seconds || 0),
+    oldestDueBacklogAgeSeconds: Number(row.oldest_due_backlog_age_seconds || 0),
     unknownCount: Number(row.unknown_count || 0),
-    oldestUnknownAgeSeconds: Number(row.oldest_unknown_age_seconds || 0),
+    oldestUnknownStateAgeSeconds: Number(row.oldest_unknown_state_age_seconds || 0),
+    oldestUnknownJournalAgeSeconds: Number(row.oldest_unknown_journal_age_seconds || 0),
     unknownErrorCategories: row.unknown_error_categories || {},
     settlingRecentlyUpdated: Number(row.settling_recently_updated || 0),
     theoreticalDailyCandidateLimit: 960,
