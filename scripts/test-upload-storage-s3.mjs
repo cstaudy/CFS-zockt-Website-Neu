@@ -9,6 +9,8 @@ import { join } from "node:path";
 const objects = new Map();
 const observedRequests = [];
 let ignoreConditionalWrites = false;
+let failNextPutAsNetwork = false;
+let failNextDeleteAsNetwork = false;
 const digest = value => createHash("sha256").update(value).digest("hex");
 const hmac = (key, value, encoding) => createHmac("sha256", key).update(value).digest(encoding);
 function validSignature(req, pathname) {
@@ -40,6 +42,7 @@ const server = createServer(async (req, res) => {
   if (!validSignature(req, pathname) || req.headers["x-amz-content-sha256"] !== digest(Buffer.concat(chunks))) { res.writeHead(403).end(); return; }
   if (req.method === "PUT") {
     if (req.headers["if-none-match"] !== "*") { res.writeHead(400).end(); return; }
+    if (failNextPutAsNetwork) { failNextPutAsNetwork = false; req.socket.destroy(); return; }
     if (objects.has(key) && !ignoreConditionalWrites) { res.writeHead(412).end(); return; }
     objects.set(key, { bytes: Buffer.concat(chunks), sha: req.headers["x-amz-meta-cfs-sha256"], type: req.headers["x-amz-meta-cfs-content-type"], writeId: req.headers["x-amz-meta-cfs-write-id"] });
     res.writeHead(200).end(); return;
@@ -62,7 +65,10 @@ const server = createServer(async (req, res) => {
     }
     res.writeHead(200, { "content-length": object.bytes.length }).end(object.bytes); return;
   }
-  if (req.method === "DELETE") { objects.delete(key); res.writeHead(204).end(); return; }
+  if (req.method === "DELETE") {
+    if (failNextDeleteAsNetwork) { failNextDeleteAsNetwork = false; req.socket.destroy(); return; }
+    objects.delete(key); res.writeHead(204).end(); return;
+  }
   res.writeHead(405).end();
 });
 server.listen(0, "127.0.0.1");
@@ -182,6 +188,20 @@ try {
     "A rollback receipt cannot delete an object under a different key");
   assert.equal(await uploadStorage.rollbackPut(rollbackKey, rollbackReceipt), true);
   await assert.rejects(uploadStorage.head(rollbackKey), error => error.status === 404 || error.code === "ENOENT");
+  const putNetworkKey = "123e4567-e89b-42d3-a456-426614174000-123e4567-e89b-42d3-a456-426614174128.png";
+  failNextPutAsNetwork = true;
+  await assert.rejects(uploadStorage.put(putNetworkKey, bytes), error =>
+    error.message === "S3_STORAGE_REQUEST_FAILED" && error.causeCode === "NETWORK",
+  "network failure during PUT is classified without exposing provider request details");
+  const deleteNetworkKey = "123e4567-e89b-42d3-a456-426614174000-123e4567-e89b-42d3-a456-426614174129.png";
+  await uploadStorage.put(deleteNetworkKey, bytes);
+  failNextDeleteAsNetwork = true;
+  await assert.rejects(uploadStorage.delete(deleteNetworkKey), error =>
+    error.message === "S3_STORAGE_REQUEST_FAILED" && error.causeCode === "NETWORK",
+  "network failure during DELETE is retryable and does not masquerade as success");
+  assert.deepEqual((await uploadStorage.get(deleteNetworkKey)).bytes, bytes,
+    "a failed DELETE leaves the object intact for the durable retry worker");
+  assert.equal(await uploadStorage.delete(deleteNetworkKey), true);
 } finally {
   for (const key of keys) {
     if (original[key] === undefined) delete process.env[key];

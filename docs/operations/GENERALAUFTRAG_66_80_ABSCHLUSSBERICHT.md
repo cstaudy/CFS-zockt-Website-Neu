@@ -2525,3 +2525,30 @@ Mit dem persönlichen lokalen Testkonto anmelden und je eine der neun oben genan
 - Nur der isolierte RC-Worktree wurde geändert. Keine Provideraktionen, Pushes, PRs, Merges, Deployments oder dauerhaften Migrationen. Ursprüngliche OneDrive-Projektkopie blieb unangetastet.
 - Der gezielte lokale RC-Commit und das private Git-Bundle sichern genau diesen geprüften Stand. Commit-SHA, Bundle-Datei und Bundle-SHA-256 sind in der Übergabe ausgewiesen.
 - **Abnahme BLOCKED** bis der obige normale Windows-Benutzer-Test mit PostgreSQL 18 PASS bestätigt ist. Das Medien-Sicherheitsgate bleibt unverändert geschlossen.
+
+## BERICHT A - WEBSITE 1.0 - FINALE OBJEKTJOURNAL-KORREKTUR (19.12.2026)
+
+### Nachgewiesene Ursache und Korrektur
+
+- Der vorherige Cleanup markierte einen nicht registrierten Journaleintrag nach einem einzelnen fehlenden HEAD oder erfolgreichen DELETE sofort als terminal `deleted`. Ein PUT, das nach diesem Schritt fertig wurde, konnte damit ein Objekt hinterlassen, fuer das die Routine keinen weiteren pruefbaren Zustand hatte.
+- Das Journal hat jetzt die getrennten Zustaende `reserved -> uploading -> put_complete -> registered` sowie `cleanup_pending -> settling -> deleted`; nicht aufloesbare Eigentums-/Inhaltszustaende bleiben `unknown` und werden nicht geloescht. Medienregistrierung wird nach Cleanup-Beginn verweigert.
+- Nach absent/DELETE bleibt ein unveraenderlicher Tombstone bestehen und wird waehrend des 24-Stunden-Schreibfensters in kontrollierten 60-Sekunden-Abstaenden erneut geprueft. Ein spaet erfolgreicher PUT-Callback oeffnet denselben Eintrag erneut zur Bereinigung. Die Datenbank-Lease und `SKIP LOCKED` koordinieren Prozesse; physische Schluessel bleiben eindeutig. Providerfehler nutzen die begrenzten Wiederholungen und enden bei Unklarheit in `unknown`.
+
+### Migration und Harness
+
+- Die Journal-DDL wurde von `migrations/drafts/upload_object_lifecycle.sql` in `migrations/042_upload_object_lifecycle.sql` ueberfuehrt und in `src/migrations.js` registriert. Migration 001-037 und deren Dateien blieben unveraendert. 038-040 sowie 041 bleiben ausserhalb des Manifests. SHA-256: `BE7178BFBBAEA4E4702EE907D1E0F9B0B45DB982FDEB6290E9FC57271538F2E0`.
+- Der Runner erlaubt nun explizit aufsteigende Migrationsnummern mit absichtlichen Luecken; Ledger muessen weiterhin exakt ein Praefix des Manifests bilden. Damit kann 042 folgen, ohne unfreigegebene Entwuerfe 038-041 zu aktivieren. Empty-schema, Prefix-, Checksum-, unbekannte Eintraege- und Wiederholungsvertraege wurden angepasst.
+- Das Windows-5.1-Harness laeuft nun unabhaengig vom aufrufenden Arbeitsverzeichnis aus dem Projektordner. Fehlertexte sind ASCII-sicher. Die Wegwerf-Datenbankpruefung und bestaetigte Entfernung bleiben Bestandteil des Node-Harnesses. Die von PC-Codex genannten Detaildateien waren im RC-Worktree nicht vorhanden; der bereinigte Originalfehler und die relevanten Probe-Ergebnisse wurden angefordert. Bis diese vorliegen, wird keine konkrete Ursache fuer dessen vorherigen Harness-Fehler behauptet.
+
+### Testergebnisse und Grenzen
+
+- `npm.cmd run check`: PASS, Exitcode 0; einschliesslich Migration-Runner/Legacy-Baseline, S3-Adapter, Objektjournal-Vertrag, Regressionen und PowerShell-5.1-Parser (14 Skripte).
+- Zielgerichtet PASS: Upload-Write, Fake-S3-SigV4 mit simulierten Netzwerkabbruechen bei PUT und DELETE, Objektjournal-Vertrag, Migration-Runner, Legacy-Baseline und additive Migrationsvertraege; geaenderte Node-Skripte syntaktisch geprueft.
+- **Nicht ausgefuehrt:** der echte PostgreSQL-18.6-Integrationstest fuer leere Datenbank, Upgrade 036 -> 037/042, Prozessneustart und verifizierte Wegwerf-DB-Bereinigung. Port 64549 war nicht erreichbar. Port 5432 meldete zwar einen lokalen PostgreSQL-Endpunkt, aber die verwaltete Ausfuehrung konnte sich dort nicht authentifizieren; weder Serverversion noch Zielrolle wurden daher bestaetigt und keine Testdatenbank angelegt.
+- Keine Neon-, Render-, S3-Cloud- oder produktiven DB-Verbindungen. Migration 042 wurde nirgends angewendet; keine Provideraktionen, Pushes, Merges, Deployments, DNS-Aenderungen oder Kosten.
+
+### Freigabestatus
+
+- RC bleibt `release/website-1.0-rc-20261218`. Commit und privates Bundle werden nach finaler lokaler Pruefung in der Abschlussuebergabe ausgewiesen.
+- Gezielte Abnahme: im normalen Windows-Benutzerkonto mit bestaetigtem PostgreSQL 18.6 und ausschliesslich Loopback-Ziel `powershell.exe -NoProfile -File scripts/test-upload-sessions-normal-user.ps1 -HostAddress 127.0.0.1 -Port <bestaetigter-port>` ausfuehren. Der Test erzeugt und entfernt eigene Wegwerf-Datenbanken; er startet oder stoppt keinen PostgreSQL-Prozess.
+- Der genaue Fehler aus PC-Codex bleibt bis zur Uebergabe der angeforderten bereinigten Diagnose BLOCKED. Das globale Medien-Sicherheitsgate bleibt geschlossen.

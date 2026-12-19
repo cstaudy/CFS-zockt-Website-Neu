@@ -9,7 +9,7 @@ const raw=String(process.env.DATABASE_URL||"");
 if(process.env.CFS_COMBINED_SCHEMA_ACCEPTANCE!=="yes")throw Error("Explicit disposable schema test opt-in required.");
 const u=new URL(raw);
 if(!["127.0.0.1","localhost","::1"].includes(u.hostname)||/render\.com|neon\.tech|supabase\.co/i.test(raw))throw Error("Loopback PostgreSQL only.");
-assert.equal(migrationFiles.length,37);
+assert.equal(migrationFiles.length,38);
 const manifest=JSON.parse(await readFile(new URL("../docs/operations/AUFTRAG_14_16_MIGRATIONEN_037_039_VORBEREITUNG.json",import.meta.url),"utf8"));
 assert.equal(manifest.status,"PREPARED_UNREGISTERED");
 const drafts=[...manifest.migrations.map(x=>({n:x.number,f:x.intended_filename,p:x.source_draft,sha:x.sha256})),{n:"041",f:"041_beta_test_sessions.sql",p:"docs/operations/BETA_TEST_SESSIONS_MIGRATION_040_DRAFT.sql"}];
@@ -18,7 +18,7 @@ const hash=s=>createHash("sha256").update(s).digest("hex");
 const canonicalHash=s=>hash(s.replace(/\r\n/g,"\n")).toUpperCase();
 const sqls=new Map();
 for(const d of drafts){const s=await readFile(new URL("../"+d.p,import.meta.url),"utf8");if(d.sha)assert.equal(canonicalHash(s),d.sha);sqls.set(d.f,s);}
-const files=[...migrationFiles,...drafts.map(x=>x.f)],load=f=>sqls.get(f)??loadMigrationSql(f);
+const files=[...migrationFiles.slice(0,-1),...drafts.map(x=>x.f),migrationFiles.at(-1)],load=f=>sqls.get(f)??loadMigrationSql(f);
 const candidateChecksums=drafts.map(x=>({file:x.f,sha256:canonicalHash(sqls.get(x.f))}));
 const nonce=randomUUID().replaceAll("-","").slice(0,20),sourceName="cfs_schema040_src_"+nonce,restoreName="cfs_schema040_restore_"+nonce;
 const qi=s=>'"'+String(s).replaceAll('"','""')+'"',adminUrl=new URL(u.toString());adminUrl.pathname="/postgres";

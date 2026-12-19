@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { createLocalUploadStorage, uploadRoot, uploadStorage } from "./upload-storage.js";
 import { isAbsolute } from "node:path";
 import { beginUploadObjectWrite, failUploadObjectWrite, finalizeUploadObjectWrite, heartbeatUploadObjectWrite,
+  markUploadObjectPutCompleted,
   reserveUploadObjectWrite, uploadObjectDigest, uploadObjectLifecyclePolicy } from "./upload-object-lifecycle.js";
 
 // The application generates opaque UUID-based names; this guard also ensures
@@ -70,6 +71,9 @@ export async function storeUploadWithRecord(stored, bytes, register, rootOrMetad
         await heartbeatChain;
       }
       if (leaseLost) throw new Error("UPLOAD_OBJECT_LEASE_LOST");
+      if (!await markUploadObjectPutCompleted(metadata.pool, reservation)) {
+        throw new Error("UPLOAD_OBJECT_CLEANUP_CLAIMED");
+      }
       return await finalizeUploadObjectWrite(metadata.pool, reservation, metadata.targetKind,
         client => register(objectKey, { client, uploadObjectWriteId: reservation.id }));
     } catch (error) {

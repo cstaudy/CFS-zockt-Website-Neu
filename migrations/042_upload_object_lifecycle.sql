@@ -12,12 +12,16 @@ create table if not exists creator_upload_object_writes (
   expected_sha256 text not null check (expected_sha256 ~ '^[0-9a-f]{64}$'),
   content_type text not null check (length(content_type) between 1 and 127),
   state text not null default 'reserved'
-    check (state in ('reserved','uploading','cleanup_pending','registered','deleted','unknown')),
+    check (state in ('reserved','uploading','put_complete','cleanup_pending','settling','registered','deleted','unknown')),
   registered_record_kind text check (registered_record_kind is null or registered_record_kind in ('asset','media')),
   registered_record_id uuid,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   cleanup_after timestamptz not null,
+  -- Absolute upper window for an in-flight provider write. Cleanup keeps
+  -- checking tombstones until this point; later successful PUT callbacks can
+  -- reopen the same durable row for another cleanup pass.
+  put_deadline_at timestamptz not null default (now()+interval '24 hours'),
   next_attempt_at timestamptz not null default now(),
   lease_token uuid,
   lease_until timestamptz,
@@ -34,6 +38,6 @@ create table if not exists creator_upload_object_writes (
 
 create index if not exists creator_upload_object_cleanup_idx
   on creator_upload_object_writes(state, cleanup_after, next_attempt_at, created_at)
-  where state in ('reserved','uploading','cleanup_pending','registered');
+  where state in ('reserved','uploading','put_complete','cleanup_pending','settling','registered');
 create index if not exists creator_upload_object_owner_idx
   on creator_upload_object_writes(owner_id, state, created_at);

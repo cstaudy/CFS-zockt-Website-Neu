@@ -35,7 +35,7 @@ try {
   await client.query("update website_studio_pages set revision=2,published_revision=2,status='published' where id=$1 and account_id=$2 and revision=1", [page, accountA]);
   const check = (await client.query("select p.slug,v.state from website_studio_pages p join website_studio_page_versions v on v.page_id=p.id and v.account_id=p.account_id where p.account_id=$1", [accountA])).rows[0];
   assert.deepEqual(check, { slug: "home", state: "draft" });
-  console.log("Website Studio isolated schema test: migrations 001-037 plus additive draft, account isolation and CAS fixture passed.");
+  console.log("Website Studio isolated schema test: registered migrations 001-037 and 042 plus additive draft, account isolation and CAS fixture passed.");
 } finally {
   try { await client.query(`drop schema if exists ${ident(schema)} cascade`); } catch {}
   await client.end().catch(() => {});

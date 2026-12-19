@@ -47,3 +47,13 @@ Kontentrennung und Session-Lebenszyklus. Das Registrieren im Laufzeitmanifest
 heißt nicht, dass die Migration auf einem entfernten oder produktiven Ziel
 freigegeben ist; `npm start` würde sie beim nächsten Start mit passendem Ledger
 automatisch anwenden.
+## Medienobjektjournal
+
+`042_upload_object_lifecycle.sql` registriert ein dauerhaftes, kontogebundenes
+Objektjournal fuer Medien- und Asset-Uploads. Der Runner nimmt 038-040 sowie
+041 weiterhin nicht auf. Migration 042 ist additiv und bewahrt vorhandene
+Medien. Bei fehlendem oder geaendertem Ledger wird der normale
+Pruefsummen- und Transaktionsschutz des Runners angewendet. Das Registrieren
+im Manifest ist keine Freigabe zur Anwendung auf Production oder Neon; bis zu
+einer separaten Betreiberfreigabe ausschliesslich auf isolierten Wegwerf-
+Datenbanken testen.

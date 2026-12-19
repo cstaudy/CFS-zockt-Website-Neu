@@ -5,7 +5,6 @@ import { mkdtemp, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import pg from "pg";
-import { readFile as readDraft } from "node:fs/promises";
 import { migrationFiles, loadMigrationSql } from "../src/migrations.js";
 import { applyMigrations } from "../src/migration-runner.js";
 import { abortUploadSession, claimUploadSessionFinalize, createUploadSession, expireUploadSessions, getUploadSession, putUploadSessionPart, uploadSessionPolicy } from "../src/upload-sessions.js";
@@ -30,12 +29,6 @@ const dbName = `cfs_upload_sessions_${process.pid}_${randomUUID().replaceAll("-"
 const upgradeDbName = `cfs_upload_upgrade_${process.pid}_${randomUUID().replaceAll("-", "").slice(0, 8)}`;
 const maintenanceUrl = new URL(parsed.toString()); maintenanceUrl.pathname = "/postgres";
 const tempRoot = await mkdtemp(join(tmpdir(), "cfs-upload-session-acceptance-"));
-const lifecycleMigration = await readDraft(new URL("../migrations/drafts/upload_object_lifecycle.sql", import.meta.url), "utf8");
-async function applyLifecycleDraft(client) {
-  await client.query("begin");
-  try { await client.query(lifecycleMigration); await client.query("commit"); }
-  catch (error) { await client.query("rollback").catch(() => {}); throw error; }
-}
 let maintenance, target, upgrade, pool, pool2, storageRoot;
 try {
   maintenance = new Client({ connectionString: maintenanceUrl.toString(), ssl, connectionTimeoutMillis: 5000 });
@@ -49,14 +42,14 @@ try {
   await target.connect();
   await applyMigrations(target, migrationFiles, loadMigrationSql);
   const ledger = Number((await target.query("select count(*) from schema_migrations")).rows[0].count);
-  assert.equal(ledger, migrationFiles.length, "registered session schema is present in the regular test ledger");
-  assert.equal(migrationFiles.at(-1), "037_resumable_upload_sessions.sql");
-  await applyLifecycleDraft(target);
+  assert.equal(ledger, migrationFiles.length, "registered session and object journal schemas are present in the regular test ledger");
+  assert.equal(migrationFiles.at(-2), "037_resumable_upload_sessions.sql");
+  assert.equal(migrationFiles.at(-1), "042_upload_object_lifecycle.sql");
 
   const upgradeUrl = new URL(parsed.toString()); upgradeUrl.pathname = `/${upgradeDbName}`;
   upgrade = new Client({ connectionString: upgradeUrl.toString(), ssl, connectionTimeoutMillis: 5000 });
   await upgrade.connect();
-  const previousFiles = migrationFiles.slice(0, -1);
+  const previousFiles = migrationFiles.slice(0, -2);
   await applyMigrations(upgrade, previousFiles, loadMigrationSql);
   assert.equal((await upgrade.query("select to_regclass('public.creator_upload_sessions') as relation")).rows[0].relation, null);
   const retainedAccount = (await upgrade.query("insert into accounts(email,display_name,role) values($1,'Retained migration fixture','creator') returning id", [`upload-upgrade-${process.pid}@invalid.local`])).rows[0].id;
@@ -66,8 +59,7 @@ try {
     expected_bytes: 32, expected_sha256: "c".repeat(64)
   }), error => error?.code === "42P01", "the 36-migration schema reproduces the missing upload-session relation");
   await applyMigrations(upgrade, migrationFiles, loadMigrationSql);
-  await applyLifecycleDraft(upgrade);
-  assert.equal(Number((await upgrade.query("select count(*) from schema_migrations")).rows[0].count), 37);
+  assert.equal(Number((await upgrade.query("select count(*) from schema_migrations")).rows[0].count), migrationFiles.length);
   assert.equal((await upgrade.query("select id from creator_assets where id=$1 and account_id=$2", [retainedAsset, retainedAccount])).rowCount, 1,
     "upgrading from 036 preserves pre-existing creator rows");
   const upgradedSession = await createUploadSession(upgrade, retainedAccount, {
@@ -191,8 +183,9 @@ assert.equal(registered.rows[0].storage_path, stored, "the pinned local adapter 
 
   const journalOptions = (key, owner = accountA, size = 32) => ({ accountId: owner, objectKey: key,
     targetKind: "media", folder: "clips", size, digest: "c".repeat(64), contentType: "video/mp4" });
-  const ageForCleanup = async id => pool.query(`update creator_upload_object_writes set cleanup_after=now()-interval '1 second',
-    next_attempt_at=now()-interval '1 second',lease_until=now()-interval '1 second' where id=$1`, [id]);
+  const ageForCleanup = async (id, writeWindowElapsed = true) => pool.query(`update creator_upload_object_writes set cleanup_after=now()-interval '1 second',
+    next_attempt_at=now()-interval '1 second',lease_until=now()-interval '1 second',
+    put_deadline_at=case when $2 then now()-interval '1 second' else now()+interval '1 hour' end where id=$1`, [id, writeWindowElapsed]);
   async function orphanAfterPut(key, content, metadataWriteId = null) {
     const reservation = await lifecycle.reserveUploadObjectWrite(pool, { ...journalOptions(key, accountA, content.length), digest: digest(content) });
     await lifecycle.beginUploadObjectWrite(pool, reservation);
@@ -200,6 +193,34 @@ assert.equal(registered.rows[0].storage_path, stored, "the pinned local adapter 
     await ageForCleanup(reservation.id);
     return reservation;
   }
+
+  const raceKey = `${accountA}-${randomUUID()}-registration-race.mp4`;
+  const raceBytes = Buffer.from("registration is protected by the journal lease");
+  const raceReservation = await lifecycle.reserveUploadObjectWrite(pool, {
+    ...journalOptions(raceKey, accountA, raceBytes.length), digest: digest(raceBytes)
+  });
+  await lifecycle.beginUploadObjectWrite(pool, raceReservation);
+  await storage.put(raceKey, raceBytes, { contentType: "video/mp4", writeId: raceReservation.id });
+  assert.equal(await lifecycle.markUploadObjectPutCompleted(pool, raceReservation), true);
+  await pool.query("update creator_upload_object_writes set cleanup_after=now()-interval '1 second' where id=$1", [raceReservation.id]);
+  let releaseRegistration;
+  let registrationStarted;
+  const registrationStartedPromise = new Promise(resolve => { registrationStarted = resolve; });
+  const registrationGate = new Promise(resolve => { releaseRegistration = resolve; });
+  const registrationRace = lifecycle.finalizeUploadObjectWrite(pool, raceReservation, "media", async client => {
+    registrationStarted();
+    await registrationGate;
+    return client.query(`insert into user_media(account_id,folder,name,mime_type,size_bytes,storage_path)
+      values($1,'clips','registration-race.mp4','video/mp4',$2,$3) returning id`,
+    [accountA, raceBytes.length, raceKey]);
+  });
+  await registrationStartedPromise;
+  const concurrentCleanup = await lifecycle.cleanupOrphanUploadObjects(pool2, storage, { dryRun: false, batchSize: 1 });
+  assert.equal(concurrentCleanup.candidates, 0, "cleanup does not claim a PUT under the active registration lease");
+  releaseRegistration();
+  await registrationRace;
+  assert.equal((await pool.query("select state from creator_upload_object_writes where id=$1", [raceReservation.id])).rows[0].state, "registered",
+    "registration wins its transaction while concurrent cleanup leaves the active row untouched");
 
   const active = await lifecycle.reserveUploadObjectWrite(pool, journalOptions(`${accountA}-active.mp4`));
   await lifecycle.beginUploadObjectWrite(pool, active);
@@ -228,6 +249,46 @@ assert.equal(registered.rows[0].storage_path, stored, "the pinned local adapter 
   const removedCrash = await lifecycle.cleanupOrphanUploadObjects(pool, storage, { dryRun: false, batchSize: 1 });
   assert.equal(removedCrash.removed, 1, "a verified object left after PUT and before DB commit is removed");
   await assert.rejects(storage.head(crashKey), error => error.status === 404, "verified orphan is absent after cleanup");
+
+  const lateKey = `${accountA}-${randomUUID()}-late.mp4`;
+  const lateBytes = Buffer.from("late provider completion after cleanup");
+  const late = await lifecycle.reserveUploadObjectWrite(pool, { ...journalOptions(lateKey, accountA, lateBytes.length), digest: digest(lateBytes) });
+  await lifecycle.beginUploadObjectWrite(pool, late);
+  await ageForCleanup(late.id, false);
+  await lifecycle.cleanupOrphanUploadObjects(pool, storage, { dryRun: false, batchSize: 1 });
+  assert.equal((await pool.query("select state from creator_upload_object_writes where id=$1", [late.id])).rows[0].state, "settling",
+    "first absence check retains a persistent tombstone while a provider completion window remains");
+  await storage.put(lateKey, lateBytes, { contentType: "video/mp4", writeId: late.id });
+  assert.equal(await lifecycle.markUploadObjectPutCompleted(pool, late), false,
+    "a late PUT cannot be registered after cleanup has claimed its reservation");
+  assert.equal((await pool.query("select state from creator_upload_object_writes where id=$1", [late.id])).rows[0].state, "cleanup_pending",
+    "late PUT completion reopens the durable cleanup intent");
+  const lateCleanup = await lifecycle.cleanupOrphanUploadObjects(pool2, storage, { dryRun: false, batchSize: 1 });
+  assert.equal(lateCleanup.removed, 1, "late PUT completed after an initial orphan cleanup is discovered and deleted on a subsequent worker pass");
+  await assert.rejects(storage.head(lateKey), error => error.status === 404);
+
+  const restartKey = `${accountA}-${randomUUID()}-restart.mp4`;
+  const restartBytes = Buffer.from("provider PUT finishes after cleaner process exited");
+  const restart = await lifecycle.reserveUploadObjectWrite(pool, { ...journalOptions(restartKey, accountA, restartBytes.length), digest: digest(restartBytes) });
+  await lifecycle.beginUploadObjectWrite(pool, restart);
+  await ageForCleanup(restart.id, false);
+  await lifecycle.cleanupOrphanUploadObjects(pool, storage, { dryRun: false, batchSize: 1 });
+  await storage.put(restartKey, restartBytes, { contentType: "video/mp4", writeId: restart.id });
+  await pool.query("update creator_upload_object_writes set next_attempt_at=now()-interval '1 second' where id=$1", [restart.id]);
+  const restartWorker = spawn(process.execPath, ["scripts/test-upload-cleanup-worker.mjs"], {
+    cwd: process.cwd(),
+    env: { ...process.env, UPLOAD_CLEANUP_WORKER_DATABASE_URL: poolUrl, ASSET_UPLOAD_ROOT: storageRoot, NODE_ENV: "test", DATABASE_SSL: "false" },
+    stdio: ["ignore", "pipe", "pipe"]
+  });
+  let restartStdout = "", restartStderr = "";
+  restartWorker.stdout.setEncoding("utf8"); restartWorker.stderr.setEncoding("utf8");
+  restartWorker.stdout.on("data", part => restartStdout += part); restartWorker.stderr.on("data", part => restartStderr += part);
+  const restartCode = await new Promise((resolve, reject) => {
+    restartWorker.once("error", reject); restartWorker.once("close", resolve);
+  });
+  assert.equal(restartCode, 0, `cleanup worker after process restart failed: ${restartStderr.slice(-500)}`);
+  assert.equal(JSON.parse(restartStdout).removed, 1, "a fresh cleanup process discovers and removes a PUT completed after the prior process stopped");
+  await assert.rejects(storage.head(restartKey), error => error.status === 404);
 
   const registrationFailureKey = `${accountA}-${randomUUID()}.mp4`;
   const registrationFailure = Object.assign(new Error("synthetic registration rejection"), { code: "SYNTHETIC_REGISTER_FAILURE" });
@@ -266,6 +327,16 @@ assert.equal(registered.rows[0].storage_path, stored, "the pinned local adapter 
   await pool.query("update creator_upload_object_writes set next_attempt_at=now()-interval '1 second' where id=$1", [retry.id]);
   const secondRetry = await lifecycle.cleanupOrphanUploadObjects(pool, retryStorage, { dryRun: false, batchSize: 1 });
   assert.equal(secondRetry.removed, 1, "a later idempotent retry removes the verified orphan");
+
+  const interruptedKey = `${accountA}-${randomUUID()}-interrupted-cleanup.mp4`;
+  const interrupted = await orphanAfterPut(interruptedKey, crashBytes);
+  await pool.query(`update creator_upload_object_writes set state='cleanup_pending',lease_token=$2,
+    lease_until=now()+interval '5 minutes',cleanup_after=now()-interval '1 second',next_attempt_at=now()-interval '1 second'
+    where id=$1`, [interrupted.id, randomUUID()]);
+  // Simulate process death after the persistent claim but before any storage call.
+  await pool.query("update creator_upload_object_writes set lease_until=now()-interval '1 second' where id=$1", [interrupted.id]);
+  const resumedCleanup = await lifecycle.cleanupOrphanUploadObjects(pool2, storage, { dryRun: false, batchSize: 1 });
+  assert.equal(resumedCleanup.removed, 1, "an abandoned cleanup lease is reclaimed by another process after restart");
 
   const parallelKey = `${accountA}-${randomUUID()}.mp4`;
   await orphanAfterPut(parallelKey, crashBytes);
@@ -342,7 +413,7 @@ assert.equal(registered.rows[0].storage_path, stored, "the pinned local adapter 
   assert.equal((await pool.query("select count(*)::int as count from creator_upload_session_parts where session_id=$1", [expiring.id])).rows[0].count, 0,
     "expiry deletes part bytes and releases reservation");
   await rm(storage.uploadRoot, { recursive: true, force: true });
-  console.log(`Resumable upload and crash-safe object lifecycle isolated PostgreSQL rehearsal PASS: loopback PG; regular ledger=${ledger}; empty-database apply and 036-to-037 upgrade with retained data; unregistered additive lifecycle draft; child-process resume; account isolation; atomic media/journal commit; crash before/after PUT; partial and unknown object retention; registered-object protection; dry-run; forced-key uniqueness; cross-process cleanup lease; retry/backoff; reserved-byte quotas and release; session expiry.`);
+  console.log(`Resumable upload and crash-safe object lifecycle isolated PostgreSQL rehearsal PASS: loopback PG; regular ledger=${ledger}; empty-database apply and 036-to-042 upgrade with retained data; migration 042 repeatability; child-process resume and post-restart late-PUT cleanup; account isolation; atomic media/journal commit; late PUT recheck; simultaneous registration and cleanup; partial and unknown object retention; registered-object protection; dry-run; forced-key uniqueness; cross-process cleanup lease; interrupted-cleanup recovery; network retry/backoff; reserved-byte quotas and release; session expiry.`);
 } finally {
   await upgrade?.end().catch(() => {});
   await pool2?.end().catch(() => {});

@@ -20,7 +20,7 @@ try {
 } finally { $probe.Dispose() }
 
 $dbUser = Read-Host 'Lokaler PostgreSQL-Benutzer mit CREATEDB-Recht'
-if ([string]::IsNullOrWhiteSpace($dbUser) -or $dbUser -match '[:/@?#]') { throw 'Ungültiger lokaler PostgreSQL-Benutzername.' }
+if ([string]::IsNullOrWhiteSpace($dbUser) -or $dbUser -match '[:/@?#]') { throw 'Invalid local PostgreSQL username.' }
 $securePassword = Read-Host 'Lokales PostgreSQL-Passwort (Eingabe verborgen; leer bei Trust-Authentifizierung)' -AsSecureString
 $bstr = [IntPtr]::Zero
 $plainPassword = ''
@@ -33,8 +33,11 @@ try {
   $passwordPart = if ($plainPassword.Length) { ':' + [Uri]::EscapeDataString($plainPassword) } else { '' }
   $env:UPLOAD_SESSION_SCHEMA_TEST_DATABASE_URL = "postgresql://${userPart}${passwordPart}@${HostAddress}:${Port}/postgres"
   $env:DATABASE_SSL = 'false'
-  npm.cmd run test:upload-sessions
-  $exitCode = $LASTEXITCODE
+  Push-Location -LiteralPath (Join-Path $PSScriptRoot '..')
+  try {
+    & npm.cmd run test:upload-sessions
+    $exitCode = $LASTEXITCODE
+  } finally { Pop-Location }
 } finally {
   Remove-Item Env:UPLOAD_SESSION_SCHEMA_TEST_DATABASE_URL -ErrorAction SilentlyContinue
   if ($null -eq $previousSsl) { Remove-Item Env:DATABASE_SSL -ErrorAction SilentlyContinue } else { $env:DATABASE_SSL = $previousSsl }

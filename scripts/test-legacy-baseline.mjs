@@ -22,7 +22,8 @@ assert.deepEqual(pendingLegacyUpgradeFiles, [
   "034_twitch_eventsub_ingestion.sql",
   "035_admin_elevation.sql",
   "036_instagram_read_model.sql",
-  "037_resumable_upload_sessions.sql"
+  "037_resumable_upload_sessions.sql",
+  "042_upload_object_lifecycle.sql"
 ]);
 assert.deepEqual([...legacyBaselineFiles, ...pendingLegacyUpgradeFiles], migrationFiles);
 

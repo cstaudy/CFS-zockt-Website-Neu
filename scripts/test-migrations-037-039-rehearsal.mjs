@@ -13,7 +13,7 @@ assert.equal(process.env.GITHUB_REPOSITORY, "cstaudy/CFS-zockt-Website-Neu");
 assert.equal(process.env.GITHUB_JOB, "check");
 assert.equal(process.env.CFS_CI_DATABASE_ACCEPTANCE, "yes");
 assert.equal(process.env.DATABASE_URL, expectedUrl);
-assert.equal(migrationFiles.length, 37, "Only resumable uploads are registered; feature drafts remain unregistered");
+assert.equal(migrationFiles.length, 38, "Only resumable uploads and the object journal are registered; feature drafts remain unregistered");
 const manifest = JSON.parse(await readFile(new URL("../docs/operations/AUFTRAG_14_16_MIGRATIONEN_037_039_VORBEREITUNG.json", import.meta.url), "utf8"));
 assert.equal(manifest.status, "PREPARED_UNREGISTERED");
 assert.deepEqual(manifest.migrations.map(m => m.number), ["038","039","040"]);
@@ -24,7 +24,7 @@ for (const item of manifest.migrations) {
   assert.equal(sha(sql).toUpperCase(), item.sha256);
   draftSql.set(item.intended_filename, sql);
 }
-const files = [...migrationFiles, ...draftSql.keys()];
+const files = [...migrationFiles.slice(0, -1), ...draftSql.keys(), migrationFiles.at(-1)];
 const load = name => draftSql.has(name) ? draftSql.get(name) : loadMigrationSql(name);
 const expectedLedger = await Promise.all(files.map(async name => ({name, checksum: sha(await load(name))})));
 const nonce = randomUUID().replaceAll("-", "").slice(0, 20);
