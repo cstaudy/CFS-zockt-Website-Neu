@@ -56,6 +56,7 @@ import { listJobs, createJob, cancelJob, claimJobs, heartbeatLauncherJob, update
 import { listUserMedia, uploadUserMedia, deleteUserMedia } from "./src/user-media.js";
 import { abortUploadSession, createUploadSession, expireUploadSessions, getUploadSession, putUploadSessionPart, uploadSessionPolicy } from "./src/upload-sessions.js";
 import { finalizeUploadSession } from "./src/upload-session-finalize.js";
+import { uploadSessionHttpError } from "./src/upload-session-http-error.js";
 import { deletePanelSet, duplicatePanelSet, listPanelSets, savePanelSet } from "./src/panel-sets.js";
 import { convertMedia } from "./src/media-converter.js";
 import { listPresets, savePreset, deletePreset } from "./src/creator-presets.js";
@@ -1000,7 +1001,7 @@ async function handle(req, res) {
     const account=await requireAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});
     if(!mediaUploadsEnabled)return json(res,503,{error:"MEDIA_UPLOADS_DISABLED",reason:"DURABLE_MEDIA_STORAGE_NOT_VERIFIED"});
     try {const result=await createUploadSession(getPool(),account.id,await readJson(req));return json(res,201,{ok:true,session:result});}
-    catch(error){const code=error?.code||"UPLOAD_SESSION_UNAVAILABLE";return json(res,error?.status||503,{error:new Set(["INVALID_UPLOAD_SESSION","AUTHENTICATION_REQUIRED","UPLOAD_RESERVATION_LIMIT","ACCOUNT_STORAGE_LIMIT_REACHED","ASSET_RESERVATION_LIMIT","MEDIA_RESERVATION_LIMIT"]).has(code)?code:"UPLOAD_SESSION_UNAVAILABLE"});}
+    catch(error){const failure=uploadSessionHttpError(error,"UPLOAD_SESSION_UNAVAILABLE");return json(res,failure.status,{error:failure.error});}
   }
   const uploadSession=url.pathname.match(/^\/api\/creator\/upload-sessions\/([^/]+)(?:\/parts\/([^/]+)|\/finalize)?$/);
   if(uploadSession){
@@ -1010,21 +1011,21 @@ async function handle(req, res) {
       const partNumber=/^(0|[1-9][0-9]*)$/.test(uploadSession[2])?Number(uploadSession[2]):NaN;
       const temp=await receiveUploadTemp(req,res,"INVALID_UPLOAD_PART",uploadSessionPolicy.partBytes);if(!temp)return;
       try {const result=await putUploadSessionPart(getPool(),account.id,sessionId,partNumber,await readFile(temp.path));return json(res,200,{ok:true,session:result});}
-      catch(error){const code=error?.code||"UPLOAD_SESSION_UNAVAILABLE";const known=new Set(["INVALID_UPLOAD_PART","INVALID_UPLOAD_PART_SIZE","UPLOAD_SESSION_NOT_FOUND","UPLOAD_SESSION_EXPIRED","UPLOAD_SESSION_NOT_OPEN","UPLOAD_PART_CONFLICT"]);return json(res,error?.status||503,{error:known.has(code)?code:"UPLOAD_SESSION_UNAVAILABLE"});}
+      catch(error){const failure=uploadSessionHttpError(error,"UPLOAD_SESSION_UNAVAILABLE");return json(res,failure.status,{error:failure.error});}
       finally {await temp.cleanup();}
     }
     if(uploadSession[2]===undefined&&url.pathname===`/api/creator/upload-sessions/${uploadSession[1]}`&&method==="GET"){
       try{return json(res,200,{ok:true,session:await getUploadSession(getPool(),account.id,sessionId)});}
-      catch(error){const code=error?.code||"UPLOAD_SESSION_UNAVAILABLE";return json(res,error?.status||503,{error:new Set(["UPLOAD_SESSION_NOT_FOUND"]).has(code)?code:"UPLOAD_SESSION_UNAVAILABLE"});}
+      catch(error){const failure=uploadSessionHttpError(error,"UPLOAD_SESSION_UNAVAILABLE");return json(res,failure.status,{error:failure.error});}
     }
     if(uploadSession[2]===undefined&&url.pathname===`/api/creator/upload-sessions/${uploadSession[1]}/finalize`&&method==="POST"){
       if(!mediaUploadsEnabled)return json(res,503,{error:"MEDIA_UPLOADS_DISABLED",reason:"DURABLE_MEDIA_STORAGE_NOT_VERIFIED"});
       try {const result=await finalizeUploadSession(getPool(),req,account.id,sessionId);return result.error?json(res,result.status||400,{error:result.error}):json(res,200,result);}
-      catch(error){const code=error?.code||"UPLOAD_FINALIZE_FAILED";const known=new Set(["UPLOAD_SESSION_NOT_FOUND","UPLOAD_SESSION_EXPIRED","UPLOAD_SESSION_FINALIZING","UPLOAD_PARTS_MISSING","UPLOAD_PART_INTEGRITY_FAILED","UPLOAD_SIZE_MISMATCH","UPLOAD_CHECKSUM_MISMATCH"]);const payload={error:known.has(code)?code:"UPLOAD_FINALIZE_FAILED"};if(Array.isArray(error?.missing_parts))payload.missing_parts=error.missing_parts;return json(res,error?.status||500,payload);}
+      catch(error){const failure=uploadSessionHttpError(error,"UPLOAD_FINALIZE_FAILED",500);const payload={error:failure.error};if(Array.isArray(error?.missing_parts))payload.missing_parts=error.missing_parts;return json(res,failure.status,payload);}
     }
     if(uploadSession[2]===undefined&&url.pathname===`/api/creator/upload-sessions/${uploadSession[1]}`&&method==="DELETE"){
       try{return json(res,200,await abortUploadSession(getPool(),account.id,sessionId));}
-      catch(error){const code=error?.code||"UPLOAD_SESSION_ABORT_FAILED";return json(res,error?.status||503,{error:new Set(["UPLOAD_SESSION_NOT_FOUND","UPLOAD_SESSION_ALREADY_COMPLETED"]).has(code)?code:"UPLOAD_SESSION_ABORT_FAILED"});}
+      catch(error){const failure=uploadSessionHttpError(error,"UPLOAD_SESSION_ABORT_FAILED");return json(res,failure.status,{error:failure.error});}
     }
   }
   const mediaList=url.pathname.match(/^\/api\/creator\/media\/(videos|clips)$/);

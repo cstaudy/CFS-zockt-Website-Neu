@@ -47,9 +47,9 @@ export async function uploadAsset(req, body) {
   // Store by validated MIME, not a client-chosen filename extension.
   const stored = `${account.id}-${randomUUID()}${uploadStorageExtension(mime)}`;
   try {
-    const result = await storeUploadWithRecord(stored, body, () =>
+    const result = await storeUploadWithRecord(stored, body, objectKey =>
       registerAssetWithinQuota(getPool(), account.id, {
-        name: cleanName(original), mime, size, stored,
+        name: cleanName(original), mime, size, stored: objectKey,
         mediaType: image ? "image" : video ? "video" : "audio", category: req.uploadSessionCategory || (image ? "image" : video ? "video" : "audio"),
         uploadSessionId: req.uploadSessionId || null
       }), { contentType: mime });

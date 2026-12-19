@@ -81,10 +81,15 @@ try {
   assert.equal(createHash("sha256").update(claimed.content).digest("hex"), digest(bytes));
 
   storageRoot = join(tempRoot, "objects");
+  // The actual storage modules are initialized only after this explicit pin;
+  // inherited S3 configuration must never be reached by an isolated test.
+  process.env.ASSET_STORAGE_PROVIDER = "local";
   process.env.ASSET_UPLOAD_ROOT = storageRoot;
   const [{ storeUploadWithRecord }, { registerMediaWithinQuota }, storage] = await Promise.all([
     import("../src/upload-write.js"), import("../src/media-quota.js"), import("../src/upload-storage.js")
   ]);
+  assert.equal(storage.provider, "local", "the isolated PostgreSQL rehearsal must never contact remote object storage");
+  assert.equal(storage.uploadRoot, storageRoot, "upload bytes must remain under the owned temporary directory");
   const incomingDir = join(tempRoot, "incoming"); await mkdir(incomingDir, { recursive: true });
   const incomingPath = join(incomingDir, "fixture"); await writeFile(incomingPath, claimed.content, { flag: "wx", mode: 0o600 });
   const stored = `${accountA}-${randomUUID()}.mp4`;

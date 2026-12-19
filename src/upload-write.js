@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { createLocalUploadStorage, uploadRoot, uploadStorage } from "./upload-storage.js";
 import { isAbsolute } from "node:path";
 
@@ -26,13 +27,21 @@ export async function storeUploadWithRecord(stored, bytes, register, rootOrMetad
   const root = typeof rootOrMetadata === "string" ? rootOrMetadata : uploadRoot;
   if (rootOrMetadata && typeof rootOrMetadata === "object" && !Array.isArray(rootOrMetadata)) metadata = rootOrMetadata;
   const storage = root === uploadRoot ? uploadStorage : createLocalUploadStorage(root);
-  // The adapter must implement conditional creation. In particular, a failed
-  // duplicate key must never be treated as an object created by this request.
-  const receipt = streamedFile ? await storage.putFile(stored, bytes, metadata) : await storage.put(stored, bytes, metadata);
+  // S3-compatible services do not all enforce If-None-Match atomically. Never
+  // let two independent registration attempts address the same remote object:
+  // a fresh opaque suffix isolates both the bytes and compensation cleanup.
+  const extensionIndex = stored.lastIndexOf(".");
+  const objectKey = storage.provider === "s3"
+    ? `${stored.slice(0, Math.min(extensionIndex, 150))}-${randomUUID()}${stored.slice(extensionIndex)}`
+    : stored;
+  // The adapter sends a conditional-create header where supported. The unique
+  // per-operation key above remains the correctness boundary if the provider
+  // accepts competing conditional writes.
+  const receipt = streamedFile ? await storage.putFile(objectKey, bytes, metadata) : await storage.put(objectKey, bytes, metadata);
   try {
-    return await register();
+    return await register(objectKey);
   } catch (error) {
-    try { await storage.rollbackPut(stored, receipt); }
+    try { await storage.rollbackPut(objectKey, receipt); }
     catch (cleanupError) {
       console.error("upload_orphan_cleanup_failed", cleanupError?.code || "UNKNOWN");
     }

@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const objects = new Map();
+let ignoreConditionalWrites = false;
 const digest = value => createHash("sha256").update(value).digest("hex");
 const hmac = (key, value, encoding) => createHmac("sha256", key).update(value).digest(encoding);
 function validSignature(req, pathname) {
@@ -33,7 +34,7 @@ const server = createServer(async (req, res) => {
   if (!validSignature(req, pathname) || req.headers["x-amz-content-sha256"] !== digest(Buffer.concat(chunks))) { res.writeHead(403).end(); return; }
   if (req.method === "PUT") {
     if (req.headers["if-none-match"] !== "*") { res.writeHead(400).end(); return; }
-    if (objects.has(key)) { res.writeHead(412).end(); return; }
+    if (objects.has(key) && !ignoreConditionalWrites) { res.writeHead(412).end(); return; }
     objects.set(key, { bytes: Buffer.concat(chunks), sha: req.headers["x-amz-meta-cfs-sha256"], type: req.headers["x-amz-meta-cfs-content-type"] });
     res.writeHead(200).end(); return;
   }
@@ -73,6 +74,7 @@ Object.assign(process.env, {
 });
 try {
   const { uploadStorage } = await import(`../src/upload-storage.js?storage-ci=${Date.now()}`);
+  const { storeUploadWithRecord } = await import(`../src/upload-write.js?storage-write-ci=${Date.now()}`);
   assert.equal(uploadStorage.provider, "s3");
   const key = "123e4567-e89b-42d3-a456-426614174000-123e4567-e89b-42d3-a456-426614174123.png";
   const bytes = Buffer.from("synthetic object-storage bytes");
@@ -101,6 +103,38 @@ try {
   assert.deepEqual(Buffer.concat(rangeChunks), bytes.subarray(2, 9));
   await assert.rejects(uploadStorage.openRead(key, { start: bytes.length, end: bytes.length }), { message: "UPLOAD_RANGE_INVALID" });
   await assert.rejects(uploadStorage.put(key, bytes), { message: "UPLOAD_OBJECT_ALREADY_EXISTS" });
+  const racedKey = "123e4567-e89b-42d3-a456-426614174000-123e4567-e89b-42d3-a456-426614174126.png";
+  ignoreConditionalWrites = true;
+  const [raceOne, raceTwo] = await Promise.all([
+    uploadStorage.put(racedKey, Buffer.from("first concurrent body")),
+    uploadStorage.put(racedKey, Buffer.from("second concurrent body"))
+  ]);
+  assert.equal(raceOne.created && raceTwo.created, true,
+    "provider-race fixture documents that both same-key conditional PUTs may report success");
+  assert(["first concurrent body", "second concurrent body"].includes((await uploadStorage.get(racedKey)).bytes.toString()));
+  await uploadStorage.delete(racedKey);
+
+  const preferredKey = "123e4567-e89b-42d3-a456-426614174000-123e4567-e89b-42d3-a456-426614174127.png";
+  const losingBytes = Buffer.from("failed registration body");
+  const winningBytes = Buffer.from("successful registration body");
+  const failedRegistration = new Error("synthetic metadata transaction failed");
+  const [loser, winner] = await Promise.allSettled([
+    storeUploadWithRecord(preferredKey, losingBytes, async objectKey => {
+      assert.notEqual(objectKey, preferredKey);
+      throw failedRegistration;
+    }),
+    storeUploadWithRecord(preferredKey, winningBytes, async objectKey => {
+      assert.notEqual(objectKey, preferredKey);
+      return { objectKey };
+    })
+  ]);
+  assert.equal(loser.status, "rejected");
+  assert.equal(loser.reason, failedRegistration);
+  assert.equal(winner.status, "fulfilled");
+  assert.notEqual(winner.value.objectKey, preferredKey);
+  assert.deepEqual((await uploadStorage.get(winner.value.objectKey)).bytes, winningBytes,
+    "compensation for one failed writer cannot delete/replace a concurrent registered object");
+  ignoreConditionalWrites = false;
   objects.get(key).bytes = Buffer.from("tampered synthetic bytes");
   await assert.rejects(uploadStorage.get(key), { message: "UPLOAD_INTEGRITY_CHECK_FAILED" });
   const tamperedRead = await uploadStorage.openRead(key);
