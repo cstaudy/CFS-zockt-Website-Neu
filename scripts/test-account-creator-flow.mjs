@@ -10,7 +10,7 @@ import { createServer } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { access, writeFile, unlink, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { uploadRoot } from '../src/upload-storage.js';
+import { uploadRoot, uploadStorage } from '../src/upload-storage.js';
 
 // Never run destructive acceptance tests on a production or staging DB.
 const databaseUrl = process.env.DATABASE_URL || '';
@@ -1621,8 +1621,37 @@ try {
           'Synthetic database constraint failure must fail the request');
         assert.equal(rejected.data.error, 'INTERNAL_SERVER_ERROR',
           'Database failure details must not leak to the client');
+        const afterFailure = (await readdir(uploadRoot)).sort();
+        const newFiles = afterFailure.filter(file => !before.includes(file));
+        const objectKey = newFiles.find(file => !file.startsWith('.'));
+        assert(objectKey, 'A failed persistent registration must retain a journal-addressable object until cleanup');
+        assert.deepEqual(newFiles, storedObjectFiles(objectKey),
+          'Only the failed upload object and its local metadata may remain');
+        const journal = await testPool.query(
+          'select state, account_id, owner_id, registered_record_id from creator_upload_object_writes where object_key=$1',
+          [objectKey]
+        );
+        assert.equal(journal.rows.length, 1, 'Failed bytes must have a durable cleanup journal entry');
+        assert.equal(journal.rows[0].state, 'cleanup_pending',
+          'Rejected registration must move its journal entry into controlled cleanup');
+        assert.equal(journal.rows[0].account_id, created.data.account.id);
+        assert.equal(journal.rows[0].owner_id, created.data.account.id);
+        assert.equal(journal.rows[0].registered_record_id, null,
+          'Rejected registration must not claim a registered media row');
+        const metadata = await testPool.query(
+          `select exists(select 1 from ${scenario.table} where storage_path=$1) as registered`,
+          [objectKey]
+        );
+        assert.equal(metadata.rows[0].registered, false,
+          'Rejected database insert must not leave a media metadata record');
+        const inaccessible = await request('GET', '/assets/uploads/' + objectKey,
+          { cookie: login.cookie });
+        assert.equal(inaccessible.status, 404,
+          'A cleanup-pending object must remain inaccessible without a registered media row');
+        assert.equal(await uploadStorage.delete(objectKey), true,
+          'The isolated test must remove its own exact failed object after verifying journal protection');
         assert.deepEqual((await readdir(uploadRoot)).sort(), before,
-          'A rejected database insert must leave no orphan upload bytes');
+          'Isolated test cleanup must remove the exact failed upload bytes');
       } finally {
         await testPool.query(
           `alter table ${scenario.table} drop constraint ${scenario.constraint}`);
