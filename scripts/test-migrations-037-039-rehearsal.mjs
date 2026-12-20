@@ -95,8 +95,8 @@ try {
   assert.deepEqual(await ledger(target),expectedLedger);
   const newTables = await tables(target);
   const added = newTables.filter(n=>!oldTables.includes(n)).sort();
-  assert.deepEqual(added,manifest.migrations.flatMap(m=>m.tables).sort());
-  assert.equal(newTables.length,oldTables.length+16);
+  assert.deepEqual(added,[...manifest.migrations.flatMap(m=>m.tables),"creator_upload_object_writes"].sort());
+  assert.equal(newTables.length,oldTables.length+17);
   assert.deepEqual(await fingerprints(target,oldColumns),before);
   const fbDefault = (await target.query("select column_default from information_schema.columns where table_schema='public' and table_name='creator_public_visibility' and column_name='facebook_enabled'")).rows[0];
   assert.equal(fbDefault?.column_default,"false");
@@ -109,7 +109,7 @@ try {
   assert.deepEqual(await fingerprints(target,allColumns),upgraded);
   assert.deepEqual(await ledger(source),expectedLedger.slice(0,37));
   assert.deepEqual(await fingerprints(source,oldColumns),before);
-  evidence = {status:"PASS",postgres_version:version,source_ledger:37,restored_upgraded_ledger:40,checksums_verified:40,added_tables:added.length,application_tables:newTables.length-1,synthetic_dump_bytes:archive.length,synthetic_dump_sha256:sha(archive),restore_verified:true,existing_rows_preserved:true,repeat_noop:true,source_unchanged:true,runtime_manifest_registered_for_upload_sessions:true,feature_drafts_still_unregistered:true};
+  evidence = {status:"PASS",postgres_version:version,source_ledger:37,restored_upgraded_ledger:41,checksums_verified:41,added_tables:added.length,application_tables:newTables.length-1,synthetic_dump_bytes:archive.length,synthetic_dump_sha256:sha(archive),restore_verified:true,existing_rows_preserved:true,repeat_noop:true,source_unchanged:true,runtime_manifest_registered_for_upload_sessions:true,feature_drafts_still_unregistered:true};
 } finally {
   await source?.end();
   await target?.end();
