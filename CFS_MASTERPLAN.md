@@ -1,0 +1,94 @@
+﻿# CFS_Zockt Creator Suite – Masterplan
+
+Stand 20.12.2026 · Konsolidierte Übergabefassung für VS Code
+
+## Ziel und Grenzen
+
+Die Suite unterstützt kleinere Creator und Communitys mit verbundenen, verständlichen Werkzeugen. Sicherheit, Stabilität und Bedienbarkeit haben Vorrang. Bestehende Implementierungen weiterverwenden. Zusätzliche Kosten bleiben bei 0 Euro. CFScord bleibt separat.
+
+Keine eigenmächtigen Deployments, Produktionsänderungen, öffentlichen Testveröffentlichungen oder Anbieter-Reviews. Keine Öffnung des Medien-Sicherheitsgates ohne ausdrückliche Betriebsfreigabe. Commerce und zusätzliche KI-Dienste bleiben zurückgestellt.
+
+## Nachweisbasis
+
+- Lokaler geprüfter RC `3588bd4835c21a96fe46a71e0c1dcf355795bf40`, privates Bundle und isolierte PostgreSQL-/Neon-Abnahme gemäß `outputs/neon-final-3588bd4/BERICHT-B-NEON-STORAGE-ABSCHLUSS.md`.
+- Staging läuft laut Render-Deployment auf `8f94d3fec49e0cb1c183d3c2897874ce4af35b67`, Branch `codex/platform-design-20261212`. Der RC ist damit noch nicht auf diesem Host abgenommen.
+- Website-Inventar und 56-Seiten-Matrix in `outputs/website-analysis-20261219/`. Die damalige HTTP-Prüfung fand 52/60 Ziele auf der offiziellen Domain und 60/60 auf Staging. Die acht 404-Ziele sind historische Befunde und müssen am freigegebenen Zielstand erneut geprüft werden.
+- YouTube-Staging wurde mit OAuth-Variablen neu bereitgestellt. Beide Google-Testkonten sind in der Zielgruppe sichtbar. Zwei frische Autorisierungen scheiterten mit `YOUTUBE_OAUTH_STATE_INVALID`. Ein erfolgreicher Kanalabruf ist nicht nachgewiesen.
+- Bisherige Fachpläne in `docs/PROVIDER_INTEGRATIONS_MASTERPLAN.md` und `docs/operations/GESAMTABNAHME_MASTERPLAN.md` bleiben erhalten. Ihre älteren Statusangaben werden durch neuere datierte Nachweise präzisiert.
+
+## Statusregeln
+
+`BESTANDEN` gilt nur für den genannten Test und die genannte Umgebung. `TEILWEISE` bezeichnet vorhandenen Code mit offenen Nachweisen. `OFFEN` bezeichnet eine ausstehende Aufgabe, `GEPLANT` eine noch nicht abgenommene Erweiterung und `PAUSIERT` eine bewusst nicht freigegebene Funktion. Gespeicherte Zugangskonfigurationen allein belegen keine erfolgreiche Provider-Verbindung.
+
+## Priorisierte Aufgaben
+
+| ID | Phase / Status | Aufgabe und Abnahmekriterium | Nachweis / Abhängigkeit |
+|---|---|---|---|
+| P1-01 | 1 · BESTANDEN lokal | RC und Sicherung erhalten. Originalharness und gezielte Storage-Prüfungen nicht ohne relevante Änderungen wiederholen. | Neon-Abschlussbericht, RC `3588bd4`; Storage-GO nur für begrenzte geschlossene Beta. |
+| P1-02 | 1 · OFFEN | Zielhost und RC eindeutig zuordnen. Nach gesonderter Deployment-Freigabe Commit, Migrationen, Rollback, Health/Readiness und alle 56 Seiten prüfen. Acht frühere 404-Ziele gezielt nachprüfen. | `VOLLSTAENDIGE-GESAMTANALYSE.md`, `public-http.json`; keine ungeprüfte Produktionsmigration. |
+| P1-03 | 1 · OFFEN | Sicherheitsklassifizierung, betroffene Schlüsselrotationen und Rechtsfreigaben mit Betreiber dokumentieren. Geschlossene Registrierung und deaktivierte Uploads für eingeschränkte Vorschau nachweisen. | Betreiberfreigaben erforderlich; Mediengate bleibt geschlossen. |
+| P1-04 | 1 · TEILWEISE | Authentifizierte Staging-Abnahme mit synthetischen Konten, Rollen, Kontentrennung, mobilen Ansichten und Projekt-Persistenz. Testwerkzeugfehler getrennt erfassen. | Lokale Vertragsprüfungen im Gesamtbericht; Zielhost-Abnahme nach Freigabe. |
+| P2-01 | 2 · TEILWEISE | Rollen, MFA, Sitzungen, Recovery, Sperren, Einladungen und Quoten serverseitig abnehmen. Fremde Konten dürfen keine privaten Ressourcen lesen oder ändern. | Lokale MFA-/Recovery-Verträge; echte Zustellung und Zielhost noch gesondert prüfen. |
+| P2-02 | 2 · GEPLANT | Zentrale Administration mit Funktionsschaltern, Audit, Moderation, Support, Monitoring und datenschutzgerechter Nutzungserfassung vervollständigen. Notabschaltung und Rücknahme testen. | P2-01, Betreiberentscheidungen. |
+| P3-01 | 3 · TEILWEISE | YouTube-OAuth-State gezielt beheben. Startantwort, Cookie-Präsenz bei Callback, PKCE und einmaligen DB-Verbrauch ohne geheime Werte prüfen. Zwei Konten und Fehlerfälle testen, danach realen Kanal lesend synchronisieren. | `src/youtube.js` `startYouTube`/`finishYouTube`, `src/provider-oauth.js`, `src/auth.js`; Google-Testnutzer bestätigt, State-Fehler zweimal reproduziert. Keine Schutzprüfung abschalten. |
+| P3-02 | 3 · TEILWEISE | Twitch, TikTok, Discord und Meta einzeln abnehmen. Scopes, Refresh, Trennung, reale Daten und Berechtigungsfehler belegen. EventSub, Discord-Bot und Publishing separat freigeben. | Vorhandene Provider-Adapter und frühere Sandbox-Nachweise; TikTok-Review separat, keine Einreichung. |
+| P3-03 | 3 · TEILWEISE | PlayStation nur aus autorisierter Launcher-/Importquelle; OBS lokal authentifiziert und netzbegrenzt; E-Mail-Zustellung und Launcher-Gerätebindung praktisch prüfen. | Bestehende Verträge; keine unautorisierte PSN-Direktabfrage oder Streamstarts. |
+| P3-04 | 3 · GEPLANT | Integration Center vereinheitlichen. Verbinden, Trennen, letzte Synchronisierung, Scopes, Fehler und Kontingente mit belegten Providerzuständen anzeigen. | P3-01 bis P3-03; öffentliche Projektion separat freigeben. |
+| P4-01 | 4 · TEILWEISE | Dashboard, Projektverwaltung und Navigation vereinheitlichen. Erstellen, Speichern, Neuladen und Wiederöffnen mit Eigentümerprüfung abnehmen. | P1-04, P2-01; bestehende Creator-Vertragstests. |
+| P5-01 | 5 · TEILWEISE | Widget Studio, Universal Builder und Overlay-Funktionen im Design Studio zusammenführen. Referenzen, Ebenen, Speicherung, Vorschau, Veröffentlichung und Löschung prüfen. | Frühere Widget-/Scene-Verträge und Design-Studio-Abnahme; Rückfall auf bestehende Editoren erhalten. |
+| P6-01 | 6 · TEILWEISE | Cut, Audio und Converter als Media Studio verbinden. Eigene Assets, Timeline, Export und dekodierbare Ergebnisse prüfen. | Bestehender Audio-zu-Cut-Pfad; Speicherfreigabe und lokale FFmpeg-Laufzeit erforderlich. Raster-Overlays sind nicht dynamisch. |
+| P7-01 | 7 · TEILWEISE | Stream Maker, Scene/Stream Studio, Launcher, OBS und Multistream koordinieren. Lokalen Preflight, Szenen und sichere Gerätebindung nachweisen. | P3-03, isoliertes OBS-Profil; keine öffentlichen Teststreams. |
+| P8-01 | 8 · GEPLANT | Creator Planner, Multi-Publisher und Historie verbinden. Zielkonten, Vorschau, explizite Bestätigung, idempotente Aufträge und Wiederaufnahme abnehmen. | P3-04 und separate Anbieterfreigaben; bei fehlender offizieller API manueller Export. Keine Testveröffentlichungen. |
+| P9-01 | 9 · TEILWEISE | Video Analyzer und datenschutzgerechte Website-Analytics auf belegte Daten begrenzen. Fehlende Kennzahlen leer lassen. Lokale Videoanalyse mit FFmpeg prüfen. | P3-04, P6-01; zusätzliche Analytics-Scopes gesondert freigeben. |
+| P10-01 | 10 · PAUSIERT | CFS AI und Website Analyzer erst nach eigenem Nutzen-, Datenschutz- und Kostenentscheid aktivieren. Lokale Vorschläge überprüfbar kennzeichnen. | Kein eigenes großes Sprachmodell; keine erfundenen Analysewerte. |
+| P11-01 | 11 · GEPLANT | Mobile Administration responsiv und barrierearm abnehmen. Rollen, Sicherheitsstatus und Notabschaltung auch mobil prüfen. | P2-02; serverseitige Rechte unverändert. Keine nativen Apps geplant. |
+| P12-01 | 12 · PAUSIERT | Weitere offiziell unterstützte Provider nur bei belegtem Nutzen aufnehmen. Kick, Custom RTMP und manuelle Alternativen bewerten. | Einzelne Freigaben, kostenlose Kontingente und Sicherheitsprüfung. |
+
+## Bewusst zurückgestellt
+
+Eigenes Videoportal, soziales Netzwerk, Cloud-Streaming, professionelle Schnitt-/Tonstudio-Konkurrenz, großes eigenes KI-Modell, native Mobil-Apps und eigenes Zahlungssystem sind derzeit außerhalb des Umfangs. Shop/Commerce, PayPal-Zahlungen, zusätzliche Publishing- und Live-Rechte bleiben geplante Einzelentscheidungen. Vorhandene Funktionen bleiben erhalten.
+
+## Aktueller kompakter Plan für Phase 1
+
+1. **B** bestätigt bestehende Sicherheits- und Rechtsnachweise mit dem Betreiber und hält den RC geschützt. Keine erneute Storage-Abnahme ohne Änderung.
+2. **A** übernimmt diesen Plan in den zentralen Projektstand, klärt den YouTube-State-Fehler mit gezieltem Regressionstest und benennt den exakten Zielcommit samt Rückfallstand. Keine Cookie- oder Tokenwerte protokollieren.
+3. **Betreiber** entscheidet über konkretes Staging-Deployment und dessen Konfiguration. Production und öffentliche Medien bleiben gesperrt.
+4. **B** prüft nach Freigabe die Zielversion, Seiten, Anmeldung, Kontentrennung, Kernflüsse und den YouTube-Callback mit einem autorisierten Testkonto. Erst danach weitere Phasen priorisieren.
+
+## Übergabe des YouTube-Befunds
+
+`YOUTUBE_OAUTH_STATE_INVALID` entsteht vor dem Datenbankverbrauch im Vergleich des Callback-States mit dem Cookie. Der Start setzt zwei Secure-/HttpOnly-/SameSite=Lax-Cookies und antwortet mit 302. Der tatsächliche Empfang und die Weitergabe der beiden Set-Cookie-Header auf Render sind noch ungeklärt. Prüfen, ob Start und Callback denselben Host und Browserkontext verwenden, ob ein weiterer Start den Cookie überschreibt und ob die Header getrennt ausgeliefert werden. Diagnose nur als Präsenz-/Vergleichsstatus. State, PKCE, Accountbindung und Einmalverbrauch bleiben verpflichtend. Keine weiteren Autorisierungsversuche bis zur gezielten Diagnose.
+
+## Persönliche Entscheidungen
+
+Nur erforderliche Sicherheits-/Rechtsfreigaben, konkrete Staging- und spätere Betriebsfreigabe sowie einzelne zusätzliche Provider-Berechtigungen oder Veröffentlichungen. Keine automatische Freigabe durch diesen Plan.
+
+## Fortschrittsnachtrag – 20.12.2026
+
+### Phase 1 – Website-Grundlage
+
+- **P1-01 – BESTANDEN lokal:** RC `3588bd4835c21a96fe46a71e0c1dcf355795bf40` bleibt durch den lokalen Tag `website-1.0-rc-pg-pass-3588bd4` und privates Bundle gesichert. PC-Codex bestätigte das vollständige unveränderte PostgreSQL-Originalharness; dieser Nachweis wird nicht erneut ausgeführt.
+- **P1-02 – OFFEN:** Der RC ist nicht auf dem Staging-Host abgenommen. Historische 404-Befunde bleiben bis zur genehmigten Zielhostprüfung offen; aktueller Zielcommit, aktive Render-Referenz und Rollbackziel müssen vor einer Freigabe erfasst werden.
+- Die acht am 19.12. gemeldeten offiziellen 404-Routen (`/pages/analytics.html`, `/pages/creator-planner.html`, `/pages/instagram.html`, `/pages/media-converter.html`, `/pages/shop-admin.html`, `/pages/social.html`, `/pages/website-studio.html`, `/pages/youtube.html`) existieren sämtlich im geprüften RC. Der lokale HTML-/Static-Boundary-Check bestand. Das spricht für eine Bereitstellungsstandabweichung, beweist sie aber nicht; HTTP auf dem Zielhost bleibt offen.
+- **P1-03 – OFFEN:** Persönliche Gitleaks-Klassifizierung/Rotation und Rechtsfreigaben sind nicht durch lokale Codeprüfung ersetzbar. Uploads bleiben deaktiviert.
+- **P1-04 – TEILWEISE:** Lokale Vertrags- und Gesamttests bestehen; authentifizierte Staging-Prüfung mit Testkonten und Projektpersistenz ist noch nicht erfolgt.
+
+### YouTube-OAuth – lokale Korrektur, Zielhost noch offen
+
+- Codevergleich `8f94d3f` ↔ RC `3588bd4`: `src/youtube.js`, `src/provider-oauth.js` und `src/auth.js` waren in den relevanten Bereichen unverändert.
+- Bestätigte Implementierungslücken: ein globales Cookiepaar für alle YouTube-Versuche erlaubte Überschreiben paralleler Flows; `startYouTube()` prüfte nicht, ob der besuchte Website-Origin zum Callback-Origin passt. Cookieattribute und das Setzen eines `Set-Cookie`-Arrays sind im Anwendungscode korrekt; tatsächliche Render-Auslieferung der Header ist nicht nachgewiesen.
+- Die vorherige PC-Meldung nennt `/api/auth/youtube/callback`; der OAuth-Helper erzeugt und validiert `/auth/youtube/callback`, während der Server beide Pfade routet. Diese Abweichung muss mit der tatsächlichen Laufzeitkonfiguration und dem Google-Portal abgeglichen werden. Der Pfadunterschied allein erklärt keinen Ausfall eines Cookies mit `Path=/`.
+- Auf Branch `fix/youtube-oauth-state-20261220`, Commit `0f832c0405dda93f507830857d88305ad06b675c`: State-/PKCE-Cookies sind pro Versuch getrennt; abweichender Start-Origin wird fail-closed abgelehnt. Die Callbackdiagnose enthält nur Request-ID, boolesche Präsenz-/Vergleichswerte, Originstatus und Pfade. State, PKCE, Ablauf, Einmalverbrauch und Kontobindung bleiben aktiv.
+- **Testergebnis:** gezielte YouTube-OAuth-, Provider-, Request-ID- und Logschutztests bestanden; `npm.cmd run check` Exitcode 0. Kein echter Google-Aufruf und keine Stagingbereitstellung.
+- Andere Provider besitzen teils dieselbe statische Cookie-Struktur und könnten parallele gleichartige Flows überschreiben. Sie blieben unverändert, weil für sie kein Fehlernachweis vorliegt.
+
+### Übergabe an PC-Codex – praktische YouTube-Abnahme
+
+1. Vor dem Test den tatsächlich laufenden Staging-Commit und den genehmigten Dienst bestätigen; diesen lokalen Commit nicht als bereitgestellt annehmen.
+2. Ohne Werte offenzulegen bestätigen, dass `APP_BASE_URL`, `YOUTUBE_REDIRECT_URI` und der öffentliche Start-/Callbackhost denselben Origin verwenden. Der exakte Google-Portal-Rückruf muss dem vom Server erzeugten Pfad `/auth/youtube/callback` entsprechen. Die bisher beobachtete `/api/auth/youtube/callback`-Adresse vorab auflösen.
+3. Nach gesonderter Freigabe mit einem bestätigten synthetischen Testkonto starten. Je Flow zwei getrennte `Set-Cookie`-Header, host-only/secure/lax-Attribute und Rückkehr zum Integrationsbereich prüfen. Request-ID und bereinigte Diagnosekorrelation sichern; niemals Cookies, State, Code, Token oder vollständige Callback-URL exportieren.
+4. Zweites bestätigtes Testkonto separat prüfen; danach State-Manipulation, fehlenden PKCE-Verifier und Replay nur in der isolierten Testumgebung abnehmen. Echte Google-Autorisierung und Kanalabruf bleiben bis zur Stagingfreigabe offen.
+
+### Staging- und Rollbackstatus
+
+Kein Push oder Deployment wurde ausgeführt. Vor einer späteren ausdrücklichen Stagingfreigabe den aktuellen Live-Commit/Deploy als Rücknahmepunkt festhalten, nur den Integrationsbranch per PR samt vollständiger CI prüfen, Datenbankmigrationen ausschließen und anschließend Health, Readiness, geschlossene Registrierung, deaktivierte Uploads sowie die betroffenen Routen prüfen. Das Rollbackziel ist der unmittelbar zuvor bestätigte Live-Deploy, nicht eine vermutete lokale Referenz.
