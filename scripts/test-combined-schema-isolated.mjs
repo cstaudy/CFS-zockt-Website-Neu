@@ -9,7 +9,7 @@ const raw=String(process.env.DATABASE_URL||"");
 if(process.env.CFS_COMBINED_SCHEMA_ACCEPTANCE!=="yes")throw Error("Explicit disposable schema test opt-in required.");
 const u=new URL(raw);
 if(!["127.0.0.1","localhost","::1"].includes(u.hostname)||/render\.com|neon\.tech|supabase\.co/i.test(raw))throw Error("Loopback PostgreSQL only.");
-assert.equal(migrationFiles.length,38);
+assert.equal(migrationFiles.length,38);assert.equal(migrationFiles.at(-1),"042_upload_object_lifecycle.sql");
 const manifest=JSON.parse(await readFile(new URL("../docs/operations/AUFTRAG_14_16_MIGRATIONEN_037_039_VORBEREITUNG.json",import.meta.url),"utf8"));
 assert.equal(manifest.status,"PREPARED_UNREGISTERED");
 const drafts=[...manifest.migrations.map(x=>({n:x.number,f:x.intended_filename,p:x.source_draft,sha:x.sha256})),{n:"041",f:"041_beta_test_sessions.sql",p:"docs/operations/BETA_TEST_SESSIONS_MIGRATION_040_DRAFT.sql"}];
@@ -50,7 +50,7 @@ const m=new pg.Client({connectionString:adminUrl.toString(),ssl,connectionTimeou
 try{
  await m.connect();const ver=Number((await m.query("show server_version_num")).rows[0].server_version_num);assert(ver>=180000&&ver<190000);
  for(const n of[sourceName,restoreName]){await m.query("create database "+qi(n));made.push(n);}
- src=clientFor(sourceName);await src.connect();await applyMigrations(src,migrationFiles,loadMigrationSql);
+ src=clientFor(sourceName);await src.connect();await applyMigrations(src,migrationFiles.slice(0,-1),loadMigrationSql);
  const email="cfs040-"+nonce+"@invalid.local",account=(await src.query("insert into accounts(email,display_name,role) values($1,'Synthetic baseline','creator') returning id",[email])).rows[0].id;
  await src.query("insert into provider_sync_states(account_id,provider,state,source) values($1,'twitch','not_connected','schema-040-fixture')",[account]);
  const project=(await src.query("insert into creator_projects(account_id,kind,name) values($1,'widget','Retained creator project') returning id",[account])).rows[0].id,before=await fp(src);
@@ -59,10 +59,10 @@ try{
  const dump=pgtool("pg_dump",[...toolArgs,"--dbname",sourceName,"--format=custom","--no-owner","--no-acl","--no-password"]);assert(dump.length);
  pgtool("pg_restore",[...toolArgs,"--dbname",restoreName,"--no-owner","--no-acl","--exit-on-error","--no-password"],dump);
  dst=clientFor(restoreName);await dst.connect();assert.deepEqual(await ledger(dst),await ledger(src));assert.deepEqual(await names(dst),await names(src));assert.deepEqual(await fp(dst),before);
- await applyMigrations(dst,files,load);let led=await ledger(dst);assert.equal(led.length,41);
+ await applyMigrations(dst,files,load);let led=await ledger(dst);assert.equal(led.length,42);
  for(let i=0;i<files.length;i++){assert.equal(led[i].name,files[i]);assert.equal(led[i].checksum,hash(await load(files[i])));}
- const sourceNames=await names(src);const added=(await names(dst)).filter(x=>!sourceNames.includes(x)).sort(),expected=[...manifest.migrations.flatMap(x=>x.tables),"beta_test_sessions","beta_test_session_steps"].sort();
- assert.deepEqual(added,expected);assert.equal(added.length,18);await assertBaselineRowsPreserved(dst,before);
+ const sourceNames=await names(src);const added=(await names(dst)).filter(x=>!sourceNames.includes(x)).sort(),expected=[...manifest.migrations.flatMap(x=>x.tables),"beta_test_sessions","beta_test_session_steps","creator_upload_object_writes"].sort();
+ assert.deepEqual(added,expected);assert.equal(added.length,19);await assertBaselineRowsPreserved(dst,before);
  await applyMigrations(dst,files,load);assert.deepEqual(await ledger(dst),led);await assertBaselineRowsPreserved(dst,before);
  const acct=(await dst.query("select id from accounts where email=$1",[email])).rows[0].id,outsider=(await dst.query("insert into accounts(email,display_name,role) values($1,'Outsider','creator') returning id",["out-"+nonce+"@invalid.local"])).rows[0].id;
  const cohort=(await dst.query("insert into beta_cohorts(name,status,feature_key) values('Combined isolated','active','combined:test') returning id")).rows[0].id;
@@ -93,7 +93,7 @@ try{
  await assert.rejects(()=>applyMigrations(dst,[...files,"041_intentional_failure.sql"],async f=>f==="041_intentional_failure.sql"?bad:load(f)));
  assert.deepEqual(await ledger(dst),old);assert.equal((await dst.query("select to_regclass('public.cfs_should_rollback') as n")).rows[0].n,null);
  assert.deepEqual(await fp(src),before);
- result={result:"PASS",postgres_major:18,baseline_ledger:37,candidate_ledger:41,candidate_checksums:candidateChecksums,added_tables:added.length,added_table_names:added,dump_restore:"PASS",baseline_data_preserved:true,repeat_noop:true,failure_rollback:true,evidence_survives_member_removal:true,cohort_delete_restricted:true,account_delete_cascade:true,creator_website_beta_interaction:"PASS",runtime_manifest_stays_at_37:true};
+ result={result:"PASS",postgres_major:18,baseline_ledger:37,candidate_ledger:42,candidate_checksums:candidateChecksums,added_tables:added.length,added_table_names:added,dump_restore:"PASS",baseline_data_preserved:true,repeat_noop:true,failure_rollback:true,evidence_survives_member_removal:true,cohort_delete_restricted:true,account_delete_cascade:true,creator_website_beta_interaction:"PASS",runtime_manifest_stays_at_37:true};
 }finally{
  await src?.end().catch(()=>{});await dst?.end().catch(()=>{});
  const dropped=[];try{for(const n of [...made].reverse()){await m.query("drop database "+qi(n)+" with (force)");assert.equal((await m.query("select 1 from pg_database where datname=$1",[n])).rowCount,0);dropped.push(n);}}finally{await m.end().catch(()=>{});}
