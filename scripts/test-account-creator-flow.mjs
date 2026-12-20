@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { request as httpRequest } from 'node:http';
 import { randomUUID } from 'node:crypto';
 const ciLauncherSecret = 'ci-bridge-local-only-secret-for-sync-tests';
 const ciDeviceSigningSecret = 'ci-device-signing-secret-for-local-only-tests';
@@ -981,20 +982,36 @@ try {
   const filesBeforeChunked = await uploadFilesIfPresent();
   let chunkIndex = 0;
   const chunkSizes = [8 * 1024 * 1024, 8 * 1024 * 1024, 1];
-  const chunkedResponse = await fetch(base + '/api/creator/widget-studio/assets', {
-    method: 'POST',
-    headers: { origin: base, cookie: login.cookie, 'content-type': 'image/png' },
-    body: new ReadableStream({
-      pull(controller) {
-        if (chunkIndex === chunkSizes.length) return controller.close();
-        controller.enqueue(new Uint8Array(chunkSizes[chunkIndex++]));
+  const chunkedResponse = await new Promise((resolve, reject) => {
+    const target = new URL(base + '/api/creator/widget-studio/assets');
+    const client = httpRequest(target, {
+      method: 'POST',
+      headers: {
+        origin: base,
+        cookie: login.cookie,
+        'content-type': 'image/png',
+        'transfer-encoding': 'chunked'
       }
-    }),
-    duplex: 'half', signal: AbortSignal.timeout(60000)
+    }, response => {
+      let body = '';
+      response.setEncoding('utf8');
+      response.on('data', chunk => { body += chunk; });
+      response.on('end', () => resolve({ status: response.statusCode, data: body }));
+    });
+    client.setTimeout(60000, () => client.destroy(new Error('Chunked upload response timed out')));
+    client.on('error', reject);
+    (async () => {
+      for (const size of chunkSizes) {
+        if (!client.write(Buffer.alloc(size))) {
+          await new Promise(resolveDrain => client.once('drain', resolveDrain));
+        }
+      }
+      client.end();
+    })().catch(reject);
   });
   assert.equal(chunkedResponse.status, 413,
-    'Chunked authenticated upload beyond 16 MiB must return HTTP 413');
-  assert.deepEqual(await chunkedResponse.json(), { error: 'PAYLOAD_TOO_LARGE' });
+    'an over-limit chunked body must fail before persistence');
+  assert.deepEqual(JSON.parse(chunkedResponse.data), { error: 'PAYLOAD_TOO_LARGE' });
   assert.deepEqual(await uploadFilesIfPresent(), filesBeforeChunked,
     'Oversized chunked upload must not create files');
   const assetsAfterChunked = await request('GET', '/api/creator/widget-studio/assets',
