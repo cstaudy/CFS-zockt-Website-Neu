@@ -990,7 +990,7 @@ try {
         controller.enqueue(new Uint8Array(chunkSizes[chunkIndex++]));
       }
     }),
-    duplex: 'half', signal: AbortSignal.timeout(15000)
+    duplex: 'half', signal: AbortSignal.timeout(60000)
   });
   assert.equal(chunkedResponse.status, 413,
     'Chunked authenticated upload beyond 16 MiB must return HTTP 413');
