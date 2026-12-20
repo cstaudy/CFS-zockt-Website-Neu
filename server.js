@@ -139,7 +139,7 @@ async function receiveUploadTemp(req, res, sizeError, maxBytes = maxBufferedUplo
   }
   try { return await receiveRawToTemp(req, maxBytes); }
   catch (error) {
-    if (error?.message === "UPLOAD_CLIENT_ABORTED" || req.destroyed || res.destroyed) return null;
+    if (error?.message === "UPLOAD_CLIENT_ABORTED" || req.aborted || (req.destroyed && req.complete !== true) || res.destroyed) return null;
     if (error?.message === "PAYLOAD_EMPTY") {
       json(res, 400, { error: sizeError });
       return null;
