@@ -113,7 +113,11 @@ export async function receiveRawToTemp(req, maxBytes = maxBufferedUploadBytes, {
   if (!Number.isSafeInteger(maxBytes) || maxBytes < 1) throw new RangeError("INVALID_RAW_BODY_LIMIT");
   if (!Number.isSafeInteger(queueTimeoutMs) || queueTimeoutMs < 1 ||
       !Number.isSafeInteger(uploadTimeoutMs) || uploadTimeoutMs < 1) throw new RangeError("INVALID_UPLOAD_TIMEOUT");
-  const declared = Number(req.headers["content-length"]);
+  const contentLength = req.headers["content-length"];
+  const declared = Number(contentLength);
+  if (contentLength !== undefined && Number.isFinite(declared) && declared === 0) {
+    throw uploadError("PAYLOAD_EMPTY", 400);
+  }
   if (Number.isFinite(declared) && declared > maxBytes) {
     req.resume();
     throw uploadError("PAYLOAD_TOO_LARGE", 413);
