@@ -132,6 +132,7 @@ export async function receiveRawToTemp(req, maxBytes = maxBufferedUploadBytes, {
   const prefixParts = [];
   let prefixSize = 0;
   let size = 0;
+  let tooLarge = false;
   let timedOut = false;
   const controller = new AbortController();
   const uploadTimer = setTimeout(() => {
@@ -139,8 +140,12 @@ export async function receiveRawToTemp(req, maxBytes = maxBufferedUploadBytes, {
     controller.abort();
   }, uploadTimeoutMs);
   const meter = new Transform({ transform(chunk, _encoding, callback) {
+    if (tooLarge) return callback();
+    if (chunk.length > maxBytes - size) {
+      tooLarge = true;
+      return callback();
+    }
     size += chunk.length;
-    if (size > maxBytes) return callback(uploadError("PAYLOAD_TOO_LARGE", 413));
     hash.update(chunk);
     if (prefixSize < 64 * 1024) {
       const sample = Buffer.from(chunk.subarray(0, 64 * 1024 - prefixSize));
@@ -152,6 +157,7 @@ export async function receiveRawToTemp(req, maxBytes = maxBufferedUploadBytes, {
   try {
     await writeFile(ownerMarker, "cfs-zockt-website3\n", { flag: "wx", mode: 0o600 });
     await pipeline(req, meter, createWriteStream(path, { flags: "wx", mode: 0o600 }), { signal: controller.signal });
+    if (tooLarge) throw uploadError("PAYLOAD_TOO_LARGE", 413);
     if (size < 1) throw uploadError("PAYLOAD_EMPTY", 400);
     let cleaned = false;
     return { path, size, sha256: hash.digest("hex"), prefix: Buffer.concat(prefixParts, prefixSize),
