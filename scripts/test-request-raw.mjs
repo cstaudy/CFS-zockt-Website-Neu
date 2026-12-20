@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { Readable } from "node:stream";
 import { createServer, request as httpRequest } from "node:http";
-import { readRaw, maxBufferedUploadBytes } from "../src/request-raw.js";
+import { readRaw, receiveRawToTemp, maxBufferedUploadBytes } from "../src/request-raw.js";
 
 const input = chunks => Readable.from(chunks.map(value =>
   typeof value === "string" ? Buffer.from(value) : value));
@@ -20,6 +20,18 @@ await assert.rejects(readRaw(input(["ok"]), Number.POSITIVE_INFINITY), RangeErro
 // Both an accurately sized and a deliberately chunked HTTP request reach the
 // same bounded stream helper. No Content-Length is sent in either request.
 const server = createServer(async (req, res) => {
+  if (req.url === "/temp") {
+    try {
+      const temp = await receiveRawToTemp(req, 32, { uploadTimeoutMs: 5000 });
+      await temp.cleanup();
+      res.writeHead(200, { "content-type": "text/plain" });
+      res.end(String(temp.size));
+    } catch (error) {
+      res.writeHead(error.status || 500, { "content-type": "text/plain" });
+      res.end(error.message);
+    }
+    return;
+  }
   try {
     const bytes = await readRaw(req, 32);
     res.writeHead(200, { "content-type": "text/plain" });
@@ -32,9 +44,9 @@ const server = createServer(async (req, res) => {
 await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 try {
   const port = server.address().port;
-  const sendChunked = async chunks => new Promise((resolve, reject) => {
+  const sendChunked = async (chunks, path = "/") => new Promise((resolve, reject) => {
     const req = httpRequest({
-      hostname: "127.0.0.1", port, path: "/", method: "POST",
+      hostname: "127.0.0.1", port, path, method: "POST",
       headers: { "transfer-encoding": "chunked" }
     }, res => {
       let response = "";
@@ -51,6 +63,9 @@ try {
   assert.deepEqual(await sendChunked([Buffer.alloc(20), Buffer.alloc(13)]),
     { status: 413, body: "PAYLOAD_TOO_LARGE" },
     "Chunked HTTP uploads must be rejected immediately on crossing their byte cap");
+  assert.deepEqual(await sendChunked([Buffer.alloc(20), Buffer.alloc(13)], "/temp"),
+    { status: 413, body: "PAYLOAD_TOO_LARGE" },
+    "Streamed temp uploads return 413 after a chunked body crosses their byte cap");
 } finally {
   await new Promise(resolve => server.close(resolve));
 }
