@@ -14,6 +14,7 @@ assert.equal(process.env.GITHUB_JOB, "check");
 assert.equal(process.env.CFS_CI_DATABASE_ACCEPTANCE, "yes");
 assert.equal(process.env.DATABASE_URL, expectedUrl);
 assert.equal(migrationFiles.length, 38, "Only resumable uploads and the object journal are registered; feature drafts remain unregistered");
+assert.equal(migrationFiles.at(-1), "042_upload_object_lifecycle.sql", "The restore rehearsal must start from migrations 001-037 before applying draft migrations and 042");
 const manifest = JSON.parse(await readFile(new URL("../docs/operations/AUFTRAG_14_16_MIGRATIONEN_037_039_VORBEREITUNG.json", import.meta.url), "utf8"));
 assert.equal(manifest.status, "PREPARED_UNREGISTERED");
 assert.deepEqual(manifest.migrations.map(m => m.number), ["038","039","040"]);
@@ -74,7 +75,7 @@ try {
     await admin.query("create database "+ident(name)); created.push(name);
   }
   source = clientFor(sourceName); await source.connect();
-  await applyMigrations(source,migrationFiles,loadMigrationSql);
+  await applyMigrations(source,migrationFiles.slice(0, -1),loadMigrationSql);
   assert.deepEqual(await ledger(source),expectedLedger.slice(0,37));
   const account = (await source.query("insert into accounts(email,display_name,role) values('schema-rehearsal@example.invalid','Synthetic rehearsal','admin') returning id")).rows[0].id;
   await source.query("insert into provider_sync_states(account_id,provider,state,source) values($1,'twitch','not_connected','synthetic-ci')",[account]);
