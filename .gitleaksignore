@@ -24,3 +24,7 @@ b6f08e21656f759cd009772c0fee217e99fd086b:scripts/test-totp.mjs:generic-api-key:5
 885701e78cc796cf0a640e317b32475a9747fcae:assets/css/r86-core-shared.css:generic-api-key:1989
 885701e78cc796cf0a640e317b32475a9747fcae:assets/css/r86-core-shared.css:generic-api-key:2387
 885701e78cc796cf0a640e317b32475a9747fcae:assets/css/r86-core-shared.css:generic-api-key:2388
+# Historical fixtures found when GitHub's full remote branch set became reachable.
+50edf07971651f75524b4de689093b9b408dcfec:scripts/test-stream-maker-public-output.mjs:generic-api-key:10
+85d0e1098902f67f28c8ec500c98dbb5463acbf6:scripts/test-account-creator-flow.mjs:generic-api-key:133
+d5f5482ed276b490404302234f099bfbc0f80fed:scripts/test-totp.mjs:generic-api-key:5
