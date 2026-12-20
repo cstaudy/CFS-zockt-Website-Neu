@@ -35,7 +35,7 @@ const sql = { '001.sql': 'create table one', '002.sql': 'create table two' };
 for (const invalid of [
   [],
   ['002.sql'],
-  ['001.sql', '003.sql'],
+  ['003.sql', '001.sql'],
   ['001.sql', '001.sql'],
   ['bad.sql'],
   ['001_Upper.sql']
@@ -43,6 +43,8 @@ for (const invalid of [
   assert.throws(() => assertMigrationManifest(invalid), /Migrationsmanifest/);
 }
 assert.doesNotThrow(() => assertMigrationManifest(files));
+assert.doesNotThrow(() => assertMigrationManifest(['001_initial.sql', '037_resumable_upload_sessions.sql', '042_upload_object_lifecycle.sql']),
+  'an explicitly registered sparse release sequence may leave unapproved feature-draft numbers unused');
 await applyMigrations(client, files, file => sql[file]);
 assert.equal(client.rows.size, 2);
 const commits = client.executed.filter(item => item === 'commit').length;
@@ -133,5 +135,5 @@ await assert.rejects(
 );
 const productionBaseline = baselineClient();
 await baselineMigrations(productionBaseline, migrationFiles, loadMigrationSql, async () => 'unchanged');
-assert.equal(productionBaseline.inserted.length, 36, 'all production migrations must be baseline-safe');
+assert.equal(productionBaseline.inserted.length, migrationFiles.length, 'all registered migrations must be baseline-safe');
 console.log('Migration baseline: unchanged-schema guard, rollback and unsafe-SQL guard passed.');

@@ -295,7 +295,7 @@ try {
     ASSET_UPLOAD_ROOT: uploadRoot, PAYPAL_MODE: "disabled"
   };
   const migration = await runOwnedProcess(process.execPath, ["scripts/migrate.js"], { cwd: root, env: localEnv, timeoutMs: 180_000 });
-  if (migration.code !== 0 || migration.timedOut) throw new Error("REFUSED: local registered migrations 001-036 failed. Draft migrations 037-040 were not loaded.");
+  if (migration.code !== 0 || migration.timedOut) throw new Error("REFUSED: local registered migrations 001-037 and 042 failed. Feature drafts 038-041 were not loaded.");
 
   server = spawn(process.execPath, ["scripts/start.js"], { cwd: root, env: localEnv, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
   websiteStartedAt = new Date().toISOString();

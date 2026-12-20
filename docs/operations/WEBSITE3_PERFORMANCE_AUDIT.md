@@ -26,8 +26,14 @@ Der isolierte DB-freie Messprozess auf dem aktuellen Arbeitsstand (`npm.cmd run 
 |---|---:|---:|---:|
 | `/api/health` | 200 | 8,79 ms | 14,18 ms |
 | `/api/ready` | 503 ohne DB im Messprozess | 14,58 ms | 61,62 ms |
-| `/api/integrations/status` | 200 | 7,57 ms | 11,80 ms |
+| `/api/integrations/status` | 200 (damaliger anonymer Vertrag) | 7,57 ms | 11,80 ms |
 | `/api/public/shop/catalog` | 503 ohne DB im Messprozess | 10,64 ms | 17,17 ms |
+
+Der Statuswert ist ein historischer Wert vom 01.12.2026 und liegt vor dem
+heutigen Sitzungsschutz der Route. Er ist kein aktueller erfolgreicher
+Endpunktnachweis. Das Messskript behandelt anonyme HTTP-401-Antworten separat;
+eine Uploadstatus-Latenz wird nur mit einer gültigen synthetischen lokalen
+Sitzung als HTTP 200 erfasst.
 
 Die 503-Werte sind der absichtlich DB-freien Testkonfiguration geschuldet und keine falsche Bereitschaftsmeldung. Im laufenden isolierten PG18-Betrieb meldete `/api/ready` weiterhin 200 und `database.connected=true`.
 

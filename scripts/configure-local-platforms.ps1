@@ -141,15 +141,9 @@ function Start-OrReuseWebsite([hashtable]$Desired) {
   $listener = Get-ListeningProcessId $webPort
   $ready = Test-WebsiteReady
   if ($ready -and $listener) {
-    $currentStatus = Get-Json "$localBase/api/integrations/status"
-    $matches = $null -ne $currentStatus
-    foreach ($key in @("twitch", "youtube", "tiktok", "instagram", "discord", "facebook", "playstation", "launcher", "obs", "email")) {
-      $currentValue = $currentStatus.integrations.$key
-      if ($null -ne $Desired[$key] -and (($Desired[$key] -eq $true -and $null -eq $currentValue) -or ($null -ne $currentValue -and $currentValue -ne $Desired[$key]))) { $matches = $false }
-    }
-    if (-not $Desired.force_restart -and $matches -and ((Test-ManagedWebsiteProcess $listener) -or $listener -eq [int]$script:previousServerPid -or ($null -ne $currentStatus -and $currentStatus.integrations.twitch -eq $true))) {
+    if (-not $Desired.force_restart -and ((Test-ManagedWebsiteProcess $listener) -or $listener -eq [int]$script:previousServerPid)) {
       Write-RuntimeState $listener
-      Write-Output "Bereite Website auf Port $webPort wiederverwendet; kein fremder Prozess wurde beendet."
+      Write-Output "Verwaltete Website auf Port $webPort wiederverwendet; Providerstatus bitte angemeldet im Integration Center kontrollieren."
       return
     }
     throw "Port $webPort ist durch einen nicht verifizierten Prozess belegt; dieser Prozess wurde nicht beendet."
@@ -361,22 +355,22 @@ $desiredStatus = @{
   force_restart = $false
 }
 Start-OrReuseWebsite $desiredStatus
-$status = Get-Json "$localBase/api/integrations/status"
-if ($null -eq $status) { throw "Die lokale Integrationsstatus-Prüfung ist fehlgeschlagen." }
+$ready = Get-Json "$localBase/api/ready"
+if ($null -eq $ready -or $ready.ok -ne $true) { throw "Die lokale Website ist nicht bereit; Integrationsdetails wurden nicht unauthentifiziert abgefragt." }
 
 Write-Output "Zentrale lokale Plattformkonfiguration DPAPI-geschützt gespeichert."
 Write-Output "Website: $localBase"
-Write-Output "Twitch: $($status.integrations.twitch)"
-Write-Output "YouTube: $($status.integrations.youtube)"
-Write-Output "TikTok: $($status.integrations.tiktok)"
-Write-Output "Instagram: $($status.integrations.instagram)"
+Write-Output "Twitch: $($desiredStatus.twitch) (lokal konfigurierte Einstellung; angemeldeter Verbindungsstatus separat prüfen)"
+Write-Output "YouTube: $($desiredStatus.youtube) (lokal konfigurierte Einstellung; angemeldeter Verbindungsstatus separat prüfen)"
+Write-Output "TikTok: $($desiredStatus.tiktok) (lokal konfigurierte Einstellung; angemeldeter Verbindungsstatus separat prüfen)"
+Write-Output "Instagram: $($desiredStatus.instagram) (lokal konfigurierte Einstellung; angemeldeter Verbindungsstatus separat prüfen)"
 Write-Output "Discord: $([bool](-not [string]::IsNullOrWhiteSpace($discordGuildId)))"
-Write-Output "Facebook: $($status.integrations.facebook) (Read-Adapter; Publishing/Streaming bleiben gesperrt)"
-Write-Output "PlayStation: $($status.integrations.playstation)"
-Write-Output "Launcher: $($status.integrations.launcher)"
-Write-Output "OBS read-only: $($status.integrations.obs)"
-Write-Output "E-Mail: $($status.integrations.email)"
-Write-Output "Datenbank: $($status.integrations.database)"
+Write-Output "Facebook: $($desiredStatus.facebook) (Read-Adapter; Publishing/Streaming bleiben gesperrt)"
+Write-Output "PlayStation: $($desiredStatus.playstation) (lokal konfigurierte Einstellung)"
+Write-Output "Launcher: $($desiredStatus.launcher) (lokal konfigurierte Einstellung)"
+Write-Output "OBS read-only: $($desiredStatus.obs) (lokal konfigurierte Einstellung)"
+Write-Output "E-Mail: $($desiredStatus.email) (lokal konfigurierte Einstellung)"
+Write-Output "Integrationsstatus ist nach Anmeldung im Integration Center verfügbar; keine anonyme Konfigurationsabfrage wurde ausgeführt."
 Write-Output "Publishing, Streaming, EventSub, Discord-OAuth und OBS-Schreibzugriff bleiben deaktiviert."
 if ($ShowMobileLanPreparation) {
   Write-Output "Mobile LAN bleibt deaktiviert; keine Firewall- oder Bindungsänderung wurde vorgenommen."

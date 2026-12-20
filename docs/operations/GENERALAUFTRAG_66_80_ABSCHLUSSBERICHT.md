@@ -1856,3 +1856,772 @@ Keine Migration, Produktionsaenderung, Zahlung, OAuth-Zustimmung, Provideraktion
 ### Gezielte Nachpruefung nach dem Archivlauf
 
 Am 17.12.2026 erneut ausgefuehrt: `scripts/test-storage-access.mjs` PASS (Konten-/Objektbindung, TTL-Obergrenze, Ablauf und Manipulation); `scripts/test-upload-storage-s3.mjs` PASS gegen einen lokalen Fake-Endpunkt (SigV4, CRUD, conditional create und Integritaetsfehler, ohne Cloud); `scripts/test-asset-quota.mjs` und `scripts/test-media-quota.mjs` PASS fuer Vertrags-/Serialisierungs-, Grenzwert-, Rollback- und Fehlerisolation; `scripts/test-widget-scene-library.mjs` PASS fuer Adaptervertrag und vorhandene PostgreSQL-E2E-Testabdeckung. Diese Tests sind keine echte PostgreSQL-18-Mehrinstanz- oder authentifizierte Browserausfuehrung. `git diff --check` PASS; ausgegeben wurden nur bekannte LF/CRLF-Hinweise.
+## BERICHT A – VS CODE – ENTWICKLUNGSPHASE 35 (2026-12-18)
+
+### Lokaler Entwicklungsstand
+
+- Ausgangscommit: `9bbe693e3870080e9145a4dcff6e26595a5af491`; Arbeitszweig: `codex/phase35-design-workspace-20261218`.
+- Lokaler Codecommit: `4634f78dece655cca37829e2912489d3abec3134` (`Build embedded shared design workspace`). Er enthält ausschließlich 11 gezielt geprüfte Website-, CSS-, JavaScript-, Paket- und Regressionstestdateien.
+- Die ursprüngliche OneDrive-Arbeitskopie wurde nicht für Codeänderungen, Stage, Commit oder Reset verwendet. Der bestehende zentrale Bericht wurde um diesen Nachtrag ergänzt.
+- Der Commit wurde zusätzlich in das vorhandene private lokale Bare-Backup importiert: `refs/heads/codex/phase35-design-workspace-20261218`. SHA-Abgleich ergab denselben Commit; `git fsck --connectivity-only` war erfolgreich. Es gab keinen GitHub-Push, PR, Merge oder Deployment.
+
+### Umgesetzte Funktionen und Fehlerkorrekturen
+
+- Der Universal Builder bettet den vorhandenen Widget-Studio-Editor direkt im Bundle-Arbeitsbereich ein. Er verwendet weiterhin dieselbe Widget-Projekt-API, Sitzung, Renderer und Speicherroutine; es wurde keine dritte Editor-Engine erstellt. Neue Widgets werden angelegt, dem Bundle zugeordnet und im eingebetteten Editor geöffnet. Referenzen außerhalb des aktuellen Bundles oder nicht verfügbare Widgets werden nicht zur Bearbeitung freigegeben.
+- Nach bestätigtem Speichern meldet der eingebettete Editor die Widget-ID ausschließlich an sein Elternfenster. Der Empfänger prüft exakten Origin, `contentWindow`, aktive Widget-ID und aktuelle Bundle-Zuordnung, bevor er die Widgetliste aktualisiert. Das Speichern der Bundle-Änderung bleibt eine ausdrückliche separate Aktion.
+- Der Widget-Editor blendet im eingebetteten Modus die doppelte globale Seitennavigation aus und nutzt den verfügbaren Arbeitsbereich. CSS-Cacheversionen für die beteiligten Widget- und Builder-Seiten wurden aktualisiert.
+- Das mobile Dock kann „Widgets“ in seiner Schaltflächenzelle umbrechen. Bei sehr schmaler effektiver CSS-Breite wechselt es zu drei Spalten, damit die fünf Ziele bei 200-%-Zoom bedienbar bleiben.
+- Die sechs Inspector-Schritte verwenden in der schmalen rechten Seitenleiste zwei Spalten und bei sehr geringer Containerbreite eine Spalte. Schritttexte, Schrittsteuerung und „Meine Marke“ dürfen umbrechen und bleiben innerhalb ihrer Bedienelemente.
+- „twitch_chat“ bleibt wie zuvor als nicht verfügbar gekennzeichnet. Es wurden weder Chatdaten simuliert noch Providerzugriffe ergänzt.
+
+### Tatsächliche Prüfungen
+
+- `npm.cmd run check`: **PASS**, Exitcode 0. Der Lauf enthielt die Phase-35-Prüfung sowie die vollständige bestehende Projektregression. Die Windows-Ausgabe kennzeichnete einzelne Bash-/Docker-spezifische PG18-Prüfungen erwartungsgemäß als lokal übersprungen.
+- `scripts/test-phase35-design-workspace.mjs`: **PASS**, 11 Chromium-Fälle. Geprüft wurden Dock-Touchziele und Text innerhalb der Viewports 320, 360, 390, 414, 768 und 1440 px, 125-%-/200-%-Zoom bei 320 px CSS-Ausgangsbreite, Inspector-/Markenbeschriftungen sowie Bearbeiten, Erstellen, Schließen und die sichere Behandlung von Speicherbenachrichtigungen im eingebetteten Arbeitsbereich.
+- `scripts/test-phase24-responsive-controls.mjs`: **PASS**, 15 vorhandene Browserfälle.
+- `scripts/test-creator-studios.mjs`: **PASS**, bestehende Studio-/Bundle-Verträge und neue Same-Origin-Einbettungsverträge.
+- JavaScript-Syntaxprüfungen, `package.json`-JSON-Prüfung und `git diff --check`: **PASS**.
+- Der neue Browserworkflow wurde mit synthetischen Builder-Daten geprüft. Keine authentifizierte PostgreSQL-End-to-End-Speicherung oder echte lokale Website-Sitzung wurde in dieser Umgebung ausgeführt. Die bisherigen, im PC-Bericht bestätigten Datenbanktests betreffen die vorangegangene Baseline und sind kein Nachweis für eine neue authentifizierte Bearbeitung dieses iframe-Pfads. Ein Screenshot einer laufenden, angemeldeten Website wurde nicht erstellt.
+
+### Noch offene Teile und Schutzgrenzen
+
+- Markenprofile sind weiterhin über die vorhandenen kontogebundenen Studioeinstellungen synchronisiert. Die geforderte Profilversionierung mit erweiterten Feldern und expliziter Erhaltung individueller Elementüberschreibungen wurde in dieser Phase nicht erweitert.
+- Panel-Set-Backend und bestehender Panel Builder blieben unverändert; eine direkte Panel-Set-Bearbeitung im gemeinsamen Arbeitsbereich, Panel-Projekt-/Bundle-Adapter und gemeinsame Exporte sind offen.
+- Bundle-Modi/Vorlagen, vollständige gemeinsame Layer-/Eigenschaftsbearbeitung und die Anwendung eines Markenprofils auf mindestens fünf Elementtypen sind noch nicht vollständig umgesetzt.
+- Die lokale CFS-AI-Schnittstelle für Qwen/llama.cpp wurde nicht erweitert. S3-Multipart, produktiv persistenter Objektspeicher, Storage-Neustartwiederherstellung und kombinierter Datenbank-/Objekt-Backup bleiben getrennte offene Arbeitspakete; das Uploadlimit bleibt 16 MiB.
+- Authentifizierte Benutzerabnahme auf PostgreSQL 18 sowie Screenshots der echten Arbeitsoberfläche sind für den normalen Windows-Benutzerkontext noch erforderlich. Der frühere Prozessstart-/Restricted-Token-Blocker wurde nicht umgangen oder erneut ausgeführt.
+- Die 15 historischen Gitleaks-Treffer bleiben unklassifiziert. Es wurden keine Secrets ausgegeben, keine Schlüssel rotiert und keine Git-Historie umgeschrieben. Wegen des weiterhin offenen Secret-Scan-Gates wurde nichts nach GitHub übertragen.
+- Es wurden keine Migrationen registriert oder angewendet; keine Produktions- oder Provideränderung, Zahlung, Veröffentlichung, zusätzlicher Dienst, Merge oder Deployment ausgeführt.
+
+### Übergabe an PC-Codex
+
+1. Den lokalen Commit `4634f78dece655cca37829e2912489d3abec3134` aus dem privaten Backupzweig gezielt in eine saubere, zulässige Website-Arbeitskopie übernehmen.
+2. Mit der freigegebenen isolierten PostgreSQL-18-Testdatenbank und synthetischen Creator-Konten Bundle anlegen, Widget im eingebetteten Editor verändern, speichern, Browser neu laden, Bundle und Widget erneut öffnen, weiterbearbeiten und die Übergabe an Scene Studio kontrollieren.
+3. Auf Windows bei 320/360/390/414/768/1440 px sowie 125-%-/200-%-Zoom die echte Oberfläche und Touchbedienung prüfen; Screenshots lokal im vorgesehenen privaten Nachweisordner ablegen.
+4. Erst nach privater Gitleaks-Klassifizierung, authentifizierter DB-Abnahme und sauberem Zielbranch eine mögliche PR-Übernahme entscheiden. Bis dahin bleibt dieser Stand lokal.
+## BERICHT A – WEBSITE 1.0 – RELEASE CANDIDATE (2026-12-18)
+
+### Abgrenzung und Sicherung
+
+- Aus der sauberen lokalen Sicherung `ed4257c3181fab460813921096a9d36144a91a6c` wurde ausschließlich in `work/website-1.0-rc-20261218` der lokale Branch `release/website-1.0-rc-20261218` angelegt. Der RC enthält den bereits geprüften Code-Commit `4634f78dece655cca37829e2912489d3abec3134` und dessen Berichtsnachtrag `ed4257c…`. Die ursprüngliche OneDrive-Kopie blieb unangetastet; ihr Status mit 45 Statuszeilen wurde nicht verändert.
+- Dieser RC ist ein lokaler Prüfstand. Es gab keinen Push, PR, Merge, DNS-/Provideränderung, Datenbankänderung, Migration oder Deployment.
+- Die nachfolgende Prüfung verengt den Releaseumfang auf bestehende Website- und TikTok-Funktionen. Weitere Studio- oder KI-Erweiterungen sind zurückgestellt.
+
+### Abnahmematrix
+
+| Bereich | Ergebnis | Nachweis und Grenze |
+|---|---|---|
+| Öffentliche Seiten und Navigation | PASS, statischer Vertrag | `scripts/test-static-boundary.mjs`: 51 HTML-Seitenrouten erreichbar; interne Dateien und geschützte Uploads korrekt gesperrt; Cross-Origin-Mutationen abgewiesen. Das ist keine Live-HTTP- oder visuelle Browserabnahme. |
+| Öffentliche Startseite und echte Daten | PASS, statischer Vertrag | `scripts/test-public-home.mjs`: eindeutige IDs/Anker, Links, echte eindeutige Videos und neutrale Daten-Fallbacks. |
+| Login-/Kontoschutz | PASS, synthetische Verträge | E-Mail-Verifizierung inklusive paralleler Requests, sichere Weiterleitungsziele, Passwortregeln, neutrale Recovery-Antworten/Rate Limits, MFA-Setup-Schutz und Registrierungsrichtlinie bestanden. Registrierung bleibt standardmäßig geschlossen. Kein aktueller authentifizierter End-to-End-Login mit realem Browserkonto. |
+| Creator-/Medienfunktionen | PASS, bisherige CI plus gezielte Verträge | Vorherige vollständige `npm.cmd run check` auf dem Code-Commit `4634f78…` war PASS; diese Phase wiederholte sie nicht. Die aktuellen Tests decken hier weder eine angemeldete PostgreSQL-End-to-End-Sitzung noch jede Funktion aller Creator-Editoren ab. |
+| Providerarchitektur | PASS, synthetische Verträge | `scripts/test-provider-configuration.mjs` und `scripts/test-provider-architecture.mjs`: Kontobindung, Berechtigungsmetadaten, Token-Grenzen, sichere Projektionen und Refresh-Verträge. Keine echte Providerautorisierung oder Live-Datenabfrage. |
+| TikTok Login Kit/Display API | Vorherige Sandbox-Abnahme PASS laut Auftraggeber; RC/Review-Abnahme BLOCKED | Frühere echte TikTok-Sandbox-Prüfung mit Profilinformationen, Statistiken, Cover-Abfragen, allen vier Scopes und Pagination bleibt als gültiger Nachweis erhalten und wurde nicht wiederholt. Zusätzlich PASS in dieser Phase: Code-/Vertragsprüfung für Ablauf/Rotation, `open_id`-Bindung, sichere URLs, Rate Limits, Cache-/Kontogrenzen und Public-Allowlist. Nur der neue RC und die endgültige Review-Umgebung müssen noch praktisch abgenommen werden; TikTok-Production-Genehmigung ist ein separater Meilenstein. |
+| Review-Datenbank | BLOCKED | Fail-closed Zielprüfung und read-only Isolationsprüfungsverträge bestanden. Es existiert kein nachgewiesener leerer, eigener Review-Zweig mit separaten Zugangsdaten. Vorhandener `staging-isolated-test`-Zweig ist vom Neon-Produktionszweig abgeleitet und wird nicht als isolierte Review-DB verwendet. Keine Datenbank erstellt oder abgefragt. |
+| Review-Domain/Callback | BLOCKED | Render-Read-only-Abfrage zeigt die vorhandenen Dienste `cfs-zockt-staging` (Branch `codex/platform-design-20261212`, Free, Auto-Deploy aus; LIVE-Deployment `dep-dchonc1ksfps739v44b0` auf `8f94d3fec49e0cb1c183d3c2897874ce4af35b67`) und `CFS-TikTok-Backend` (Branch `security/production-neon-tls-20261125`). Keiner ist als isolierter Review-Dienst ausgewiesen; kein Review-Custom-Domain-Eintrag wurde festgestellt. Der Code verwendet als effektiven Callback `/api/auth/tiktok/callback`; `TIKTOK_REDIRECT_URI` und `APP_BASE_URL` sind als Render-Variablen vorhanden, ihre Werte können über die verfügbare Render-Leseverbindung nicht ausgelesen werden. Ein exakter Abgleich des Live-Backends und des TikTok-Developer-Portals ist daher noch offen. `review.cfs-zockt.de` war über den verfügbaren öffentlichen Browserabruf nicht erreichbar; damit ist DNS/TLS nicht nachgewiesen. Render-Service-Variablennamen enthalten für diese Dienste keine Review-Modus-/Review-DB-Host-/Review-DB-Namen-Variablen. Geheimniswerte wurden nicht gelesen. |
+| Impressum, Datenschutz, Nutzungsbedingungen | OWNER/LEGAL REVIEW REQUIRED | Alle drei Seiten und ihre Links sind vorhanden. Inhalt ist noch nicht persönlich/rechtlich freigegeben; tatsächliche Anbieter-, Kontakt-, Zweck-, Speicher- und Dienstleisterangaben müssen vom Betreiber geprüft werden. Keine privaten Kontaktdaten in diesen Bericht übernommen. |
+| Gitleaks-Historie | BLOCKED, höchste Sicherheitspriorität | Im bisherigen Bericht stehen 15 historische Treffer, weiterhin ohne private Klassifizierung. PC-Codex hat Gitleaks v8.30.1 bereits installiert; die persönliche Klassifizierung steht noch aus. In dieser Sandbox ist die ausführbare Datei nicht verfügbar; es wurde keine Installation wiederholt. Keine Trefferwerte, Secrets oder Quellzeilen wurden geöffnet oder ausgegeben. Lokale Windows-Helfer sind ungetrackte Änderungen in der ursprünglichen Kopie und wurden nicht in den RC übernommen. |
+| Öffentliche Website/Video-/TikTok-App-Review | BLOCKED | Render meldet das bestehende Staging als LIVE; tatsächliche HTTP-/Browser-Erreichbarkeit und vollständige öffentliche Review-Website konnten in diesem Lauf nicht bestätigt werden. Der aktive Staging-Code ist `8f94d3f…`, nicht der neuere lokale RC. |
+
+### Tatsächlich ausgeführte Prüfungen in diesem RC
+
+- PASS: `scripts/test-tiktok-integration.mjs`, `scripts/test-registration-policy.mjs`, `scripts/test-registration-throttle.mjs`, `scripts/test-account-delete-storage.mjs`, `scripts/test-static-boundary.mjs`, `scripts/test-review-db-target.mjs`.
+- PASS: `scripts/test-email-verification-contract.mjs`, `scripts/test-login-destination.mjs`, `scripts/test-password-policy.mjs`, `scripts/test-password-recovery-contract.mjs`, `scripts/test-mfa-setup-guard.mjs`, `scripts/test-public-home.mjs`, `scripts/test-provider-configuration.mjs`, `scripts/test-provider-architecture.mjs`.
+- PASS: `node --check` auf `server.js`, `src/tiktok.js`, `src/auth.js`, `src/db.js` und `src/review-db-target.js`.
+- Diese Prüfungen sind synthetische lokale Tests. Keine Testdatenbank, kein echter TikTok-Account und keine externen Zugangsdaten wurden verwendet.
+
+### PR #160 und #161
+
+| PR | Tatsächlicher Stand | RC-Abgleich | Entscheidung |
+|---|---|---|---|
+| #160 – TikTok-Scopes, geschlossene Registrierung, Kontolebenszyklus | Offen, Draft, GitHub `mergeable=false`; CI-Lauf 874 erfolgreich; keine Reviews oder Review-Threads | Von 17 geänderten Dateien sind 7 bytegleich zum RC. 10 Dateien divergieren; darunter `server.js`, `src/auth.js`, Registrierungs-/Cleanup-Code und Tests. Die zugehörigen lokalen Verträge laufen PASS, ersetzen aber keinen vollständigen Patch-Review. | Nicht mergen. Vor einer Übernahme erst die 10 Abweichungen einzeln gegen RC-Verhalten prüfen und nur noch fehlende Änderungen gezielt übernehmen. |
+| #161 – Review-DB-Zielschutz | Offen, Draft, auf #160 gestapelt; GitHub `mergeable=true`; CI-Lauf 875 erfolgreich; keine Reviews oder Review-Threads | Alle 4 Dateien unterscheiden sich blobseitig vom RC. Der RC hat bereits strengere lokale Review-Ziel-/Isolationsprüfungen, die in `test-review-db-target.mjs` PASS liefen; Live-Zielidentität ist weiterhin nicht bewiesen. | Nicht mergen oder deployen, bis #160 geklärt und eine echte, leere, getrennte Review-DB nachgewiesen ist. Den RC-Guard nicht durch den engeren PR-Patch abschwächen. |
+
+### TikTok-Review-Infrastruktur: erforderliche Konfiguration
+
+- Exakte Web-Callback-URI aus dem aktuellen Codepfad: `https://review.cfs-zockt.de/api/auth/tiktok/callback` (statisch, HTTPS, ohne Query oder Fragment); dieselbe URI muss im TikTok Developer Portal registriert sein. `APP_BASE_URL` und `TIKTOK_REDIRECT_URI` müssen exakt dazu passen.
+- Review-Laufzeit benötigt getrennte Werte für `DATABASE_URL`, `DATABASE_SSL`, `SESSION_SECRET`, `PROVIDER_TOKEN_KEY`, `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`, `TIKTOK_REDIRECT_URI`, `APP_BASE_URL`, Review-DB-Identität und `CFS_TIKTOK_REVIEW_MODE=yes`. `CFS_REVIEW_HOST_COOKIE_PREFIX=yes` muss die hostgebundenen `__Host-`-OAuth-Cookies aktivieren. Nur Variablennamen/Presence wurden eingesehen, niemals Secretwerte. Die tatsächliche Callback-URI im Render-Backend und die registrierte URI im TikTok Developer Portal sind nicht lesbar zugänglich und dürfen nicht als übereinstimmend gemeldet werden.
+- Das Neon-Ziel muss ein separat bestätigter, leerer, nicht aus Production abgeleiteter Review-Datensatz sein. Die im RC vorhandene Prüffunktion allein beweist weder Leere noch Herkunft eines Remote-Ziels.
+- Render kann laut aktueller Dokumentation Custom Domains und gemanagtes TLS auf unterstützten Webdiensten bereitstellen. Hobby enthält zwei Domains; jede zusätzliche Domain kostet laut Dokumentation 0,25 USD/Monat. Das aktuelle Kontingent ist nicht bekannt. Vor irgendeiner Einrichtung muss der Betreiber die freie Domainquote, DNS-Zugriff, Compute-/Bandbreitenverbrauch und mögliche Überziehungen im Dashboard prüfen. Keine Ressource oder Domain wurde eingerichtet. Die Annahme der Review-Domain `review.cfs-zockt.de` durch TikTok ist unbestätigt; weder DNS- noch Domainänderung ohne Eignungsnachweis und persönliche Freigabe.
+- Render-Free-Dateisystem ist flüchtig und der Webdienst fährt nach Inaktivität herunter. Review-Uploads dürfen nicht als dauerhaft behandelt werden; nur synthetische Medien verwenden und Uploads bis zu einem getrennten persistierenden Speicher-/Backup-Nachweis deaktiviert lassen.
+
+### TikTok-Videoaufnahme und Einreichung – Übergabe an PC-Codex
+
+1. Erst nach Freigabe den vollständig funktionsfähigen, öffentlich erreichbaren Review-Stand auf `https://review.cfs-zockt.de` bereitstellen. Die im Developer Portal eingetragene Website-URL, der im Video sichtbare Host und die registrierte Callback-Domain müssen zusammenpassen.
+2. Mit dem genehmigten TikTok-Sandbox-Konto auf der Review-Website normal anmelden; dort ausdrücklich „TikTok verbinden“ anklicken. Den TikTok-Login, die Consent-Anzeige mit genau den vier vorhandenen Scopes, den Rücksprung zum exakt registrierten Callback, den echten Verbindungsstatus und einen tatsächlichen Profil-/Statistik-/Videoabruf in der Website zeigen.
+3. Die Kontotrennung durch ein zweites freigegebenes synthetisches Website-Konto oder ein vom Portal erlaubtes zweites Sandbox-Konto prüfen, ohne fremde Profildaten zu zeigen. Anschließend die Verbindung trennen und die lokale Bereinigung bestätigen. Keine Mock-Antworten als Providererfolg vorführen.
+4. Kein Secret, Token, Recovery-Code, private E-Mail-Adresse, Datenbankwert oder nicht freigegebener Nutzerinhalt im Bild. Keine öffentliche Veröffentlichung und keinen Livestream starten.
+5. Vor Upload App-Name/Icon, Produktbeschreibung, Website-URL, sichtbare und aktive Datenschutz-/Nutzungsbedingungen, registrierten Web-Callback und ausgewählte Scopes im Portal prüfen. Demo auf den tatsächlichen Integrationsablauf begrenzen; TikTok nennt maximal fünf Demo-Videos und 50 MB je Video. Für die erste Review ist im Developer Portal eine Sandbox zu verwenden. Die Rechtstexte und die öffentliche Verfügbarkeit müssen vorher persönlich freigegeben werden.
+
+### Getrennte Freigabemeilensteine
+
+- Die Website 1.0 kann nach bestandener eigener Sicherheits-, Rechts-, Browser- und Staging-Abnahme freigegeben werden; sie muss nicht auf TikToks spätere Production-Genehmigung warten. Bis zur TikTok-Abnahme bleibt die Integration ehrlich als nicht verbunden/nicht verfügbar gekennzeichnet oder deaktiviert.
+- TikTok-Einreichung bleibt gesperrt, bis Domain-Eignung, exakter Callback-Abgleich, isolierte Review-DB, Sandbox-Ende-zu-Ende-Abnahme und persönlicher Portal-/Rechtsnachweis vorliegen.
+
+### Deployment- und Rücknahmeplan (nur nach separater Freigabe)
+
+1. Release-Gates erfüllen: private Gitleaks-Klassifizierung/erforderliche Rotationen; persönliche Rechtsfreigabe; Review-Domain/TLS; leerer separater Review-Datensatz plus getestetes Backup/Restore; TikTok-Portalberechtigungen und echtes Sandbox-Ende-zu-Ende-Ergebnis.
+2. RC-Commit/Tree mit CI-Commit vergleichen; nur diesen festgelegten SHA in den getrennten Review-Service deployen. Auto-Deploy bleibt aus. Keine Migrationen 037–040 und keine Produktions-DB verwenden.
+3. Danach öffentliche HTTP-/TLS-/Callback-Prüfung, Login, Consent, echten read-only API-Abruf, Kontentrennung und Disconnect prüfen. Review-Website, Login, TikTok-Aktion und die drei Legal-Links im tatsächlichen Browser dokumentieren.
+4. Bei Fehler: Review-Service auf den vorigen erfolgreichen Commit zurückrollen; Review-Datenbank unverändert sichern, nicht auf Production restaurieren; Review-Tokens widerrufen/löschen und nur Review-Schlüssel rotieren. DNS erst nach Prüfung zurücknehmen. Kein Rollback durch Löschen oder Zurücksetzen irgendeiner bestehenden Datenbank.
+5. Staging oder Production bleiben von diesem Review-Plan unberührt. Es erfolgte kein Deployment.
+
+### Offene persönliche Schritte / Freigabeblocker
+
+1. Im normalen Windows-Benutzerkonto die bestehende Gitleaks-Installation 8.30.1 nutzen und die vorhandene DPAPI-Klassifizierung lokal ausführen; eine erneute Installation ist nicht erforderlich. Jeden der 15 Treffer privat anhand Commit/Datei/Zeile klassifizieren. Aktive oder zweifelhafte Zugangsdaten beim jeweiligen Anbieter widerrufen/rotieren; nur aggregierte Klassifizierungen mitteilen, keine Werte oder Inhalte.
+2. Anbieter/Rechtsinhaber prüfen und Datenschutz, Nutzungsbedingungen, Impressum sowie den öffentlichen Beta-/Registrierungsstatus ausdrücklich freigeben. TikTok erklärt, dass Website-Apps im Entwicklungs-/Testzustand nicht reviewfähig sind; die aktuelle Kennzeichnung „geschlossene Beta“ muss daher vor Einreichung geklärt werden.
+3. Render-Dashboard: Domainquote und Free-Service-Usage ohne Upgrade bestätigen; TikTok-Developer-Portal: Sandbox, erlaubte Produkte/Scopes, Website, App-Details und Callback vorbereiten. Keine Zustimmung automatisch erteilen.
+4. Einen separaten leeren Review-Datenbankzweig mit eigener Rolle/Zugangsdaten nur nach persönlicher Freigabe bereitstellen und dessen tatsächlichen Host/DB/Rollenstatus privat bestätigen. Keine Verbindungszeichenfolge senden.
+5. PC-Codex benötigt danach ausschließlich den freigegebenen Review-Host, die genehmigten Testkonten und den normalen Browserzugriff zum Aufnehmen; Credentials bleiben in ihren jeweiligen Secret-Managern.
+
+### Inhaltliche Prüfung PR #160/#161 – Ergebnis
+
+- PR #160: Die sieben bytegleichen Dateien benötigen keine Übernahme. In den zehn abweichenden Dateien sind alle releasekritischen Verhaltensbausteine bereits im RC vorhanden: Statusroute und geschlossene Registrierungsprüfung in `server.js`, E-Mail-Verifizierung im Login, kontogebundene Accountlöschung, synthetische Tests sowie Scope-/Read-only-Hinweis. Das RC-`registration-policy.js` verlangt zusätzlich einen verfügbaren gemeinsamen Rate-Limit-Speicher für öffentliche Mehrinstanz-Registrierung; das ist strenger als der process-lokale PR-Drossler. RC-`media-file-cleanup.js` nutzt die vorhandene Storage-Abstraktion, berücksichtigt Creator-Assets und user-media mit den Bild-/Audio-/Videoformaten und löscht nur nach expliziter No-Reference-Bestätigung. Diese Verträge wurden lokal PASS ausgeführt. Es wurde kein zusätzlich notwendiger Code-Patch identifiziert; PR #160 nicht mergen.
+- PR #161: Der PR-Guard prüft URL-Host, DB-Name, TLS und Production-Host. Der RC besitzt bereits die strengere Prüfung der erwarteten Projekt-/Branch-/Endpoint-/Rollenidentität sowie direkte Neon-TLS-Verbindungen ohne Pooler/Alias und read-only Isolationsprüfung; `test-review-db-target.mjs` PASS. Das beweist kein tatsächliches leeres Remote Review-Ziel. PR #161 nicht übernehmen/mergen, solange die tatsächliche Review-DB nicht separat bestätigt wurde.
+
+### Quellenstand
+
+- TikTok Login Kit Web: https://developers.tiktok.com/docs/en/login-kit-web
+- TikTok Display API: https://developers.tiktok.com/docs/en/display-api-overview
+- TikTok Scopes Reference: https://developers.tiktok.com/docs/en/tiktok-api-scopes
+- TikTok App Review Guidelines: https://developers.tiktok.com/docs/en/app-review-guidelines
+- Render Custom Domains: https://render.com/docs/custom-domains
+- Render Free: https://render.com/docs/free
+#### Konkreter Windows-Befehl für die private Gitleaks-Prüfung
+
+In einer normalen PowerShell-Sitzung des Projektinhabers, ohne Administratorrechte und ohne ExecutionPolicy-Umgehung. Der Scan gegen die ursprüngliche Projektwurzel erfasst die bereits dokumentierten historischen Treffer über deren Git-Refs; die OneDrive-Dateien werden dabei nicht geändert. Die gemeldete Reachability bezieht sich auf den HEAD dieser Projektwurzel.
+
+```powershell
+$env:PATH = (Join-Path $env:LOCALAPPDATA "Programs\CFS-Zockt\Gitleaks\8.30.1") + [IO.Path]::PathSeparator + $env:PATH
+& "C:\Users\cstau\OneDrive\Desktop\CFS-zockt-Website-Neu\scripts\inspect-gitleaks-private.ps1" -Repository "C:\Users\cstau\OneDrive\Desktop\CFS-zockt-Website-Neu"
+$encryptedReport = Read-Host "Pfad der privaten DPAPI-Datei aus der Ausgabe"
+powershell.exe -NoProfile -File "C:\Users\cstau\OneDrive\Desktop\CFS-zockt-Website-Neu\scripts\classify-gitleaks-private.ps1" -EncryptedReport $encryptedReport
+```
+
+Gitleaks v8.30.1 ist bereits installiert. Der Scan gibt nur Trefferanzahl und Pfad der verschlüsselten Datei aus. Für eine zusätzliche RC-spezifische Reichweitenprüfung muss PC-Codex die im privaten Bericht aufgeführten Commit-IDs gegen den RC-HEAD prüfen; niemals Werte oder Rohberichte weitergeben. Die zweite Eingabe öffnet die lokale redigierte Klassifizierung; weder Secretwerte noch Freitextkommentare werden angezeigt/gespeichert. Die DPAPI-Datei bleibt an dasselbe Windows-Benutzerkonto gebunden. Bei einer durch PowerShell-Richtlinie abgewiesenen Skriptausführung nicht die Richtlinie umgehen; der normale Windows-Administrator muss die signierte/zugelassene Ausführung erlauben.
+### Private Git-Sicherung des Release Candidates
+
+- Finaler Branch-HEAD nach dem Abnahmebericht: `release/website-1.0-rc-20261218` bei `8fb919168f98a4fa1b4adedbf672f75d56f739a6`; der Berichtsnachtrag `96ea66a…` liegt in seiner Historie.
+- Im vorhandenen privaten Bare-Backup `C:\Users\cstau\.codex\backups\cfs-phase35-9bbe693e.git` wurde ausschließlich derselbe Branchref angelegt/aktualisiert. Vorhandene abweichende Refs wurden nicht überschrieben; es gab keine Git-Konfigurations-, Ownership- oder ACL-Änderung.
+- Der finale Branch-HEAD wurde per Fast-Forward aus einem vollständigen Git-Bundle ins Bare-Backup übernommen. `git bundle verify`, `cat-file` auf dem Backup-Commit und `fsck --connectivity-only --no-dangling`: PASS. SHA-256 des finalen Bundles: `A3106451009514C01BBFFCD5E0D533081EB717E627EDCE91F8C256E7B27DF002`; Backup-Ref zeigte danach auf denselben HEAD.
+- Der Bundle-Export enthält Git-Historie und wird nach dem finalen Abgleich aus dem Projektarbeitsbereich entfernt. Die dauerhafte Sicherung liegt ausschließlich im privaten lokalen Bare-Repository, nicht in GitHub.
+## BERICHT A – WEBSITE 1.0 – P0 RELEASEKORREKTUREN (2026-12-18)
+
+### Widget API: Ursache und Korrektur
+
+- Ursache in `src/widget-adapter.js`, `listWidgets()`: die erfolgreiche authentifizierte Antwort enthielt `widgets`, `registry`, Limits, Entitlements und Statusfelder, aber nicht `ok: true`. Der Universal Builder prüft erfolgreiche API-Antworten zentral über `CFSApiResponseContract.validSuccess()` und verlangt dieses Kennzeichen. Nach Änderungen im eingebetteten Widget-Editor schlug dadurch die Widget-Neuladung fehl; der gespeicherte Bundle-Überblick konnte nicht zuverlässig aktualisiert werden.
+- Korrektur: ausschließlich die erfolgreiche Listenantwort ergänzt `ok: true`. Alle bestehenden Nutzdaten bleiben unverändert. Nicht authentifizierte Aufrufe liefern weiterhin einen 401-Fehler ohne Erfolgskennzeichen.
+- Regression: `scripts/test-widget-scene-library.mjs` prüft den Erfolgsvertrag, den Erhalt der Antwortfelder und dass die Authentifizierungsfehler nicht als Erfolg markiert werden. `scripts/test-account-creator-flow.mjs` prüft zusätzlich mit einer echten lokalen Testdatenbank die erfolgreiche Owner-Aktualisierung, Liste/Registry/Limits und dass ein zweites Konto das Widget nicht in seiner Liste sieht.
+- Ähnliche Aufrufpfade: `builderState()` hat bereits `ok: true`; die Widgetlisten-Antwort war die abweichende Form. Die separate Stream-Studio-Antwort wird von ihrem eigenen Adapter zusammengesetzt und wurde nicht unnötig geändert.
+
+### Tatsächliche Prüfungen dieses RC-Arbeitsschritts
+
+- PASS: vollständige `npm.cmd run check`-Prüfkette im sauberen RC-Worktree; inklusive Responsive-/Chromium-Workspace- und Zoomprüfungen, Projektgrenze, Sicherheitsverträgen, Migration-/Target-Guards, Medien- und Studio-Verträgen sowie PowerShell-5.1-Parser für 13 Skripte.
+- PASS: `node scripts/test-widget-scene-library.mjs` mit neuer Erfolgsantwort- und Fehlerklassifizierungsregression.
+- PASS: `node --check scripts/test-account-creator-flow.mjs` und `git diff --check`.
+- BLOCKED: echter authentifizierter Widget-/Universal-Builder-API-Lauf und Browserpersistenztest. `DATABASE_URL` ist in dieser Ausführungsumgebung nicht gesetzt; `CFS_CI_DATABASE_ACCEPTANCE=yes` und `CFS_BROWSER_ACCEPTANCE=yes` allein führten zu den erwarteten fail-closed Vorbedingungen. Es wurde keine Datenbankverbindung versucht, keine Testdatenbank erzeugt und kein Konto angelegt. Der bestehende E2E-Test wurde um die benötigten konkreten Assertions erweitert, kann aber erst mit der ausdrücklich isolierten lokalen Wegwerf-PostgreSQL-Datenbank ausgeführt werden.
+- BLOCKED: die vom PC-Codex erwähnten Dateien `navigation-320.png`, `embedded-mobile-390.png`, `embedded-desktop.png`, `browser-zoom-200.png` und `outputs/website1-rc-2026-12-18/BERICHT-B-WEBSITE-1.0.md` liegen nicht in der bereitgestellten Arbeitskopie. Der Worktree enthält kein `outputs/`-Verzeichnis. Daher wurde kein unbelegter Smartphone-Layoutpatch vorgenommen. Vorhandene Phase-35 Zoom-, Dock- und Inspector-Korrekturen bleiben unverändert; die automatisierten 320–1440-Pixel-/Zoomverträge in `npm run check` bestanden.
+
+### Review-Infrastruktur: aktuelle lesende Kontrollen
+
+- Render-Kontingent laut letztem vom PC-Codex bestätigten Dashboard-Snapshot: Hobby/Free, 163,18 von 750 Web-Service-Stunden verbraucht (586,82 verbleibend), ein von zwei inkludierten Domainplätzen belegt, Frankfurt; Auto-Deploy bleibt aus. Diese Werte wurden in diesem Durchlauf nicht erneut aus Render abgerufen. Eine weitere kostenpflichtige Domain, ein Upgrade oder ein Service wurde nicht angelegt.
+- Neon Free: lesende Neon-Abfrage bestätigt Organisation Free und vier aktive Projekte. Die offizielle Planseite vom 18.12.2026 nennt 100 Projekte, 10 Branches/Projekt, 100 CU-Stunden/Projekt/Monat, 1 GB Postgres-Speicher/Projekt, 20 GB Postgres-Speicher kontoweit, 5 GB Object Storage/Projekt und 5 GB Netzwerktransfer/Projekt. Damit sind rechnerisch 96 Projektplätze frei. `cfs-zockt-render-migration` (PostgreSQL 18, Frankfurt) weist für 2026-12-01 bis 2027-01-01 46.993 Compute-Sekunden (rund 13,05 CU-Stunden) und 4.830.667 Bytes Netzwerktransfer aus. Ein neues Review-Projekt hätte bei Erstellung ein separates Free-Kontingent; seine Verbrauchswerte beginnen erst nach Anlage. Kein Projekt wurde erzeugt. Es gibt keinen Datenpunkt zum gesamten noch verfügbaren Account-Speicher; die projektbezogene S3-/Egress-Nutzung muss nach Freigabe separat überwacht werden. Die vorhandenen produktionsabgeleiteten Branches werden nicht als Review-Ziel verwendet.
+- Render-Dokumentation bestätigt Free-Web-Service mit Custom Domain und Managed TLS, ephemeres lokales Dateisystem sowie 750 kostenlose Service-Stunden je Workspace und Kalendermonat. TikTok hat die Eignung von `review.cfs-zockt.de` nicht bestätigt. Kein Render-/Neon-Schreibzugriff, DNS-Eintrag, OAuth-Portal oder Deployment wurde ausgeführt.
+
+### Unmittelbar ausführbare Freigabe- und Einrichtungsblatt-Vorlage
+
+Erst ausführen, wenn alle Kästchen persönlich mit **JA** bestätigt und der Domain-/Review-Host von TikTok als zulässig bestätigt sind. Dies ist eine manuelle Provider-Checkliste, keine bereits erfolgte Konfiguration.
+
+```text
+FREIGABE REVIEW-UMGEBUNG – Website 1.0 / TikTok Sandbox
+
+[ ] JA – Einen separaten Render Free Web Service in Frankfurt aus dem festgelegten RC-Commit anlegen.
+[ ] JA – Ein neues, leeres Neon-Free-Projekt in AWS Frankfurt ohne Produktions-/Staging-Elternbranch anlegen; keine Produktionsdaten kopieren. Im neuen Root-Branch einen privaten `cfs-review-media`-Bucket anlegen (innerhalb der 5-GB-Free-Grenze).
+[ ] JA – Render-DNS für review.cfs-zockt.de setzen, sobald Render den exakten Zielhost liefert; Render-TLS erst nach DNS-Verifikation prüfen.
+[ ] JA – review.cfs-zockt.de wurde für die TikTok-Sandbox-/Review-Konfiguration bestätigt.
+[ ] JA – Separates Sandbox-Clientpaar und Callback im TikTok Developer Portal verwenden; bestehende Sandbox-Verbindung bleibt getrennt und unangetastet.
+[ ] JA – Migrationsrunner ausschließlich gegen die neue leere Review-Datenbank ausführen; erwarteten Ledger und Schema vor/nach Lauf belegen.
+[ ] JA – Den privaten Neon Object Storage Bucket dieses neuen Review-Projekts mit eigener branch-gebundener `storage:read`/`storage:write`-Zugangsdatenvergabe nutzen; Upload, Download und Restore mit synthetischen Testdateien prüfen.
+[ ] JA – Gesamtkosten bleiben 0 EUR/USD; wenn eine Dashboardwarnung, ein Upgrade oder eine Überschreitung erscheint: abbrechen.
+
+Release-Candidate-Commit: ______________________________
+Freigegebener TikTok-Review-Host: _______________________
+Freigegebener Betreiber: ________________________________
+Datum und Uhrzeit (Europe/Berlin): ______________________
+Bestätigung der Domainakzeptanz / Portalnachweis: ________
+Freigabe der isolierten Neon-Projektanlage: ______________
+Freigabe der Render-Free-Serviceanlage: _________________
+Freigabe des DNS- und TLS-Schritts: ______________________
+Freigabe der Migrationen nur auf leerer Review-DB: _______
+```
+
+Nach Freigabe folgende Render-Servicewerte setzen. Secrets ausschließlich im Render Secret-Environment eingeben; niemals in Git, URL, Bericht oder Chat:
+
+```text
+Service: neuer Web Service, Frankfurt, Free, Auto-Deploy disabled
+Repository: cstaudy/CFS-zockt-Website-Neu
+Branch/Commit: ausschließlich der gesondert freigegebene RC-Branch und Commit
+Build: npm ci
+Start: npm start
+Health check: /api/health
+Custom domain: review.cfs-zockt.de (DNS-Ziel erst nach Render-Ausgabe übernehmen)
+NODE_ENV=production
+APP_BASE_URL=https://review.cfs-zockt.de
+CFS_TIKTOK_REVIEW_MODE=yes
+CFS_REVIEW_HOST_COOKIE_PREFIX=yes
+DATABASE_SSL=true
+DATABASE_URL=<neues separates Review-Projekt, direkter Neon-Host ohne -pooler>
+CFS_REVIEW_DATABASE_PROJECT_ID=<neues Review-Projekt>
+CFS_REVIEW_DATABASE_BRANCH_ID=<neuer Review-Branch>
+CFS_REVIEW_DATABASE_ENDPOINT_ID=<Review-Endpoint>
+CFS_REVIEW_DATABASE_HOST=<exakter direkter Review-Host>
+CFS_REVIEW_DATABASE_ROLE=<Review-Rolle>
+CFS_REVIEW_DATABASE_NAME=<Review-Datenbank>
+CFS_PRODUCTION_DATABASE_PROJECT_ID=<bekannte Produktionsidentität, nur Metadaten>
+CFS_PRODUCTION_DATABASE_BRANCH_ID=<bekannte Produktionsidentität, nur Metadaten>
+CFS_PRODUCTION_DATABASE_ENDPOINT_ID=<bekannte Produktionsidentität, nur Metadaten>
+CFS_PRODUCTION_DATABASE_HOST=<bekannte Produktionsidentität, nur Hostname>
+CFS_PRODUCTION_DATABASE_ROLE=<bekannte Produktionsrolle>
+CFS_PRODUCTION_DATABASE_NAME=<bekannter Produktionsdatenbankname>
+SESSION_SECRET=<eigener zufälliger Review-Schlüssel>
+PROVIDER_TOKEN_KEY=<anderer zufälliger Review-Schlüssel>
+TIKTOK_CLIENT_KEY=<freigegebene TikTok-Sandbox-Client-ID>
+TIKTOK_CLIENT_SECRET=<freigegebenes TikTok-Sandbox-Secret>
+TIKTOK_REDIRECT_URI=https://review.cfs-zockt.de/api/auth/tiktok/callback
+ASSET_STORAGE_PROVIDER=s3
+ASSET_STORAGE_ENDPOINT=<AWS_ENDPOINT_URL_S3 aus dem neuen Review-Branch>
+ASSET_STORAGE_BUCKET=cfs-review-media
+ASSET_STORAGE_REGION=<AWS_REGION aus dem neuen Review-Branch>
+ASSET_STORAGE_ACCESS_KEY_ID=<AWS_ACCESS_KEY_ID/token_id, nur Render Secret-Environment>
+ASSET_STORAGE_SECRET_ACCESS_KEY=<AWS_SECRET_ACCESS_KEY/s3_secret_access_key, nur Render Secret-Environment>
+ASSET_STORAGE_SERVICE=s3
+ASSET_STORAGE_MAX_OBJECT_MB=256
+```
+
+Render Free besitzt kein persistentes Dateisystem. Die Website 3 S3-kompatible Storage-Abstraktion kann stattdessen den privaten Neon Object Storage Bucket auf dem neuen Review-Projekt verwenden. Neon dokumentiert Frankfurt (`aws-eu-central-1`) als unterstützte Region sowie 5 GB Object Storage und 5 GB Netzwerktransfer je Free-Projekt. Die Credentials sind branchgebunden; sie müssen ausschließlich als Render Secrets gesetzt werden. Im Neon- und Render-Dashboard Verbrauch überwachen und vor Erreichen der Inklusivgrenze Uploads stoppen; keine kostenpflichtige Fortsetzung freigeben. Der OAuth-Callback muss an diesen drei Stellen exakt gleich lauten: Codepfad `src/provider-oauth.js` (`/api/auth/tiktok/callback`), Render-Variable `TIKTOK_REDIRECT_URI` und TikTok-Portal-Web-Callback `https://review.cfs-zockt.de/api/auth/tiktok/callback`. Vor Ausführung im Live-Portal ist der tatsächliche OAuth-Rücksprung auf dem RC noch persönlich zu bestätigen. Review-CSP wird durch den Review-Modus aktiviert; OAuth-/Session-Cookies erhalten den `__Host-`-Präfix. Diese Vorlagenwerte ersetzen weder ein separates Sandbox-App-Secret noch den geschützten Zielidentitätsnachweis. `ASSET_STORAGE_PROVIDER=s3` darf erst gesetzt werden, nachdem der separate vorhandene Review-Bucket und sein kostenfreies Kontingent bestätigt wurden; bis dahin bleibt die Review-Serviceanlage gesperrt.
+
+### Sicherheits-/Release-Gates bleiben offen
+
+- Gitleaks v8.30.1 ist bereits installiert. Die 15 historischen Treffer sind weiterhin nicht persönlich klassifiziert; keine Trefferwerte geöffnet, keine Ausnahmen ergänzt und keine Schlüssel rotiert. Ein potenziell aktives Google-OAuth-Secret darf nur der Kontoinhaber beim Provider rotieren.
+- TikTok-Sandbox-Nachweise zu Profilinformationen, Statistiken, Cover-Abfragen, allen vier bestehenden Scopes und Pagination bleiben als frühere reale Nachweise erhalten. Die Release-Candidate- und Review-Host-Abnahme fehlt weiterhin; keine Sandbox-Verbindung getrennt.
+- Rechtstexte sind noch persönlich/rechtlich zu prüfen. Website-Release und TikTok-Einreichung sind getrennte Freigabemeilensteine.
+- Kein Push, PR, Merge, DNS-/Provideränderung, Datenbankanlage, Migration, Deployment oder Produktionseingriff in diesem Arbeitsschritt.
+
+### Aktuelle Quelländerungen und lokaler RC-Stand
+
+- Geändert: `src/widget-adapter.js`, `scripts/test-account-creator-flow.mjs`, `scripts/test-widget-scene-library.mjs` sowie dieser zentrale Bericht.
+- Der RC-Worktree bleibt `work/website-1.0-rc-20261218`, Branch `release/website-1.0-rc-20261218`. Geprüfte Allowlist: genau die vier oben genannten Dateien; keine privaten oder generierten Dateien wurden gestaged. Diff-Secretmusterprüfung: 0 Treffer. `git diff --check`: PASS. Der ursprüngliche OneDrive-Arbeitsbaum steht weiterhin bei 45 Statuszeilen.
+- Lokaler Commit erstellt, ohne Push: `fix: align widget list success contract for universal builder`. Der private Bare-Backup-Branch wurde über ein vollständiges Git-Bundle ausschließlich per Fast-Forward aktualisiert; Bundle-Prüfung, Commitobjekt und `git fsck --connectivity-only --no-dangling`: PASS. Nach der finalen Berichtskonsolidierung wird die Backup-Ref nochmals auf den endgültigen RC-HEAD abgeglichen. Temporäres Bundle nach diesem Abgleich entfernen.
+
+### Abschlussstatus dieses P0-Schritts
+
+- Erfolgreich: vollständige `npm.cmd run check`-Prüfkette, gezielter Widget-/Scene-API-Vertrag, Chromium-Prüfung des tatsächlichen Shared-Response-Vertrags (`ok:true` akzeptiert; alte Antwortform ohne Marker abgewiesen), 13 PowerShell-Skripte, Diff-/Allowlist-/lokaler Secretmuster-Review.
+- BLOCKED: echter authentifizierter POST/PUT/GET-Widget- und Universal-Builder-Speicher-/Wiederöffnungsablauf, da in dieser Sandbox keine lokale Wegwerf-PostgreSQL-Verbindung konfiguriert ist. Kein Netzwerkziel oder vorhandenes Datenbankschema wurde ausprobiert.
+- BLOCKED: manuelle Responsive-Nachprüfung der vier vom PC-Codex genannten Screenshots, da Dateien und deren Berichtsordner in dieser Arbeitskopie fehlen. Automatisierte Chromium-Responsive-/Zoomregressionen bestanden.
+- BLOCKED: persönliche Klassifizierung der 15 Gitleaks-Treffer, Providerrotation falls erforderlich, TikTok-Domainakzeptanz/Portalcallback, Rechtstextfreigabe und Erstellung der neuen Review-Umgebung. Kein Push, PR, Merge, DNS-/Portalvorgang, Migration, Cloud-Ressource oder Deployment wurde ausgeführt.
+
+### Quellen
+
+- [Neon Plans](https://neon.com/docs/introduction/plans) (aktualisiert 18.12.2026; Free-Projekt-, Speicher-, Compute- und Netzwerkgrenzen)
+- [Neon Object Storage Quickstart](https://neon.com/docs/storage/get-started) (Frankfurt, private Buckets und branchgebundene AWS-Variablen)
+- [Neon S3 Compatibility](https://neon.com/docs/storage/s3-compatibility) (Path-Style/SigV4 und unterstützte CRUD-Operationen)
+- [Render Free](https://render.com/docs/free)
+- [Render Custom Domains](https://render.com/docs/custom-domains)
+- [TikTok Login Kit Web](https://developers.tiktok.com/docs/en/login-kit-web)
+- [TikTok App Review Guidelines](https://developers.tiktok.com/docs/en/app-review-guidelines)
+
+## WEBSITE 1.0 RC – P0 Nachtrag, 18.12.2026
+
+### Veraltete Speicherrückmeldung im gemeinsamen Studio
+
+- Befund: Nach einem erfolgreichen eingebetteten Widget-Speichern blieb dessen positive Meldung im gemeinsamen Arbeitsbereich stehen, während der spätere, getrennte Bundle-Speichervorgang scheitern konnte. Ein verspäteter Fehler beim Aktualisieren der Widgetliste konnte außerdem einen neueren Bundle-Fehlerstatus überschreiben. Der eigentliche Builder zeigte zwar eine Fehlermeldung, aber die zweite Statusfläche spiegelte den aktuellen Zustand nicht zuverlässig wider.
+- Korrektur: `assets/js/universal-builder.js` sendet getrennte Ereignisse für Beginn, Erfolg und Fehlschlag einer Bundle-Speicherung; Validierungsfehler melden ebenfalls einen Fehlschlag. Ein neues, spezifisches Erfolgsereignis enthält nur Bundle-ID und Version. Das bisherige allgemeine Ereignis bleibt unverändert, da es auch bei anderen Zustandsänderungen wie Löschen verwendet wird. `assets/js/cfs-design-studio-integration.js` zeigt passende Statusmeldungen und verhindert per Statusrevision, dass ein verspäteter Widgetlistenfehler den neueren Speichervorgang überlagert. Die Widgetmeldung stellt klar, dass das Bundle separat gespeichert wird. Keine Speicherung, API, Berechtigung oder Datenbank wurde verändert.
+- Regression: `scripts/test-phase35-design-workspace.mjs` prüft im Chromium-Lauf Widget gespeichert → Bundle läuft → Fehlschlag → altes allgemeines Ereignis → verspäteter Widgetlistenfehler → erneuter Erfolg. Nur das spezifische Speichern-Erfolgsereignis setzt den Fehlerstatus auf Erfolg.
+
+### Tatsächliche Prüfungen dieses Nachtrags
+
+- PASS: `node scripts/test-phase35-design-workspace.mjs` – 11 Chromium-Viewport-/Zoomfälle und der eingebettete Statusworkflow einschließlich verspäteter Fehlerantwort.
+- PASS: `node scripts/test-creator-studios.mjs` – bestehende Studio-, Kontentrennungs- und Bundle-Verträge.
+- PASS: `node scripts/test-upload-storage-s3.mjs` – ausschließlich lokaler Fake-S3-Endpunkt: SigV4-Anfrageform, privates Objekt-CRUD, bedingtes Anlegen, Metadaten und Integritätsfehler. Keine Cloud-Verbindung.
+- PASS: `node scripts/test-media-persistence-status.mjs` – lokaler Mount und vollständig konfigurierte S3-Ablage sind getrennt; unvollständige Remote-Konfiguration schlägt geschlossen fehl.
+- PASS: `node scripts/test-tiktok-integration.mjs` und `node scripts/test-review-security.mjs` – TikTok-Scopes/Token-/Identitätsverträge sowie Review-CSP und hostgebundene Cookies.
+- PASS: `node --check` für beide geänderten JavaScript-Dateien und `git diff --check`.
+- PASS: `npm.cmd run check` lief nach der Korrektur vollständig durch (Exitcode 0). Die Windows-Umgebung meldete die erwarteten Bash-/Docker-spezifischen PostgreSQL-Backup-Refusal-Tests als lokal übersprungen; die CI-only Prüfung bleibt für diesen Host nicht praktisch nachgewiesen. Authentifizierte Datenbank- und Online-Tests wurden nicht ausgeführt.
+
+### Medienablage: Schnittstellenkompatibilität und Freigabegrenze
+
+- Der vorhandene Backendadapter liest ausschließlich `ASSET_STORAGE_PROVIDER`, `ASSET_STORAGE_BUCKET`, `ASSET_STORAGE_ENDPOINT`, `ASSET_STORAGE_REGION`, `ASSET_STORAGE_ACCESS_KEY_ID`, `ASSET_STORAGE_SECRET_ACCESS_KEY`, `ASSET_STORAGE_SERVICE`, `ASSET_STORAGE_TIMEOUT_MS` und `ASSET_STORAGE_MAX_OBJECT_MB`. Der Standard bleibt `ASSET_STORAGE_PROVIDER=local`; eine Bucket-Angabe allein aktiviert keine Remote-Ablage.
+- Der Code verwendet serverseitig signierte SigV4-Path-Style-Anfragen, gestreamte Einzel-PUTs mit Content-Length und SHA-256-Metadaten, HEAD, GET mit Range, Integritätsprüfung und DELETE. Das Neon-Handbuch dokumentiert Path-Style/SigV4 sowie PutObject, HeadObject, Range-GetObject und DeleteObject; die lokale Mock-Suite belegt nur den Adaptervertrag.
+- **Remote-Neon-Kompatibilität ist weiterhin BLOCKED, nicht abgenommen:** Der aktuelle Neon-S3-Operationskatalog dokumentiert `If-None-Match: *` für PutObject nicht ausdrücklich, während der Adapter es zur Verhinderung von Schlüsselüberschreibungen zwingend sendet. Der Mock beweist nicht, dass Neon dieses Vorzeichen unterstützt oder atomar durchsetzt. Vor Freigabe ist ein privater synthetischer Test auf einem ausdrücklich isolierten Review-Bucket nötig: gleichzeitige Schlüsselanlage muss genau einen Ersteller zulassen; Konflikt darf das vorhandene Objekt nicht ändern. Kein Bucket wurde erstellt oder verändert.
+- Neons aktuelle S3-Dokumentation beschreibt DeleteObject als Soft-Delete und erklärt, dass gespeicherte Versionierung nicht durchgesetzt wird. Damit ist kein unabhängiger Medien-Backup-/Restore-Nachweis erbracht. Medienzugriff bleibt über die authentifizierte Website und kontogebundene Berechtigungsprüfung zu führen; keine öffentlichen Bucket-URLs oder Provider-Credentials an den Browser geben.
+- Free-Kontingent laut aktueller Neon-Planseite: 5 GB Object Storage und 5 GB öffentliches Netzwerk pro Projekt; tatsächlicher verfügbarer Gesamtspeicher der Organisation wurde nicht erneut geprüft. Überschreitung und Kostenverhalten müssen im Zielprojekt vor Nutzung persönlich geprüft werden. Keine kostenpflichtige Fortsetzung.
+
+### Release-Entscheidung und offene Tore
+
+- **Website 1.0: NO-GO für Deployment mit diesem Stand**, bis der private Gitleaks-Abgleich, die private Klassifizierung/Widerrufsentscheidung, die konkrete Staging-Zieldatenbank-/Environment-Prüfung, erforderliche persistente Medienverfügbarkeit und die persönliche/juristische Freigabe der Rechtstexte abgeschlossen sind. Das hier korrigierte UI-Statusproblem ist lokal behoben und gezielt getestet.
+- **TikTok-Einreichung: NO-GO.** Die früheren realen Sandbox-Nachweise zu Profil, Statistiken, Covers, vier Scopes und Pagination bleiben erhalten; sie belegen keinen neuen RC-Lauf. Die Review-Domainakzeptanz, tatsächliche Review-Service-/DB-Isolation und Übereinstimmung von Code-Callback, Serverwert und TikTok-Portal sind noch persönlich zu bestätigen. Bekannter PC-Bericht nennt als bestehenden Staging-Callback `https://cfs-zockt-staging.onrender.com/api/auth/tiktok/callback`; geplante Review-Callback-URL wird nicht als registriert ausgegeben. Die bestehende Sandbox-Verbindung bleibt unangetastet.
+- **Gitleaks-Korrektur zum vorherigen Bericht:** der private PC-Abgleich zählt aktuell 14 Treffer gegenüber 15 historischen Ursprüngen; 6 der 14 sind bearbeitet (je einer tatsächliches Credential, potenziell gültig, widerrufen, synthetisch, False Positive und offen); 8 aktuelle Einträge bleiben unbearbeitet und die Abweichung zum ursprünglichen Zähler ist ungelöst. Es wurde hier kein Trefferinhalt geöffnet. Der Kontoinhaber muss die verbleibenden Befunde vertraulich prüfen und tatsächliche/zweifelhafte Schlüssel beim jeweiligen Anbieter widerrufen beziehungsweise rotieren. Keine Werte, Ausnahmen oder History-Rewrites.
+- Rechtstextseiten enthalten bereits Entwürfe für Privat-Beta und optionale, lesende TikTok-Nutzung. Betreiber-/Kontaktangaben, tatsächliche Provider und Aufbewahrung, öffentliche Registrierung sowie Löschabläufe bleiben persönliche und juristische Sachprüfung; der vorhandene Text ersetzt diese Freigabe nicht.
+- Staging-Referenz des Auftrags bleibt älter als der RC (`8f94d3f`); Staging wurde in diesem Schritt nicht erneut abgefragt. Keine Zielkonfiguration, Secrets oder Datenbankzuordnung wurden ausgelesen. Kein Push, PR, Merge, DNS-/Portal-Änderung, Datenbankanlage, Migration, Cloud-Ressource oder Deployment wurde vorgenommen.
+
+### Geänderte Dateien, Rücknahme und lokaler Arbeitsstand
+
+- Geändert: `assets/js/universal-builder.js`, `assets/js/cfs-design-studio-integration.js`, `scripts/test-phase35-design-workspace.mjs` sowie dieser zentrale Abschlussbericht.
+- Zurücknahme des Codefixes: die Statuslistener aus der Studiointegration, die dedizierten Speichervorgang-Ereignisse aus `saveBundle()` und die zugehörigen Regressionassertions entfernen; die vorangegangene RC-Änderung bleibt unberührt. Keine Datenmigration oder Nutzerdaten-Rücknahme nötig.
+- Der RC-Branch war vor diesem Nachtrag sauber auf `1fb108bbb2df7497005a401fa8ef644d01bd1091`. Die vier geprüften Dateien wurden danach lokal committet. Das Aktualisieren der bestehenden privaten Bare-Backup-Referenz wurde von Git wegen des abweichenden Windows-Dateieigentümers abgewiesen; weder `safe.directory` noch ACL-/Eigentümeränderungen wurden vorgenommen. Stattdessen wurde ein vollständiges Git-Bundle des finalen RC-Commits in den vorhandenen privaten Backupordner kopiert. `git bundle verify` bestätigte die vollständige Historie; SHA-256 von Quelle und privater Kopie stimmten überein. Kein Push zum GitHub-Remote. Die OneDrive-Hauptkopie wurde nicht bearbeitet.
+
+## WEBSITE 1.0 – P0 TikTok-Callback und Releaseabsicherung – 18.12.2026
+
+### Geprüfter Stand und Diagnoseergebnis
+
+- Ausgangspunkt: RC 1fb108bbb2df7497005a401fa8ef644d01bd1091 auf release/website-1.0-rc-20261218; dieser Commit ist Vorfahr des lokalen Korrekturcommits d6de33c7d93eef110482e80b8ec2506313e994c0. Der aktive ältere Render-Staging-Deploy bleibt 8f94d3fec49e0cb1c183d3c2897874ce4af35b67. Kein Push, Restart oder Deployment.
+- Render-Metadaten zeigen cfs-zockt-staging als live, Free in Frankfurt, nicht suspendiert, Auto-Deploy aus. Render ist auf Branch codex/platform-design-20261212 konfiguriert. In der gefilterten 30-Tage-Abfrage (18.11.–18.12.2026 UTC) gab es keine Request-Logs für /api/auth/tiktok/callback und keine request_failed-App-Logs. Die 24-Stunden-Callback-Metrikabfrage lieferte ebenfalls keine Werte. Das belegt weder einen erfolgreichen noch einen fehlgeschlagenen Callback.
+- Die gemeldeten HTTP 503/429 wurden nicht reproduziert. Ein Render-live-Deploy beweist keine erfolgreiche Health-/Readiness-Antwort. Die Web-Prüfoberfläche konnte die Health-/Readiness-Endpunkte nicht abrufen. Kaltstart, Render-Limit, TikTok-Rate-Limit und Datenbankausfall bleiben unbestätigte Erklärungen; keiner davon wird als Ursache behauptet.
+- RC und aktiver Staging-Commit enthalten dieselben Dateien src/tiktok.js, src/provider-oauth.js, src/provider-http.js, src/provider-token-crypto.js und src/auth.js. Der Callback-Code selbst wurde für diesen Befund nicht geändert. Die Abweichungen zwischen RC und Staging in server.js liegen nicht im TikTok-Callbackpfad; die neue server.js-Änderung betrifft nur Fehlerprotokollierung.
+- Im Render-Dienst sind die Variablennamen APP_BASE_URL, TIKTOK_REDIRECT_URI, TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET, SESSION_SECRET und PROVIDER_TOKEN_KEY vorhanden. Ihre Werte wurden weder ausgelesen noch ausgegeben. Der tatsächliche TikTok-Portalwert wurde hier nicht unabhängig verifiziert. PC-Codex hatte den Staging-Callback als registriert gemeldet; das ist kein direkter Portalnachweis. Die exakte Übereinstimmung von APP_BASE_URL, TIKTOK_REDIRECT_URI, Request-Origin und Portal-Callback bleibt offen.
+
+### OAuth-, Cookie-, Datenbank- und Tokenpfad im Quellcode
+
+- src/provider-oauth.js: Callback /api/auth/tiktok/callback. Die primäre Redirect-URI stammt aus TIKTOK_REDIRECT_URI, sonst aus APP_BASE_URL; sie muss HTTPS verwenden, darf keine Query/Fragment/Benutzerinfo enthalten und muss den exakten Callbackpfad haben. Bei Start und Rückkehr wird dieselbe konfigurierte URI verwendet; der Anfrage-Origin muss einer erlaubten URI entsprechen.
+- src/tiktok.js: State wird mit 32 zufälligen Bytes erzeugt, nur gehasht kontogebunden in oauth_states gespeichert und nach 600 Sekunden ungültig. Callback-State und HttpOnly-State-Cookie werden konstantzeitlich verglichen; der DB-Eintrag wird einmalig verbraucht. Fehler liefern begrenzte Fehlercodes. Token-Austausch nutzt dieselbe Redirect-URI. Bei vorhandenem Basic-Scope wird open_id geprüft; die Verbindung wird unter account_id gespeichert und Tokens werden versiegelt.
+- src/auth.js: Session-Cookie ist HttpOnly; Secure; SameSite=Lax; Path=/, ohne Domain-Attribut. Damit ist es hostgebunden und für eine Top-Level-GET-Rückkehr ausgelegt. Der __Host-Präfix ist durch CFS_REVIEW_HOST_COOKIE_PREFIX=yes schaltbar; ob diese Variable im aktiven Dienst gesetzt ist, wurde nicht ausgelesen. Auch das TikTok-State-Cookie ist kurzlebig und wird nach Callback-Prüfung gelöscht.
+- src/provider-token-crypto.js: neue Tokens nutzen AES-256-GCM mit PROVIDER_TOKEN_KEY; Legacy-Einträge können mit SESSION_SECRET gelesen werden. tiktokConfigured() verlangt Client-ID, Secret, valide Redirect-Konfiguration und mindestens einen konfigurierten Token-Schlüssel. Der aktive Laufzeitwert und die tatsächliche DB-Verbindung wurden nicht eingesehen. Wenn DB-State-Verbrauch oder anschließendes Speichern scheitert, ist kein erfolgreicher Abschluss belegt; aktuelle Render-Logs zeigen dafür keinen verwertbaren Callback-Eintrag.
+- TikToks offizielle Web-Anleitung verlangt eine registrierte exakte HTTPS-Redirect-URI ohne Parameter oder Fragment und empfiehlt den State-Abgleich gegen CSRF. Der lokale Flow erfüllt diese Quellcodeprüfungen. TikTok Login Kit Web: https://developers.tiktok.com/docs/en/login-kit-web (Dokumentstand 26.11.2026). Das ersetzt weder den Developer-Portal-Abgleich noch einen echten Callback-Nachweis.
+
+### Korrektur vertraulicher Diagnoseausgaben
+
+- Befund: Der allgemeine Request-Catch protokollierte das vollständige Error-Objekt einschließlich Stack; der PostgreSQL-Pool protokollierte error.message. Solche Inhalte können in unerwarteten Provider- oder Treiberfehlern vertrauliche Requestdetails enthalten.
+- Änderung in src/runtime-metrics.js und server.js: Requestfehler protokollieren künftig nur allowlist-geprüfte Request-ID, Methode, query-freien Pfad, HTTP-Status sowie Fehlername/-code. Error-Meldung, Stack, Provider-Payload und vollständige Callback-URL werden nicht serialisiert. src/db.js protokolliert bei Poolfehlern nur geprüften Fehlernamen/-code, keine native Meldung. Die bestehende Clientantwort enthält weiterhin begrenzte Fehlercodes.
+- Änderung in .env.example: der servicefremde TikTok-Callback-Beispielwert wurde entfernt. TIKTOK_REDIRECT_URI bleibt leer und ist mit dem Hinweis versehen, pro Dienst nur den dort exakt registrierten HTTPS-Callback einzutragen. Es wurde keine aktive Render- oder TikTok-Konfiguration geändert.
+- scripts/test-request-id.mjs prüft synthetische Callback-Code-/State-/Tokenwerte gegen die Redaktionsfunktion. scripts/test-runtime-metrics.mjs prüft zusätzlich gegen rohe Request-/DB-Fehlerlogs. Der einmalige reale OAuth-Code aus der Browserdiagnose wurde nicht wiederverwendet, kopiert oder protokolliert.
+
+### Tatsächliche Prüfungen
+
+- PASS: npm.cmd run check, Exitcode 0, vollständige vorhandene Projektprüfkette. Die Bash-/Docker-spezifischen Backup-Refusal-Prüfungen wurden unter Windows entsprechend dem bestehenden Vertrag lokal übersprungen; sie sind dadurch nicht als Windows-Laufzeitnachweis zu werten.
+- PASS: gezielt node --check auf server.js, src/runtime-metrics.js und src/db.js; scripts/test-request-id.mjs; scripts/test-runtime-metrics.mjs; scripts/test-tiktok-integration.mjs; scripts/test-provider-configuration.mjs; git diff --check.
+- PASS: 1fb108bbb2df7497005a401fa8ef644d01bd1091 ist Vorfahr von d6de33c7d93eef110482e80b8ec2506313e994c0; der RC-Worktree war nach dem Codecommit sauber. Der Berichtsnachtrag wird separat committet und anschließend im privaten lokalen Backup gebündelt.
+- BLOCKED: echter authentifizierter TikTok-Rücklauf mit dem bestehenden Sandboxkonto; Portalwertabgleich; Einsicht in vertrauliche Render-Variablen; DB-State-/Tokenpersistenz im aktiven Staging; aktuelle Health-/Readiness-Antwort; Ursache der berichteten 503/429. Die fehlenden Nachweise können nicht aus Vertragstests oder leeren Logs abgeleitet werden. Bestehende Sandbox-Verbindung blieb unangetastet.
+
+### Gitleaks und Rechtstexte
+
+- Die 15 historischen Gitleaks-Treffer, die Abweichung 14/15, ein tatsächlicher und ein potenziell gültiger Schlüssel sowie die nicht bestätigte Rotation bleiben persönlich zu klassifizieren. Keine Secret-Werte wurden geöffnet oder ausgegeben; keine Rotation, Ausnahme oder History-Änderung erfolgte. Die Anbieterzuordnung des möglichen S3-Schlüssels ist weiterhin unbestätigt.
+- Die vorhandenen Rechtsseiten sagen weiterhin Privat-Beta. Für eine öffentliche Fassung müssen Betreiber-/Kontaktangaben, tatsächlicher Registrierungsstatus, tatsächliche Render-/Datenbank-/Medienanbieter, Empfänger, Speicherorte, konkrete Aufbewahrungsfristen, Kontolöschungsablauf sowie Rechtsgrundlagen und Widerruf der optionalen TikTok-Verbindung durch den Betreiber und juristisch geprüft werden. Der aktive DATABASE_URL-Zielhost und der Medienprovider sind nicht bestätigt; daher werden diese Angaben nicht erfunden und es wurde kein Rechtstext veröffentlicht.
+- Der Review-Host review.cfs-zockt.de, sein DNS/TLS, eine separate Review-Datenbank und die TikTok-Akzeptanz dieser Domain sind nicht hergestellt beziehungsweise nicht bestätigt. Keine DNS-, Provider-, Ressourcen- oder Kontoveränderung vorgenommen.
+
+### Freigabevorlage und Entscheidung
+
+Kontrollierte Staging-Freigabe – noch nicht erteilt:
+
+```text
+Ziel: ausschließlich Render-Staging / Dienst cfs-zockt-staging
+Freizugebender lokaler Commit: d6de33c7d93eef110482e80b8ec2506313e994c0
+Branch: release/website-1.0-rc-20261218
+CI: vollständiger lokaler Check PASS; GitHub-CI für diesen Commit noch nicht vorhanden
+Datenbank: Zielhost/Projekt/Branch durch autorisierten Betreiber bestätigen; keine Migration ohne eigene Freigabe
+TikTok: APP_BASE_URL = tatsächlicher Staging-Origin; TIKTOK_REDIRECT_URI = https://cfs-zockt-staging.onrender.com/api/auth/tiktok/callback
+TikTok Developer Portal: dieselbe URI exakt bestätigen; aktive Sandbox-Verbindung erhalten
+Secrets: nur Namen/Vorhandensein im Dashboard prüfen; Werte nicht in Tickets, Shellausgaben oder Logs kopieren
+Backup/Restore: aktuelles zielbezogenes Backup und isolierter Restore vor Änderungen bestätigen
+Health/Readiness: nach Freigabe einmal kontrolliert prüfen; /api/health und /api/ready müssen PASS sein
+Rücknahme: Render auf den letzten bekannten Deploy-Commit 8f94d3fec49e0cb1c183d3c2897874ce4af35b67 zurückstellen;
+          keine Datenbankrollbackaktion ohne separaten geprüften Plan
+Genehmigende Person / Zeitpunkt: ______________________________
+Freigabeentscheidung: GO / NO-GO: _____________________________
+```
+
+- Website 1.0: NO-GO bis persönliche Gitleaks-Klassifizierung/erforderliche Rotation, bestätigte Speicher- und Datenbankziele, Rechtstextfreigabe und sichere Online-Abnahme erledigt sind.
+- TikTok-Review/Einreichung: NO-GO bis exakte Umgebungs- und Portal-Callbackübereinstimmung, akzeptierter isolierter Review-Host, separate Datenbank sowie echter authentifizierter Callback mit Rückleitung zum Creator-Hub nachgewiesen sind. Die vorhandenen älteren Sandbox-Funktionsnachweise bleiben erhalten und wurden nicht unnötig wiederholt.
+- Kein Push, PR, Merge, DNS-/Portalvorgang, produktive Änderung, Migration, Deployment oder kostenpflichtige Ressource wurde ausgelöst.
+### Privates RC-Backup
+
+- Bundle des Release-Candidate-HEAD 99ffbe499c90a22bea98e4a4777f55bd4c124caf wurde im vorhandenen privaten Backupordner abgelegt: cfs-website-1.0-rc-99ffbe4.bundle.
+- git bundle verify bestätigte vollständige Historie. SHA-256 der temporären Quelle und der privaten Kopie stimmen überein: 51FE5617242CE29D68E6FE604E950064538379C4A224B5E954EBA56B71C401A5.
+- Das Bundle enthält keine Datenbankdateien oder Zugangsdaten. Die ursprüngliche OneDrive-Projektkopie blieb unangetastet.
+### Ursprüngliche OneDrive-Kopie
+
+- Diese Arbeit erfolgte ausschließlich im isolierten RC-Worktree; an der ursprünglichen OneDrive-Kopie wurden keine Schreibbefehle ausgeführt.
+- Die abschließende reine Git-Statusabfrage der ursprünglichen Projektwurzel wurde durch Git wegen abweichenden Dateieigentümers („dubious ownership“) blockiert. Es wurde weder safe.directory gesetzt noch Eigentümer/ACL geändert. Die zuvor gemeldeten 45 Statuszeilen konnten in dieser Ausführungsumgebung daher nicht erneut gezählt werden.
+## WEBSITE 1.0 – P0 endgültiger technischer Releaseabschluss – 18.12.2026
+
+### RC-Freeze und Stand
+
+- PC-Codex bestätigter Freeze-Baseline-Commit: 886e828b777a132bf0db21d89286894bc810f55c auf release/website-1.0-rc-20261218; die Widget-/Bundle-Speicherabnahme bleibt erhalten. Der Commit ist Vorfahr des aktuellen lokalen, nicht veröffentlichten RC-HEAD 64664d25f8f0b3f583a490170b1b7cd40c7831e3. Dieser enthält ausschließlich die releasekritischen Callback-Logredaktions- und Medien-Persistenz-Gates sowie Berichtsnachträge; keine neuen Creator-Funktionen.
+- GitHub-Push, PR, Merge, DNS-/Portaländerung, Ressourcenanlage, Restart, Deployment und produktive Datenbankaktion fanden nicht statt. Der private Backup-Ref backup/website-1.0-rc-886e828 bleibt unverändert. Ein privates Bundle des früheren geprüften RC liegt unter cfs-website-1.0-rc-945a63e.bundle; das neue Medien-Gate und dieser Berichtsnachtrag sind noch nicht in diesem früheren Bundle enthalten und werden vor Übergabe gemeinsam gesichert.
+
+### Callback und Protokollschutz
+
+- Die Ursache des gemeldeten TikTok-Fehlerseiten-Rücklaufs bleibt UNGEKLÄRT. Der tatsächliche Staging-Service war im Render-Metadatenabruf live; die 30-Tage-Callback- und request_failed-Abfragen waren leer. Health/Readiness ließen sich in dieser Umgebung nicht abrufen. 503/429 wurden nicht reproduziert. Das belegt keine erfolgreiche Callbackverarbeitung und unterscheidet nicht zwischen Provider, DB, Kaltstart oder Portal-/Origin-Konfiguration.
+- APP_BASE_URL, TIKTOK_REDIRECT_URI und TikTok-Portalwert wurden nicht aus vertraulichen Dashboards ausgelesen. In .env.example war zuvor ein Callback des anderen Dienstes eingetragen; dieser wurde auf einen leeren, ausdrücklich je Umgebung zu setzenden Wert korrigiert. Es gab keinen echten OAuth-Wiederholungsversuch; vorhandene Sandboxverbindung und einmaliger Code blieben unberührt.
+- Der Request-Catch und DB-Pool loggen seit lokalen RC-Patches nur geprüfte Fehlerzusammenfassungen statt Error-Nachricht/Stack. Synthetische Code-/State-/Tokenwerte werden in der Regression nicht ausgegeben. Der Quellcodepfad bleibt wie im vorherigen P0-Nachtrag dokumentiert.
+
+### Neon Object Storage: Beleglage und Testfreigabe
+
+- Die App-S3-Implementierung unter src/upload-storage.js unterstützt private serverseitige Objekte mit SigV4/Path-Style, bedingtem PutObject (If-None-Match: *), Metadaten/Hash, Head/Get, Range-Get und Delete. Lokale Fake-S3-Tests belegen nur den Adaptervertrag. Es gab keine Verbindung zu Neon Object Storage.
+- Neons aktuelle S3-Kompatibilitätsseite führt PutObject, HeadObject, Range-GetObject und DeleteObject als unterstützt auf, dokumentiert aber die hier benötigte If-None-Match-Bedingung nicht. Sie beschreibt außerdem DeleteObject als Soft-Delete sowie gespeicherte Versionierung als nicht durchgesetzt. Daher sind atomare Konkurrenzanlage und ein eigenständiges Backup/Restore des Neon-Objektbestands offen, nicht PASS. Quelle: https://neon.com/docs/storage/s3-compatibility (aktualisiert 30.11.2026).
+- Neon dokumentiert Frankfurt als unterstützte Object-Storage-Region. Der aktuelle Free-Plan führt 5 GB Object Storage je Projekt und 5 GB Netzwerktransfer je Projekt auf. Das sind Planwerte, keine Kontingent- oder Verfügbarkeitsbestätigung für ein konkretes Konto/Projekt; tatsächliche Nutzung ist vor Teststart im Dashboard zu prüfen. Quelle: https://neon.com/docs/storage/get-started und https://neon.com/docs/introduction/plans (Pläne aktualisiert 18.12.2026).
+- Freigabevorlage für einen kostenlosen Wegwerf-Test: eigenes leeres Neon-Free-Projekt, Region Frankfurt, neuer isolierter Branch/Endpoint, privater Bucket, keine Production-/Staging-Daten. Erst nach ausdrücklicher Freigabe anlegen. Branchgebundene Read/Write-Credentials nur im lokalen sicheren Benutzerkontext beziehungsweise als Render Secrets verwalten, nie in Git oder Chat. Vor Credentials Projekt/Branch/Endpoint/Host bestätigen; DB-Review-Guard verlangt direkten Neon-Endpoint ohne Pooler und getrennte Identitäten.
+- Synthetische Prüfreihenfolge nach Freigabe: (1) zwei parallele PutObject-Aufrufe auf denselben frischen Key mit If-None-Match:*; genau ein Create muss erfolgreich sein, der Verlierer darf das Objekt nicht überschreiben; (2) gestreamter Upload über den App-Adapter; (3) Head-Größe und SHA-256-Metadaten; (4) Range-Download bytegenau; (5) ausschließlich über zwei synthetische App-Konten kontogebundener Abruf und negatives Fremdkonto; (6) App-Neustart und frischer Prozessabruf; (7) kontrollierter Delete/Soft-Delete-Nachweis; (8) Manifest-Export aller Testobjekte, Wiederherstellung in separaten leeren Test-Bucket/Branch und Hashvergleich; (9) Quoten-/Stopgrenzen im Dashboard prüfen. Keine echten Medien oder produktiven Referenzen verwenden.
+- Render Free speichert lokale Dateisystemänderungen nicht über Spin-down, Restart oder Redeploy; sein Free-Webdienst schläft nach 15 Minuten Inaktivität ein und kann erst nach ungefähr einer Minute wieder bereit sein. Render warnt, Free-Instanzen nicht für Produktionsanwendungen zu nutzen. Kostenlose Webdienste können Custom Domains/TLS unterstützen, aber aktueller Domain-Slot und Workspace-Nutzung müssen im Dashboard bestätigt werden. Quelle: https://render.com/docs/free und https://render.com/docs/custom-domains.
+
+### Umgesetztes Medien-Release-Gate
+
+- Änderung: src/upload-storage.js berechnet nun storageProviderStatus.uploadsEnabled. Im Release-Modus CFS_RELEASE_MODE=yes sind Uploads nur aktiv, wenn CFS_MEDIA_UPLOADS_ENABLED=true, persistent konfigurierter Speicher vorhanden und ASSET_STORAGE_PERSISTENCE_VERIFIED=yes gesetzt ist. Die drei Bedingungen sind getrennt; eine Bucket-Angabe allein reicht nicht. Außerhalb des Release-Modus bleibt der lokale Entwicklungsstandard verfügbar, mit optionalem explizitem CFS_MEDIA_UPLOADS_ENABLED=false.
+- Änderung: server.js weist Upload-Bodyannahme, neue Upload-Sessions und Finalisierung bei geschlossenem Gate mit HTTP 503 MEDIA_UPLOADS_DISABLED ab, bevor Medienbytes gespeichert beziehungsweise neue DB-Teile angenommen werden. Lesen und Auflisten bestehender Medien wird nicht durch dieses Gate deaktiviert; Löschen bleibt eine separate vorhandene Aktion und wurde nicht ausgeführt.
+- Release-Einstellung solange Neon-Kompatibilität/Restore ungeprüft ist: CFS_RELEASE_MODE=yes; CFS_MEDIA_UPLOADS_ENABLED=false; ASSET_STORAGE_PERSISTENCE_VERIFIED=no; ASSET_STORAGE_PROVIDER=local. Das verhindert neue Uploads, aber macht vorhandene lokale Render-Dateien nicht dauerhaft und kann verlorene Dateien nicht wiederherstellen.
+- Aktivierung nach erfolgreichem Test ausschließlich mit bestätigter Zielkonfiguration: private S3-Konfiguration über ASSET_STORAGE_PROVIDER=s3, ASSET_STORAGE_BUCKET, ASSET_STORAGE_ENDPOINT, ASSET_STORAGE_REGION, ASSET_STORAGE_ACCESS_KEY_ID, ASSET_STORAGE_SECRET_ACCESS_KEY und ASSET_STORAGE_SERVICE=s3; zusätzlich erst nach isoliertem Beleg ASSET_STORAGE_PERSISTENCE_VERIFIED=yes und CFS_MEDIA_UPLOADS_ENABLED=true. Keine Credentials in Bericht/Repository. Kein S3-Multipart wurde ergänzt.
+- Testnachweis: scripts/test-media-persistence-status.mjs deckt lokalen Entwicklungsstandard, ausdrückliche Sperre, Release-Modus ohne persistenten Mount, fehlende Bestätigung und freigabefähigen bestätigten Mount ab. Integriert in npm.cmd run check; vollständige Regression bestand mit Exitcode 0. Das ist Konfigurations-/Vertragstest, kein echter Neon-End-to-End- oder Restoretest.
+
+### Konkrete Review-Konfiguration zur späteren Freigabe
+
+Ziel bleibt optional review.cfs-zockt.de mit Callback https://review.cfs-zockt.de/api/auth/tiktok/callback. TikTok-Akzeptanz der Subdomain und aktueller Render-Domain-Slot sind unbestätigt. Keine Ressource, DNS-Zone oder Portaloption wurde angelegt/geändert.
+
+Nach persönlicher Freigabe in Render/Neon manuell konfigurieren; keine Werte aus Platzhaltern direkt einsetzen:
+
+```text
+Render: neuer Node-Webdienst, Frankfurt, Free nur für Review, eigener Branch/Service, Auto-Deploy aus bis zur geprüften Freigabe
+Build: npm ci
+Start: npm start
+APP_BASE_URL=https://review.cfs-zockt.de
+DATABASE_SSL=true
+CFS_TIKTOK_REVIEW_MODE=yes
+CFS_REVIEW_HOST_COOKIE_PREFIX=yes
+CFS_REVIEW_DATABASE_PROJECT_ID=<neues leeres Review-Projekt>
+CFS_REVIEW_DATABASE_BRANCH_ID=<neuer Review-Branch>
+CFS_REVIEW_DATABASE_ENDPOINT_ID=<direkter Review-Endpoint>
+CFS_REVIEW_DATABASE_HOST=<zum Endpoint passender direkter Host, kein Pooler>
+CFS_REVIEW_DATABASE_ROLE=<eigene minimale Review-Rolle>
+CFS_REVIEW_DATABASE_NAME=<Review-Datenbank>
+CFS_PRODUCTION_DATABASE_PROJECT_ID=<nur bestätigte Produktionsidentität>
+CFS_PRODUCTION_DATABASE_BRANCH_ID=<nur bestätigte Produktionsidentität>
+CFS_PRODUCTION_DATABASE_ENDPOINT_ID=<nur bestätigte Produktionsidentität>
+CFS_PRODUCTION_DATABASE_HOST=<nur bestätigter Hostname>
+CFS_PRODUCTION_DATABASE_ROLE=<nur Rollenname>
+CFS_PRODUCTION_DATABASE_NAME=<nur Datenbankname>
+DATABASE_URL=<separate Review-Rolle am direkten Review-Host; Secret Store>
+SESSION_SECRET=<neuer zufälliger Review-Secretwert; Secret Store>
+PROVIDER_TOKEN_KEY=<anderer neuer Review-Secretwert; Secret Store>
+TIKTOK_CLIENT_KEY=<freigegebene Sandbox-App; Secret Store>
+TIKTOK_CLIENT_SECRET=<freigegebene Sandbox-App; Secret Store>
+TIKTOK_REDIRECT_URI=https://review.cfs-zockt.de/api/auth/tiktok/callback
+CFS_RELEASE_MODE=yes
+CFS_MEDIA_UPLOADS_ENABLED=false
+ASSET_STORAGE_PERSISTENCE_VERIFIED=no
+ASSET_STORAGE_PROVIDER=local
+```
+
+Vor Betrieb: Render-/Neon-Free-Verbrauch und allfällige Domain-Slots ablesen; getrennte Review-Datenbankidentität mit scripts/verify-review-db-isolation.mjs read-only verifizieren; keine Produktions-IDs/Secrets wiederverwenden; zunächst nur synthetisches Konto; Domain erst im Render-Dashboard hinzufügen und DNS nach persönlicher Freigabe setzen; Managed TLS abwarten; exakt denselben statischen HTTPS-Callback in TikTok Portal eintragen und dortige Zulässigkeit bestätigen; Review-CSP, Host-Cookies, Health/Readiness und echte Anmeldung prüfen. Render Free ist nur Review/Staging, nicht als Produktionshosting freigeben.
+
+Rücknahme: Auto-Deploy aus lassen; bei Fehler Review-Service stoppen oder Domainzuordnung zurücknehmen nach separater Freigabe; keine produktive DNS-/DB-Aktion. Testobjekte ausschließlich im Wegwerfprojekt löschen und vorher Backupmanifest/Hash verifizieren; keine fremden Branches löschen.
+
+### Rechtstext-Arbeitsfassung und persönliche Freigaben
+
+Keine öffentlichen Rechtstexte geändert oder veröffentlicht. Die aktuelle Privat-Beta-Aussage darf bis zur geklärten öffentlichen Verfügbarkeit nicht stillschweigend entfernt werden. Für die spätere redaktionelle Fassung sind im Impressum Betreibername/Rechtsform, ladungsfähige Anschrift und Kontakt durch den Betreiber zu bestätigen. Datenschutz benötigt tatsächlichen öffentlichen Registrierungsstatus, tatsächliche Datenbank-/Medienziele und Anbieter, Zwecke/Datenfelder, Empfänger/Verarbeitung, Speicherort, konkrete Aufbewahrungs-/Löschfristen, Kontolöschungsablauf sowie optionale TikTok-Scopes, Synchronisierung, Tokenbehandlung, Rechtsgrundlage und Widerruf. Nutzungsbedingungen benötigen tatsächliche Verfügbarkeit, kostenfreie/entgeltliche Leistung, zulässige Nutzung, Nutzerinhalte, Sperrung/Kündigung, Support und Haftungs-/Gewährleistungsprüfung.
+
+Offen markierte Fakten: aktive Render-DATABASE_URL-Zielidentität, tatsächlicher Storage-Provider und Nutzung, tatsächliche Registrierungsöffnung, konkrete Retention, öffentliche Empfänger und Betreiberfreigabe. Diese Felder brauchen Betreiber-/juristische Prüfung; keine Rechtsgrundlagen oder Fristen wurden erfunden.
+
+### Secret-Status und Releaseentscheidung
+
+- Nach jüngstem PC-Codex-Stand: 14 Treffer im privaten Bericht gegenüber ursprünglich 15; 5 vorläufige Einstufungen, 9 ungeklärte Treffer; Rotation und Widerruf nicht bestätigt. Keine Werte wurden geöffnet, ausgegeben oder geändert. Keine Scanner-Ausnahme, History-Rewrite oder Force-Push. Die Abweichung bleibt BLOCKED; persönliche Providerprüfung und Widerruf/Rotation falls nötig.
+- Website 1.0 Production: NO-GO. Gründe: Gitleaks-Klassifikation/Rotation offen, Rechtstextfreigabe offen, Provider-/Datenbank-/Storage-Ziele und authentifizierte Online-Abnahme fehlen; zusätzlich rät Render ausdrücklich von Free-Instanzen für Produktion ab.
+- TikTok-Review/Einreichung: NO-GO bis exakte Umgebungs-/Portal-URI, akzeptierter isolierter Review-Host und echter autorisierter Callback mit Rückleitung bestätigt sind. Kein neuer OAuth-Versuch ist Teil dieser Arbeit.
+- Staging-Konfiguration nach Freigabe: ausschließlich Review-/Staging-Ziel, separater Datenbank- und Session-/Token-Schlüsselraum, Migration nur bei eigener Freigabe und aktueller Zielprüfung, Mediengate zunächst geschlossen, Backup/Restore- und Health/Readiness-Nachweis vor Online-Abnahme. Produktionsfreigabe ist separates späteres GO.
+
+### Tatsächliche Änderungen, Checks und Rollback
+
+- Codeänderung: src/upload-storage.js, server.js, scripts/test-media-persistence-status.mjs, .env.example. Kein produktiver Datensatz oder Medium verändert. Test: gezielte Syntax- und Mediengate-Prüfung PASS; npm.cmd run check PASS, Exitcode 0; git diff --check PASS.
+- Rücknahme des Medien-Gates: nur die neu hinzugefügte Gate-Berechnung, Checks und Release-Umgebungsvariablen entfernen. Keine Schemaänderung und kein Nutzerdaten-Rollback erforderlich. Bei Release kann CFS_MEDIA_UPLOADS_ENABLED=false die Schreibsperre sofort halten, ohne Cloud- oder DB-Daten anzufassen.
+- Verbindlicher PC-Codex-Stand 886e828 bleibt im Branchverlauf enthalten; neuester lokaler RC 64664d25f8f0b3f583a490170b1b7cd40c7831e3. Der vollständige Regressionstest lief nach den Codeänderungen vor dem reinen Berichtsnachtrag. Kein Push, PR, Merge oder Deployment.
+
+## WEBSITE 1.0 – Betriebs- und Veröffentlichungsentscheidung – 18.12.2026
+
+### Release-Candidate- und Kopienabgleich
+
+- Als RC-Basis wurde der vom Auftrag vorgegebene Commit `ac474f04312b4b502bd05b2cc35cb900300e6c30` im Branch `release/website-1.0-rc-20261218` bestätigt. Dieser Worktree ist sauber. Die von PC-Codex gemeldeten 17/17 Medien-Gate-Prüfungen werden als dessen Ergebnis übernommen, hier nicht unabhängig nachgestellt.
+- Die ursprüngliche OneDrive-Projektkopie blieb schreibgeschützt. Git verweigerte dort wegen des abweichenden Windows-Dateieigentümers weiterhin Status-/History-Zugriff; weder `safe.directory` noch ACL oder Eigentümer wurden geändert. Eine Statuszählung 47 statt 45 kann daher hier nicht aus Git rekonstruiert werden.
+- Ein inhaltsbasierter Vergleich zeigt: `.env.example` in der OneDrive-Kopie stimmt byte-normalisiert mit dem Zwischenstand `1f19ec04` des Callback-Logschutzes überein, nicht mit dem aktuellen RC. Die aktuelle RC-Fassung enthält zusätzlich die Variablen des Medien-Release-Gates. `scripts/test-runtime-metrics.mjs` in der OneDrive-Kopie enthält den Funktionsnamen und synthetische Redaktionsprüfungen, stimmt aber mit keinem der geprüften RC-Commits exakt überein. Das ist Inhaltsüberschneidung, kein Beleg dafür, wann oder durch wen die Dateien kopiert/geändert wurden. Nichts wurde übertragen oder überschrieben.
+- Das private Bundle des RC `ac474f0` bleibt die Integritätssicherung; SHA-256: `2D5B92F7E0893A5F6CF33EBA0CDC9FD1E1B8AB3AD1F54C080E232C0297015A44`. Keine vertrauliche Sicherung wurde in GitHub gelegt.
+
+### Hosting und Domain: tatsächliche Befunde
+
+- Lesender Render-Metadatenabruf: Service `cfs-zockt-staging` (`srv-dbqn7gon74is73cn7umg`) ist ein Free-Webdienst in Frankfurt, nicht suspendiert, Auto-Deploy aus. Sein eingestellter Repository-Branch ist `codex/platform-design-20261212`; das ist nicht der Release-Branch. Er darf deshalb nicht als Deployment des RC `ac474f0` ausgegeben werden.
+- Separater Dienst `CFS-TikTok-Backend` (`srv-da5dhsmk1f9s738bf9a0`) hängt am Branch `security/production-neon-tls-20261125`, ist ebenfalls Free, Frankfurt und Auto-Deploy aus. Er ist nicht als Website-Produktionsdienst bestätigt.
+- DNS-Auflösung: `cfs-zockt.de A -> 216.24.57.1`, `www.cfs-zockt.de CNAME -> cfs-zockt.de`. Die Render-Dokumentation identifiziert `216.24.57.1` als Render-Load-Balancer-IP; dies beweist die Render-DNS-Zielplattform, aber nicht die Zuordnung zur konkreten Render-Service-ID. Die verfügbaren Service-Metadaten zeigen keine Custom-Domain-Zuordnung. Exakter Dienst/Host-Routing und öffentliches HTTPS-Verhalten bleiben daher BLOCKED und müssen im Render-Dashboard unter Custom Domains samt HTTP/HTTPS-Aufruf durch den Kontoinhaber verifiziert werden.
+- Die Render-Free-Beschreibung untersagt den Einsatz von Free-Instanzen für Produktionsanwendungen; Free-Dienste können schlafen und Render-Dateisystemdaten sind nicht dauerhaft. Free ist für Review/Test geeignet, nicht als zuverlässige Website-1.0-Produktion. Quellen: [Render Free](https://render.com/docs/free), [Render Custom Domains](https://render.com/docs/custom-domains), [Render FAQ zu Domains und Limits](https://render.com/docs/faq).
+
+### Betriebsoptionen und Kostenrahmen – nichts aktiviert
+
+| Option | Umfang | veröffentlichter Kostenrahmen | Entscheidung/Limit |
+|---|---|---|---|
+| A – vorhandenes kostenloses Hosting | Bestehenden Free-Dienst nur für Review oder eingeschränkte, schreibgeschützte Vorschau nutzen; Medienuploads bleiben aus. | Keine zusätzlichen Compute-Kosten, sofern Konto-/Bandbreiten-/Buildlimits reichen. | Kein verlässlicher Produktionsbetrieb; Domain-Servicezuordnung und Slot sind unbestätigt. Für öffentlich beworbene Website 1.0 nicht empfohlen. |
+| B – öffentliche, eingeschränkte Oberfläche plus isoliertes Review | Öffentliche Inhalte mit ausdrücklich beschränkten Creator-Schreibfunktionen; separater Review-Dienst, eigener Sandbox-/Review-Datenbankzweig, eigene Session-/Token-Secrets und getrennte Medienablage. | Kann innerhalb vorhandener Free-Kontingente $0 zusätzliche Kosten haben. | Nur eingeschränkte Vorschau/Test; Verfügbarkeit und Medienpersistenz damit nicht zugesichert. Review-Host muss TikTok-seitig akzeptiert sein. Keine Custom-Domain-/DB-/Portaländerung wurde vorgenommen. |
+| C – vollständige, zuverlässige Produktion | Render Pro-Workspace plus dedizierter bezahlter Webdienst, getrennte Produktionsdatenbank und persistenter privater Medienspeicher; Uploads erst nach Backup-/Restore-Abnahme einschalten. | Render Workspace Pro: $25/Monat; Compute zusätzlich, veröffentlicht ab $7/Monat für 0,5 CPU/512 MB oder $25/Monat für 1 CPU/2 GB. Neon Launch ohne Grundgebühr: $0.106 je aktiver CU-Stunde, $0.35 je GB Postgres-Speicher/Monat; Neon Object Storage $0.023 je GB/Monat. Ein Beispiel mit dauerhaft 1 CU (730 Stunden) und 1 GB je DB-/Objektspeicher ergibt etwa $102.75/Monat vor Render-Compute, Netzwerküberschreitungen, Backups, Steuern und sonstiger Nutzung; bei Skalierung auf null ist DB-Compute geringer. | Beispiel ist Rechenmodell, kein verbindliches Angebot. Workspace-Kontingente, Storage, Traffic, tatsächliche Last und erforderliche Servicegröße im Konto prüfen. Vor Beauftragung schriftliche Kostenobergrenze und Freigabe erforderlich. |
+
+Preisquellen, Stand der Online-Abfrage 18.12.2026: [Render-Preise](https://render.com/pricing), [Neon Launch-Preismodell](https://neon.com/guides/neon-launch-plan-vs-cloudflare-d1-workers-paid). Das Konto, Domainkontingent, Nutzung und konkrete Billing-Schwellen wurden nicht gelesen. Es wurde kein Tarif, Zahlungsmittel, Dienst oder Speicher gebucht.
+
+### Medienfreigabe und Nutzerhinweis
+
+- Serverseitiges Gate bleibt fail-closed. Im Release müssen `CFS_RELEASE_MODE=yes`, `CFS_MEDIA_UPLOADS_ENABLED=false`, `ASSET_STORAGE_PERSISTENCE_VERIFIED=no` und der lokale/nicht verifizierte Storage-Zustand Uploads sperren. Der API-Status enthält `integrations.storage.uploadsEnabled`; Uploadversuche liefern HTTP 503 mit `MEDIA_UPLOADS_DISABLED` und `DURABLE_MEDIA_STORAGE_NOT_VERIFIED`.
+- Das schützt vorhandene Medien vor neuen, flüchtig gespeicherten Uploads. Im Frontend wurde in diesem Schritt keine neue sichtbare Bannernachricht ergänzt; die tatsächliche, gut sichtbare Darstellung ist noch nicht praktisch abgenommen. Bis dies im RC sichtbar bestätigt ist, entweder Creator-Upload-Einstiege klar als vorübergehend deaktiviert kennzeichnen oder die betreffenden Schreibfunktionen nicht freigeben. Vorhandene Medien weder löschen noch verändern.
+- Ein separates Neon-Testprojekt/-branch für Object Storage bleibt persönliche Freigabe erforderlich. Vor Test müssen Region Frankfurt, leeres Wegwerfprojekt, Kosten-/Quotenanzeige, Bucket-Privatsphäre und direkter Endpoint bestätigt sein. Danach synthetischer Upload/Download, Kontotrennung, Restart und Restore in getrennte leere Testablage; erst nach Nachweis Mediengate aktivierbar.
+
+### TikTok-Review nach einem freigegebenen Staging-Deploy
+
+- Die frühere Sandboxprüfung (echte Profilinfos, Statistiken, Cover-Abfragen, vier Scopes, Pagination) bleibt erhalten. Der neue RC und die endgültige Review-Infrastruktur sind damit nicht abgenommen.
+- Keine alten OAuth-Codes verwenden oder loggen. Nach bestätigtem Staging-Commit, Host, Ziel-DB und identischem statischem Callback in App/Server/Portal: mit der bestehenden Sandboxverbindung verbunden bleiben; einen frischen ausdrücklichen OAuth-Connect-Versuch nur nach persönlicher Freigabe starten; Callback-Zeit und Request-ID protokollieren, niemals Callback-Query, Code, State, Token oder vollständige URL. Erfolg nur bei erfolgreicher serverseitiger Verarbeitung, Rückleitung zum Creator-Hub, statusbezogener Verbindung des richtigen synthetischen Kontos und erfolgreichem Profil-/Videodatenabruf bestätigen. Bei Fehler ausschließlich bereinigte Request-ID/Fehlerklasse korrelieren. Verbindung nicht trennen.
+- `review.cfs-zockt.de` ist weiterhin weder TikTok-seitig akzeptiert noch eingerichtet. Die Domain-Draft-Kongruenz zur Root-Website muss vom TikTok-Kontoinhaber schriftlich bestätigt werden. Kein DNS-, Render- oder Developer-Portal-Eintrag wurde verändert.
+
+### Konkreter freizugebender Staging-Ablauf und Rollback
+
+Vor Ausführung durch Kontoinhaber/PC-Codex für genau `ac474f04312b4b502bd05b2cc35cb900300e6c30`:
+
+1. Privates Secret-Review abschließen: alle 15 historischen Gitleaks-Treffer einzeln klassifizieren; Abweichung 14/15 erklären; tatsächliche/potenzielle Schlüssel in ihren Anbieterportalen persönlich prüfen und bei bestätigtem Risiko rotieren/widerrufen. Keine Werte in Tickets, Bericht oder Chat.
+2. Im Render-Dashboard richtigen Dienst, Repository, Zielbranch und Commit prüfen; wegen Metadatenbranch-Mismatch zunächst keinen Service umstellen. Domain `cfs-zockt.de` dem Dienst eindeutig zuordnen und Produktions-/Reviewdienst trennen.
+3. Eigentümer bestätigt Render-Service, Neon-Projekt/Branch/Endpoint/Host/Rolle/DB und den `DATABASE_URL`-Zielhost über getrennte vertrauliche Kontrollen. Keine URL oder Secret teilen. Vor Migration/Schemaänderung aktuelles zielbezogenes Backup erstellen und in einer getrennten isolierten Datenbank wiederherstellen und prüfen. Für diesen RC ist kein nicht freigegebener Migrationslauf vorgesehen.
+4. Persistente Medienentscheidung umsetzen: solange kein isolierter Storage-/Restore-Nachweis vorliegt, Gate geschlossen lassen; nachweislich benötigte vorhandene Medien vorher sichern. Keine Produktionsmedien kopieren/löschen.
+5. In freigegebenem GitHub-Fluss nur den geprüften RC veröffentlichen; Commit-SHA und Branch auf PR prüfen, komplette verpflichtende CI abwarten, keine Checks umgehen. Vor Merge Staging-Konfiguration/DB-Isolation und TikTok-Sandbox-Schutz bestätigen.
+6. Staging-Deploy kontrolliert auslösen. Danach einmalig Health und Readiness, exakte Commit-Anzeige, DB-Verbindung und Mediengate prüfen; anschließend Browser-/Login-/Creator-/Rechtstext-/TikTok-Callback-Abnahme durch PC-Codex mit synthetischem Konto. Kein TikTok-LIVE, Posting, Produktivzugriff oder echte Zahlung.
+7. Rollback: bei Fehler Deployment auf vorherigen bekannten Staging-Commit zurücksetzen; DB nicht zurücksetzen, löschen oder durch Schema-Rollback beschädigen. Falls eine freigegebene Migration stattgefunden hat, nur anhand des vorher verifizierten Backups mit separater Freigabe wiederherstellen. Medienobjekte unverändert erhalten. Verbindungen nicht widerrufen.
+
+### Rechtstext-Fakten und Freigaben
+
+- Öffentliche Rechtstextänderungen wurden nicht vorgenommen. Aussagen über „geschlossene Privat-Beta“, Registrierung, Hosting, Anbieter/Empfänger, Medienablage, Speicherorte, Speicherdauer, Kontolöschung und TikTok müssen den tatsächlich freigegebenen Betrieb abbilden. Unbekannte Betreiber-, Anschrifts-, Kontakt-, Frist-, Empfänger- und Rechtsgrundlagenangaben bleiben offen und dürfen nicht erfunden werden.
+- Vor Veröffentlichung Betreiber/Anschrift/Kontakt, öffentlichen oder eingeschränkten Registrierungsstatus, tatsächliche Render-/Neon-/Speicheranbieter und Auftragsverarbeitung, Datenfelder/Scopes, Zwecke/Empfänger, Lösch- und Retentionsprozess, Token-/Widerrufsverhalten sowie Support-/Vertragsdetails mit Betreiber und Rechtsberatung bestätigen. Danach jede Seite per Desktop/Smartphone lesen und mit Formularen, Auth-Flows und tatsächlicher Konfiguration abgleichen. Erst schriftliche Freigabe veröffentlichen.
+
+### Sofort notwendige persönliche Entscheidungen
+
+1. Betriebsmodell wählen: A nur eingeschränktes Review/Vorschau, B eingeschränkte öffentliche Website mit separatem Review, oder C zuverlässiger bezahlter Produktionsbetrieb. Für C vorab eine konkrete monatliche Obergrenze einschließlich Nutzung/Steuern genehmigen oder ablehnen.
+2. Im Render-Dashboard nur lesend bestätigen, welchem Service `cfs-zockt.de` und `www.cfs-zockt.de` zugeordnet sind und welche Domain-Slots/Kontingente frei sind. Keine Änderung allein aus DNS-IP ableiten.
+3. Den tatsächlichen freigegebenen Produktionsdatenbankhost, Projekt/Branch und Wiederherstellungspunkt intern bestätigen; Secrets ausschließlich direkt im Provider-/Secret-Manager verwalten.
+4. Separates leeres Neon-Storage-Testprojekt und dessen Quoten/Kosten für isolierte Tests freigeben oder ablehnen.
+5. Die 15 Gitleaks-Treffer persönlich klassifizieren und gegebenenfalls Rotation/Widerruf bestätigen.
+6. TikTok-Supportbestätigung für die Review-Domain sowie Zeitpunkt und synthetisches Konto für einen frischen OAuth-Test freigeben; die aktuelle Sandboxverbindung bleibt bestehen.
+7. Rechtstexte, tatsächlichen Registrierungsstatus und finale Website-Abnahme persönlich beziehungsweise juristisch freigeben.
+
+### Releaseentscheidung und Änderungen dieses Nachtrags
+
+- Website-1.0-Staging: NO-GO bis Domain-/Service-/DB-Ziel eindeutig, RC-Branch/Commit kontrolliert bereitgestellt, Medienhinweis sichtbar, Secret-Klassifikation/Behandlung geklärt und Online-Abnahme erfolgt.
+- Website 1.0 Production: NO-GO bis Option C oder eine vom Betreiber ausdrücklich verantwortete geeignete Architektur eingerichtet, Datenbank-/Medienbackup wiederherstellbar, Rechtstexte freigegeben und reale Sicherheits-/Login-Abnahme bestanden.
+- TikTok-Submission: separater NO-GO bis TikTok-Hosteignung, endgültige Review-Isolation, übereinstimmender Callback, echter RC-Callback und rechtlich freigegebene öffentliche Produktseite nachgewiesen sind. Eine spätere TikTok-Production-Genehmigung ist kein Vorbedingung für einen separat freigegebenen Website-Release.
+- Nur dieser Abschlussbericht wurde nachgetragen. Kein Sourcecode, keine Git-Konfiguration, keine Datenbank, kein Provider, keine Domain, keine Secrets und keine Rechtstexte geändert. Keine Tests erneut ausgeführt, weil keine Codeänderung erfolgte. Kein Commit, Push, PR, Merge oder Deployment.
+
+## WEBSITE 1.0 – Kostenoptimierte Betriebsfreigabe – Nachtrag 18.12.2026
+
+### Kostenkorrektur: Render Compute und Workspace-Plan sind getrennt
+
+Die vorherige Tabelle stellte Render Pro zu pauschal als Teil der bezahlten Produktionsoption dar. **Ein bezahlter Render-Webdienst benötigt nicht automatisch einen Pro-Workspace.** Render Hobby kostet $0 pro Workspace; compute wird pro Dienst abgerechnet. Pro ist nur für benötigte Plattformfunktionen wie Autoscaling, vollständige Preview-Umgebungen, bessere Request-/Latency-Beobachtung, Audit-Logs oder höhere Limits zu erwägen. Pro allein ist keine Verfügbarkeitsgarantie; Render nennt vertragliche Uptime-SLAs erst für Scale/Enterprise. Quellen: [Render Preise](https://render.com/pricing), [Render Planfunktionen](https://render.com/docs/platform-features-by-plan).
+
+| Variante | Render | Neon | Konkrete Eignung / Grenze |
+|---|---|---|---|
+| A – Hobby + Free-Service + Free DB | $0 Workspace und $0 Compute; Free-Webdienst 512 MB RAM/0,1 CPU, gemeinsames Kontingent von 750 Free-Instanzstunden/Workspace, Schlaf nach 15 Minuten, ungefähr einminütiges Aufwachen, flüchtiges Dateisystem. | $0; je Projekt 100 CU-Stunden/Monat, 1 GB Postgres (bis 20 GB je Konto), 5 GB öffentliche Übertragung, 5 GB Object Storage; DB-Compute skaliert nach 5 Minuten auf null. | Günstigste zulässige Variante für gekennzeichnete Vorschau/Review mit geschlossener Registrierung und Uploads aus. Kein vollständiger zuverlässiger Produktionsbetrieb. Vorhandene Free-Dienste teilen Stunden/Bandbreite. |
+| B – Hobby + Starter-Service + Free DB | $0 Workspace + $7/Monat pro Webdienst; 0,5 CPU/512 MB, kein Free-Idle-Spin-down. Render Hobby hat 5 GB/Monat öffentliche Bandbreite, 2 enthaltene Domains und 25 Services; mögliche Übermengen beachten. | Wie A; Überschreiten von Neon-Free-Egress unterbricht Projekt-Compute bis Reset/Upgrade. | Eher reaktionsschnelle Review-/kleine Beta-Variante als A, aber weiterhin kein SLA, nur 512 MB und begrenzte Free-DB-Quota. Nicht ohne Last-/Speicherprüfung für die Suite freigeben. |
+| C – Hobby + Starter + Launch | $7/Monat pro Starter-Webdienst; $0 Workspace. Hobby-Bandbreite 5 GB, danach $0.15/GB; Domainkontingent 2. | Keine Grundgebühr; $0.106/CU-Stunde, $0.35/GB Postgres/Monat, $0.023/GB Object Storage/Monat; nach 500 GB Netzwerktransfer/Projekt $0.09/GB. Default Scale-to-zero nach 5 Minuten; 100 kostenlose manuelle Snapshots, Speicherung $0.09/GB-Monat, Instant-Restore-Historie $0.20/GB-Monat. | Kostenoptimierte kleine Paid-Compute-Architektur mit variablen DB-Kosten. Kein Render Pro erforderlich; weiterhin ohne Pro-Observability/Autoscaling und ohne zugesicherte Verfügbarkeit. Medien erst nach Persistenz-/Restoretest. |
+| D – Pro nur bei benötigter Workspace-Funktion | $25/Monat Pro-Workspace **zuzüglich** Dienst-Compute ab $7/Monat; Pro enthält 25 GB Bandbreite, 15 Domains und operative Funktionen. | Launch wie C oder Neon Scale ($0.222/CU-Stunde, Scale-Funktionen/SLA) nur bei konkretem Bedarf. | Pro wählen, falls Autoscaling, Full-Stack-Preview, längere Metrik-/Log-Aufbewahrung, Team-/Audit-/Limits gebraucht werden. Für Einzelbetrieb ohne solche Anforderungen nicht als Pflicht setzen. Render Scale kostet $499/Monat und wäre nur bei dessen höheren Governance-/SLA-Anforderungen zu erwägen. |
+
+### Belastungsszenarien – Schätzung, keine Verbrauchsmessung
+
+Die folgenden Modelle zeigen mögliche Größenordnungen, nicht tatsächliche Render-/Neon-Nutzung. Annahmen: bezahlter Starter-Webdienst; Neon Launch; Compute-Zeit nach Scale-to-zero; Postgres-/Objektdatenmenge wie angegeben; kein Snapshot-/Backup-Aufpreis in der Summe; Render-Hobby 5 GB Egress; Neon Launch 500 GB Projekt-Egress. Der tatsächliche Traffic, Datenbestand und die Kontingente des Kundenkontos wurden nicht gelesen.
+
+| Szenario | Neon-Modell | Render-Hobby Bandbreite | Variante C Gesamt | Variante D Gesamt mit Pro |
+|---|---|---:|---:|---:|
+| Gering | 0,25 CU × 40 h = 10 CU-h; 1 GB DB; 0,5 GB Objektablage; 5 GB Neon-Egress: ca. $1.42 Neon | 5 GB | ca. **$8.42/Monat** | ca. **$33.42/Monat** |
+| Mittel | 0,25 CU × 200 h = 50 CU-h; 3 GB DB; 5 GB Objektablage; 50 GB Neon-Egress: ca. $6.47 Neon | 25 GB Render-Egress, davon 20 GB über Hobby inklusive = $3 | ca. **$16.47/Monat** | ca. **$38.47/Monat** |
+| Höher | 0,5 CU × 600 h = 300 CU-h; 10 GB DB; 25 GB Objektablage; 600 GB Neon-Egress: ca. $44.88 Neon inkl. 100 GB Egress-Übermenge | 50 GB Render-Egress, davon 45 GB über Hobby = $6.75 | ca. **$58.63/Monat** | ca. **$80.63/Monat** |
+
+Nicht enthalten: Render-Build-Minuten über Kontingent, Zusatzdomains, weitere Render-Services, Datenbank-Wiederherstellungshistorie/Snapshot-Speicher, Backup-Export, Steuern, Zahlungsgebühren oder andere Ressourcen. Render Starter ab $7/Monat und 1 CPU/2 GB ab $25/Monat sind Compute-Preise je Dienst; höhere Stufen kosten mehr. Quellen: [Render Free-Grenzen](https://render.com/docs/free), [Render Preise](https://render.com/pricing), [Neon Plan-/Compute-/Storage-/Egress-Kontingente](https://neon.com/docs/introduction/plans). Neon Free-Egress-Überschreitung führt zur Compute-Sperre; Render-Free-Bandbreitenüberschreitung kann je nach Zahlungsmittel Kosten oder Sperre auslösen. Keine Kostenobergrenze/Usage-Benachrichtigung für ein konkretes Kundenkonto wurde eingerichtet.
+
+### Tatsächliche Anwendungskapazität und Messgrenzen
+
+- `src/db.js` setzt standardmäßig höchstens 5 Poolverbindungen pro Webprozess, 5 Sekunden Verbindungs-Timeout, 30 Sekunden Idle-Timeout und standardmäßig 3 Sekunden Query-/Statement-Timeout (konfigurierbar, gedeckelt bei 10 Sekunden). Bei mehreren Webinstanzen multipliziert sich die theoretische Poolobergrenze pro Instanz; wie viele Instanzen/Verbindungen tatsächlich aktiv sind, ist nicht gemessen.
+- Die Website nutzt Node.js >=20. Die aktuell gelesenen Render-Metadaten belegen Free-Service, aber keine gemessene Prozess-RSS, Spitzenlast, HTTP-Bandbreite, DB-Größe, DB-CU-Stunden, reale Connection-Auslastung oder Neon-Usage. Vertrauliche Environment-Variablen/DATABASE_URL wurden nicht gelesen. Starter mit 512 MB wird daher nicht als ausreichend bestätigt.
+- Medienkonvertierung startet FFmpeg nur bei gesetztem `CFS_FFMPEG_PATH` und FFprobe; serverseitige Video-/Audioverarbeitung belegt damit CPU/RAM im Webdienst. Die CI-/Vertragsprüfungen sind kein Render-Lasttest. Medienuploads bleiben bis Storage-Persistenz und Restore-Nachweis deaktiviert. Für Variante A/B dürfen lokale Render-Dateien nicht als dauerhaft behandelt werden.
+- Geringe/mittlere/höhere Modelle oben sind rein parametrisierte Szenarien. Vor einer kostenpflichtigen Freigabe müssen PC-Codex/Kontoinhaber reale, nicht vertrauliche Dashboardwerte für RAM-Spitze, CPU, aktive DB-CU-Stunden, Datenbankgröße, Pool Connections, Render-/Neon-Egress, Build-Minuten und Backup-Speicher über mindestens einen repräsentativen Zeitraum ablesen. Dann $7- und $25-Compute-Stufe mit derselben synthetischen Testlast vergleichen. Keine produktive Stresslast ausführen.
+
+### Kostenlose Betriebsalternative unter der verbindlichen $0-Grenze
+
+Variante A bleibt die einzige der vier Optionen mit garantierter zusätzlicher Kostenfreiheit. Sie ist nur als **„Vorschau/Beta – eingeschränkte Verfügbarkeit, keine dauerhafte Medienablage“** vorzubereiten. Dafür: öffentliche Informationsseiten, Registrierung geschlossen, Creator-Schreibpfade nur für autorisierte Testkonten, Medienuploads fail-closed, vorhandene Medien nur lesen, Provider-LIVE-/Publishing- und Zahlungen aus. Staging muss eine eigene Branch-/DB-/Secret-Identität haben; das ist für den vorhandenen Renderdienst noch nicht bestätigt. Domainbindung, Free-Kontingente und Dienst-/Branch-Mismatch bleiben vor Freigabe zu prüfen. Kostenlos heißt nicht vollständiger Produktionsbetrieb. Variante B/C/D benötigen zusätzliche bzw. verbrauchsabhängige Kosten und bleiben bis zu einer ausdrücklichen Budgetfreigabe deaktiviert.
+
+### Umsetzung des sichtbaren Medienhinweises
+
+- Neu: `assets/js/media-upload-status.js` liest `GET /api/health` same-origin ohne Cache und wertet ausschließlich das boolesche `integrations.storage.uploadsEnabled` aus. Bei `false` zeigt es im Studio eine Statusmeldung, dass Mediathek-Uploads deaktiviert sind; vorhandene erreichbare Medien sowie lokale Dateiauswahl/Vorschau können weiter verwendet werden, eine lokale Auswahl ist aber kein Upload und gilt nicht als gespeichert. Bei fehlendem/unerreichbarem Status erscheint eine neutrale Warnung; bei explizit aktiviertem Serverstatus wird der Hinweis entfernt.
+- Neu: `assets/css/media-upload-status.css` zeichnet den responsiven kontrastreichen Hinweis ohne externe Schrift, Inline-Style oder Infrastruktur-/Secretangabe. Eingebundene Uploadbereiche: `audio-studio.html`, `cut-studio.html`, `media-converter.html`, `shop-admin.html`, `stream-maker.html`, `stream-studio.html`, `universal-builder.html`, `website-studio.html`, `widget-studio.html`. Serverseitige 503-Sperre und Success-Bestätigung bleiben unverändert.
+- Neu: `scripts/test-media-upload-notice.mjs`, integriert in `npm run check`. Geprüft: neun Seiteneinbindungen, deaktiviert/aktiv/unbekannt, Offline-Fallback, lokale Nutzungshinweise und zugängliche Statusrolle. Ergebnis PASS. `node --check assets/js/media-upload-status.js`, `node scripts/test-media-upload-notice.mjs`, `node scripts/test-html-integrity.mjs` (63 Seiten, 2504 IDs, 94 lokale Anker, 1156 lokale Seitenlinks, 1684 lokale Assets) und vollständiges `npm.cmd run check` bestanden. Im vollen Check bestand die bestehende Mediengate-Prüfung erneut; ein Testpfad für Bash wurde lokal weiterhin als SKIPPED gemeldet, da Bash auf dieser Windows-Umgebung nicht verfügbar ist. Kein echter Online-/Browser-Screenshot, Upload, Storage-Provider oder Neon-Test in dieser Phase.
+- Kein Studio-Redesign. Rücknahme: nur die neun Cache-versionierten CSS-/JS-Verweise, `media-upload-status.js`, `media-upload-status.css`, den Test samt npm-check-Eintrag zurücknehmen. Serverseitiges Gate bleibt unabhängig unverändert.
+
+### Persönliche Render-Domainprüfung – nur lesen
+
+PC-Codex im normalen Browserkontext: Render Dashboard → zuvor bestätigtes Workspace → jeden der drei Dienstnamen/IDs `CFS-TikTok-Backend` (`srv-da5dhsmk1f9s738bf9a0`), `cfs-zockt-staging` (`srv-dbqn7gon74is73cn7umg`) und `CFS-Widget-Studio` (`srv-dael5g1t0dsc73amgiug`) einzeln öffnen → Settings → Custom Domains sowie Events/Deploys ansehen. Nur dokumentieren, welcher konkrete Dienst `cfs-zockt.de` und `www.cfs-zockt.de` aufführt, Zertifikatstatus, konfigurierten Repository-Branch und live deployten Commit. Anschließend die vorhandenen Root-/www-Adressen im privaten Browserfenster aufrufen und Host/HTTPS/Redirect-/Seitentitel vergleichen. Keine Schaltflächen zum Hinzufügen/Entfernen, DNS ändern oder Deploy/Restart auslösen. Falls keine der Dienstlisten die Domain zeigt, Zuordnung offen lassen und Screenshot nur mit redaktierten Kontoinformationen weitergeben. Diese persönliche Browserprüfung ist noch erforderlich.
+
+### Neon-Object-Storage-Testfreigabe – keine Ressource erstellt
+
+Zur ausdrücklichen Freigabe wird genau diese temporäre isolierte Ressource vorgeschlagen: **ein neues leeres Neon Free Projekt in Frankfurt**, Projektname `cfs-zockt-media-acceptance-20261218`; eine Testdatenbank mit synthetischem Schema/Creator, ein privater Bucket `cfs-media-acceptance`, eigener Test-DB-User sowie ausschließlich Wegwerfschlüssel. Kein Render-Service und keine Verbindung zu Production, TikTok-Review, Neon-Staging oder vorhandenen Medien. Die Namen sind Vorschläge und noch nicht angelegt.
+
+- Kostenloses dokumentiertes Projektkontingent: 100 CU-Stunden/Monat, 1 GB Postgres je Projekt (20 GB Accountsumme), 5 GB öffentliche Übertragung je Projekt, 5 GB Object Storage je Projekt, bis 10 Branches/Projekt; Free-Compute skaliert nach 5 Minuten auf null. Die konkrete freie Quote/Nutzung im Neon-Konto und die Object-Storage-Berechtigung/-Region müssen vor Freigabe im Dashboard bestätigt werden. Quelle: [Neon Plans](https://neon.com/docs/introduction/plans).
+- Erwarteter isolierter Testverbrauch wird auf weniger als 100 MB synthetische Dateien, 10 MB Test-DB und unter 2 CU-Stunden begrenzt; Egress höchstens 100 MB. Ein einziger Prozess mit begrenzten Wiederholungen; keine lange Dauerlast, keine echten Nutzer-/Medienkopien. Kostenschätzung $0 nur, wenn Dashboard die Free-Limits bestätigt und keine kostenpflichtige Überschreitung/Upgrade ausgelöst wird.
+- Ablauf: private Bucket-/Rollenprüfung; zweimal konkurrierendes `PutObject If-None-Match: *` auf denselben frischen Testschlüssel (genau ein Create, zweiter darf Objekt nicht überschreiben); `HeadObject` Größe/Hash-Metadaten; vollständiger und Range-`GetObject` gegen Byte-/SHA-256-Manifest; negativer Zugriff eines zweiten synthetischen Kontos; App-Prozessneustart und erneuter GET; separater PostgreSQL-Dump plus synthetische Objektmanifest-Sicherung; Restore in ein weiteres leeres Testziel und erneuter Hashvergleich. Neons Dokumentation listet S3-Operationen, garantiert aber die konkrete `If-None-Match`-Semantik nicht; deren Erfolg muss real gemessen werden.
+- Rücknahme: alle Testobjekte ausschließlich über ihren eindeutigen Run-Präfix entfernen und Lösch-/Soft-Delete-Zustand prüfen; DB-Dump/Manifest lokal außerhalb des Repositories verifizieren und anschließend nach Testende nach gesonderter Freigabe Testprojekt/Bucket schließen. Keine Produktions-, Staging- oder TikTok-Daten löschen. Ohne explizite Freigabe werden Projekt, Bucket, User und Schlüssel nicht angelegt.
+
+### RC-, Git- und TikTok-Status
+
+- Teständerung basiert auf RC `ac474f04312b4b502bd05b2cc35cb900300e6c30`, Branch `release/website-1.0-rc-20261218`. Geprüfter Quellcode/Test und Bericht wurden lokal gezielt committet: `c9f4ae38390168e43609ecbb36f0ba7589733bf4`. Privates Git-Bundle unter `C:\Users\cstau\.codex\backups\cfs-website-1.0-rc-c9f4ae3.bundle` verifiziert; vollständige Branchhistorie bestätigt, SHA-256 `7321C33CCCEA428E699CBD5B66820E583C6063EFBEA45DECD057DC7641008690`. Kein Push, PR, Merge oder Deployment.
+- Die neue UI liest keinen OAuth-Callback und ändert kein Providerverhalten. Für TikTok nach einem genehmigten Staging-Deploy: aktuellen Sandboxzustand erhalten; neuen ausdrücklich freigegebenen Connect-Ablauf mit frischem Code starten; Request-ID/Zeitpunkt erfassen, nie Code/State/Token/Query-URL; serverseitige Verarbeitung, Rückleitung zum Creator-Hub, richtige Konto-/Scope-Bindung und echte Profil-/Videodaten abnehmen. Kein Disconnect, keine neue App, kein simuliertes Erfolgsresultat. `review.cfs-zockt.de` bleibt bis schriftlicher TikTok-Zulässigkeit und Isolation unfreigegeben.
+
+### Entscheidung / erforderliche Freigaben
+
+- Empfohlener Jetzt-Zustand innerhalb der verbindlichen $0-Grenze: A als klar gekennzeichnete private/eingeschränkte Vorschau, Registrierung geschlossen, Uploads gesperrt. Kein öffentlicher Production-Release.
+- B benötigt ausdrückliche $7/Monat Starter-Freigabe plus Kontingent-/Domainprüfung; C braucht dieselbe Starterfreigabe plus variable Neon-Launch-Ausgaben mit monatlichem Budgetlimit; D nur mit konkreter Begründung der Pro-Funktionen und zusätzlich $25/Monat. Kein Tarifwechsel oder Payment method wurde aktiviert.
+- Persönliche Schritte: (1) Render-Domain/Branch/Deploy visuell wie oben prüfen; (2) Neon Free-Quota und Testressource/-verbrauch ausdrücklich freigeben oder ablehnen; (3) bei Abweichung von $0 die monatliche Obergrenze für B/C/D bestimmen; (4) TikTok-Reviewhost-Eignung und OAuth-Zeitpunkt/Account freigeben; (5) Rechtstexte und Sicherheits-/Gitleaks-Klassifikation freigeben.
+- Das Bundle für `ac474f0` bleibt als vorherige Sicherung erhalten; das neue Bundle schützt zusätzlich den geprüften Uploadhinweis-Commit samt vollständiger erreichbarer Branchhistorie. Es wurde ausschließlich der gezielte lokale RC-Branch gesichert. Kein Push, PR, Merge, Deployment, DNS, echter Providerabruf, produktive DB-/Migrationsaktion oder Kosten wurden ausgelöst.
+
+## BERICHT A – Website 1.0 – finale Medienstatus-Korrektur (18.12.2026)
+
+Dieser Nachtrag ersetzt für den Medienhinweis die frühere Beschreibung, nach der `/api/health` den Uploadstatus liefern sollte.
+
+- **Ursache:** `/api/health` ist ein allgemeiner Health-Endpunkt und liefert keinen Storage-Uploadstatus. Zusätzlich enthielt der vorherige Integrationsstatus öffentliche Provider-/Konfigurationsindikatoren. Der UI-Hinweis konnte deshalb weder den tatsächlichen Uploadzustand verlässlich bestimmen noch sollte dieser umfassendere Integrationsstatus öffentlich bleiben.
+- **Backendvertrag:** `GET /api/integrations/status` benötigt eine gültige Sitzung. Ohne Anmeldung antwortet der echte lokale Server mit HTTP 401 und `{ error: "AUTHENTICATION_REQUIRED" }`. Nach erfolgreicher Anmeldung liefert die Route ausschließlich `{ ok: true, integrations: { storage: { uploadsEnabled: boolean } } }`; der boolesche Wert wird direkt aus dem vorhandenen `mediaUploadsEnabled`-Sicherheitszustand gebildet. Unbekannte Werte werden serverseitig abgewiesen. Das bestehende Upload-Gate blieb unverändert.
+- **UI-Verhalten:** Alle neun Uploadbereiche fragen same-origin mit Sitzungscookies und `cache: no-store` ab. `false` zeigt, dass lokale Vorschau keine dauerhafte Speicherung ist; `true` entfernt den Deaktivierungshinweis. 401/403 fordert erneute Anmeldung an. Fehlende/ungültige Felder, sonstige HTTP-Fehler, Timeout und Netzwerkfehler bleiben „unbekannt“ und behaupten keinen Speichererfolg. Eine Datei gilt weiterhin erst nach der ausdrücklichen Upload-Erfolgsantwort als gespeichert.
+- **Geänderte Bereiche:** serverseitige Statusroute und gemeinsamer Payload-Builder; gemeinsames UI-Skript; Cacheversion der Einbindung auf Audio Studio, Cut Studio, Media Converter, Shop Studio, Stream Maker, Stream Studio, Universal Builder, Website Studio und Widget Studio; Regressionen für den tatsächlichen Payload-Builder, Authentifizierung und Fehlerzustände. Die lokalen PowerShell-/Stabilitätsprüfpfade wurden an die nun sitzungsgebundene Statusroute angepasst. Keine Authentifizierungsregel wurde gelockert.
+- **Prüfstatus:** Zielgerichteter Medienstatus-Test PASS, inklusive echter anonymer HTTP-401-Antwort des isoliert gestarteten lokalen Servers, Health-Endpunkt, Payloadformen für aktiviert/deaktiviert, ungültigem Status, 401/403/500, ungültigem JSON und Offline-Fallback. Provider-Contract-Regression und PowerShell-Syntaxprüfung PASS. Ein zusätzlicher 60-Sekunden-Loopback-Stabilitätslauf mit 49 Samples/196 Requests hatte null Fehler; er verwendete keinen externen Dienst und keine Datenbank. Das vollständige `npm.cmd run check` endete mit Exitcode 0 (PASS); Bash-abhängige Altprüfungen meldeten wie vorgesehen SKIPPED, weil Bash auf diesem Windows-Host nicht verfügbar ist. Eine authentifizierte HTTP-200-Antwort und tatsächliche Browserabnahme mit persönlichem Testkonto sind noch durch PC-Codex auszuführen.
+- **Sicherheits-/TikTok-Nachtrag laut bestätigter persönlicher Prüfung:** 15 historische Gitleaks-Treffer abgeglichen; 14 frühere Fundkennungen stimmen überein, ein zusätzlicher Fund wurde identifiziert. Die dauerhafte persönliche Klassifizierung ist offen; Schlüsselrotation oder Widerruf sind nicht bestätigt. Keine Werte wurden übernommen. TikTok-Sandbox-Konfiguration und vier Scopes sind bestätigt; der Staging-Callback befindet sich im Sandbox-Draft. Diese Befunde ersetzen keine persönliche Gitleaks-Klassifizierung und keine Callback-Laufzeitabnahme.
+- **Releasezustand:** Arbeitsbasis `aa825e7a0ebc0b43a3cccce7ef2a04afc1a3a04f`, Branch `release/website-1.0-rc-20261218`. Geprüfter lokaler Commit erstellt; vollständige Branchhistorie mit `git bundle verify` bestätigt. Die private Kopie wurde bytegleich per SHA-256 mit dem geprüften Bundle verglichen. Commit, Bundlepfad und Prüfsumme sind im Übergabebericht dieses Laufs festgehalten. Keine Pushes, PRs, Merges, Deployments, DNS-Änderungen, Produktionsdatenbankaktionen oder Migrationen wurden vorgenommen.
+
+### Gezielte Abnahme durch PC-Codex
+
+Mit dem persönlichen lokalen Testkonto anmelden und je eine der neun oben genannten Studioseiten öffnen. Im authentifizierten Kontext muss `GET /api/integrations/status` entweder das exakte boolesche Feld unter `integrations.storage.uploadsEnabled` liefern oder verständlich fehlschlagen. Bei `false` müssen Hinweis und lokale-vs.-dauerhafte-Speichererklärung sichtbar sein; bei `true` darf der Deaktivierungshinweis nicht erscheinen. Sitzung abmelden/ablaufen lassen und 401/403, Serverfehler sowie Offlinezustand prüfen: es darf kein erfolgreicher Speichervorgang behauptet werden. Die bestehende serverseitige Uploadsperre separat unverändert lassen. OAuth-Codes, Tokens und vollständige Callback-URLs weder protokollieren noch in Screenshots aufnehmen.
+
+
+
+
+## BERICHT A – P0 Neon-SigV4- und Upload-Session-Migrationskorrektur (19.12.2026)
+
+- **SigV4-Korrektur:** Die Canonical-Headers-Zeile endet nun mit dem von SigV4 geforderten LF. Der Adapter signiert dadurch exakt den kanonischen Headerblock. Endpoint, Region `eu-central-1`, Service `s3`, Path-Style und TLS-Verhalten wurden nicht geändert. Ein fester synthetischer Testvektor prüft Canonical Request, SHA-256 und Authorization-Signatur; der lokale Fake-S3-Test prüft außerdem Pfad-Encoding, Content-Length, signierte Metadaten, Range-GET, bedingtes Anlegen und Objektintegrität. Kein Cloud-Dienst wurde angesprochen.
+- **Upload-Session-Schema:** Der bekannte SQLSTATE `42P01` beim Aufruf von `createUploadSession` ist mit der im bisherigen Ledger 001–036 fehlenden Relation `creator_upload_sessions` vereinbar; spätere Sessionoperationen benötigen zusätzlich `creator_upload_session_parts`. Beide Namen werden vom Quellcode referenziert und von der neuen Migration angelegt. Eine reale PostgreSQL-Reproduktion konnte in dieser Umgebung nicht erfolgen. Der additive Entwurf wurde als `migrations/037_resumable_upload_sessions.sql` in den Quellcode-Migrationsrunner aufgenommen. SHA-256: `FC5352543860F7D2A348E3BDB1DB689BD1B9881E50F81FC623E5ED8D58997893`. Er enthält zwei accountgebundene Tabellen mit Kaskadenlöschung, Owner-FK, Constraints und Indizes; keine Datenübernahme oder Rechteänderung. Die bisherigen drei Feature-Entwürfe sind in der Vorbereitung als 038–040 bezeichnet. `041_shared_rate_limit_store.sql` blieb unberührt und unregistriert.
+- **Migrationsgrenze:** Migration 037 ist ausschließlich im Repository-Manifest registriert. Sie wurde in dieser Ausführungsumgebung auf keiner Datenbank angewandt. Insbesondere vor einem Start gegen eine dauerhafte Datenbank oder einem Deployment muss die reguläre Migrationsausführung separat freigegeben werden; keine Freigabe für Neon, Render oder Produktion ist erteilt. Die Beta-Sessions-Vorlage trägt weiterhin den historischen Dateinamen 040, während der gemeinsame Rehearsal-Test sie logisch als Kandidat 041 führt; diese künftige Nummerierung benötigt vor ihrer Registrierung eine gesonderte Konsolidierung.
+- **Tests:** Gezielte S3-SigV4-, Migration-Runner-, Vorbereitungsmanifest-, additive-Paket- und HTTP-Fehlervertragstests PASS. Legacy-Baseline-Vertrag nach Korrektur der erwarteten registrierten Liste PASS; die Baseline selbst bleibt 001–021. Der vollständige `npm.cmd run check` endete mit Exitcode 0; PowerShell 5.1 Parser: 14 Skripte PASS. Der isolierte PostgreSQL-Rehearsal-Lauf wurde **nicht** bestanden oder behauptet: Loopback-Port `127.0.0.1:64549` war nicht erreichbar, und der isolierte Runner übersprang den DB-Test ohne ausdrücklich übergebene lokale Wartungs-URL. Dadurch sind tatsächliche Migration, 036→037-Upgrade, parallele Finalisierung, Persistenz über Prozessneustart und verifizierte Wegwerf-DB-Bereinigung hier noch nicht nachgewiesen.
+- **Normalbenutzer-Abnahme:** `scripts/test-upload-sessions-normal-user.ps1` / `docs/operations/UPLOAD_SESSION_ISOLATED_TEST.md` nutzen ausschließlich den bereits laufenden PostgreSQL-18-Loopback-Server, fragen das lokale Passwort verdeckt ab, sperren konfigurierte externe Datenbankziele, erzeugen zufällig benannte Testdatenbanken, führen den Upload-Session-Test aus und prüfen anschließend die Entfernung. Das Skript startet oder beendet keinen PostgreSQL-Prozess. Ausführung im RC-Verzeichnis: `powershell.exe -NoProfile -File scripts/test-upload-sessions-normal-user.ps1`.
+- **Arbeitsgrenzen:** Keine Neon-/Render-/Produktionsverbindung, keine Providerzugriffe, keine Migration auf einer Datenbank, kein Push, Merge oder Deployment. Ursprüngliche OneDrive-Projektkopie unverändert. Die private RC-Sicherung wurde nach dem gezielten lokalen Commit separat bytegleich geprüft; Commit, Sicherungspfad und Hash werden in der Abschlussmeldung genannt.
+
+## BERICHT A – WEBSITE 1.0 – ABSTURZSICHERE MEDIENABLAGE (19.12.2026)
+
+### Umsetzung
+
+- Creator-Assets, Mediathek und Media-Converter-Ausgaben erstellen vor dem Storage-PUT eine eindeutige persistente DB-Reservierung. Der Status `uploading` wird vor dem PUT committet und während langer Uploads per begrenzter DB-Lease erneuert. Asset-/Media-Datensatz und Wechsel zu `registered` werden atomar in derselben PostgreSQL-Transaktion gespeichert. Aktive und ungeklärte Reservierungen zählen kontoisoliert gegen Quoten.
+- Der S3-Adapter behält pro Upload einen neuen physischen Objektschlüssel; der Datenbank-Unique-Constraint weist erzwungene Wiederverwendung ab. Eine SigV4-signierte `x-amz-meta-cfs-write-id`-Kennung, Größe und SHA-256 müssen bei der Bereinigung zu Journal und tatsächlichem gestreamten Objektinhalt passen.
+- Der Cleanup läuft optional im bestehenden Serverprozess, kein neuer Dienst. Standardmäßig aus. `CFS_UPLOAD_OBJECT_CLEANUP_ENABLED=yes` aktiviert zunächst nur Dry-Run; Löschungen brauchen zusätzlich `CFS_UPLOAD_OBJECT_CLEANUP_APPLY=yes`. Batch maximal 10, Intervall 15 Minuten, 24-Stunden-Sicherheitsfrist, DB-Leases und `SKIP LOCKED`, erneute Referenzprüfung unter Sperre, exponentielle begrenzte Wiederholungen. Fremde, aktive, referenzierte oder nicht verifizierbare Objekte bleiben erhalten; unbekannte Objekte werden quarantänisiert. Logs enthalten nur Status-/Fehlercodes und Zähler.
+- Additiver SQL-Entwurf: `migrations/drafts/upload_object_lifecycle.sql`, SHA-256 `605621BD6F607500414A2161C65E234365F5A0F7ED68982DC331E4E05E05333D`. Nicht im regulären Migrationsregister, nicht registriert und nicht auf einer dauerhaften Datenbank angewandt. Migration 037 und historische Ledger unverändert; vorgesehene Drafts 038–040 und 041 nicht verändert.
+
+### Testergebnisse
+
+- `npm.cmd run check`: PASS. Gezielte Upload-Write-, Quota-, S3-SigV4-/Storage- und Objektlebenszyklus-Vertragsprüfungen: PASS. Node-Syntaxprüfungen: PASS. Der PowerShell-5.1-Parser der Repositoryskripte meldete PASS.
+- Der isolierte PostgreSQL-18-E2E-Test wurde erweitert um Crash vor/nach PUT, unvollständige/fremde Metadaten, Schutz aktiver/registrierter Objekte, Dry-Run, erzwungene Schlüsselwiederverwendung, parallele Cleanup-Prozesse, Retry/Backoff, Owner-Isolation, Quotenbelegung/Freigabe und sichere DB-Bereinigung. **Nicht lokal ausgeführt:** `127.0.0.1:64549` war in dieser verwalteten Umgebung nicht erreichbar. Daher kein behaupteter Datenbank-Laufzeit-PASS für den neuen Entwurf. Keine Provider-/Neon-/Render-Verbindung.
+
+### Normalbenutzer-Abnahme für PC-Codex
+
+1. Im normalen Windows-Benutzerkonto den bestehenden PostgreSQL-18-Server auf Loopback-Port `64549` starten; bestehende Cluster/Prozesse nicht ersetzen.
+2. Im RC-Verzeichnis `powershell.exe -NoProfile -File scripts/test-upload-sessions-normal-user.ps1 -HostAddress 127.0.0.1 -Port 64549` ausführen. Das Skript fragt den lokalen Datenbankbenutzer und ein Passwort verdeckt ab, verweigert externe Ziele, pinnt die Testablage im Kindprozess auf temporären lokalen Speicher, wendet den Entwurf ausschließlich isoliert an und verifiziert, dass die Wegwerf-Datenbanken entfernt wurden. Es startet oder beendet PostgreSQL nicht.
+3. Bei PASS den bereinigten Testbericht/Exitcode an VS-Code-Codex übergeben. Bei Fehler keine Wiederholung gegen Neon, Render oder Production.
+
+### Sicherung und Blocker
+
+- Nur der isolierte RC-Worktree wurde geändert. Keine Provideraktionen, Pushes, PRs, Merges, Deployments oder dauerhaften Migrationen. Ursprüngliche OneDrive-Projektkopie blieb unangetastet.
+- Der gezielte lokale RC-Commit und das private Git-Bundle sichern genau diesen geprüften Stand. Commit-SHA, Bundle-Datei und Bundle-SHA-256 sind in der Übergabe ausgewiesen.
+- **Abnahme BLOCKED** bis der obige normale Windows-Benutzer-Test mit PostgreSQL 18 PASS bestätigt ist. Das Medien-Sicherheitsgate bleibt unverändert geschlossen.
+
+## BERICHT A - WEBSITE 1.0 - FINALE OBJEKTJOURNAL-KORREKTUR (19.12.2026)
+
+### Nachgewiesene Ursache und Korrektur
+
+- Der vorherige Cleanup markierte einen nicht registrierten Journaleintrag nach einem einzelnen fehlenden HEAD oder erfolgreichen DELETE sofort als terminal `deleted`. Ein PUT, das nach diesem Schritt fertig wurde, konnte damit ein Objekt hinterlassen, fuer das die Routine keinen weiteren pruefbaren Zustand hatte.
+- Das Journal hat jetzt die getrennten Zustaende `reserved -> uploading -> put_complete -> registered` sowie `cleanup_pending -> settling -> deleted`; nicht aufloesbare Eigentums-/Inhaltszustaende bleiben `unknown` und werden nicht geloescht. Medienregistrierung wird nach Cleanup-Beginn verweigert.
+- Nach absent/DELETE bleibt ein unveraenderlicher Tombstone bestehen und wird waehrend des 24-Stunden-Schreibfensters in kontrollierten 60-Sekunden-Abstaenden erneut geprueft. Ein spaet erfolgreicher PUT-Callback oeffnet denselben Eintrag erneut zur Bereinigung. Die Datenbank-Lease und `SKIP LOCKED` koordinieren Prozesse; physische Schluessel bleiben eindeutig. Providerfehler nutzen die begrenzten Wiederholungen und enden bei Unklarheit in `unknown`.
+
+### Migration und Harness
+
+- Die Journal-DDL wurde von `migrations/drafts/upload_object_lifecycle.sql` in `migrations/042_upload_object_lifecycle.sql` ueberfuehrt und in `src/migrations.js` registriert. Migration 001-037 und deren Dateien blieben unveraendert. 038-040 sowie 041 bleiben ausserhalb des Manifests. SHA-256: `BE7178BFBBAEA4E4702EE907D1E0F9B0B45DB982FDEB6290E9FC57271538F2E0`.
+- Der Runner erlaubt nun explizit aufsteigende Migrationsnummern mit absichtlichen Luecken; Ledger muessen weiterhin exakt ein Praefix des Manifests bilden. Damit kann 042 folgen, ohne unfreigegebene Entwuerfe 038-041 zu aktivieren. Empty-schema, Prefix-, Checksum-, unbekannte Eintraege- und Wiederholungsvertraege wurden angepasst.
+- Das Windows-5.1-Harness laeuft nun unabhaengig vom aufrufenden Arbeitsverzeichnis aus dem Projektordner. Fehlertexte sind ASCII-sicher. Die Wegwerf-Datenbankpruefung und bestaetigte Entfernung bleiben Bestandteil des Node-Harnesses. Die von PC-Codex genannten Detaildateien waren im RC-Worktree nicht vorhanden; der bereinigte Originalfehler und die relevanten Probe-Ergebnisse wurden angefordert. Bis diese vorliegen, wird keine konkrete Ursache fuer dessen vorherigen Harness-Fehler behauptet.
+
+### Testergebnisse und Grenzen
+
+- `npm.cmd run check`: PASS, Exitcode 0; einschliesslich Migration-Runner/Legacy-Baseline, S3-Adapter, Objektjournal-Vertrag, Regressionen und PowerShell-5.1-Parser (14 Skripte).
+- Zielgerichtet PASS: Upload-Write, Fake-S3-SigV4 mit simulierten Netzwerkabbruechen bei PUT und DELETE, Objektjournal-Vertrag, Migration-Runner, Legacy-Baseline und additive Migrationsvertraege; geaenderte Node-Skripte syntaktisch geprueft.
+- **Nicht ausgefuehrt:** der echte PostgreSQL-18.6-Integrationstest fuer leere Datenbank, Upgrade 036 -> 037/042, Prozessneustart und verifizierte Wegwerf-DB-Bereinigung. Port 64549 war nicht erreichbar. Port 5432 meldete zwar einen lokalen PostgreSQL-Endpunkt, aber die verwaltete Ausfuehrung konnte sich dort nicht authentifizieren; weder Serverversion noch Zielrolle wurden daher bestaetigt und keine Testdatenbank angelegt.
+- Keine Neon-, Render-, S3-Cloud- oder produktiven DB-Verbindungen. Migration 042 wurde nirgends angewendet; keine Provideraktionen, Pushes, Merges, Deployments, DNS-Aenderungen oder Kosten.
+
+### Freigabestatus
+
+- RC bleibt `release/website-1.0-rc-20261218`. Commit und privates Bundle werden nach finaler lokaler Pruefung in der Abschlussuebergabe ausgewiesen.
+- Gezielte Abnahme: im normalen Windows-Benutzerkonto mit bestaetigtem PostgreSQL 18.6 und ausschliesslich Loopback-Ziel `powershell.exe -NoProfile -File scripts/test-upload-sessions-normal-user.ps1 -HostAddress 127.0.0.1 -Port <bestaetigter-port>` ausfuehren. Der Test erzeugt und entfernt eigene Wegwerf-Datenbanken; er startet oder stoppt keinen PostgreSQL-Prozess.
+- Der genaue Fehler aus PC-Codex bleibt bis zur Uebergabe der angeforderten bereinigten Diagnose BLOCKED. Das globale Medien-Sicherheitsgate bleibt geschlossen.
+
+## BERICHT A - WEBSITE 1.0 - DAUERHAFTE OBJEKTJOURNAL-KORREKTUR (19.12.2026, Ergaenzung)
+
+### Harness-Reparatur
+
+- Die von PC-Codex bestaetigte Ursache war ein API-Vertragsfehler im Test: `createUploadSession` und `abortUploadSession` erwarten einen `pg.Pool` und rufen darin selbst `connect()` auf. Der Upgrade-Test gab stattdessen einen bereits verbundenen `pg.Client` weiter; dadurch entstand `Client has already been connected. You cannot reuse a client.` vor dem eigentlichen SQL-Aufruf und verdeckte den erwarteten SQLSTATE `42P01` des Altschemas.
+- `scripts/test-upload-sessions-isolated.mjs` erzeugt jetzt einen eigenen begrenzten Pool fuer die Upgrade-Datenbank und verwendet diesen fuer beide Anwendungsfunktionen. Der Pool wird vor dem Wartungs-Client geschlossen und in `finally` auch bei Fehlern beendet. Die Fehlerbehandlung und Transaktionsfunktion der Anwendung wurden nicht veraendert. Der Vertragspruefer kontrolliert Pool-Erzeugung, betroffene Aufrufe und Pool-Ende.
+
+### Dauerhafte Reconciliation ohne Callback
+
+- Ein Objektjournal-Eintrag geht nach erfolgreicher Abwesenheitspruefung oder verifiziertem DELETE dauerhaft in `settling`; `deleted` ist kein terminaler Endzustand mehr fuer einen PUT, der spaeter noch sichtbar werden kann. `put_deadline_at` bleibt Audit-/Fristinformation, aber nicht mehr die Grundlage, den Datensatz oder die Nachpruefung zu vergessen. Der bereits vorhandene erfolgreiche Late-PUT-Callback oeffnet denselben Eintrag weiterhin sofort wieder.
+- Jede erfolgreiche Reconciliation setzt `cleanup_after` und `next_attempt_at` auf den naechsten Tageszeitpunkt. Der bestehende Worker waehlt nur faellige Zeilen in begrenzten Batches mit `FOR UPDATE SKIP LOCKED`; DB-Leases koordinieren mehrere Worker. Jedes Objekt wird vor einer Loeschung erneut auf registrierte Referenzen, Eigentumskennung, erwartete Groesse und SHA-256 geprueft. Registrierte/referenzierte Medien bleiben geschuetzt; `unknown`-Objekte werden nicht automatisch geloescht. Wiederholte Storagefehler erhalten begrenzten Backoff; nach sechs fehlgeschlagenen Versuchen geht der Eintrag in `unknown` zur manuellen Pruefung.
+- Es wurde keine Provider-Garantie gefunden oder angenommen, die eine beliebig spaete PUT-Fertigstellung ausschliesst. Deshalb bleiben Tombstones und eindeutige physische Schluessel dauerhaft erhalten. Ressourcengrenze: Tombstone-Journalbestand waechst mit der Zahl abgeschlossener Schreibversuche. Bei aktivierter Loeschung verursacht jeder faellige Tombstone mindestens eine HEAD-Anfrage pro Tag; ein wieder auftauchendes Objekt zusaetzlich einen vollstaendigen Integritaets-GET und DELETE. Der bestehende Serverworker bleibt aus; `CFS_UPLOAD_OBJECT_CLEANUP_ENABLED=yes` startet Dry-Run, tatsaechliche Loeschung erfordert separat `CFS_UPLOAD_OBJECT_CLEANUP_APPLY=yes`. Server-Batch bleibt 10 je Lauf, Laufintervall 15 Minuten, Verarbeitung je Lauf sequenziell. Keine Kontingent-/Kostenfreigabe fuer einen Provider wurde behauptet.
+
+### Schema, Tests und Grenzen
+
+- Keine neue Migration war erforderlich: Migration 042 enthaelt bereits `settling`, `cleanup_after`, `next_attempt_at`, `attempt_count` sowie den passenden partiellen Journalindex. Migration 042 blieb unveraendert (SHA-256 `BE7178BFBBAEA4E4702EE907D1E0F9B0B45DB982FDEB6290E9FC57271538F2E0`); 038-041 bleiben unregistriert. Migration 042 wurde in dieser Ausfuehrung auf keiner Datenbank angewandt.
+- Hinzugefuegte isolierte Regressionen modellieren verspaetete Objekte nach 24 Stunden, 7 Tagen und 30 Tagen ohne Callback, mit synthetischen PostgreSQL-Zeitstempeln und frischem Kindprozess; wiederholtes Wiederauftauchen desselben eindeutigen Schluessels, begrenzte Batchverarbeitung und fehlgeschlagene HEAD-Pruefung mit erfolgreichem Retry sind ebenfalls enthalten. Der Testvertrag kontrolliert zusaetzlich den Pool-Vertrag des Harnesses.
+- Zielgerichtet PASS: `npm.cmd run test:upload-sessions`-Vertragsanteil, Objektjournal-Vertrag, Node-Syntaxpruefungen und `git diff --check`. Der PostgreSQL-E2E-Anteil meldete **SKIPPED**, weil keine explizite Wegwerf-Loopback-URL konfiguriert war; `127.0.0.1:64549` gab keine Antwort. `127.0.0.1:5432` nahm TCP-Verbindungen an, wurde aber nicht als isoliertes Testziel verwendet. Damit sind die neuen Zeitreise-/Restart-Pruefungen hier nicht als Datenbanklaufzeit-PASS bestaetigt.
+- Vollstaendiges `npm.cmd run check`: PASS, Exitcode 0; einschliesslich PowerShell-5.1-Parser (14 Skripte), Objektjournal-Vertrag, Uploadtests, Migrations-/Projektgrenzen und vorhandener Gesamtsuite. Die Secret-Mustersuche ueber alle drei geaenderten Quell-/Testdateien fand keine hochspezifischen Zugangsdatenmuster.
+- PC-Codex-Abnahme im normalen Benutzerkontext: PostgreSQL 18.6 auf einem bestaetigten Loopback-Port verfuegbar machen; dann `powershell.exe -NoProfile -File scripts/test-upload-sessions-normal-user.ps1 -HostAddress 127.0.0.1 -Port <bestaetigter-port>` ausfuehren. Das Harness prueft die echte alte Schemaantwort `42P01`, leeres Schema sowie Upgrade 036->037/042, Pool-Schliessung, die synthetischen Zeitreisen, konkurrierende Bereiniger und den nachweislich entfernten Wegwerfbestand. Es startet oder beendet keinen PostgreSQL-Prozess und verweigert konfigurierte externe Datenbankziele.
+- Aenderungen in diesem Nachtrag: `src/upload-object-lifecycle.js`, `scripts/test-upload-sessions-isolated.mjs`, `scripts/test-upload-object-lifecycle-contract.mjs` und dieser zentrale Bericht. Keine Pushes, Deployments, Produktions-/Providerzugriffe oder dauerhaften Schemaaenderungen. Medien-Sicherheitsgate bleibt geschlossen.
+
+## BERICHT A - WEBSITE 1.0 - STORAGE-BETRIEBSABSCHLUSS (19.12.2026)
+
+### Harness und kontrolliertes unknown-Recheck
+
+- Das Originalharness verwendet den echten Modulvertrag aus `src/upload-storage.js`: `uploadStorage.provider` fuer die lokale Adapterpruefung und separat exportiertes `uploadRoot` fuer die ausschliesslich temporaere Testablage. Alle bisherigen Aufrufe von `storage.*` im Isoliertest wurden auf `uploadStorage.*` umgestellt. Kein produktives Storage-Modul wurde geaendert.
+- Neu: `scripts/manage-upload-object-cleanup.mjs` bietet lokale Read-only-Statusmetriken und `recheck <UUID>` als Dry-Run. Nur das ausdrueckliche `--apply` nimmt genau diesen einen `unknown`-Datensatz mit Zeilensperre und Lease wieder auf und ruft dieselbe Referenz-, Eigentums-, Groessen- und SHA-256-Pruefung wie der Cleanup auf. Das Adminskript loescht selbst nichts; erfolgreiche Pruefung stellt die Zeile nur zur regulaeren Bereinigung zurueck, deren separater APPLY-Schalter unveraendert erforderlich bleibt. Unverifizierte Objekte bleiben erhalten/unknown; es gibt keine Bucket-Suche. Der Helfer verlangt eine explizite Loopback-URL und verweigert Produktions-/Releasemodus sowie externe DB-Konfiguration. Er zeigt weder Objektpfade noch Kontodaten oder URL/Secrets.
+- Bedienung und PowerShell-Abfolge stehen in `docs/operations/UPLOAD_OBJECT_CLEANUP_OPERATIONS.md`. Keine Dashboard-Funktion und kein neuer Dienst.
+
+### Betrieb, Kapazitaet und Grenzen
+
+- Die Kandidatenauswahl fuer einen realen Lauf ist in einen indexfreundlichen, fair geordneten `WITH candidates ... FOR UPDATE SKIP LOCKED`-Batchclaim mit einem `UPDATE ... RETURNING` zusammengefasst. Gegenueber der vorherigen Auswahl plus einem Claim-UPDATE je Element entfallen bei drei Kandidaten drei SQL-Statements; der vom Betreiber genannte Messwert 21 waere unter sonst gleichen Ablaufergebnissen rechnerisch 18, wurde in dieser Umgebung aber **nicht neu gemessen**. Die drei HEAD-, ein Integritaets-GET und ein DELETE bleiben unveraendert.
+- Statusmetriken liefern Zustandsanzahl, faellige Kandidaten, Alter des aeltesten Faelligkeitsrueckstands, Anzahl/Alter der `unknown`-Eintraege, Fehlerkategorien und kuerzliche erfolgreiche `settling`-Aktualisierungen. Das ist eine aktuelle Datenbankaufnahme; `settling`-Aktualisierungen sind kein dauerhaftes Ereignisjournal. Der Cleanup protokolliert je Lauf weiterhin die tatsaechlichen Ergebniszaehler.
+- Serververhalten aus vorhandenem Code: bei expliziter Aktivierung sofort ein Lauf nach `listen`, danach alle 15 Minuten; maximal 10 Kandidaten, sequenziell. Damit theoretisch 960 Kandidaten/24 h pro Prozess; Free-Schlafzeiten, Storage-Ausfaelle und DB-Konkurrenz mindern den realen Wert. Neustart startet einen begrenzten Nachholpass; kein zusaetzlicher Dauerprozess, keine unbegrenzte Drain-Schleife. Jeder Tombstone wird taeglich faellig. 100.000 Tombstones benoetigen theoretisch mindestens 104 Tage fuer eine komplette Runde.
+- Konservative Empfehlung fuer geschlossene Beta: hoechstens 400 `settling`-Tombstones, Warnschwelle 200, faellige Rueckstaende unter 100, aeltesten Faelligkeitsrueckstand taeglich pruefen; `unknown` taeglich einzeln behandeln und keine unbehandelten Eintraege tolerieren. Das ist eine Vorsichtsgrenze, keine gemessene Free-Kapazitaetsgarantie.
+
+### Nachweise und Freigabegrenzen
+
+- Vertrags-/Unit-Regressionspruefungen decken den tatsaechlichen Storage-Export, Ops-Metrikprojektion ohne Objekt-/Kontoinformationen, exakte UUID-Vorschau ohne DB-Mutation, verweigerte fehlende Zielkonfiguration, Einzelauswahl, indexgestuetzte faire Sortierung, `SKIP LOCKED`, Startup-Nachholpass und begrenzte Batches ab. Die bestehende PC-Codex-Abnahme der 14 Objektjournal-Zusatzpruefungen wird als bereits abgeschlossen uebernommen; nicht erneut als unser eigener Lauf ausgegeben.
+- Neu erweiterter PostgreSQL-E2E deckt Unknown-Dry-Run, Erhalt von nicht passendem Eigentum, sechs wiederholte Storagefehler und ausdrueckliches Recheck nach Wiederherstellung ab. **Hier nicht praktisch ausgefuehrt:** keine `UPLOAD_SESSION_SCHEMA_TEST_DATABASE_URL`; 64549 nicht erreichbar. Daher kein PostgreSQL-Laufzeitnachweis fuer neue Ops-Metriken/unknown-Requeue und kein neuer Statementzaehler.
+- Migration 042 bleibt byteunveraendert; ihr Hash bleibt `BE7178BFBBAEA4E4702EE907D1E0F9B0B45DB982FDEB6290E9FC57271538F2E0`. Keine neue Migration; 038-041 bleiben unregistriert. Upload-Sicherheitsgate standardmaessig geschlossen; keine Provideraktionen, Pushes, Deployments, dauerhaften DB-Aenderungen oder Kosten.
+## BERICHT A – WEBSITE 1.0 – ABSCHLIESSENDE STORAGE-BETRIEBSKORREKTUREN (19.12.2026)
+
+Ausgangscommit `da1c284e51c8685c783a37e71314e907a0e7288b`, Branch `release/website-1.0-rc-20261218`.
+
+- Harness: Der Zustand `reserved` bleibt vor `beginUploadObjectWrite()` korrekt. Nach dem Aufruf ist der Journaleintrag `uploading`; die Harness-Erwartung an der anschließenden synthetischen PUT-Stelle wurde darauf korrigiert und eine eigene Statusassertion ergänzt. Keine produktiven Übergänge oder Sicherheitsprüfungen geändert.
+- Altersmetriken: Die bisherige SQL verwendete `least(cleanup_after,next_attempt_at)`. Bei einem alten Cleanup-Termin, aber erst seit 60 Sekunden fälligen Retry konnte sie dadurch rund 10 Tage anzeigen. Rückstandsalter verwendet jetzt den zustandsabhängigen tatsächlichen Eligibility-Zeitpunkt: bei `registered` `greatest(cleanup_after,lease_until)`, sonst `greatest(cleanup_after,next_attempt_at,lease_until)`. Unknown-Dauer verwendet `updated_at` bei `state='unknown'` (alle Eintrittsstellen setzen dies, innerhalb des Zustands gibt es keine Mutation); Journalalter wird separat von `created_at` berechnet. Namen sind `oldestDueBacklogAgeSeconds`, `oldestUnknownStateAgeSeconds` und `oldestUnknownJournalAgeSeconds`. Kandidaten werden ebenfalls nach dem tatsächlichen Eligibility-Zeitpunkt geordnet.
+- Wiederaufnahme: CLI unterstützt weiter Loopback-Lokalbetrieb und zusätzlich einen ausdrücklich bestätigten `neon-staging`-Zielpfad mit exakt gebundener Neon-Datenbank-Host-/Name- und S3-Endpoint-/Bucket-/Region-Konfiguration, TLS, `current_database()`-Identitätsprüfung und interaktiver Mapping-Hash-Bestätigung. Cloud-Ausführung verwendet den direkten S3-Adapter ohne Legacy-Local-Fallback. Default bleibt Dry-Run; `--apply` für eine UUID führt nur die bestehende Owner-/Referenz-/Größen-/SHA-256-Prüfung aus und markiert zur späteren regulären Bereinigung. Es wird durch das CLI nicht gelöscht. Es wurden keine echten Cloud-Zugänge oder externen Verbindungen verwendet.
+- Regression: Altersdaten unterscheiden 60 Sekunden Zustand/Rückstand von 10 Tagen Journaleintrag. Tests prüfen Kandidatenordnung, Zielzuordnungsabweichung, fehlende Bestätigung, Production-Modus-Ablehnung sowie simulierten SigV4-HEAD/GET über Loopback mit Integritätsprüfung und ohne DELETE.
+- Tatsächlich ausgeführt: `npm.cmd run check` PASS (Exitcode 0; darin PowerShell-5.1-Syntaxprüfung 14 Skripte PASS); `scripts/test-upload-object-cleanup-ops.mjs` PASS für Loopback-lokale und simulierte S3-Wiederaufnahme, Mapping-Sperren und Dry-Run; `scripts/test-upload-object-lifecycle-contract.mjs` PASS; `scripts/test-upload-session-contract.mjs` PASS; `git diff --check` PASS. `npm.cmd run test:upload-sessions`: Schema-/Vertragsprüfung PASS, isolierter PostgreSQL-E2E-Lauf SKIPPED, weil keine explizite Loopback-Wegwerf-DB-URL bereitgestellt ist. Der neue SQL-Zeitstempel-E2E-Fall ist vorhanden, aber mangels Test-PostgreSQL nicht ausgeführt.
+- Sicherheitsgrenzen: Migration 042 unverändert; 038–041 unregistriert. Kein Providerzugriff, kein Upload, kein Löschen, kein Deployment.
+- Folgeabnahme durch PC-Codex: das originale `npm.cmd run test:upload-sessions` mit isoliertem PostgreSQL 18 ausführen; anschließend synthetische Alterszeilen mit verschiedenem `created_at`, `updated_at`, `cleanup_after`, `next_attempt_at` und Lease auslesen. Für den Neon-Pfad nur nach unabhängiger Provider-Zielbestätigung die Anleitung `docs/operations/UPLOAD_OBJECT_CLEANUP_OPERATIONS.md` befolgen. Dieser Code-Patch selbst testet den S3-Adapter ausschließlich über synthetische Loopback-Antworten.
+## BERICHT A – WEBSITE 1.0 – ENDGÜLTIGE HARNESS-BEREINIGUNG (19.12.2026)
+
+Ausgangscommit `fa473249a124a63f6c3c4bb163174e79bd56e5c9`, Branch `release/website-1.0-rc-20261218`.
+
+- Harness-Zustand: neue Zeile prüft `reserved` unmittelbar nach Reservierung, `uploading` nach `beginUploadObjectWrite()` und bewahrt `uploading` während eines Dry-Runs.
+- Metriken: entfernte Eigenschaft `oldestUnknownAgeSeconds` vollständig aus der betroffenen Assertion entfernt. Beide aktuellen Werte `oldestUnknownStateAgeSeconds` und `oldestUnknownJournalAgeSeconds` werden separat auf endliche, nicht negative Werte geprüft. Der synthetische Altersfall prüft Zustands-/Rückstandsalter um 60 Sekunden und Journalalter um 864.000 Sekunden (mit kleiner Rundungstoleranz).
+- Gesamtharness abgeglichen: Storage-Exports `uploadStorage`/`uploadRoot`, pg `Client`/`Pool`-Benutzung, Zustände, Metrikfelder, Migrationfolge `037` danach `042`, Dry-Run-/Bereinigungsrückgaben. Keine weiteren veralteten Harness-Erwartungen gefunden. Migration 042 und Migrationsmanifest unverändert; Entwürfe 038–041 bleiben ausgeschlossen.
+- Geänderte Dateien in diesem Nachtrag: `scripts/test-upload-sessions-isolated.mjs` und dieser Bericht. Kein produktiver Storage-Code und keine Migration geändert.
+- Tatsächlich ausgeführt: `node --check scripts/test-upload-sessions-isolated.mjs`, Upload-Session-Vertrag, Objektlebenszyklusvertrag, Cleanup-Operationssimulation lokal/S3 und `git diff --check` PASS. Vollständiges `npm.cmd run check` PASS, Exitcode 0; PowerShell-5.1-Prüfung 14 Skripte PASS.
+- PostgreSQL: die 19 unabhängigen Prüfungen sind als persönliche PC-Codex-Ergebnisse bestätigt; in dieser verwalteten Ausführung wurde kein erneuter Datenbankstart versucht. Der vollständige isolierte Harness bleibt daher hier nicht neu ausgeführt.
+## BERICHT A – WEBSITE 1.0 – ABSCHLIESSENDE HARNESS-ZEITKORREKTUR (19.12.2026)
+
+Ausgangscommit `b4fed53074026c64fc12bad3ce5a4a3a4f473b9c`, Branch `release/website-1.0-rc-20261218`.
+
+- Neustart-Late-PUT-Test: vor dem isolierten Bereinigungsworker werden nun sowohl `cleanup_after` als auch `next_attempt_at` auf fällig gesetzt; zuvor wurde nur `next_attempt_at` geändert.
+- Vollständige Zeitprüfung fand dieselbe unvollständige Fälligkeitsvorbereitung in drei Storage-Retryfällen (HEAD-Retry, DELETE-Retry und Unknown-Wiederaufnahme). Alle setzen jetzt beide Eligibility-Zeitpunkte fällig.
+- Andere zeitabhängige Fälle abgeglichen: Grace-/Tombstone-Termine, `put_deadline_at`, `created_at`/`updated_at`, Lease-Ablauf, bounded candidate count sowie Unknown-/Tombstone-Nachprüfungen. Negativfälle für aktive Leases und zukünftige Termine bleiben erhalten.
+- Geänderte Testdateien: `scripts/test-upload-sessions-isolated.mjs` (nur SQL-Testdaten) und `scripts/test-upload-object-lifecycle-contract.mjs` (statische Regression für doppelte Fälligkeitsbedingungen). Produktiver Anwendungscode, Storage-Architektur und Migrationsmanifest bleiben unverändert. Migration 042 SHA-256: `BE7178BFBBAEA4E4702EE907D1E0F9B0B45DB982FDEB6290E9FC57271538F2E0`; Entwürfe 038–041 bleiben inaktiv.
+- Tatsächlich ausgeführt: `npm.cmd run check` PASS, Exitcode 0; gezielte Upload-Session-, Lifecycle- und Cleanup-Contracts PASS; Node-Syntaxprüfung, `git diff --check` und Geheimnismustersuche PASS. Der PostgreSQL-E2E-Harness wurde nicht erneut gestartet. Die 19 PostgreSQL-Prüfungen sind vorherige PC-Codex-Bestätigung, keine neue Laufzeitausführung dieses Nachtrags.

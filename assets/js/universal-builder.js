@@ -2,13 +2,13 @@
 "use strict";
 const app=document.getElementById("builderApp");if(!app)return;
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>Array.from(r.querySelectorAll(s));
-const state={data:null,step:"design",design:null,platforms:["obs"],widgetPlatform:"obs",elements:[],activeId:null,format:"landscape",bundleId:null,bundleVersion:null,showAllDesigns:false,saving:false,exporting:false,lastError:null,lastExportError:null};
+const state={data:null,step:"design",design:null,platforms:["obs"],widgetPlatform:"obs",elements:[],widgetRefs:[],activeId:null,format:"landscape",bundleId:null,bundleVersion:null,showAllDesigns:false,saving:false,exporting:false,lastError:null,lastExportError:null};
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
 const clone=value=>JSON.parse(JSON.stringify(value));
 // R68: the core owns persisted design, selection and stage; UIs subscribe to changes.
 // R94: bounded, local-only edit history. Never roll back a server bundle version.
 const undoState={states:[],index:-1,restoring:false,lastKind:'',lastAt:0};
-function editSnapshot(){return JSON.stringify({design:state.design,platforms:state.platforms,elements:state.elements,settings:state.data?.settings||{},activeId:state.activeId});}
+function editSnapshot(){return JSON.stringify({design:state.design,platforms:state.platforms,elements:state.elements,widgetRefs:state.widgetRefs,settings:state.data?.settings||{},activeId:state.activeId});}
 function resetHistory(){undoState.states=[editSnapshot()];undoState.index=0;undoState.lastKind='';undoState.lastAt=0;}
 function historyStatus(){return {canUndo:undoState.index>0,canRedo:undoState.index>=0&&undoState.index<undoState.states.length-1};}
 function notifyChange(kind){
@@ -31,7 +31,7 @@ function travelHistory(delta){
  const index=undoState.index+delta;if(!state.data||index<0||index>=undoState.states.length)return false;
  const saved=JSON.parse(undoState.states[index]);undoState.restoring=true;
  try{
-  state.design=saved.design;state.platforms=clone(saved.platforms);state.elements=clone(saved.elements);
+  state.design=saved.design;state.platforms=clone(saved.platforms);state.elements=clone(saved.elements);state.widgetRefs=clone(saved.widgetRefs||[]);
   state.data.settings=clone(saved.settings);state.activeId=state.elements.some(x=>x.id===saved.activeId)?saved.activeId:state.elements.at(-1)?.id||null;
   undoState.index=index;undoState.lastKind='';renderDesigns();renderPlatforms();renderWidgetPlatform();renderWidgets();renderContent();renderPreview();
  }finally{undoState.restoring=false;}
@@ -57,7 +57,7 @@ function expireBuilderSession(){
  if(!state.data)return;
  // Preserve a sanitized pending draft before clearing the authenticated view.
  window.dispatchEvent(new CustomEvent('cfs:builder-session-ending'));
- state.data=null;state.elements=[];state.activeId=null;state.bundleId=null;state.bundleVersion=null;
+ state.data=null;state.elements=[];state.widgetRefs=[];state.activeId=null;state.bundleId=null;state.bundleVersion=null;
  state.platforms=['obs'];state.widgetPlatform='obs';undoState.states=[];undoState.index=-1;
  for(const id of ['ubSavedBundles','ubAssetShelf','ubStage','ubWidgetGrid','ubContentList']){
   const el=document.getElementById(id);if(el)el.replaceChildren();
@@ -68,13 +68,14 @@ function expireBuilderSession(){
 async function readApiResponse(response,fallback){
  let data;
  try{data=await response.json();}catch{data=null;}
+ const validSuccess=window.CFSApiResponseContract?.validSuccess(response,data)===true;
  if(!response.ok){
   if(response.status===401)expireBuilderSession();
   throw friendlyApiError(response.status,data,fallback);
  }
  // A broken proxy may answer 200 with HTML, an empty JSON document or
  // {ok:false}. Do not mistake any of those for a valid empty design list.
- if(!data||typeof data!=='object'||Array.isArray(data)||data.ok!==true)
+ if(!validSuccess)
   throw new Error('Ungültige Serverantwort. Vorhandene Designs wurden nicht überschrieben. Bitte erneut versuchen.');
  return data;
 }
@@ -99,7 +100,7 @@ function readableError(error){
  if(error instanceof TypeError)return new Error("Keine Netzwerkverbindung. Dein Entwurf bleibt im Editor; bitte Verbindung prüfen und erneut versuchen.");
  return error instanceof Error?error:new Error(String(error||"Unbekannter Fehler"));
 }
-function config(){return{design_key:state.design,platforms:state.platforms,elements:clone(state.elements),settings:clone(state.data.settings||{})};}
+function config(){return{design_key:state.design,platforms:state.platforms,elements:clone(state.elements),widget_refs:state.widgetRefs.map(ref=>ref.widget_id),settings:clone(state.data.settings||{})};}
 // R70: portable backups are explicit data-only documents. Never serialize private URLs, tokens or asset IDs.
 const PORTABLE_SCHEMA="cfs-creator-design-v1";
 const PORTABLE_TYPES=new Set(["starting","pause","ending","offline","countdown","schedule","social_bar","ticker","sponsor","camera_frame","panels","text","image","counter","goal","alert","chat","event_feed"]);
@@ -225,19 +226,20 @@ function renderStageInto(stage,model=stageModel()){
 function renderMiniPreview(){const el=$("#ubMiniPreview");el.innerHTML='<div class="ub-stage cfs-r67-stage"></div>';renderStageInto(el.firstElementChild);}
 function renderPreview(){renderStageInto($("#ubStage"));$("#ubExportElements").textContent=`${state.elements.length} Elemente`;$("#ubExportPrice").textContent=priceLabel(state.elements.length);$("#ubBundleName").value=$("#ubBundleName").value||"Mein Creator Bundle";renderSavedBundles();}
 function renderSavedBundles(){const list=$("#ubSavedBundles"),rows=state.data.bundles||[];list.innerHTML=rows.length?`<small>GESPEICHERTE BUNDLES</small>`+rows.slice(0,5).map(x=>`<article><strong>${esc(x.name)}</strong><button data-load-bundle="${esc(x.id)}">ÖFFNEN</button></article>`).join(""):"";$$('[data-load-bundle]',list).forEach(b=>b.onclick=()=>loadBundle(b.dataset.loadBundle));}
-function applyBundle(row){state.bundleId=row.id;state.bundleVersion=row.version;state.design=row.design_key;state.platforms=clone(row.platforms||["obs"]);state.widgetPlatform=state.platforms[0]||"obs";state.elements=clone(row.elements||[]);state.activeId=state.elements.at(-1)?.id||null;state.data.settings=clone(row.settings||{});renderDesigns();renderPlatforms();renderWidgetPlatform();renderWidgets();setStep("preview");message(`„${row.name}“ geladen.`);$("#ubBundleName").value=row.name;notifyChange("open");}
+function applyBundle(row){state.bundleId=row.id;state.bundleVersion=row.version;state.design=row.design_key;state.platforms=clone(row.platforms||["obs"]);state.widgetPlatform=state.platforms[0]||"obs";state.elements=clone(row.elements||[]);state.widgetRefs=clone(row.widget_refs||[]);state.activeId=state.elements.at(-1)?.id||null;state.data.settings=clone(row.settings||{});renderDesigns();renderPlatforms();renderWidgetPlatform();renderWidgets();setStep("preview");message(`„${row.name}“ geladen.`);$("#ubBundleName").value=row.name;notifyChange("open");}
 async function loadBundle(id){const row=(state.data.bundles||[]).find(x=>x.id===id);if(row)applyBundle(row);}
 function resetBundle(){
  if(state.saving)return;
  if(state.elements.length&&!window.confirm("Neues Bundle starten? Nicht gespeicherte Änderungen gehen verloren. Gespeicherte Bundles bleiben erhalten."))return;
- state.bundleId=null;state.bundleVersion=null;state.elements=[];state.activeId=null;
+ state.bundleId=null;state.bundleVersion=null;state.elements=[];state.widgetRefs=[];state.activeId=null;
  const name=$("#ubBundleName");if(name)name.value="Mein Creator Bundle";
  renderDesigns();renderWidgets();renderContent();setStep("design");notifyChange("clear");message("Neues leeres Bundle. Bestehende gespeicherte Bundles bleiben erhalten.");
 }
 async function saveBundle(){
  if(state.saving)return;
- if(!state.elements.length||state.elements.length>24){message("Zum Speichern sind 1 bis 24 Elemente erlaubt.","error");if(!state.elements.length)setStep("widget");return}
+ if(!state.elements.length||state.elements.length>24){message("Zum Speichern sind 1 bis 24 Elemente erlaubt.","error");window.dispatchEvent(new CustomEvent("cfs:builder-save-failed"));if(!state.elements.length)setStep("widget");return}
  state.saving=true;const button=$("#ubSaveBundle");if(button)button.disabled=true;
+ window.dispatchEvent(new CustomEvent("cfs:builder-save-started"));
  const name=$("#ubBundleName").value.trim()||"Mein Creator Bundle";
  const url=state.bundleId?`/api/creator/universal-builder/bundles/${encodeURIComponent(state.bundleId)}`:"/api/creator/universal-builder/bundles";
  const method=state.bundleId?"PUT":"POST";
@@ -248,10 +250,10 @@ async function saveBundle(){
   const confirmed=persistedBundleOrThrow(data.bundle,{id:state.bundleId,previousVersion:state.bundleId?state.bundleVersion:null});
   state.bundleId=confirmed.id;state.bundleVersion=confirmed.version;
   state.data.bundles=[confirmed,...(state.data.bundles||[]).filter(x=>x.id!==confirmed.id)];
-  message("Bundle gespeichert. Du kannst es jederzeit weiterbearbeiten.");renderSavedBundles();notifyChange("saved");window.dispatchEvent(new CustomEvent("cfs:builder-saved"));return data.bundle;
- }catch(error){state.lastError=readableError(error);message(state.lastError.message,"error");return null}finally{state.saving=false;if(button)button.disabled=false}
+  message("Bundle gespeichert. Du kannst es jederzeit weiterbearbeiten.");renderSavedBundles();notifyChange("saved");window.dispatchEvent(new CustomEvent("cfs:builder-saved"));window.dispatchEvent(new CustomEvent("cfs:builder-save-succeeded",{detail:{id:confirmed.id,version:confirmed.version}}));return data.bundle;
+ }catch(error){state.lastError=readableError(error);message(state.lastError.message,"error");window.dispatchEvent(new CustomEvent("cfs:builder-save-failed"));return null}finally{state.saving=false;if(button)button.disabled=false}
 }
-function manifest(){const d=selectedDesign(),s=state.data.settings||{};return{schema:"cfs-universal-bundle-v203",name:$("#ubBundleName").value.trim()||"Mein Creator Bundle",design:{key:d.key,label:d.label,accent:s.accent||d.accent,second:d.second},platforms:state.platforms,elements:state.elements.map(x=>({...x,source_url:x.source_url||(state.data.widgets||[]).find(w=>w.id===x.widget_type)?.source_url||""})),settings:s,pricing:{beta:true,label:priceLabel(state.elements.length)},exports:{obs_html:"obs/index.html",cfs_manifest:"manifest.json"},created_at:new Date().toISOString()};}
+function manifest(){const d=selectedDesign(),s=state.data.settings||{};return{schema:"cfs-universal-bundle-v203",name:$("#ubBundleName").value.trim()||"Mein Creator Bundle",design:{key:d.key,label:d.label,accent:s.accent||d.accent,second:d.second},platforms:state.platforms,elements:state.elements.map(x=>({...x,source_url:x.source_url||(state.data.widgets||[]).find(w=>w.id===x.widget_type)?.source_url||""})),widget_refs:state.widgetRefs.map(ref=>({name:String(ref.name||"Widget").slice(0,160),widget_type:String(ref.widget_type||"obs_overlay").slice(0,80),kind:"private-reference-omitted-from-export"})),settings:s,pricing:{beta:true,label:priceLabel(state.elements.length)},exports:{obs_html:"obs/index.html",cfs_manifest:"manifest.json"},created_at:new Date().toISOString()};}
 function downloadText(name,text,mime="application/json"){const blob=new Blob([text],{type:mime}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),500);}
 function crc32(bytes){let table=crc32.table;if(!table){table=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?0xedb88320^(c>>>1):c>>>1;table[n]=c>>>0;}crc32.table=table;}let c=0xffffffff;for(const b of bytes)c=table[(c^b)&255]^(c>>>8);return(c^0xffffffff)>>>0;}
 function u16(n){return[new Uint8Array([n&255,(n>>>8)&255])];}function u32(n){return[new Uint8Array([n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255])];}
@@ -329,7 +331,7 @@ function applyStaticTemplate(id,replace=false){
    size:{width:Number(item.size?.width)||640,height:Number(item.size?.height)||120}};
  });
  state.design=design.key;state.platforms=['obs'];state.widgetPlatform='obs';
- state.elements=items;state.activeId=items[0].id;state.bundleId=null;state.bundleVersion=null;
+ state.elements=items;state.widgetRefs=[];state.activeId=items[0].id;state.bundleId=null;state.bundleVersion=null;
  state.data.settings={channel_name:'',accent:toColor(t.accent,design.accent),background:toColor(t.background,design.surface),
   text_color:'#f4f8ff',font_family:'Inter',animation:t.animation||'none',animation_speed:1,
   format:['landscape','vertical','square'].includes(t.format)?t.format:'landscape',transparency:t.transparency===1?1:0};
@@ -344,12 +346,17 @@ function availableStaticTemplatesTypes(){const last=state.widgetPlatform;state.w
 window.CFSUniversalBuilder = Object.freeze({
  template(id,options={}){return applyStaticTemplate(id,options.replace===true);},
  history(){return historyStatus();},undo(){return travelHistory(-1);},redo(){return travelHistory(1);},
- snapshot(){return {ready:!!state.data,activeId:state.activeId,designs:clone(state.data?.designs||[]),platforms:clone(state.data?.platforms||[]),registry:clone(state.data?.registry||[]),assets:clone(state.data?.assets||[]),bundles:clone(state.data?.bundles||[]),elements:clone(state.elements),selectedDesign:state.design,selectedPlatforms:[...state.platforms],settings:clone(state.data?.settings||{}),bundleId:state.bundleId,bundleVersion:state.bundleVersion};},
+ snapshot(){return {ready:!!state.data,activeId:state.activeId,designs:clone(state.data?.designs||[]),platforms:clone(state.data?.platforms||[]),registry:clone(state.data?.registry||[]),assets:clone(state.data?.assets||[]),widgets:clone(state.data?.widgets||[]),bundles:clone(state.data?.bundles||[]),elements:clone(state.elements),widget_refs:clone(state.widgetRefs),selectedDesign:state.design,selectedPlatforms:[...state.platforms],settings:clone(state.data?.settings||{}),bundleId:state.bundleId,bundleVersion:state.bundleVersion};},
+ widgets(){return clone(state.data?.widgets||[]);},
+ async refreshWidgets(){if(!state.data)return false;const response=await fetch('/api/creator/widget-studio/widgets',{credentials:'same-origin',cache:'no-store'});const data=await readApiResponse(response,'Widget Studio konnte nicht synchronisiert werden.');if(!Array.isArray(data.widgets))throw Error('Widget-Liste unvollständig.');state.data.widgets=data.widgets;const byId=new Map(data.widgets.map(row=>[String(row.id),row]));state.widgetRefs=state.widgetRefs.map(ref=>{const row=byId.get(String(ref.widget_id));return row?{...ref,version:row.version,name:row.name,widget_type:row.widget_type}:ref;});notifyChange('refresh');return true;},
+ async createWidget(name){if(!state.data)throw Error('Bitte zuerst anmelden.');const response=await fetch('/api/creator/widget-studio/widgets',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({widget_type:'obs_overlay',template_key:'blank',name:String(name||'Mein Design-Widget').trim().slice(0,160)})});let data;try{data=await response.json();}catch{}if(!response.ok||!data?.widget?.id)throw friendlyApiError(response.status,data,'Widget konnte nicht erstellt werden.');state.data.widgets=[data.widget,...(state.data.widgets||[]).filter(row=>row.id!==data.widget.id)];notifyChange('refresh');return data.widget;},
+ attachWidget(id){const widget=(state.data?.widgets||[]).find(row=>String(row.id)===String(id));if(!widget)throw Error('Widget nicht gefunden oder nicht deinem Konto zugeordnet.');if(state.widgetRefs.some(ref=>String(ref.widget_id)===String(widget.id)))return false;if(state.widgetRefs.length>=12)throw Error('Maximal 12 Widgets pro Bundle.');state.widgetRefs=[...state.widgetRefs,{widget_id:widget.id,version:widget.version,name:widget.name,widget_type:widget.widget_type,kind:'reference'}];renderPreview();notifyChange('widget-reference');return true;},
+ detachWidget(id){const before=state.widgetRefs.length;state.widgetRefs=state.widgetRefs.filter(ref=>String(ref.widget_id)!==String(id));if(before===state.widgetRefs.length)return false;renderPreview();notifyChange('widget-reference');return true;},
  theme(designKey,accent){if(!state.data)return false;const def=state.data.designs?.find(x=>x.key===designKey);if(!def)return false;state.design=designKey;state.data.settings.accent=toColor(accent,def.accent);renderDesigns();renderContent();renderPreview();notifyChange("theme");return true;},
  palette(accent){if(!state.data)return;state.data.settings.accent=toColor(accent,selectedDesign().accent);renderContent();renderPreview();notifyChange("palette");},
  platforms(keys){if(!state.data)return;const accepted=(state.data.platforms||[]).map(x=>x.key);state.platforms=[...new Set(keys.filter(x=>accepted.includes(x)))];if(!state.platforms.length)state.platforms=['obs'];state.widgetPlatform=state.platforms.find(x=>x!=='obs')||state.platforms[0];renderPlatforms();renderWidgetPlatform();renderWidgets();notifyChange("platforms");},
  add(key,platform){if(!state.data)return false;const current=state.widgetPlatform;state.widgetPlatform=platform||'obs';const defined=[...(state.data.registry||[]),...availableWidgets()].find(x=>x.key===key&&x.available!==false&&(x.provider||'obs')===state.widgetPlatform);if(!defined){state.widgetPlatform=current;return false;}const added=addWidget(key);state.widgetPlatform=current;renderWidgets();return added===true;},
- clear(){state.elements=[];state.activeId=null;state.bundleId=null;state.bundleVersion=null;renderWidgets();renderContent();renderPreview();notifyChange("clear");},
+ clear(){state.elements=[];state.widgetRefs=[];state.activeId=null;state.bundleId=null;state.bundleVersion=null;renderWidgets();renderContent();renderPreview();notifyChange("clear");},
  upload(file){return uploadBuilderAsset(file,{apply:false});},
  useAsset(asset,target='active_element'){if(!state.data||!asset||!state.data.assets.some(x=>x.id===asset.id))return false;const choice=$('#ubAssetTarget');if(choice)choice.value=target;applyBuilderAsset(asset);return true;},
  async save(name){const input=$('#ubBundleName');if(input&&name)input.value=String(name).slice(0,140);const saved=await saveBundle();if(!saved)throw state.lastError||Error("Speichern fehlgeschlagen.");return saved;},
@@ -376,7 +383,7 @@ window.CFSUniversalBuilder = Object.freeze({
  importPortable(doc,{replace=false}={}){
   if(!state.data)throw Error("Bitte erst anmelden.");const parsed=validatePortable(doc);
   if(state.elements.length&&!replace)throw Error("Für den Import erst den Austausch des aktuellen Entwurfs bestätigen.");
-  state.bundleId=null;state.bundleVersion=null;state.design=parsed.config.design_key;state.platforms=clone(parsed.config.platforms);state.widgetPlatform=state.platforms[0];state.elements=clone(parsed.config.elements);state.activeId=state.elements[0]?.id||null;
+  state.bundleId=null;state.bundleVersion=null;state.design=parsed.config.design_key;state.platforms=clone(parsed.config.platforms);state.widgetPlatform=state.platforms[0];state.elements=clone(parsed.config.elements);state.widgetRefs=[];state.activeId=state.elements[0]?.id||null;
   state.data.settings=clone(parsed.config.settings);const input=$("#ubBundleName");if(input)input.value=parsed.name;
   renderDesigns();renderPlatforms();renderWidgetPlatform();renderWidgets();renderContent();renderPreview();notifyChange("open");
   return {name:parsed.name,mediaOmitted:parsed.mediaOmitted};

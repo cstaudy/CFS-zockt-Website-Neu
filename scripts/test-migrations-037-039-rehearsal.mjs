@@ -13,10 +13,11 @@ assert.equal(process.env.GITHUB_REPOSITORY, "cstaudy/CFS-zockt-Website-Neu");
 assert.equal(process.env.GITHUB_JOB, "check");
 assert.equal(process.env.CFS_CI_DATABASE_ACCEPTANCE, "yes");
 assert.equal(process.env.DATABASE_URL, expectedUrl);
-assert.equal(migrationFiles.length, 36, "This rehearsal must not register drafts in the runtime manifest");
+assert.equal(migrationFiles.length, 38, "Only resumable uploads and the object journal are registered; feature drafts remain unregistered");
+assert.equal(migrationFiles.at(-1), "042_upload_object_lifecycle.sql", "The restore rehearsal must start from migrations 001-037 before applying draft migrations and 042");
 const manifest = JSON.parse(await readFile(new URL("../docs/operations/AUFTRAG_14_16_MIGRATIONEN_037_039_VORBEREITUNG.json", import.meta.url), "utf8"));
 assert.equal(manifest.status, "PREPARED_UNREGISTERED");
-assert.deepEqual(manifest.migrations.map(m => m.number), ["037","038","039"]);
+assert.deepEqual(manifest.migrations.map(m => m.number), ["038","039","040"]);
 const sha = value => createHash("sha256").update(value).digest("hex");
 const draftSql = new Map();
 for (const item of manifest.migrations) {
@@ -24,7 +25,7 @@ for (const item of manifest.migrations) {
   assert.equal(sha(sql).toUpperCase(), item.sha256);
   draftSql.set(item.intended_filename, sql);
 }
-const files = [...migrationFiles, ...draftSql.keys()];
+const files = [...migrationFiles.slice(0, -1), ...draftSql.keys(), migrationFiles.at(-1)];
 const load = name => draftSql.has(name) ? draftSql.get(name) : loadMigrationSql(name);
 const expectedLedger = await Promise.all(files.map(async name => ({name, checksum: sha(await load(name))})));
 const nonce = randomUUID().replaceAll("-", "").slice(0, 20);
@@ -74,8 +75,8 @@ try {
     await admin.query("create database "+ident(name)); created.push(name);
   }
   source = clientFor(sourceName); await source.connect();
-  await applyMigrations(source,migrationFiles,loadMigrationSql);
-  assert.deepEqual(await ledger(source),expectedLedger.slice(0,36));
+  await applyMigrations(source,migrationFiles.slice(0, -1),loadMigrationSql);
+  assert.deepEqual(await ledger(source),expectedLedger.slice(0,37));
   const account = (await source.query("insert into accounts(email,display_name,role) values('schema-rehearsal@example.invalid','Synthetic rehearsal','admin') returning id")).rows[0].id;
   await source.query("insert into provider_sync_states(account_id,provider,state,source) values($1,'twitch','not_connected','synthetic-ci')",[account]);
   await source.query("insert into creator_projects(account_id,kind,name) values($1,'widget','Synthetic retained project')",[account]);
@@ -87,15 +88,15 @@ try {
   docker(["exec","-i",container,"pg_restore","--list"],archive);
   docker(["exec","-i",container,"pg_restore","-U","cfs_ci","-d",targetName,"--no-owner","--no-acl","--exit-on-error"],archive);
   target = clientFor(targetName); await target.connect();
-  assert.deepEqual(await ledger(target),expectedLedger.slice(0,36));
+  assert.deepEqual(await ledger(target),expectedLedger.slice(0,37));
   assert.deepEqual(await tables(target),oldTables);
   assert.deepEqual(await fingerprints(target,oldColumns),before);
   await applyMigrations(target,files,load);
   assert.deepEqual(await ledger(target),expectedLedger);
   const newTables = await tables(target);
   const added = newTables.filter(n=>!oldTables.includes(n)).sort();
-  assert.deepEqual(added,manifest.migrations.flatMap(m=>m.tables).sort());
-  assert.equal(newTables.length,oldTables.length+16);
+  assert.deepEqual(added,[...manifest.migrations.flatMap(m=>m.tables),"creator_upload_object_writes"].sort());
+  assert.equal(newTables.length,oldTables.length+17);
   assert.deepEqual(await fingerprints(target,oldColumns),before);
   const fbDefault = (await target.query("select column_default from information_schema.columns where table_schema='public' and table_name='creator_public_visibility' and column_name='facebook_enabled'")).rows[0];
   assert.equal(fbDefault?.column_default,"false");
@@ -106,9 +107,9 @@ try {
   await applyMigrations(target,files,load);
   assert.deepEqual((await target.query("select * from schema_migrations order by name")).rows,ledgerBeforeRepeat);
   assert.deepEqual(await fingerprints(target,allColumns),upgraded);
-  assert.deepEqual(await ledger(source),expectedLedger.slice(0,36));
+  assert.deepEqual(await ledger(source),expectedLedger.slice(0,37));
   assert.deepEqual(await fingerprints(source,oldColumns),before);
-  evidence = {status:"PASS",postgres_version:version,source_ledger:36,restored_upgraded_ledger:39,checksums_verified:39,added_tables:added.length,application_tables:newTables.length-1,synthetic_dump_bytes:archive.length,synthetic_dump_sha256:sha(archive),restore_verified:true,existing_rows_preserved:true,repeat_noop:true,source_unchanged:true,runtime_manifest_registered:false};
+  evidence = {status:"PASS",postgres_version:version,source_ledger:37,restored_upgraded_ledger:41,checksums_verified:41,added_tables:added.length,application_tables:newTables.length-1,synthetic_dump_bytes:archive.length,synthetic_dump_sha256:sha(archive),restore_verified:true,existing_rows_preserved:true,repeat_noop:true,source_unchanged:true,runtime_manifest_registered_for_upload_sessions:true,feature_drafts_still_unregistered:true};
 } finally {
   await source?.end();
   await target?.end();

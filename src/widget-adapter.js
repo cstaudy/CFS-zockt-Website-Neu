@@ -5,7 +5,8 @@ import { widgetConfigs, nextWidgetData } from "./widget-publication.js";
 import { validateWidgetElementAttributes } from "./widget-element-validation.js";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-const registry = [
+export const registry = [
+  { key: "twitch_chat", label: "Twitch Chat Overlay", provider: "twitch", mode: "chat", source_kind: "live_provider", available: false, unavailable_reason: "TWITCH_CHAT_DATA_PIPELINE_NOT_ENABLED", canvas: { width: 620, height: 520 } },
   { key: "follower_goal", label: "TikTok Follower Goal", short_label: "FOLLOWER GOAL", provider: "tiktok", mode: "goal", source_kind: "profile", metric: "followers", canvas: { width: 620, height: 132 } },
   { key: "twitch_follow_alert", label: "Twitch Follow Alert", short_label: "FOLLOW ALERT", provider: "twitch", mode: "alert", source_kind: "live_bridge", metric: "followers", canvas: { width: 720, height: 180 } },
   { key: "twitch_latest_follower", label: "Latest Twitch Follower", short_label: "LATEST FOLLOWER", provider: "twitch", mode: "latest", source_kind: "live_bridge", metric: "followers", canvas: { width: 620, height: 132 } },
@@ -27,7 +28,7 @@ export async function listWidgets(req) {
   if (!account) return { error: "AUTHENTICATION_REQUIRED", status: 401 };
   const result = await getPool().query("select id, name, data, status, version, created_at, updated_at from creator_projects where account_id = $1 and kind = 'widget' and status <> 'archived' order by updated_at desc", [account.id]);
   const maxWidgets = widgetLimit(account.plan);
-  return { widgets: result.rows.map(widget), registry, limits: { max_widgets: maxWidgets }, entitlements: { plan: account.plan || "free" }, tiktok: { connected: false }, live: { connected: false } };
+  return { ok: true, widgets: result.rows.map(widget), registry, limits: { max_widgets: maxWidgets }, entitlements: { plan: account.plan || "free" }, tiktok: { connected: false }, live: { connected: false } };
 }
 
 export async function createWidget(req, body) {
@@ -37,6 +38,7 @@ export async function createWidget(req, body) {
   if (body.widget_type !== undefined && !registry.some(item => item.key === body.widget_type)) return { error: "INVALID_WIDGET_TYPE", status: 400 };
   const type = registry.some(item => item.key === body.widget_type) ? body.widget_type : "follower_goal";
   const spec = registry.find(item => item.key === type);
+  if(spec.available===false)return{error:"WIDGET_TYPE_NOT_AVAILABLE",status:409,unavailable_reason:spec.unavailable_reason};
   if (body.name !== undefined && (typeof body.name !== "string" || !body.name.trim() || body.name.length > 160)) return { error: "INVALID_WIDGET_NAME", status: 400 };
   if (body.template_key !== undefined && (typeof body.template_key !== "string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(body.template_key))) return { error: "INVALID_WIDGET_TEMPLATE", status: 400 };
   const config = { widgetType: type, templateKey: body.template_key || "cfs-standard", canvas: spec.canvas, elements: [], settings: {}, data: {} };
@@ -163,6 +165,7 @@ export async function updateWidget(req, id, body, publish = false) {
   if (body.config !== undefined) {
     if (!body.config || typeof body.config !== "object" || Array.isArray(body.config)) return { error: "INVALID_WIDGET_CONFIG", status: 400 };
     if (body.config.widgetType !== undefined && !registry.some(item => item.key === body.config.widgetType)) return { error: "INVALID_WIDGET_TYPE", status: 400 };
+    if (body.config.widgetType !== undefined && registry.find(item=>item.key===body.config.widgetType)?.available===false) return { error: "WIDGET_TYPE_NOT_AVAILABLE", status: 409 };
     if (body.config.elements !== undefined && (!Array.isArray(body.config.elements) || body.config.elements.length > 100)) return { error: "INVALID_WIDGET_ELEMENTS", status: 400 };
     if (Array.isArray(body.config.elements) && body.config.elements.some(element => !element || typeof element !== "object" || Array.isArray(element) || typeof element.type !== "string" || !/^[a-z][a-z0-9_-]{0,63}$/i.test(element.type))) return { error: "INVALID_WIDGET_ELEMENT", status: 400 };
     if (Array.isArray(body.config.elements) && body.config.elements.some(element => ["position", "size", "style", "data"].some(key => element[key] !== undefined && (!element[key] || typeof element[key] !== "object" || Array.isArray(element[key]))))) return { error: "INVALID_WIDGET_ELEMENT_PROPERTIES", status: 400 };

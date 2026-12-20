@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
@@ -132,6 +132,21 @@ try {
   accountId = registered.data.account.id;
   cookie = registered.cookie;
   assert.ok(cookie.startsWith("cfs_session="));
+  const anonymousUploadStatus = await request(base, "GET", "/api/integrations/status");
+  assertStatus(anonymousUploadStatus, 401, "anonymous integration status must require authentication");
+  assert.equal(anonymousUploadStatus.data?.error, "AUTHENTICATION_REQUIRED", "anonymous status response must be an explicit auth rejection");
+  const authenticatedUploadStatus = await request(base, "GET", "/api/integrations/status", { cookie });
+  assertStatus(authenticatedUploadStatus, 200, "authenticated synthetic integration status");
+  const uploadsEnabled = authenticatedUploadStatus.data?.integrations?.storage?.uploadsEnabled;
+  assert.equal(typeof uploadsEnabled, "boolean", "authenticated response must expose the actual boolean upload status");
+  assert.deepEqual(authenticatedUploadStatus.data, { ok: true, integrations: { storage: { uploadsEnabled } } }, "status response must remain limited to the documented upload field");
+
+  const expiredSessionToken = randomBytes(32).toString("base64url");
+  const expiredSessionHash = createHash("sha256").update(expiredSessionToken).digest("hex");
+  await pool.query("insert into sessions(account_id, token_hash, expires_at) values ($1, $2, now() - interval '1 minute')", [accountId, expiredSessionHash]);
+  const expiredUploadStatus = await request(base, "GET", "/api/integrations/status", { cookie: `cfs_session=${expiredSessionToken}` });
+  assertStatus(expiredUploadStatus, 401, "expired synthetic session must be rejected");
+  assert.equal(expiredUploadStatus.data?.error, "AUTHENTICATION_REQUIRED", "expired session must not reveal upload configuration");
   const project = await request(base, "POST", "/api/creator/projects", { cookie, body: { kind: "widget", name: "30m stability project", data: { synthetic: true, iteration: 0 } } });
   assertStatus(project, 201, "synthetic project creation");
   projectId = project.data.project.id;
@@ -148,7 +163,7 @@ try {
     const cycleStart = performance.now();
     const nextData = { synthetic: true, iteration: iterations, observed_at: new Date().toISOString() };
     const actions = [
-      ["GET", "/", {}], ["GET", "/api/health", {}], ["GET", "/api/ready", {}], ["GET", "/api/integrations/status", {}],
+      ["GET", "/", {}], ["GET", "/api/health", {}], ["GET", "/api/ready", {}],
       ["GET", "/api/creator/projects", { cookie }], ["GET", "/api/creator/media/videos", { cookie }], ["GET", "/api/creator/publisher/jobs", { cookie }],
       ["GET", "/api/creator/launcher/devices", { cookie }], ["GET", "/api/creator/technical-status", { cookie }],
       ["PATCH", `/api/creator/projects/${encodeURIComponent(projectId)}`, { cookie, body: { expected_version: projectVersion, data: nextData } }]
@@ -160,6 +175,21 @@ try {
       const acceptable = response.path === "/api/creator/technical-status" ? [200, 503] : [200];
       if (!acceptable.includes(response.result.status)) failures.push({ iteration: iterations, path: response.path, status: response.result.status, error: response.result.error || response.result.data?.error || null });
       if (response.path.includes(`/api/creator/projects/${projectId}`) && response.result.status === 200) projectVersion = response.result.data.project.version;
+    }
+    const [anonymousStatus, authenticatedStatus] = await Promise.all([
+      request(base, "GET", "/api/integrations/status"),
+      request(base, "GET", "/api/integrations/status", { cookie })
+    ]);
+    requestCount += 2;
+    requestTimes.push(anonymousStatus.ms, authenticatedStatus.ms);
+    if (anonymousStatus.status !== 401 || anonymousStatus.data?.error !== "AUTHENTICATION_REQUIRED") {
+      failures.push({ iteration: iterations, path: "/api/integrations/status (anonymous auth guard)", status: anonymousStatus.status, error: anonymousStatus.data?.error || null });
+    }
+    if (authenticatedStatus.status !== 200 || authenticatedStatus.data?.ok !== true ||
+        typeof authenticatedStatus.data?.integrations?.storage?.uploadsEnabled !== "boolean" ||
+        authenticatedStatus.data.integrations.storage.uploadsEnabled !== uploadsEnabled) {
+      failures.push({ iteration: iterations, path: "/api/integrations/status (authenticated)", status: authenticatedStatus.status,
+        error: authenticatedStatus.data?.error || (authenticatedStatus.status === 401 ? "AUTHENTICATED_SESSION_EXPIRED_OR_REVOKED" : "INVALID_OR_CHANGED_UPLOAD_STATUS") });
     }
     const elapsed = Date.now() - runStarted;
     if (mediaId && Math.floor(elapsed / 600_000) > publisherRuns.length) {
@@ -199,7 +229,7 @@ try {
   const first = samples[0], last = samples.at(-1);
   const processSamples = samples.map(sample => sample.process).filter(Boolean);
   const processMonitoring = processSamples.length === samples.length ? "PASS" : "BLOCKED_PROCESS_SNAPSHOT";
-  const summary = { status: processMonitoring === "PASS" ? "PASS" : "BLOCKED", duration_minutes: Number((durationMs / 60_000).toFixed(2)), iterations, requests: requestCount, request_median_ms: percentile(requestTimes, 0.5), request_p95_ms: percentile(requestTimes, 0.95), error_count: failures.length, process_monitoring: processMonitoring, native_media: nativeMediaAvailable ? "PASS" : "BLOCKED_TOOLS_MISSING", publisher_runs: publisherRuns, multistream_runs: multistreamRuns.length, first_sample: first, last_sample: last, rss_delta_bytes: processMonitoring === "PASS" ? last.process.WorkingSet64 - first.process.WorkingSet64 : null, handle_delta: processMonitoring === "PASS" ? last.process.HandleCount - first.process.HandleCount : null, max_db_connections: Math.max(...samples.map(sample => sample.db_connections)), max_temp_files: Math.max(...samples.map(sample => sample.files.count)), max_claimed_leases: Math.max(...samples.map(sample => sample.job_leases.claimed)) };
+  const summary = { status: processMonitoring === "PASS" ? "PASS" : "BLOCKED", duration_minutes: Number((durationMs / 60_000).toFixed(2)), iterations, requests: requestCount, request_median_ms: percentile(requestTimes, 0.5), request_p95_ms: percentile(requestTimes, 0.95), error_count: failures.length, integration_status_contract: { anonymous_http: 401, authenticated_http: 200, expired_session_http: 401, uploads_enabled: uploadsEnabled }, process_monitoring: processMonitoring, native_media: nativeMediaAvailable ? "PASS" : "BLOCKED_TOOLS_MISSING", publisher_runs: publisherRuns, multistream_runs: multistreamRuns.length, first_sample: first, last_sample: last, rss_delta_bytes: processMonitoring === "PASS" ? last.process.WorkingSet64 - first.process.WorkingSet64 : null, handle_delta: processMonitoring === "PASS" ? last.process.HandleCount - first.process.HandleCount : null, max_db_connections: Math.max(...samples.map(sample => sample.db_connections)), max_temp_files: Math.max(...samples.map(sample => sample.files.count)), max_claimed_leases: Math.max(...samples.map(sample => sample.job_leases.claimed)) };
   if (stabilityReportPath) await writeFile(stabilityReportPath, `${JSON.stringify(summary, null, 2)}\n`, "utf8");
   console.log(JSON.stringify(summary, null, 2));
 } finally {

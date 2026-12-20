@@ -13,7 +13,9 @@ assert.equal(verifyStorageAccessToken(token, { storagePath, secret, now: now + 1
   "Temporary access expires at its exact deadline");
 assert.equal(verifyStorageAccessToken(token, { storagePath: `${accountId}-different.mp4`, secret, now }), null,
   "A token cannot be replayed against a different object path");
-assert.equal(verifyStorageAccessToken(`${token.slice(0, -1)}A`, { storagePath, secret, now }), null,
+const [tokenPayload, tokenSignature] = token.split(".");
+const alteredSignature = `${tokenPayload}.${tokenSignature[0] === "A" ? "B" : "A"}${tokenSignature.slice(1)}`;
+assert.equal(verifyStorageAccessToken(alteredSignature, { storagePath, secret, now }), null,
   "Modified signatures must fail closed");
 assert.throws(() => createStorageAccessToken({ accountId, storagePath, ttlSeconds: 301, secret, now }),
   { message: "STORAGE_ACCESS_TOKEN_REQUEST_INVALID" });

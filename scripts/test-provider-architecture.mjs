@@ -146,7 +146,7 @@ const publicView = publicProviderProjection(sync);
 assert.equal(publicView.provider, "twitch");
 assert.equal("scopes" in publicView, false);
 
-// Optional provider tables are additive. A regular 001-036 database must not
+// Optional provider tables are additive. A regular database without these provider-specific drafts must not
 // emit PostgreSQL 42P01 errors merely because the Facebook draft is absent.
 const capabilityQueries = [];
 const capabilityDb = {

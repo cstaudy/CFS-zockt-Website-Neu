@@ -12,15 +12,17 @@ export function assertMigrationManifest(files) {
     throw new Error('Migrationsmanifest ist leer oder ungültig.');
   }
   const seen = new Set();
+  let previousNumber = 0;
   files.forEach((file, index) => {
     if (typeof file !== 'string' || !/^\d{3}(?:_[a-z0-9_]+)?\.sql$/.test(file)) {
       throw new Error(`Migrationsmanifest enthält einen ungültigen Dateinamen: ${String(file)}`);
     }
     const number = Number(file.slice(0, 3));
-    if (seen.has(number) || number !== index + 1) {
-      throw new Error('Migrationsmanifest ist nicht lückenlos, doppelt oder falsch sortiert.');
+    if (seen.has(number) || number <= previousNumber || (index === 0 && number !== 1)) {
+      throw new Error('Migrationsmanifest ist doppelt oder falsch sortiert.');
     }
     seen.add(number);
+    previousNumber = number;
   });
 }
 

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { request as httpRequest } from 'node:http';
 import { randomUUID } from 'node:crypto';
 const ciLauncherSecret = 'ci-bridge-local-only-secret-for-sync-tests';
 const ciDeviceSigningSecret = 'ci-device-signing-secret-for-local-only-tests';
@@ -9,7 +10,7 @@ import { createServer } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { access, writeFile, unlink, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { uploadRoot } from '../src/upload-storage.js';
+import { uploadRoot, uploadStorage } from '../src/upload-storage.js';
 
 // Never run destructive acceptance tests on a production or staging DB.
 const databaseUrl = process.env.DATABASE_URL || '';
@@ -378,9 +379,19 @@ try {
   assert.equal(widgetCreated.status, 201, `Widget creation failed: ${JSON.stringify(widgetCreated.data)}`);
   const widgetId = widgetCreated.data.widget?.id;
   assert(widgetId);
-  assert(!(await request('GET', '/api/creator/widget-studio/widgets', {
+  const foreignWidgetList = await request('GET', '/api/creator/widget-studio/widgets', {
     cookie: otherCookie
-  })).data.widgets?.some(widget => widget.id === widgetId),
+  });
+  assert.equal(foreignWidgetList.status, 200);
+  assert.equal(foreignWidgetList.data.ok, true, 'Authenticated widget list must satisfy the shared success response contract');
+  assert(Array.isArray(foreignWidgetList.data.widgets));
+  assert(Array.isArray(foreignWidgetList.data.registry));
+  assert(Number.isSafeInteger(foreignWidgetList.data.limits?.max_widgets));
+  const ownerWidgetList = await request('GET', '/api/creator/widget-studio/widgets', { cookie: created.cookie });
+  assert.equal(ownerWidgetList.status, 200);
+  assert.equal(ownerWidgetList.data.ok, true);
+  assert(ownerWidgetList.data.widgets.some(widget => widget.id === widgetId), 'Widget list response must retain the created widget after refresh');
+  assert(!foreignWidgetList.data.widgets?.some(widget => widget.id === widgetId),
     'Creator B must not see creator A widgets');
   for (const [verb, suffix] of [['GET', ''], ['PUT', '/draft'], ['POST', '/publish']]) {
     const denied = await request(verb, `/api/creator/widget-studio/widgets/${widgetId}${suffix}`, {
@@ -971,20 +982,36 @@ try {
   const filesBeforeChunked = await uploadFilesIfPresent();
   let chunkIndex = 0;
   const chunkSizes = [8 * 1024 * 1024, 8 * 1024 * 1024, 1];
-  const chunkedResponse = await fetch(base + '/api/creator/widget-studio/assets', {
-    method: 'POST',
-    headers: { origin: base, cookie: login.cookie, 'content-type': 'image/png' },
-    body: new ReadableStream({
-      pull(controller) {
-        if (chunkIndex === chunkSizes.length) return controller.close();
-        controller.enqueue(new Uint8Array(chunkSizes[chunkIndex++]));
+  const chunkedResponse = await new Promise((resolve, reject) => {
+    const target = new URL(base + '/api/creator/widget-studio/assets');
+    const client = httpRequest(target, {
+      method: 'POST',
+      headers: {
+        origin: base,
+        cookie: login.cookie,
+        'content-type': 'image/png',
+        'transfer-encoding': 'chunked'
       }
-    }),
-    duplex: 'half', signal: AbortSignal.timeout(15000)
+    }, response => {
+      let body = '';
+      response.setEncoding('utf8');
+      response.on('data', chunk => { body += chunk; });
+      response.on('end', () => resolve({ status: response.statusCode, data: body }));
+    });
+    client.setTimeout(60000, () => client.destroy(new Error('Chunked upload response timed out')));
+    client.on('error', reject);
+    (async () => {
+      for (const size of chunkSizes) {
+        if (!client.write(Buffer.alloc(size))) {
+          await new Promise(resolveDrain => client.once('drain', resolveDrain));
+        }
+      }
+      client.end();
+    })().catch(reject);
   });
   assert.equal(chunkedResponse.status, 413,
-    'Chunked authenticated upload beyond 16 MiB must return HTTP 413');
-  assert.deepEqual(await chunkedResponse.json(), { error: 'PAYLOAD_TOO_LARGE' });
+    'an over-limit chunked body must fail before persistence');
+  assert.deepEqual(JSON.parse(chunkedResponse.data), { error: 'PAYLOAD_TOO_LARGE' });
   assert.deepEqual(await uploadFilesIfPresent(), filesBeforeChunked,
     'Oversized chunked upload must not create files');
   const assetsAfterChunked = await request('GET', '/api/creator/widget-studio/assets',
@@ -1594,8 +1621,37 @@ try {
           'Synthetic database constraint failure must fail the request');
         assert.equal(rejected.data.error, 'INTERNAL_SERVER_ERROR',
           'Database failure details must not leak to the client');
+        const afterFailure = (await readdir(uploadRoot)).sort();
+        const newFiles = afterFailure.filter(file => !before.includes(file));
+        const objectKey = newFiles.find(file => !file.startsWith('.'));
+        assert(objectKey, 'A failed persistent registration must retain a journal-addressable object until cleanup');
+        assert.deepEqual(newFiles, storedObjectFiles(objectKey),
+          'Only the failed upload object and its local metadata may remain');
+        const journal = await testPool.query(
+          'select state, account_id, owner_id, registered_record_id from creator_upload_object_writes where object_key=$1',
+          [objectKey]
+        );
+        assert.equal(journal.rows.length, 1, 'Failed bytes must have a durable cleanup journal entry');
+        assert.equal(journal.rows[0].state, 'cleanup_pending',
+          'Rejected registration must move its journal entry into controlled cleanup');
+        assert.equal(journal.rows[0].account_id, created.data.account.id);
+        assert.equal(journal.rows[0].owner_id, created.data.account.id);
+        assert.equal(journal.rows[0].registered_record_id, null,
+          'Rejected registration must not claim a registered media row');
+        const metadata = await testPool.query(
+          `select exists(select 1 from ${scenario.table} where storage_path=$1) as registered`,
+          [objectKey]
+        );
+        assert.equal(metadata.rows[0].registered, false,
+          'Rejected database insert must not leave a media metadata record');
+        const inaccessible = await request('GET', '/assets/uploads/' + objectKey,
+          { cookie: login.cookie });
+        assert.equal(inaccessible.status, 404,
+          'A cleanup-pending object must remain inaccessible without a registered media row');
+        assert.equal(await uploadStorage.delete(objectKey), true,
+          'The isolated test must remove its own exact failed object after verifying journal protection');
         assert.deepEqual((await readdir(uploadRoot)).sort(), before,
-          'A rejected database insert must leave no orphan upload bytes');
+          'Isolated test cleanup must remove the exact failed upload bytes');
       } finally {
         await testPool.query(
           `alter table ${scenario.table} drop constraint ${scenario.constraint}`);

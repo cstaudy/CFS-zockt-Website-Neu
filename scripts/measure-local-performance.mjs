@@ -19,19 +19,38 @@ function stats(values) {
   return { count: values.length, median_ms: Number(percentile(values, 0.5).toFixed(2)), p95_ms: Number(percentile(values, 0.95).toFixed(2)), max_ms: Number(Math.max(...values).toFixed(2)) };
 }
 
-async function get(path, base) {
+async function get(path, base, headers = {}) {
   const start = performance.now();
-  const response = await fetch(`${base}${path}`, { signal: AbortSignal.timeout(10_000) });
+  const response = await fetch(`${base}${path}`, { headers, signal: AbortSignal.timeout(10_000) });
   const body = await response.arrayBuffer();
   return { status: response.status, bytes: body.byteLength, ms: performance.now() - start };
 }
 
-async function batch(paths, base, concurrency = 10) {
+async function batch(paths, base, concurrency = 10, headers = {}) {
   const results = [];
   for (let index = 0; index < paths.length; index += concurrency) {
-    results.push(...await Promise.all(paths.slice(index, index + concurrency).map(path => get(path, base))));
+    results.push(...await Promise.all(paths.slice(index, index + concurrency).map(path => get(path, base, headers))));
   }
   return results;
+}
+
+async function jsonRequest(base, path, { method = "GET", body, cookie = "" } = {}) {
+  const started = performance.now();
+  const response = await fetch(`${base}${path}`, {
+    method,
+    headers: {
+      origin: base,
+      ...(cookie ? { cookie } : {}),
+      ...(body === undefined ? {} : { "content-type": "application/json" })
+    },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    redirect: "manual",
+    signal: AbortSignal.timeout(10_000)
+  });
+  let data = null;
+  try { data = await response.json(); } catch {}
+  const setCookie = response.headers.getSetCookie?.() || (response.headers.get("set-cookie") ? [response.headers.get("set-cookie")] : []);
+  return { status: response.status, data, cookie: setCookie.find(value => /^cfs_session=/.test(value))?.split(";")[0] || "", ms: performance.now() - started };
 }
 
 async function findFiles(directory) {
@@ -100,9 +119,33 @@ async function freePort() {
   });
 }
 
-const port = await freePort();
-const base = `http://127.0.0.1:${port}`;
-const child = spawn(process.execPath, ["server.js"], { cwd: root, env: { ...process.env, HOST: "127.0.0.1", PORT: String(port), DATABASE_URL: "", SESSION_SECRET: "" }, stdio: ["ignore", "ignore", "ignore"] });
+const authAcceptance = process.env.CFS_LOCAL_PERF_ALLOW_AUTH === "yes";
+const authBaseValue = String(process.env.CFS_LOCAL_PERF_BASE_URL || "").trim();
+const authEmail = String(process.env.CFS_LOCAL_PERF_TEST_EMAIL || "").trim();
+const authPassword = String(process.env.CFS_LOCAL_PERF_TEST_PASSWORD || "");
+const authInputsPresent = Boolean(authBaseValue || authEmail || authPassword);
+if (authAcceptance !== authInputsPresent) throw new Error("REFUSED: Authentifizierte Messung benötigt gemeinsam CFS_LOCAL_PERF_ALLOW_AUTH=yes, Loopback-URL sowie synthetische Zugangsdaten.");
+
+let child = null;
+let base;
+if (authAcceptance) {
+  if (process.env.DATABASE_URL || process.env.WEBSITE_STUDIO_LOCAL_SOURCE_DATABASE_URL || process.env.NEON_DATABASE_URL || process.env.TIKTOK_REVIEW_DATABASE_URL || process.env.RENDER) {
+    throw new Error("REFUSED: Authentifizierte Performance-Messung akzeptiert keine geerbte externe Datenbank- oder Providerkonfiguration.");
+  }
+  let target;
+  try { target = new URL(authBaseValue); } catch { throw new Error("REFUSED: Auth-Performanceziel ist keine gültige URL."); }
+  if (target.protocol !== "http:" || !["127.0.0.1", "localhost"].includes(target.hostname) || target.port !== "10001" || target.pathname !== "/" || target.search || target.hash || target.username || target.password) {
+    throw new Error("REFUSED: Authentifizierte Messung ist ausschließlich für http://127.0.0.1:10001/ (oder localhost) zugelassen.");
+  }
+  if (!/@example\.test$/i.test(authEmail) || !authPassword) throw new Error("REFUSED: Es werden ausschließlich synthetische Konten unter example.test akzeptiert.");
+  base = target.origin;
+} else {
+  const port = await freePort();
+  base = `http://127.0.0.1:${port}`;
+  child = spawn(process.execPath, ["server.js"], { cwd: root, env: { ...process.env, HOST: "127.0.0.1", PORT: String(port), DATABASE_URL: "", SESSION_SECRET: "" }, stdio: ["ignore", "ignore", "ignore"] });
+}
+let sessionCookie = "";
+let authReport = { mode: "not_requested", authenticated_status: "BLOCKED_NO_LOCAL_TEST_SESSION" };
 try {
   let ready = false;
   for (let attempt = 0; attempt < 40; attempt += 1) {
@@ -110,21 +153,78 @@ try {
     await delay(100);
   }
   assert.equal(ready, true, "isolated measurement server must start");
+  const anonymousStatus = await jsonRequest(base, "/api/integrations/status");
+  assert.equal(anonymousStatus.status, 401, "anonymous integration-status access must be classified as the expected HTTP 401 auth guard");
+  assert.deepEqual(anonymousStatus.data, { error: "AUTHENTICATION_REQUIRED" }, "anonymous status response must not expose integration settings");
+
+  if (authAcceptance) {
+    const login = await jsonRequest(base, "/api/account/login", { method: "POST", body: { email: authEmail, password: authPassword } });
+    assert.equal(login.status, 200, "synthetic local account password login must succeed before authenticated performance measurement");
+    assert.equal(login.data?.authenticated, true, "login must establish a real authenticated account session");
+    assert.match(login.cookie, /^cfs_session=.+$/, "successful local login must issue the standard session cookie");
+    sessionCookie = login.cookie;
+    const me = await jsonRequest(base, "/api/account/me", { cookie: sessionCookie });
+    assert.equal(me.status, 200);
+    assert.equal(me.data?.authenticated, true, "session must be validated by the account endpoint before measurement");
+    const actualStatus = await jsonRequest(base, "/api/integrations/status", { cookie: sessionCookie });
+    assert.equal(actualStatus.status, 200, "valid synthetic session must receive HTTP 200 from the actual integration-status route");
+    const uploadsEnabled = actualStatus.data?.integrations?.storage?.uploadsEnabled;
+    assert.equal(typeof uploadsEnabled, "boolean", "actual upload status must be a boolean in the real server response");
+    assert.deepEqual(actualStatus.data, { ok: true, integrations: { storage: { uploadsEnabled } } }, "authenticated status payload must not contain unrelated integration secrets");
+    authReport = { mode: "authenticated_loopback", status: 200, uploads_enabled: uploadsEnabled };
+  }
   const pagePaths = ["/", ...(await readdir(pagesRoot)).filter(name => name.endsWith(".html")).map(name => `/pages/${name}`)];
   const pageResults = await batch(pagePaths, base, 10);
-  const apiPaths = ["/api/health", "/api/ready", "/api/integrations/status", "/api/public/shop/catalog"];
-  const apiResults = await batch(apiPaths.flatMap(path => Array.from({ length: 100 }, () => path)), base, 20);
-  const before = processSnapshot(child.pid);
-  await batch(pagePaths.concat(apiPaths), base, 10);
+  assert(pageResults.every(result => result.status === 200), "page timing samples must all be actual HTTP 200 responses");
+  const publicApiPaths = ["/api/health"];
+  const publicApiResults = await batch(publicApiPaths.flatMap(path => Array.from({ length: 100 }, () => path)), base, 20);
+  assert(publicApiResults.every(result => result.status === 200), "public API timing samples must all be actual HTTP 200 responses");
+  const catalogResults = await batch(Array.from({ length: 100 }, () => "/api/public/shop/catalog"), base, 10);
+  const expectedCatalogStatus = authAcceptance ? 200 : 503;
+  assert(catalogResults.every(result => result.status === expectedCatalogStatus),
+    authAcceptance ? "database-backed catalog samples must return HTTP 200" : "catalog samples without a database must be explicitly unavailable, not counted as public successes");
+  const expectedAuthFailureResults = await Promise.all(Array.from({ length: 100 }, () => jsonRequest(base, "/api/integrations/status")));
+  assert(expectedAuthFailureResults.every(result => result.status === 401 && result.data?.error === "AUTHENTICATION_REQUIRED"),
+    "all anonymous auth-guard samples must be HTTP 401 and are excluded from successful endpoint latency summaries");
+  const authenticatedStatusResults = [];
+  if (authAcceptance) {
+    for (let index = 0; index < 100; index += 5) {
+      const sample = await Promise.all(Array.from({ length: Math.min(5, 100 - index) }, () => jsonRequest(base, "/api/integrations/status", { cookie: sessionCookie })));
+      for (const result of sample) {
+        assert.equal(result.status, 200, "authenticated status timing samples must all be real HTTP 200 responses");
+        assert.deepEqual(result.data, { ok: true, integrations: { storage: { uploadsEnabled: authReport.uploads_enabled } } }, "each timed response must contain the same actual upload-status boolean and no unrelated fields");
+        authenticatedStatusResults.push(result);
+      }
+    }
+  }
+  const readyProbe = await get("/api/ready", base);
+  assert.equal(readyProbe.status, authAcceptance ? 200 : 503,
+    authAcceptance ? "database-backed local readiness must be HTTP 200" : "the isolated no-database baseline must expose unavailable readiness, not fake readiness");
+  const before = child ? processSnapshot(child.pid) : null;
+  await batch(pagePaths.concat(publicApiPaths), base, 10);
   await delay(1000);
-  const after = processSnapshot(child.pid);
-  const apiSummary = Object.fromEntries(apiPaths.map(path => {
-    const values = apiResults.filter(result => result.status !== undefined);
-    const pathResults = apiResults.slice(apiPaths.indexOf(path) * 100, (apiPaths.indexOf(path) + 1) * 100);
-    return [path, { statuses: [...new Set(pathResults.map(result => result.status))], ...stats(pathResults.map(result => result.ms)) }];
+  const after = child ? processSnapshot(child.pid) : null;
+  const publicApiSummary = Object.fromEntries(publicApiPaths.map(path => {
+    const pathResults = publicApiResults.slice(publicApiPaths.indexOf(path) * 100, (publicApiPaths.indexOf(path) + 1) * 100);
+    return [path, { expected_status: 200, statuses: [...new Set(pathResults.map(result => result.status))], ...stats(pathResults.map(result => result.ms)) }];
   }));
+  const authenticatedStatusSummary = authAcceptance
+    ? { expected_status: 200, statuses: [...new Set(authenticatedStatusResults.map(result => result.status))], ...stats(authenticatedStatusResults.map(result => result.ms)) }
+    : { status: "NOT_MEASURED", reason: "Requires a running isolated database-backed local session and synthetic example.test credentials." };
+  const expectedAuthFailureSummary = { expected_status: 401, statuses: [...new Set(expectedAuthFailureResults.map(result => result.status))], samples: expectedAuthFailureResults.length, classification: "expected_authentication_rejection_not_a_successful_endpoint_measurement" };
+  const dataBackedPublicSummary = { expected_status: expectedCatalogStatus, statuses: [...new Set(catalogResults.map(result => result.status))], classification: authAcceptance ? "public_database_backed_catalog" : "expected_unavailable_without_database_not_counted_as_success" , ...(authAcceptance ? stats(catalogResults.map(result => result.ms)) : {}) };
   const inventory = await resourceInventory();
-  console.log(JSON.stringify({ commit: execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim(), server: { base, pages: { statuses: [...new Set(pageResults.map(result => result.status))], ...stats(pageResults.map(result => result.ms)) }, api: apiSummary }, resources: inventory, process: { before, after, rss_delta_bytes: before && after ? after.WorkingSet64 - before.WorkingSet64 : null, cpu_delta_ms: before && after ? after.cpu_ms - before.cpu_ms : null } }, null, 2));
+  if (sessionCookie) {
+    await jsonRequest(base, "/api/account/logout", { method: "POST", cookie: sessionCookie });
+    const stale = await jsonRequest(base, "/api/integrations/status", { cookie: sessionCookie });
+    assert.equal(stale.status, 401, "logged-out synthetic session must no longer authorize the integration-status endpoint");
+    authReport.session_cleanup = "PASS_LOGOUT_REVOKED";
+    sessionCookie = "";
+  }
+  console.log(JSON.stringify({ commit: execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim(), server: { base, pages: { statuses: [...new Set(pageResults.map(result => result.status))], ...stats(pageResults.map(result => result.ms)) }, public_api: publicApiSummary, database_backed_public_api: { "/api/public/shop/catalog": dataBackedPublicSummary }, readiness: { status: readyProbe.status, classification: authAcceptance ? "database_backed_local_readiness" : "expected_unavailable_without_database" }, expected_authentication_failures: expectedAuthFailureSummary, authenticated_status: authenticatedStatusSummary, synthetic_login_verified: authAcceptance, login_status: authAcceptance ? 200 : null, session_cleanup: authReport.session_cleanup || "NOT_APPLICABLE" }, resources: inventory, process: { before, after, rss_delta_bytes: before && after ? after.WorkingSet64 - before.WorkingSet64 : null, cpu_delta_ms: before && after ? after.cpu_ms - before.cpu_ms : null } }, null, 2));
 } finally {
-  if (!child.killed) child.kill("SIGTERM");
+  if (sessionCookie) {
+    await jsonRequest(base, "/api/account/logout", { method: "POST", cookie: sessionCookie }).catch(() => {});
+  }
+  if (child && !child.killed) child.kill("SIGTERM");
 }

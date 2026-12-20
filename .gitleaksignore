@@ -1,0 +1,30 @@
+# Exact fingerprints only. Technical review classified these as UUID literals
+# in local synthetic storage test fixtures; no provider credentials are used.
+8031f72e3afb067749b48884bbdbf3dbc2df9b8b:scripts/test-upload-storage-s3.mjs:generic-api-key:191
+8031f72e3afb067749b48884bbdbf3dbc2df9b8b:scripts/test-upload-storage-s3.mjs:generic-api-key:196
+1d0e1e96547559711f3505467400440232d7fadc:scripts/test-upload-storage-s3.mjs:generic-api-key:106
+1d0e1e96547559711f3505467400440232d7fadc:scripts/test-upload-storage-s3.mjs:generic-api-key:117
+fa473249a124a63f6c3c4bb163174e79bd56e5c9:scripts/test-upload-object-cleanup-ops.mjs:generic-api-key:125
+fa473249a124a63f6c3c4bb163174e79bd56e5c9:scripts/test-upload-object-cleanup-ops.mjs:generic-api-key:129
+fa473249a124a63f6c3c4bb163174e79bd56e5c9:scripts/test-upload-object-cleanup-ops.mjs:generic-api-key:157
+fa473249a124a63f6c3c4bb163174e79bd56e5c9:scripts/test-upload-object-cleanup-ops.mjs:generic-api-key:161
+
+# Previously reviewed synthetic fixtures.
+04d7dbbed4a038bd00569a0a0ade85bafb114b89:scripts/test-upload-storage-s3.mjs:generic-api-key:88
+c581c229603a7736bcaeea5835e92c1353e8e36f:scripts/test-upload-storage-s3.mjs:generic-api-key:62
+c581c229603a7736bcaeea5835e92c1353e8e36f:scripts/test-upload-storage-s3.mjs:generic-api-key:75
+5a00b3fae5283f38a582bae2487b774078615c7d:scripts/test-stream-maker-public-output.mjs:generic-api-key:10
+b6f08e21656f759cd009772c0fee217e99fd086b:scripts/test-totp.mjs:generic-api-key:5
+
+# Previously reviewed false positives: public Discord identifier and CSS selectors.
+216b9add876525e76ab60ca1ce7a58097fb01e5f:scripts/test-discord-integration.mjs:discord-client-id:15
+885701e78cc796cf0a640e317b32475a9747fcae:assets/css/cfs-theme-v3.css:generic-api-key:273
+885701e78cc796cf0a640e317b32475a9747fcae:assets/css/cfs-theme-v3.css:generic-api-key:671
+885701e78cc796cf0a640e317b32475a9747fcae:assets/css/cfs-theme-v3.css:generic-api-key:672
+885701e78cc796cf0a640e317b32475a9747fcae:assets/css/r86-core-shared.css:generic-api-key:1989
+885701e78cc796cf0a640e317b32475a9747fcae:assets/css/r86-core-shared.css:generic-api-key:2387
+885701e78cc796cf0a640e317b32475a9747fcae:assets/css/r86-core-shared.css:generic-api-key:2388
+# Historical fixtures found when GitHub's full remote branch set became reachable.
+50edf07971651f75524b4de689093b9b408dcfec:scripts/test-stream-maker-public-output.mjs:generic-api-key:10
+85d0e1098902f67f28c8ec500c98dbb5463acbf6:scripts/test-account-creator-flow.mjs:generic-api-key:133
+d5f5482ed276b490404302234f099bfbc0f80fed:scripts/test-totp.mjs:generic-api-key:5

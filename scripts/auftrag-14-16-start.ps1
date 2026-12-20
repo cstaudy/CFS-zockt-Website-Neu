@@ -443,7 +443,7 @@ function Show-SchemaPreview {
   )
   Write-Host 'Schemafreigabe: NUR VORSCHAU; es wird nichts registriert oder angewendet.'
   Write-Host 'Reihenfolge: Facebook -> Planner/Analytics/Preflight/Shop -> Website Studio -> Transaktion.'
-  Write-Host 'Reguläre Migrationen 001-036 und Ledger bleiben unverändert.'
+  Write-Host 'Manifest 001-037 und 042 erkannt; diese Vorschau wendet keine Migration an.'
   if (Test-Path -LiteralPath $preparedManifestPath -PathType Leaf) {
     $preparedManifest = Get-Content -LiteralPath $preparedManifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
     Write-Host 'Vorgesehene reguläre Dateinamen (weiterhin unregistriert):'
@@ -471,7 +471,7 @@ function Invoke-DurableSchemaPreflight {
   $schema = Assert-ExistingLocalSchema
   Write-Host "Vorhandener lokaler Ledgerstand: $($schema.applied)/36; keine Migration ausgeführt."
   $manifestCount = (& node.exe --input-type=module -e "import { migrationFiles } from './src/migrations.js'; console.log(migrationFiles.length)" | Select-Object -Last 1).Trim()
-  Write-Host "Lokales Migrationsmanifest: $manifestCount reguläre Migrationen (001-036 erwartet)."
+  Write-Host "Lokales Migrationsmanifest: $manifestCount reguläre Migrationen (38 erwartet: 001-037 und 042)."
   if ($env:CFS_LOCAL_BACKUP_FILE -and (Test-Path -LiteralPath $env:CFS_LOCAL_BACKUP_FILE -PathType Leaf)) {
     $backupHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $env:CFS_LOCAL_BACKUP_FILE).Hash
     Write-Host "Backup vorhanden; SHA-256: $backupHash"
@@ -611,11 +611,10 @@ function Show-LocalStatus {
     Write-Host "Lokale Datenbank: nicht startbereit ($($_.Exception.Message))." -ForegroundColor Yellow
   }
   $ready = Get-LocalJson '/api/ready'
-  $integrations = Get-LocalJson '/api/integrations/status'
-  if ($null -eq $ready -and $null -eq $integrations) { Write-Host "Website: nicht erreichbar unter $baseUrl (kein verwalteter Bereitschaftsdienst aktiv)."; return }
+  if ($null -eq $ready) { Write-Host "Website: nicht erreichbar unter $baseUrl (kein verwalteter Bereitschaftsdienst aktiv)."; return }
   if ($ready -and $ready.ok -ne $true) { Write-Host "Website: HTTP erreichbar, aber nicht bereit ($($ready.status)); Datenbank-/Readinessfehler werden nicht als Website-Ausfall verschleiert." -ForegroundColor Yellow }
   Write-Host ("Readiness: {0}" -f ($(if ($ready) { $ready.ok } else { 'unbekannt' })))
-  if ($integrations) { $integrations.integrations | Format-List }
+  Write-Host 'Integrations- und Uploadstatus sind nur nach Anmeldung über die Website verfügbar.'
   Write-Host 'Keine Secrets werden ausgegeben; Commerce, Billing, Publishing und Streaming bleiben deaktiviert.'
 }
 
@@ -902,7 +901,7 @@ function Write-LocalTestReport([string]$RegressionState = 'NOT TESTED') {
   try {
     Import-SharedLocalConfiguration
     $schema = Get-LocalSchemaState
-    $databaseState = if ($schema.history -and [int]$schema.applied -eq 36) { 'PASS: Loopback und Ledger 001-036' } else { "WARN: Ledger $($schema.applied)/36" }
+    $databaseState = if ($schema.history -and [int]$schema.applied -eq 38) { 'PASS: Loopback und Ledger 001-037+042' } else { "WARN: Ledger $($schema.applied)/38" }
   } catch { $databaseState = 'BLOCKED: lokale Datenbank nicht erreichbar' }
   $lines = @(
     '# Auftrag 14.17 – zentraler lokaler Testbericht'
