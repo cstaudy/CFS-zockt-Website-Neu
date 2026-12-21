@@ -5,6 +5,7 @@ import { migrationFiles, loadMigrationSql } from "../src/migrations.js";
 import { applyMigrations } from "../src/migration-runner.js";
 import { adminBetaTestSessionDetail, adminBetaTestSessions, normalizeBetaSessionRecords } from "../src/beta-test-sessions.js";
 import { closeDatabase } from "../src/db.js";
+import { sessionCookieName } from "../src/auth.js";
 
 const source = String(process.env.BETA_SESSION_SCHEMA_TEST_DATABASE_URL || "");
 if (!source) throw new Error("Set BETA_SESSION_SCHEMA_TEST_DATABASE_URL to an isolated local PostgreSQL maintenance database.");
@@ -100,14 +101,15 @@ try {
   process.env.CFS_CI_ADMIN_EMAILS = adminEmail;
   const creatorToken = randomBytes(32).toString("base64url");
   await target.query("insert into sessions(account_id,token_hash,expires_at) values($1,$2,now()+interval '10 minutes')", [creator, createHash("sha256").update(creatorToken).digest("hex")]);
-  const creatorList = await adminBetaTestSessions({ url: "/api/admin/creator-suite/beta-sessions", headers: { cookie: "cfs_session=" + creatorToken } });
+  const cookieName = sessionCookieName();
+  const creatorList = await adminBetaTestSessions({ url: "/api/admin/creator-suite/beta-sessions", headers: { cookie: cookieName + "=" + creatorToken } });
   assert.equal(creatorList.status, 403, "creator cannot access administrative beta session reports");
   const anonymousList = await adminBetaTestSessions({ url: "/api/admin/creator-suite/beta-sessions", headers: {} });
   assert.equal(anonymousList.status, 401, "anonymous caller cannot access administrative beta session reports");
   const adminToken = randomBytes(32).toString("base64url");
   const tokenHash = createHash("sha256").update(adminToken).digest("hex");
   await target.query("insert into sessions(account_id,token_hash,expires_at) values($1,$2,now()+interval '10 minutes')", [adminId, tokenHash]);
-  const request = { url: "/api/admin/creator-suite/beta-sessions?limit=10", headers: { cookie: `cfs_session=${adminToken}` } };
+  const request = { url: "/api/admin/creator-suite/beta-sessions?limit=10", headers: { cookie: cookieName + "=" + adminToken } };
   adminFunctionsUsed = true;
   const listing = await adminBetaTestSessions(request);
   assert.equal(listing.ok, true);
