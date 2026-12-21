@@ -10,7 +10,7 @@ const source = String(process.env.BETA_SESSION_SCHEMA_TEST_DATABASE_URL || "");
 if (!source) throw new Error("Set BETA_SESSION_SCHEMA_TEST_DATABASE_URL to an isolated local PostgreSQL maintenance database.");
 const parsed = new URL(source);
 if (!["127.0.0.1", "localhost", "::1"].includes(parsed.hostname)) throw new Error("Refusing non-loopback database target.");
-if (/render\\.com|neon\\.tech|supabase\\.co/i.test(source)) throw new Error("Refusing cloud database target.");
+if (/render\.com|neon\.tech|supabase\.co/i.test(source)) throw new Error("Refusing cloud database target.");
 const ssl = process.env.DATABASE_SSL === "false" ? false : undefined;
 const quote = value => `"${String(value).replaceAll('"', '""')}"`;
 const nonce = randomUUID().replaceAll("-", "").slice(0, 10);
