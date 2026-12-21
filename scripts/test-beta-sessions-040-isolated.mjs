@@ -58,6 +58,8 @@ try {
   const expected043 = createHash("sha256").update(await loadMigrationSql("043_beta_test_sessions.sql")).digest("hex");
   assert.equal(upgraded.at(-1).name, "043_beta_test_sessions.sql");
   assert.equal(upgraded.at(-1).checksum, expected043);
+  assert.equal((await target.query("select count(*)::int as n from accounts where id=any($1::uuid[])", [[creator, outsider, adminId]])).rows[0].n, 3, "existing accounts must be preserved");
+  assert.equal((await target.query("select count(*)::int as n from beta_cohort_members where cohort_id=$1 and account_id=$2 and status=$3", [cohort, creator, "active"])).rows[0].n, 1, "existing cohort membership must be preserved");
 
   const tables = (await target.query("select table_name from information_schema.tables where table_schema='public' and table_name=any($1::text[]) order by table_name", [["beta_test_sessions", "beta_test_session_steps"]])).rows.map(row => row.table_name);
   assert.deepEqual(tables, ["beta_test_session_steps", "beta_test_sessions"]);
