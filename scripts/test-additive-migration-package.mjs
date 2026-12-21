@@ -51,4 +51,4 @@ for (const name of migrationFiles.filter(name => Number(name.slice(0, 3)) >= 28)
     `${name} must not introduce raw token columns`);
 }
 await access(new URL("../docs/operations/ADDITIVE_MIGRATIONS_FREIGABEPAKET.md", import.meta.url));
-console.log("Additive migration package: reviewed migrations 028-037 and sparse 042 registration; 038-041 remain excluded; token boundary, rollback documentation and project boundary passed.");
+console.log("Additive migration package: reviewed migrations 028-037 and sparse 042-043 registration; drafts 038-041 remain excluded; token boundary and project boundary passed.");
