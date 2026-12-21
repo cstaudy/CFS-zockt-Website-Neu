@@ -28,7 +28,8 @@ assert.deepEqual(activeAdditiveMigrations, [
   "035_admin_elevation.sql",
   "036_instagram_read_model.sql",
   "037_resumable_upload_sessions.sql",
-  "042_upload_object_lifecycle.sql"
+  "042_upload_object_lifecycle.sql",
+  "043_beta_test_sessions.sql"
 ], "Only reviewed additive migration files may be active");
 const uploadSessionsMigration = await readFile(new URL("../migrations/037_resumable_upload_sessions.sql", import.meta.url), "utf8");
 assert.match(uploadSessionsMigration, /create table if not exists creator_upload_sessions/);
