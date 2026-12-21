@@ -1,4 +1,9 @@
-# YouTube OAuth release
+# Compatibility rollback for YouTube OAuth
+
+This branch restores the previous cookie-based handler while retaining migration
+044 in the manifest and database. It is a rollback option for application
+availability. The original OAuth cookie problem may recur. Pending server-side
+transactions expire naturally; existing connection records remain intact.
 
 The browser retains only its normal authenticated CFS session. Each authorization
 creates a random, short-lived server-side transaction. Its state and session

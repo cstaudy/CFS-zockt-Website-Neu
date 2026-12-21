@@ -33,9 +33,7 @@ assert.equal(timerOptions, 60_000, "cleanup interval must have a safe lower boun
 assert.equal(unrefCalled, true, "timer must not keep the process alive");
 const beforeTick = calls.length;
 await tick();
-assert.equal(calls.length, beforeTick + 2, "timer tick cleans both bounded state stores");
-assert.match(calls[beforeTick + 1].sql, /delete from youtube_oauth_transactions/);
-assert.deepEqual(calls[beforeTick + 1].params, [500]);
+assert.equal(calls.length, beforeTick + 1, "timer tick performs one bounded cleanup batch");
 
 let failureLogged = false;
 let failureTick;

@@ -1,8 +1,7 @@
 import { getPool } from "./db.js";
-import { currentAccount, sessionFromRequest } from "./auth.js";
-import { createYouTubeTransaction, consumeYouTubeTransaction } from "./youtube-oauth-transactions.js";
+import { currentAccount, cookie } from "./auth.js";
 import { providerRequest, ProviderHttpError } from "./provider-http.js";
-import { redirectUri } from "./provider-oauth.js";
+import { consumeOAuthState, createOAuthState, hashOAuthState, oauthCookieName, readCookie, redirectUri, sameSecretValue, OAUTH_STATE_TTL_SECONDS } from "./provider-oauth.js";
 import { requestOriginFor } from "./request-origin.js";
 import { openProviderToken, providerTokenEncryptionStatus, sealProviderToken } from "./provider-token-crypto.js";
 import { withProviderAccess } from "./provider-refresh.js";
@@ -25,8 +24,47 @@ function text(value, max = 3000) { return typeof value === "string" ? value.trim
 function safeCount(value) { const n = Number(value); return Number.isSafeInteger(n) && n >= 0 ? n : null; }
 function youtubeHeaders(accessToken) { return { Authorization: `Bearer ${accessToken}` }; }
 
+export function youtubeOAuthCookieNames(rawState, env = process.env) {
+  const state = String(rawState || "");
+  if (!state || state.length > 512) return null;
+  const suffix = hashOAuthState(state).slice(0, 22);
+  const hostPrefix = String(env.CFS_REVIEW_HOST_COOKIE_PREFIX || "").trim().toLowerCase() === "yes" ? "__Host-" : "";
+  return {
+    state: `${oauthCookieName("youtube", env)}_${suffix}`,
+    pkce: `${hostPrefix}cfs_youtube_pkce_${suffix}`
+  };
+}
+
+export function youtubeOAuthSetCookies(rawState, verifier, env = process.env) {
+  const names = youtubeOAuthCookieNames(rawState, env);
+  if (!names || !verifier) throw new Error("YOUTUBE_OAUTH_COOKIE_INPUT_INVALID");
+  return [cookie(names.state, rawState, OAUTH_STATE_TTL_SECONDS), cookie(names.pkce, verifier, OAUTH_STATE_TTL_SECONDS)];
+}
+
 export function youtubeOAuthOriginMatches(req, expectedRedirect) {
   try { return requestOriginFor(req) === new URL(expectedRedirect).origin; } catch { return false; }
+}
+
+export function inspectYouTubeOAuthCallback({ state, cookieState, verifier } = {}) {
+  const statePresent = typeof state === "string" && state.length > 0;
+  const cookiePresent = typeof cookieState === "string" && cookieState.length > 0;
+  const stateMatches = statePresent && sameSecretValue(state, cookieState);
+  const verifierPresent = typeof verifier === "string" && verifier.length > 0;
+  const verifierValid = verifierPresent && verifier.length >= 43 && verifier.length <= 128;
+  return {
+    statePresent,
+    cookiePresent,
+    stateMatches,
+    verifierPresent,
+    verifierValid,
+    error: !stateMatches ? "YOUTUBE_OAUTH_STATE_INVALID" : !verifierValid ? "YOUTUBE_OAUTH_PKCE_INVALID" : null
+  };
+}
+
+function clearOAuthCookies(res, names, clearLegacy = false) {
+  const expired = names ? [cookie(names.state, "", 0), cookie(names.pkce, "", 0)] : [];
+  if (clearLegacy) expired.push(cookie(oauthCookieName("youtube"), "", 0), cookie("cfs_youtube_pkce", "", 0));
+  if (expired.length) res.setHeader("set-cookie", expired);
 }
 
 export function youtubeOAuthDiagnostic(req, url, expectedRedirect, result, event = "callback") {
@@ -58,7 +96,7 @@ function logYouTubeOAuthDiagnostic(req, url, expectedRedirect, result, event = "
 
 export function youtubeConfigured() {
   try { youtubeRedirectUri(); } catch { return false; }
-  return Boolean(process.env.YOUTUBE_CLIENT_ID && process.env.YOUTUBE_CLIENT_SECRET && providerTokenEncryptionStatus().dedicated_key);
+  return Boolean(process.env.YOUTUBE_CLIENT_ID && process.env.YOUTUBE_CLIENT_SECRET && providerTokenEncryptionStatus().configured);
 }
 
 function normalizeToken(data) {
@@ -249,27 +287,44 @@ export async function startYouTube(req, res) {
   const redirect = youtubeRedirectUri();
   if (!youtubeOAuthOriginMatches(req, redirect)) {
     logYouTubeOAuthDiagnostic(req, { pathname: String(req?.url || "").split("?")[0] }, redirect,
-      {}, "start_origin_mismatch");
+      inspectYouTubeOAuthCallback(), "start_origin_mismatch");
     return { error: "YOUTUBE_OAUTH_ORIGIN_MISMATCH", status: 409 };
   }
-  const state = await createYouTubeTransaction(getPool(), { accountId: account.id, sessionToken: sessionFromRequest(req) });
+  const state = createOAuthState({ pkce: true });
+  await getPool().query("insert into oauth_states (account_id,provider,state,expires_at) values ($1,'youtube',$2,now()+($3 || ' seconds')::interval)", [account.id, state.hash, String(OAUTH_STATE_TTL_SECONDS)]);
+  const cookieNames = youtubeOAuthCookieNames(state.raw);
   const params = new URLSearchParams({ client_id: process.env.YOUTUBE_CLIENT_ID, redirect_uri: redirect, response_type: "code", scope: YOUTUBE_SCOPE, access_type: "offline", include_granted_scopes: "true", prompt: "consent", state: state.raw, code_challenge: state.challenge, code_challenge_method: "S256" });
+  res.setHeader("set-cookie", youtubeOAuthSetCookies(state.raw, state.verifier));
   res.writeHead(302, { location: `https://accounts.google.com/o/oauth2/v2/auth?${params}` });
   res.end();
 }
 
 export async function finishYouTube(req, res, url) {
-  res.setHeader("Referrer-Policy", "no-referrer");
   if (!youtubeConfigured()) return { error: "YOUTUBE_NOT_CONFIGURED", status: 503 };
-  if (!youtubeOAuthOriginMatches(req, youtubeRedirectUri()) || url.pathname !== new URL(youtubeRedirectUri()).pathname) {
-    return { error: "YOUTUBE_OAUTH_ORIGIN_MISMATCH", status: 409 };
-  }
   const state = String(url.searchParams.get("state") || "");
+  const cookieNames = youtubeOAuthCookieNames(state);
+  const flowCookieState = cookieNames ? readCookie(req, cookieNames.state) : "";
+  const flowVerifier = cookieNames ? readCookie(req, cookieNames.pkce) : "";
+  // Keep callbacks already in flight during a rolling deploy compatible with
+  // the former single-cookie names. New starts always use per-flow names.
+  const legacyCookieState = readCookie(req, oauthCookieName("youtube"));
+  const legacyVerifier = readCookie(req, "cfs_youtube_pkce");
+  const cookieState = flowCookieState || legacyCookieState;
+  const verifier = flowVerifier || legacyVerifier;
+  const legacyUsed = !flowCookieState && Boolean(legacyCookieState);
+  const callbackCheck = {
+    ...inspectYouTubeOAuthCallback({ state, cookieState, verifier }),
+    flowCookiePresent: Boolean(flowCookieState),
+    flowVerifierPresent: Boolean(flowVerifier)
+  };
+  logYouTubeOAuthDiagnostic(req, url, youtubeRedirectUri(), callbackCheck);
+  if (callbackCheck.error === "YOUTUBE_OAUTH_STATE_INVALID") { clearOAuthCookies(res, cookieNames, legacyUsed); return { error: callbackCheck.error, status: 400 }; }
+  if (callbackCheck.error === "YOUTUBE_OAUTH_PKCE_INVALID") { clearOAuthCookies(res, cookieNames, legacyUsed); return { error: callbackCheck.error, status: 400 }; }
   const account = await currentAccount(req);
-  if (!account) return { error: "AUTHENTICATION_REQUIRED", status: 401 };
-  const verifier = await consumeYouTubeTransaction(getPool(), { accountId: account.id, sessionToken: sessionFromRequest(req), state });
-  if (!verifier) return { error: "YOUTUBE_OAUTH_STATE_INVALID", status: 400 };
-  const row = { account_id: account.id };
+  if (!account) { clearOAuthCookies(res, cookieNames, legacyUsed); return { error: "AUTHENTICATION_REQUIRED", status: 401 }; }
+  const row = await consumeOAuthState(getPool(), { provider: "youtube", accountId: account.id, rawState: state });
+  clearOAuthCookies(res, cookieNames, legacyUsed);
+  if (!row) return { error: "YOUTUBE_OAUTH_STATE_EXPIRED", status: 400 };
   if (url.searchParams.has("error") || !url.searchParams.get("code")) return { error: "YOUTUBE_OAUTH_DENIED", status: 400 };
   try {
     const tokenResult = await providerRequest({
