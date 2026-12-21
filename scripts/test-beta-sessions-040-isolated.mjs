@@ -39,7 +39,7 @@ try {
   const baselineLedger = (await target.query("select name,checksum from schema_migrations order by name")).rows;
   assert.equal(baselineLedger.length, 38);
   assert.equal(baselineLedger.at(-1).name, "042_upload_object_lifecycle.sql");
-  assert.equal((await target.query("select to_regclass('public.beta_test_sessions') as sessions, to_regclass('public.beta_test_session_steps') as steps")).rows[0].sessions, null);
+  assert.deepEqual((await target.query("select to_regclass('public.beta_test_sessions') as sessions, to_regclass('public.beta_test_session_steps') as steps")).rows[0], { sessions: null, steps: null });
 
   const creatorEmail = `beta-creator-${nonce}@invalid.local`;
   const adminEmail = `beta-admin-${nonce}@invalid.local`;
