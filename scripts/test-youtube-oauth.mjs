@@ -21,7 +21,7 @@ for (const marker of [
   "access_type: \"offline\"", "include_granted_scopes: \"true\"", "prompt: \"consent\"",
   "youtube_connections", "access_token_ciphertext", "refresh_token_ciphertext",
   "provider_sync_states", "youtube_channel_profiles", "YOUTUBE_OAUTH_STATE_INVALID",
-  "YOUTUBE_OAUTH_PKCE_INVALID", "YOUTUBE_REAUTH_REQUIRED", "endpoint: \"revoke\"",
+  "consumeYouTubeTransaction", "YOUTUBE_REAUTH_REQUIRED", "endpoint: \"revoke\"",
   "youtube_enabled", "is_short: null", "publicYouTubeForAccount"
 ]) assert.match(source, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), `Missing YouTube OAuth marker: ${marker}`);
 assert.doesNotMatch(source, /youtube\.upload|youtube\.force-ssl|youtube\.readonly.*upload/i);

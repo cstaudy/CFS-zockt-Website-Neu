@@ -4,7 +4,9 @@ import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import pg from "pg";
-import { migrationFiles, loadMigrationSql } from "../src/migrations.js";
+import { migrationFiles as registeredMigrationFiles, loadMigrationSql } from "../src/migrations.js";
+// Historical rehearsal through 043; 044 has separate acceptance coverage.
+const migrationFiles = registeredMigrationFiles.filter(name => Number(name.slice(0, 3)) <= 43);
 import { applyMigrations } from "../src/migration-runner.js";
 
 const expectedUrl = "postgresql://cfs_ci:ci_test_only_password@127.0.0.1:5432/cfs_ci";
@@ -13,8 +15,9 @@ assert.equal(process.env.GITHUB_REPOSITORY, "cstaudy/CFS-zockt-Website-Neu");
 assert.equal(process.env.GITHUB_JOB, "check");
 assert.equal(process.env.CFS_CI_DATABASE_ACCEPTANCE, "yes");
 assert.equal(process.env.DATABASE_URL, expectedUrl);
-assert.equal(migrationFiles.length, 38, "Only resumable uploads and the object journal are registered; feature drafts remain unregistered");
-assert.equal(migrationFiles.at(-1), "042_upload_object_lifecycle.sql", "The restore rehearsal must start from migrations 001-037 before applying draft migrations and 042");
+assert.equal(migrationFiles.length, 39, "Migration 043 is registered; drafts 038-041 remain unregistered");
+assert.equal(migrationFiles.at(-2), "042_upload_object_lifecycle.sql");
+assert.equal(migrationFiles.at(-1), "043_beta_test_sessions.sql", "The candidate adds only registered migration 043 after 042");
 const manifest = JSON.parse(await readFile(new URL("../docs/operations/AUFTRAG_14_16_MIGRATIONEN_037_039_VORBEREITUNG.json", import.meta.url), "utf8"));
 assert.equal(manifest.status, "PREPARED_UNREGISTERED");
 assert.deepEqual(manifest.migrations.map(m => m.number), ["038","039","040"]);
@@ -25,7 +28,7 @@ for (const item of manifest.migrations) {
   assert.equal(sha(sql).toUpperCase(), item.sha256);
   draftSql.set(item.intended_filename, sql);
 }
-const files = [...migrationFiles.slice(0, -1), ...draftSql.keys(), migrationFiles.at(-1)];
+const files = [...migrationFiles.slice(0, -2), ...draftSql.keys(), ...migrationFiles.slice(-2)];
 const load = name => draftSql.has(name) ? draftSql.get(name) : loadMigrationSql(name);
 const expectedLedger = await Promise.all(files.map(async name => ({name, checksum: sha(await load(name))})));
 const nonce = randomUUID().replaceAll("-", "").slice(0, 20);
@@ -75,7 +78,7 @@ try {
     await admin.query("create database "+ident(name)); created.push(name);
   }
   source = clientFor(sourceName); await source.connect();
-  await applyMigrations(source,migrationFiles.slice(0, -1),loadMigrationSql);
+  await applyMigrations(source,migrationFiles.slice(0, -2),loadMigrationSql);
   assert.deepEqual(await ledger(source),expectedLedger.slice(0,37));
   const account = (await source.query("insert into accounts(email,display_name,role) values('schema-rehearsal@example.invalid','Synthetic rehearsal','admin') returning id")).rows[0].id;
   await source.query("insert into provider_sync_states(account_id,provider,state,source) values($1,'twitch','not_connected','synthetic-ci')",[account]);
@@ -95,8 +98,8 @@ try {
   assert.deepEqual(await ledger(target),expectedLedger);
   const newTables = await tables(target);
   const added = newTables.filter(n=>!oldTables.includes(n)).sort();
-  assert.deepEqual(added,[...manifest.migrations.flatMap(m=>m.tables),"creator_upload_object_writes"].sort());
-  assert.equal(newTables.length,oldTables.length+17);
+  assert.deepEqual(added,[...manifest.migrations.flatMap(m=>m.tables),"beta_test_sessions","beta_test_session_steps","creator_upload_object_writes"].sort());
+  assert.equal(newTables.length,oldTables.length+19);
   assert.deepEqual(await fingerprints(target,oldColumns),before);
   const fbDefault = (await target.query("select column_default from information_schema.columns where table_schema='public' and table_name='creator_public_visibility' and column_name='facebook_enabled'")).rows[0];
   assert.equal(fbDefault?.column_default,"false");
@@ -109,7 +112,7 @@ try {
   assert.deepEqual(await fingerprints(target,allColumns),upgraded);
   assert.deepEqual(await ledger(source),expectedLedger.slice(0,37));
   assert.deepEqual(await fingerprints(source,oldColumns),before);
-  evidence = {status:"PASS",postgres_version:version,source_ledger:37,restored_upgraded_ledger:41,checksums_verified:41,added_tables:added.length,application_tables:newTables.length-1,synthetic_dump_bytes:archive.length,synthetic_dump_sha256:sha(archive),restore_verified:true,existing_rows_preserved:true,repeat_noop:true,source_unchanged:true,runtime_manifest_registered_for_upload_sessions:true,feature_drafts_still_unregistered:true};
+  evidence = {status:"PASS",postgres_version:version,source_ledger:37,restored_upgraded_ledger:42,checksums_verified:42,added_tables:added.length,application_tables:newTables.length-1,synthetic_dump_bytes:archive.length,synthetic_dump_sha256:sha(archive),restore_verified:true,existing_rows_preserved:true,repeat_noop:true,source_unchanged:true,runtime_manifest_registered_for_upload_sessions:true,feature_drafts_still_unregistered:true};
 } finally {
   await source?.end();
   await target?.end();

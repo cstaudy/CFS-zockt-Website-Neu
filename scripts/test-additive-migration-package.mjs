@@ -28,7 +28,9 @@ assert.deepEqual(activeAdditiveMigrations, [
   "035_admin_elevation.sql",
   "036_instagram_read_model.sql",
   "037_resumable_upload_sessions.sql",
-  "042_upload_object_lifecycle.sql"
+  "042_upload_object_lifecycle.sql",
+  "043_beta_test_sessions.sql",
+  "044_youtube_oauth_transactions.sql"
 ], "Only reviewed additive migration files may be active");
 const uploadSessionsMigration = await readFile(new URL("../migrations/037_resumable_upload_sessions.sql", import.meta.url), "utf8");
 assert.match(uploadSessionsMigration, /create table if not exists creator_upload_sessions/);
@@ -51,4 +53,4 @@ for (const name of migrationFiles.filter(name => Number(name.slice(0, 3)) >= 28)
     `${name} must not introduce raw token columns`);
 }
 await access(new URL("../docs/operations/ADDITIVE_MIGRATIONS_FREIGABEPAKET.md", import.meta.url));
-console.log("Additive migration package: reviewed migrations 028-037 and sparse 042 registration; 038-041 remain excluded; token boundary, rollback documentation and project boundary passed.");
+console.log("Additive migration package: reviewed migrations 028-037 and sparse 042-043 registration; drafts 038-041 remain excluded; token boundary and project boundary passed.");

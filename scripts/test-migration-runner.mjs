@@ -43,7 +43,7 @@ for (const invalid of [
   assert.throws(() => assertMigrationManifest(invalid), /Migrationsmanifest/);
 }
 assert.doesNotThrow(() => assertMigrationManifest(files));
-assert.doesNotThrow(() => assertMigrationManifest(['001_initial.sql', '037_resumable_upload_sessions.sql', '042_upload_object_lifecycle.sql']),
+assert.doesNotThrow(() => assertMigrationManifest(['001_initial.sql', '037_resumable_upload_sessions.sql', '042_upload_object_lifecycle.sql', '043_beta_test_sessions.sql']),
   'an explicitly registered sparse release sequence may leave unapproved feature-draft numbers unused');
 await applyMigrations(client, files, file => sql[file]);
 assert.equal(client.rows.size, 2);

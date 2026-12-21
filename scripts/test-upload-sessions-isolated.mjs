@@ -5,7 +5,9 @@ import { mkdtemp, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import pg from "pg";
-import { migrationFiles, loadMigrationSql } from "../src/migrations.js";
+import { migrationFiles as registeredMigrationFiles, loadMigrationSql } from "../src/migrations.js";
+// Historical rehearsal through 043; 044 has separate acceptance coverage.
+const migrationFiles = registeredMigrationFiles.filter(name => Number(name.slice(0, 3)) <= 43);
 import { applyMigrations } from "../src/migration-runner.js";
 import { abortUploadSession, claimUploadSessionFinalize, createUploadSession, expireUploadSessions, getUploadSession, putUploadSessionPart, uploadSessionPolicy } from "../src/upload-sessions.js";
 import { PART_BYTES, syntheticMp4, digest } from "./upload-session-test-fixture.mjs";
@@ -43,14 +45,15 @@ try {
   await applyMigrations(target, migrationFiles, loadMigrationSql);
   const ledger = Number((await target.query("select count(*) from schema_migrations")).rows[0].count);
   assert.equal(ledger, migrationFiles.length, "registered session and object journal schemas are present in the regular test ledger");
-  assert.equal(migrationFiles.at(-2), "037_resumable_upload_sessions.sql");
-  assert.equal(migrationFiles.at(-1), "042_upload_object_lifecycle.sql");
+  assert.equal(migrationFiles.at(-3), "037_resumable_upload_sessions.sql");
+  assert.equal(migrationFiles.at(-2), "042_upload_object_lifecycle.sql");
+  assert.equal(migrationFiles.at(-1), "043_beta_test_sessions.sql");
 
   const upgradeUrl = new URL(parsed.toString()); upgradeUrl.pathname = `/${upgradeDbName}`;
   upgrade = new Client({ connectionString: upgradeUrl.toString(), ssl, connectionTimeoutMillis: 5000 });
   await upgrade.connect();
   upgradePool = new Pool({ connectionString: upgradeUrl.toString(), ssl, max: 2, connectionTimeoutMillis: 5000 });
-  const previousFiles = migrationFiles.slice(0, -2);
+  const previousFiles = migrationFiles.slice(0, -3);
   await applyMigrations(upgrade, previousFiles, loadMigrationSql);
   assert.equal((await upgrade.query("select to_regclass('public.creator_upload_sessions') as relation")).rows[0].relation, null);
   const retainedAccount = (await upgrade.query("insert into accounts(email,display_name,role) values($1,'Retained migration fixture','creator') returning id", [`upload-upgrade-${process.pid}@invalid.local`])).rows[0].id;

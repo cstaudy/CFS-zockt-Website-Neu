@@ -3,24 +3,26 @@ import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import pg from "pg";
-import { migrationFiles, loadMigrationSql } from "../src/migrations.js";
+import { migrationFiles as registeredMigrationFiles, loadMigrationSql } from "../src/migrations.js";
+// Historical rehearsal through 043; 044 has separate acceptance coverage.
+const migrationFiles = registeredMigrationFiles.filter(name => Number(name.slice(0, 3)) <= 43);
 import { applyMigrations } from "../src/migration-runner.js";
 const raw=String(process.env.DATABASE_URL||"");
 if(process.env.CFS_COMBINED_SCHEMA_ACCEPTANCE!=="yes")throw Error("Explicit disposable schema test opt-in required.");
 const u=new URL(raw);
 if(!["127.0.0.1","localhost","::1"].includes(u.hostname)||/render\.com|neon\.tech|supabase\.co/i.test(raw))throw Error("Loopback PostgreSQL only.");
-assert.equal(migrationFiles.length,38);assert.equal(migrationFiles.at(-1),"042_upload_object_lifecycle.sql");
+assert.equal(migrationFiles.length,39);assert.equal(migrationFiles.at(-2),"042_upload_object_lifecycle.sql");assert.equal(migrationFiles.at(-1),"043_beta_test_sessions.sql");
 const manifest=JSON.parse(await readFile(new URL("../docs/operations/AUFTRAG_14_16_MIGRATIONEN_037_039_VORBEREITUNG.json",import.meta.url),"utf8"));
 assert.equal(manifest.status,"PREPARED_UNREGISTERED");
-const drafts=[...manifest.migrations.map(x=>({n:x.number,f:x.intended_filename,p:x.source_draft,sha:x.sha256})),{n:"041",f:"041_beta_test_sessions.sql",p:"docs/operations/BETA_TEST_SESSIONS_MIGRATION_040_DRAFT.sql"}];
-assert.deepEqual(drafts.map(x=>x.n),["038","039","040","041"]);
+const drafts=manifest.migrations.map(x=>({n:x.number,f:x.intended_filename,p:x.source_draft,sha:x.sha256}));
+assert.deepEqual(drafts.map(x=>x.n),["038","039","040"]);
 const hash=s=>createHash("sha256").update(s).digest("hex");
 const canonicalHash=s=>hash(s.replace(/\r\n/g,"\n")).toUpperCase();
 const sqls=new Map();
 for(const d of drafts){const s=await readFile(new URL("../"+d.p,import.meta.url),"utf8");if(d.sha)assert.equal(canonicalHash(s),d.sha);sqls.set(d.f,s);}
-const files=[...migrationFiles.slice(0,-1),...drafts.map(x=>x.f),migrationFiles.at(-1)],load=f=>sqls.get(f)??loadMigrationSql(f);
+const files=[...migrationFiles.slice(0,-2),...drafts.map(x=>x.f),...migrationFiles.slice(-2)],load=f=>sqls.get(f)??loadMigrationSql(f);
 const candidateChecksums=drafts.map(x=>({file:x.f,sha256:canonicalHash(sqls.get(x.f))}));
-const nonce=randomUUID().replaceAll("-","").slice(0,20),sourceName="cfs_schema040_src_"+nonce,restoreName="cfs_schema040_restore_"+nonce;
+const nonce=randomUUID().replaceAll("-","").slice(0,20),sourceName="cfs_schema043_src_"+nonce,restoreName="cfs_schema043_restore_"+nonce;
 const qi=s=>'"'+String(s).replaceAll('"','""')+'"',adminUrl=new URL(u.toString());adminUrl.pathname="/postgres";
 const ssl=process.env.DATABASE_SSL==="false"?false:undefined;
 const clientFor=n=>{const x=new URL(u.toString());x.pathname="/"+n;return new pg.Client({connectionString:x.toString(),ssl,connectionTimeoutMillis:5000});};
@@ -50,7 +52,7 @@ const m=new pg.Client({connectionString:adminUrl.toString(),ssl,connectionTimeou
 try{
  await m.connect();const ver=Number((await m.query("show server_version_num")).rows[0].server_version_num);assert(ver>=180000&&ver<190000);
  for(const n of[sourceName,restoreName]){await m.query("create database "+qi(n));made.push(n);}
- src=clientFor(sourceName);await src.connect();await applyMigrations(src,migrationFiles.slice(0,-1),loadMigrationSql);
+ src=clientFor(sourceName);await src.connect();await applyMigrations(src,migrationFiles.slice(0,-2),loadMigrationSql);
  const email="cfs040-"+nonce+"@invalid.local",account=(await src.query("insert into accounts(email,display_name,role) values($1,'Synthetic baseline','creator') returning id",[email])).rows[0].id;
  await src.query("insert into provider_sync_states(account_id,provider,state,source) values($1,'twitch','not_connected','schema-040-fixture')",[account]);
  const project=(await src.query("insert into creator_projects(account_id,kind,name) values($1,'widget','Retained creator project') returning id",[account])).rows[0].id,before=await fp(src);
@@ -90,10 +92,10 @@ try{
  assert.equal(Number((await dst.query("select count(*) from beta_test_sessions where id=$1",[session])).rows[0].count),0);
  assert.equal(Number((await dst.query("select count(*) from beta_test_session_steps where session_id=$1",[session])).rows[0].count),0);
  const old=await ledger(dst),bad="create table cfs_should_rollback(id integer); select * from missing_cfs_table;";
- await assert.rejects(()=>applyMigrations(dst,[...files,"041_intentional_failure.sql"],async f=>f==="041_intentional_failure.sql"?bad:load(f)));
+ await assert.rejects(()=>applyMigrations(dst,[...files,"044_intentional_failure.sql"],async f=>f==="044_intentional_failure.sql"?bad:load(f)));
  assert.deepEqual(await ledger(dst),old);assert.equal((await dst.query("select to_regclass('public.cfs_should_rollback') as n")).rows[0].n,null);
  assert.deepEqual(await fp(src),before);
- result={result:"PASS",postgres_major:18,baseline_ledger:37,candidate_ledger:42,candidate_checksums:candidateChecksums,added_tables:added.length,added_table_names:added,dump_restore:"PASS",baseline_data_preserved:true,repeat_noop:true,failure_rollback:true,evidence_survives_member_removal:true,cohort_delete_restricted:true,account_delete_cascade:true,creator_website_beta_interaction:"PASS",runtime_manifest_stays_at_37:true};
+ result={result:"PASS",postgres_major:18,baseline_ledger:37,candidate_ledger:42,candidate_checksums:candidateChecksums,added_tables:added.length,added_table_names:added,dump_restore:"PASS",baseline_data_preserved:true,repeat_noop:true,failure_rollback:true,evidence_survives_member_removal:true,cohort_delete_restricted:true,account_delete_cascade:true,creator_website_beta_interaction:"PASS",runtime_manifest_includes_043:true,drafts_038_041_excluded:true};
 }finally{
  await src?.end().catch(()=>{});await dst?.end().catch(()=>{});
  const dropped=[];try{for(const n of [...made].reverse()){await m.query("drop database "+qi(n)+" with (force)");assert.equal((await m.query("select 1 from pg_database where datname=$1",[n])).rowCount,0);dropped.push(n);}}finally{await m.end().catch(()=>{});}

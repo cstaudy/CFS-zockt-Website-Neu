@@ -57,3 +57,8 @@ Pruefsummen- und Transaktionsschutz des Runners angewendet. Das Registrieren
 im Manifest ist keine Freigabe zur Anwendung auf Production oder Neon; bis zu
 einer separaten Betreiberfreigabe ausschliesslich auf isolierten Wegwerf-
 Datenbanken testen.
+
+
+## Beta-Test-Sessions (Migration 043)
+
+`043_beta_test_sessions.sql` aktiviert ausschließlich das zuvor unter `docs/operations/BETA_TEST_SESSIONS_MIGRATION_040_DRAFT.sql` geprüfte Beta-Sitzungsschema. Es hängt von `031_beta_cohorts.sql` sowie den bestehenden Konten ab und ergänzt Sitzungen, Prüfschritte, Indizes und die Prüfung aktiver Kohortenmitgliedschaft additiv. Konto-Löschung entfernt die eigenen Sitzungsdaten; Kohortenlöschung bleibt solange gesperrt, wie Nachweise existieren. Der Entwurf 040 bleibt unverändert und unregistriert; die Entwürfe 038, 039, 040 und 041 werden dadurch nicht aktiviert. Die Migration darf erst nach Prüfung der konkreten Datenbankrolle und separater Freigabe auf einem dauerhaften Ziel angewendet werden.
