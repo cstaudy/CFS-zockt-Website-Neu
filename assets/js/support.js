@@ -42,11 +42,16 @@ form.addEventListener("submit",async event=>{
         subject:String(data.get("subject")||""),
         message,
         website:String(data.get("website")||""),
-        source_path:`${location.pathname}${location.hash||""}`
+        source_path:location.pathname
       })
     });
     const payload=await response.json().catch(()=>({}));
-    if(!response.ok)throw new Error(payload?.error||"Die Meldung konnte nicht gesendet werden.");
+    if(!response.ok){
+      const code=payload?.error;
+      if(code==="INVALID_SUPPORT_REPORT")throw new Error("Bitte prüfe Thema, Beschreibung und optionale Kontakt-E-Mail. Deine Eingaben bleiben erhalten.");
+      if(code==="SUPPORT_SECRET_DETECTED")throw new Error("Bitte entferne Passwörter oder Tokens sowie private Schlüssel und andere Secrets, bevor du sendest.");
+      throw new Error(typeof code==="string"&&code?code:"Die Meldung konnte nicht gesendet werden.");
+    }
     // HTTP success alone does not confirm that the support report was saved.
     const reference=typeof payload?.reference==="string"?payload.reference.trim():"";
     if(payload?.ok!==true||!reference)throw new Error("Speicherung nicht bestätigt. Bitte erneut versuchen; deine Eingaben bleiben erhalten.");

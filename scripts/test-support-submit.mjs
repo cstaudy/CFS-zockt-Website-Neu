@@ -6,7 +6,7 @@ import { runInNewContext } from "node:vm";
 const source=readFileSync(new URL("../assets/js/support.js",import.meta.url),"utf8");
 const reference="12345678-1234-4234-8234-123456789abc";
 const success=()=>({ok:true,json:async()=>({ok:true,reference,message:"Deine Meldung wurde privat gespeichert."})});
-function fixture(replies){
+function fixture(replies,hash=""){
   const fields={subject:"Login-Problem",message:"Die Anmeldung funktioniert nicht.",category:"account",priority:"normal"};
   const requests=[],classes=new Set();
   let listener,resetCount=0,id=0;
@@ -15,7 +15,7 @@ function fixture(replies){
   const form={querySelector:s=>s.includes("submit")?button:status,reportValidity:()=>true,
     addEventListener:(name,fn)=>{assert.equal(name,"submit");listener=fn;},reset:()=>{resetCount++;}};
   runInNewContext(source,{document:{querySelector:()=>form},crypto:{randomUUID:()=>`id-${++id}`},
-    FormData:class{get(name){return fields[name]??null;}},location:{pathname:"/pages/support.html",hash:""},
+    FormData:class{get(name){return fields[name]??null;}},location:{pathname:"/pages/support.html",hash},
     fetch:async(url,options)=>{requests.push({url,body:JSON.parse(options.body)});return replies.shift()();}});
   return {fields,requests,button,status,classes,get resetCount(){return resetCount;},
     send:()=>listener({preventDefault(){}})};
@@ -76,4 +76,22 @@ test("existing secret warning still blocks a request",async()=>{
   await f.send();
   assert.equal(f.requests.length,0);
   assert.ok(f.classes.has("bad"));
+});
+
+test("server validation errors explain how to correct the report without clearing it",async()=>{
+  const f=fixture([()=>({ok:false,json:async()=>({error:"INVALID_SUPPORT_REPORT"})}),()=>({ok:false,json:async()=>({error:"SUPPORT_SECRET_DETECTED"})}),success]);
+  await f.send();
+  assert.match(f.status.textContent,/Thema.*Beschreibung/);
+  assert.ok(f.classes.has("bad"));
+  await f.send();
+  assert.match(f.status.textContent,/Passwörter oder Tokens/);
+  assert.equal(f.resetCount,0);
+  await f.send();
+  assert.equal(new Set(f.requests.map(r=>r.body.submission_id)).size,1);
+  assert.equal(f.resetCount,1);
+});
+test("source metadata contains only the page path",async()=>{
+  const f=fixture([success],"#private-fragment");
+  await f.send();
+  assert.equal(f.requests[0].body.source_path,"/pages/support.html");
 });
