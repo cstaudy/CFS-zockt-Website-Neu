@@ -9,7 +9,7 @@ const routes = await readFile("server.js", "utf8");
 const moduleSource = await readFile("src/beta-test-sessions.js", "utf8");
 const page = await readFile("assets/js/page-beta-acceptance-v32057.js", "utf8");
 const admin = await readFile("assets/js/admin-creators.js", "utf8");
-assert.equal(migrationFiles.at(-1), "043_beta_test_sessions.sql");
+assert.equal(migrationFiles.at(-2), "043_beta_test_sessions.sql");
 assert.deepEqual(migrationFiles.filter(file => /^(038|039|040|041)_/.test(file)), [], "draft migrations 038-041 remain unregistered");
 assert.match(active, /create table beta_test_sessions/);
 assert.match(active, /create table beta_test_session_steps/);

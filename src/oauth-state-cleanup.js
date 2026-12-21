@@ -1,3 +1,5 @@
+import { cleanupYouTubeTransactions } from "./youtube-oauth-transactions.js";
+
 const DEFAULT_INTERVAL_MS = 15 * 60 * 1000;
 const MAX_ROWS_PER_RUN = 500;
 
@@ -38,6 +40,7 @@ export function startOAuthStateCleanup({
       const pool = poolProvider();
       if (!pool) return;
       await cleanupExpiredOAuthStates(pool);
+      await cleanupYouTubeTransactions(pool);
     } catch (error) {
       logger.warn?.("oauth_state_cleanup_failed", { code: error?.code || "CLEANUP_FAILED" });
     }

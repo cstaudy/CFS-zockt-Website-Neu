@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import pg from "pg";
-import { migrationFiles, loadMigrationSql } from "../src/migrations.js";
+import { migrationFiles as registeredMigrationFiles, loadMigrationSql } from "../src/migrations.js";
+// Historical rehearsal through 043; 044 has separate acceptance coverage.
+const migrationFiles = registeredMigrationFiles.filter(name => Number(name.slice(0, 3)) <= 43);
 import { applyMigrations } from "../src/migration-runner.js";
 import { adminBetaTestSessionDetail, adminBetaTestSessions, normalizeBetaSessionRecords } from "../src/beta-test-sessions.js";
 import { closeDatabase } from "../src/db.js";

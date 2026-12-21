@@ -4,7 +4,9 @@ import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import pg from "pg";
-import { migrationFiles, loadMigrationSql } from "../src/migrations.js";
+import { migrationFiles as registeredMigrationFiles, loadMigrationSql } from "../src/migrations.js";
+// Historical rehearsal through 043; 044 has separate acceptance coverage.
+const migrationFiles = registeredMigrationFiles.filter(name => Number(name.slice(0, 3)) <= 43);
 import { applyMigrations } from "../src/migration-runner.js";
 
 const expectedUrl = "postgresql://cfs_ci:ci_test_only_password@127.0.0.1:5432/cfs_ci";

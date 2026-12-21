@@ -136,3 +136,12 @@ Kein Push oder Deployment wurde ausgeführt. Vor einer späteren ausdrücklichen
 - **Isolierte Prüfung bestanden:** GitHub Website-CI #934 führte den regulären Runner von Ledger 001–037 plus 042 (38 Einträge) auf 39 mit ausschließlich Migration 043. Geprüft wurden Tabellen, Fremdschlüssel-/Löschregeln, Indizes, Trigger, wiederholte Ausführung, Bestandskonten und Kohortenmitgliedschaft sowie Admin-Liste/-Detail mit synthetischen Sitzungen; anonym 401, Creator 403, Admin Zugriff. Website-CI #934 und Secret Scan #48: **PASS**.
 - **Staging-Blocker vor Anwendung:** Die lesende Berechtigungsprüfung der dedizierten Staging-Rolle ergab `REFERENCES` auf `public.beta_cohorts` = false. Die Migration 043 definiert dort einen Fremdschlüssel mit `ON DELETE RESTRICT`; die Rolle benötigt daher vor der Anwendung explizit `REFERENCES` auf `public.beta_cohorts`. Keine Rechte wurden geändert und keine Migration wurde auf Neon angewendet.
 - Deployment-/Anwendungsstatus: nicht freigegeben und nicht ausgeführt. Erforderlich sind bestandene PR-CI und eine separat bestätigte, zielbezogene Berechtigungsvoraussetzung. Keine Provider- oder Produktionsänderung vorgenommen.
+## YouTube OAuth release candidate
+
+The YouTube handler now uses short-lived encrypted server-side transactions
+bound to the authenticated account and session. Migration 044 follows the
+independently deployable admin migration 043. PostgreSQL acceptance uses a
+synthetic provider; real Google authorization and refresh require an approved
+staging deployment and operator consent. See
+`docs/operations/YOUTUBE_OAUTH_TRANSACTION_RELEASE.md` for rollout, rollback
+and the diagnostic-output incident. TikTok review remains after YouTube acceptance.
