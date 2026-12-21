@@ -20,7 +20,7 @@ const containsSecret=value=>{
 };
 form.addEventListener("submit",async event=>{
   event.preventDefault();
-  if(!form.reportValidity())return;
+  if(submit.disabled||!form.reportValidity())return;
   const data=new FormData(form);
   const subject=String(data.get("subject")||"");
   const message=String(data.get("message")||"");
@@ -46,10 +46,11 @@ form.addEventListener("submit",async event=>{
       })
     });
     const payload=await response.json().catch(()=>({}));
-    if(!response.ok)throw new Error(payload.error||"Die Meldung konnte nicht gesendet werden.");
-    const reference=String(payload.reference||"").trim();
-    const referenceText=reference?` Referenz: ${reference.slice(0,8).toUpperCase()}.`:"";
-    setStatus(`${payload.message||"Danke. Deine Meldung wurde privat gespeichert."}${referenceText}`);
+    if(!response.ok)throw new Error(payload?.error||"Die Meldung konnte nicht gesendet werden.");
+    // HTTP success alone does not confirm that the support report was saved.
+    const reference=typeof payload?.reference==="string"?payload.reference.trim():"";
+    if(payload?.ok!==true||!reference)throw new Error("Speicherung nicht bestätigt. Bitte erneut versuchen; deine Eingaben bleiben erhalten.");
+    setStatus(`Deine Meldung wurde privat gespeichert. Referenz: ${reference.slice(0,8).toUpperCase()}.`);
     form.reset();submissionId=makeId();
   }catch(error){
     setStatus(error?.message||"Die Meldung konnte nicht gesendet werden.",true);
