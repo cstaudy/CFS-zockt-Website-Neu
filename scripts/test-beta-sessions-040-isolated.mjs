@@ -71,9 +71,10 @@ try {
     { conname: "beta_test_sessions_cohort_id_fkey", confdeltype: "r" }
   ]);
   assert.equal((await target.query("select 1 from pg_trigger where tgrelid='public.beta_test_sessions'::regclass and tgname='beta_test_sessions_active_member_trg' and not tgisinternal")).rowCount, 1);
-  const privileges = (await target.query("select has_table_privilege(current_user,'public.beta_test_sessions','select,insert,update,delete') as sessions_dml, has_table_privilege(current_user,'public.beta_test_session_steps','select,insert,update,delete') as steps_dml")).rows[0];
+  const privileges = (await target.query("select has_table_privilege(current_user,'public.beta_test_sessions','select') and has_table_privilege(current_user,'public.beta_test_sessions','insert') and has_table_privilege(current_user,'public.beta_test_sessions','update') and has_table_privilege(current_user,'public.beta_test_sessions','delete') as sessions_dml, has_table_privilege(current_user,'public.beta_test_session_steps','select') and has_table_privilege(current_user,'public.beta_test_session_steps','insert') and has_table_privilege(current_user,'public.beta_test_session_steps','update') and has_table_privilege(current_user,'public.beta_test_session_steps','delete') as steps_dml, has_table_privilege(current_user,'public.beta_cohorts','references') as cohort_references")).rows[0];
   assert.equal(privileges.sessions_dml, true);
   assert.equal(privileges.steps_dml, true);
+  assert.equal(privileges.cohort_references, true, "migration execution role must have REFERENCES on beta_cohorts");
 
   const sessionId = (await target.query(`insert into beta_test_sessions(cohort_id,account_id,app_version,matrix_version,environment,catalog_snapshot)
     values($1,$2,'3.20.57','3.20.57','isolated-postgres-test',$3::jsonb) returning id`, [cohort, creator, JSON.stringify({ version: "3.20.57" })])).rows[0].id;
@@ -95,11 +96,16 @@ try {
   process.env.NODE_ENV = "test";
   process.env.CFS_CI_DATABASE_ACCEPTANCE = "yes";
   process.env.CFS_CI_ADMIN_EMAILS = adminEmail;
+  const creatorToken = randomBytes(32).toString("base64url");
+  await target.query("insert into sessions(account_id,token_hash,expires_at) values($1,$2,now()+interval '10 minutes')", [creator, createHash("sha256").update(creatorToken).digest("hex")]);
+  const creatorList = await adminBetaTestSessions({ url: "/api/admin/creator-suite/beta-sessions", headers: { cookie: "cfs_session=" + creatorToken } });
+  assert.equal(creatorList.status, 403, "creator cannot access administrative beta session reports");
+  const anonymousList = await adminBetaTestSessions({ url: "/api/admin/creator-suite/beta-sessions", headers: {} });
+  assert.equal(anonymousList.status, 401, "anonymous caller cannot access administrative beta session reports");
   const adminToken = randomBytes(32).toString("base64url");
   const tokenHash = createHash("sha256").update(adminToken).digest("hex");
   await target.query("insert into sessions(account_id,token_hash,expires_at) values($1,$2,now()+interval '10 minutes')", [adminId, tokenHash]);
   const request = { url: "/api/admin/creator-suite/beta-sessions?limit=10", headers: { cookie: `cfs_session=${adminToken}` } };
-  const { adminBetaTestSessions, adminBetaTestSessionDetail } = await import("../src/beta-test-sessions.js");
   adminFunctionsUsed = true;
   const listing = await adminBetaTestSessions(request);
   assert.equal(listing.ok, true);
