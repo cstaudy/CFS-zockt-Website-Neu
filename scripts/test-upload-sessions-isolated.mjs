@@ -43,8 +43,9 @@ try {
   await applyMigrations(target, migrationFiles, loadMigrationSql);
   const ledger = Number((await target.query("select count(*) from schema_migrations")).rows[0].count);
   assert.equal(ledger, migrationFiles.length, "registered session and object journal schemas are present in the regular test ledger");
-  assert.equal(migrationFiles.at(-2), "037_resumable_upload_sessions.sql");
-  assert.equal(migrationFiles.at(-1), "042_upload_object_lifecycle.sql");
+  assert.equal(migrationFiles.at(-3), "037_resumable_upload_sessions.sql");
+  assert.equal(migrationFiles.at(-2), "042_upload_object_lifecycle.sql");
+  assert.equal(migrationFiles.at(-1), "043_beta_test_sessions.sql");
 
   const upgradeUrl = new URL(parsed.toString()); upgradeUrl.pathname = `/${upgradeDbName}`;
   upgrade = new Client({ connectionString: upgradeUrl.toString(), ssl, connectionTimeoutMillis: 5000 });
