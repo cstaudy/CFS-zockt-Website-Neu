@@ -52,7 +52,7 @@ try {
   assert.equal(retainedBefore, 3);
 
   // Apply only the new regular migration on top of the exact 38-entry baseline.
-  await applyMigrations(target, [migrationFiles.at(-1)], loadMigrationSql);
+  await applyMigrations(target, migrationFiles, loadMigrationSql);
   const upgraded = (await target.query("select name,checksum from schema_migrations order by name")).rows;
   assert.equal(upgraded.length, 39);
   assert.deepEqual(upgraded.slice(0, 38), baselineLedger, "all previous ledger names/checksums must remain unchanged");
