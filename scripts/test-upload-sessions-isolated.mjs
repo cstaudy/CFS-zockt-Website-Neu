@@ -51,7 +51,7 @@ try {
   upgrade = new Client({ connectionString: upgradeUrl.toString(), ssl, connectionTimeoutMillis: 5000 });
   await upgrade.connect();
   upgradePool = new Pool({ connectionString: upgradeUrl.toString(), ssl, max: 2, connectionTimeoutMillis: 5000 });
-  const previousFiles = migrationFiles.slice(0, -2);
+  const previousFiles = migrationFiles.slice(0, -3);
   await applyMigrations(upgrade, previousFiles, loadMigrationSql);
   assert.equal((await upgrade.query("select to_regclass('public.creator_upload_sessions') as relation")).rows[0].relation, null);
   const retainedAccount = (await upgrade.query("insert into accounts(email,display_name,role) values($1,'Retained migration fixture','creator') returning id", [`upload-upgrade-${process.pid}@invalid.local`])).rows[0].id;
