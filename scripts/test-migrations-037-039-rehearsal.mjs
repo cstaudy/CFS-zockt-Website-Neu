@@ -97,7 +97,7 @@ try {
   const newTables = await tables(target);
   const added = newTables.filter(n=>!oldTables.includes(n)).sort();
   assert.deepEqual(added,[...manifest.migrations.flatMap(m=>m.tables),"beta_test_sessions","beta_test_session_steps","creator_upload_object_writes"].sort());
-  assert.equal(newTables.length,oldTables.length+17);
+  assert.equal(newTables.length,oldTables.length+19);
   assert.deepEqual(await fingerprints(target,oldColumns),before);
   const fbDefault = (await target.query("select column_default from information_schema.columns where table_schema='public' and table_name='creator_public_visibility' and column_name='facebook_enabled'")).rows[0];
   assert.equal(fbDefault?.column_default,"false");
