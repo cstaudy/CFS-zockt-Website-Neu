@@ -48,7 +48,7 @@ try {
   const adminId = (await target.query("insert into accounts(email,password_hash,display_name,role,email_verified_at) values($1,'synthetic-fixture','Synthetic admin','admin',now()) returning id", [adminEmail])).rows[0].id;
   const cohort = (await target.query("insert into beta_cohorts(name,status,feature_key) values('Isolated beta migration 043','active',$1) returning id", [`website3:test:${nonce}`])).rows[0].id;
   await target.query("insert into beta_cohort_members(cohort_id,account_id,status) values($1,$2,'active')", [cohort, creator]);
-  const retainedBefore = (await target.query("select count(*)::int as accounts from accounts where id=any($1::uuid[])", [[creator, outsider, adminId]))).rows[0].accounts;
+  const retainedBefore = (await target.query("select count(*)::int as accounts from accounts where id=any($1::uuid[])", [[creator, outsider, adminId]])).rows[0].accounts;
   assert.equal(retainedBefore, 3);
 
   // Apply only the new regular migration on top of the exact 38-entry baseline.
