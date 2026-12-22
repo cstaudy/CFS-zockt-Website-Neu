@@ -51,7 +51,13 @@ const diagnostic=youtubeOAuthDiagnostic(req,new URL(expected),expected,{});
 assert.equal(diagnostic.callback_origin_match,true);
 assert.equal(JSON.stringify(diagnostic).includes(first.raw),false);
 const source=await readFile("src/youtube.js","utf8");
-assert.match(source,/createYouTubeTransaction/);
-assert.match(source,/consumeYouTubeTransaction/);
+if (source.includes("export const YOUTUBE_AUTHORIZATION_PAUSED = true")) {
+  const { startYouTube, finishYouTube } = await import("../src/youtube.js");
+  assert.equal((await startYouTube()).status, 503);
+  assert.equal((await finishYouTube()).status, 503);
+} else {
+  assert.match(source,/createYouTubeTransaction/);
+  assert.match(source,/consumeYouTubeTransaction/);
+}
 assert.doesNotMatch(source,/youtubeOAuthSetCookies/);
 console.log("YouTube server-side OAuth transaction contract PASS: PKCE, encryption, session/account binding, expiry, replay and parallel attempts.");

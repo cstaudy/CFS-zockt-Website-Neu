@@ -1,6 +1,5 @@
 import { getPool } from "./db.js";
-import { currentAccount, sessionFromRequest } from "./auth.js";
-import { createYouTubeTransaction, consumeYouTubeTransaction } from "./youtube-oauth-transactions.js";
+import { currentAccount } from "./auth.js";
 import { providerRequest, ProviderHttpError } from "./provider-http.js";
 import { redirectUri } from "./provider-oauth.js";
 import { requestOriginFor } from "./request-origin.js";
@@ -58,7 +57,7 @@ function logYouTubeOAuthDiagnostic(req, url, expectedRedirect, result, event = "
 
 export function youtubeConfigured() {
   try { youtubeRedirectUri(); } catch { return false; }
-  return Boolean(process.env.YOUTUBE_CLIENT_ID && process.env.YOUTUBE_CLIENT_SECRET && providerTokenEncryptionStatus().dedicated_key);
+  return Boolean(process.env.YOUTUBE_CLIENT_ID && process.env.YOUTUBE_CLIENT_SECRET && providerTokenEncryptionStatus().configured);
 }
 
 function normalizeToken(data) {
@@ -242,72 +241,15 @@ async function syncProjection(accountId, access, content) {
   } finally { client.release(); }
 }
 
-export async function startYouTube(req, res) {
-  const account = await currentAccount(req);
-  if (!account) return { error: "AUTHENTICATION_REQUIRED", status: 401 };
-  if (!youtubeConfigured()) return { error: "YOUTUBE_NOT_CONFIGURED", status: 503 };
-  const redirect = youtubeRedirectUri();
-  if (!youtubeOAuthOriginMatches(req, redirect)) {
-    logYouTubeOAuthDiagnostic(req, { pathname: String(req?.url || "").split("?")[0] }, redirect,
-      {}, "start_origin_mismatch");
-    return { error: "YOUTUBE_OAUTH_ORIGIN_MISMATCH", status: 409 };
-  }
-  const state = await createYouTubeTransaction(getPool(), { accountId: account.id, sessionToken: sessionFromRequest(req) });
-  const params = new URLSearchParams({ client_id: process.env.YOUTUBE_CLIENT_ID, redirect_uri: redirect, response_type: "code", scope: YOUTUBE_SCOPE, access_type: "offline", include_granted_scopes: "true", prompt: "consent", state: state.raw, code_challenge: state.challenge, code_challenge_method: "S256" });
-  res.writeHead(302, { location: `https://accounts.google.com/o/oauth2/v2/auth?${params}` });
-  res.end();
-}
-
-export async function finishYouTube(req, res, url) {
-  res.setHeader("Referrer-Policy", "no-referrer");
-  if (!youtubeConfigured()) return { error: "YOUTUBE_NOT_CONFIGURED", status: 503 };
-  if (!youtubeOAuthOriginMatches(req, youtubeRedirectUri()) || url.pathname !== new URL(youtubeRedirectUri()).pathname) {
-    return { error: "YOUTUBE_OAUTH_ORIGIN_MISMATCH", status: 409 };
-  }
-  const state = String(url.searchParams.get("state") || "");
-  const account = await currentAccount(req);
-  if (!account) return { error: "AUTHENTICATION_REQUIRED", status: 401 };
-  const verifier = await consumeYouTubeTransaction(getPool(), { accountId: account.id, sessionToken: sessionFromRequest(req), state });
-  if (!verifier) return { error: "YOUTUBE_OAUTH_STATE_INVALID", status: 400 };
-  const row = { account_id: account.id };
-  if (url.searchParams.has("error") || !url.searchParams.get("code")) return { error: "YOUTUBE_OAUTH_DENIED", status: 400 };
-  try {
-    const tokenResult = await providerRequest({
-      provider: "youtube",
-      endpoint: "token",
-      method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded", "cache-control": "no-cache" },
-      body: new URLSearchParams({ client_id: process.env.YOUTUBE_CLIENT_ID, client_secret: process.env.YOUTUBE_CLIENT_SECRET, code: String(url.searchParams.get("code")), grant_type: "authorization_code", redirect_uri: youtubeRedirectUri(), code_verifier: verifier })
-    });
-    const token = normalizeToken(tokenResult.data);
-    if (!token || !token.refresh_token) return { error: "YOUTUBE_TOKEN_EXCHANGE_FAILED", status: 502 };
-    const channel = await fetchOwnedChannel(token.access_token);
-    if (!channel) return { error: "YOUTUBE_CHANNEL_NOT_FOUND", status: 409 };
-    const content = await fetchYoutubeContent(token.access_token, { channel, maxResults: 6 });
-    const client = await getPool().connect();
-    try {
-      await client.query("begin");
-      await client.query(
-        `insert into youtube_connections(account_id,channel_id,channel_title,access_token_ciphertext,refresh_token_ciphertext,expires_at,scope,verified,authorization_required,updated_at)
-         values($1,$2,$3,$4,$5,now()+($6||' seconds')::interval,$7,true,false,now())
-         on conflict(account_id) do update set channel_id=excluded.channel_id,channel_title=excluded.channel_title,
-           access_token_ciphertext=excluded.access_token_ciphertext,refresh_token_ciphertext=excluded.refresh_token_ciphertext,
-           expires_at=excluded.expires_at,scope=excluded.scope,verified=true,authorization_required=false,updated_at=now()`,
-        [row.account_id, channel.id, channel.title || null, sealProviderToken(token.access_token), sealProviderToken(token.refresh_token), String(token.expires_in), scopeText(token.scope)]
-      );
-      await persistYoutubeProjection(client, row.account_id, channel, token.scope);
-      await client.query("commit");
-    } catch (error) {
-      await client.query("rollback").catch(() => {});
-      if (error?.code === "42P01") return { error: "YOUTUBE_SCHEMA_REQUIRED", status: 503 };
-      throw error;
-    } finally { client.release(); }
-    contentCache.delete(`${row.account_id}:6:first`);
-    res.writeHead(302, { location: "/pages/integrations.html?youtube=connected" });
-    res.end();
-  } catch (error) { return providerError(error, "YOUTUBE_TOKEN_EXCHANGE_FAILED"); }
-}
-
+export const YOUTUBE_AUTHORIZATION_PAUSED = true;
+ // Emergency rollback keeps existing connections readable while preventing
+ // authorization against the earlier cookie-based implementation.
+ export async function startYouTube() {
+   return { error: "YOUTUBE_AUTHORIZATION_PAUSED", status: 503 };
+ }
+ export async function finishYouTube() {
+   return { error: "YOUTUBE_AUTHORIZATION_PAUSED", status: 503 };
+ }
 export async function getYouTubeStatus(req) {
   const account = await currentAccount(req);
   if (!account) return { error: "AUTHENTICATION_REQUIRED", status: 401 };
