@@ -62,6 +62,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     instagram: boundedStatus("/api/creator/instagram/status"),
     facebook: boundedStatus("/api/creator/facebook/status")
   };
+  // Observe each request immediately, including failures, before individual
+  // card handlers consume the promises. One provider cannot block another.
+  const accountStatuses = Promise.allSettled(
+    ["tiktok", "twitch", "youtube", "instagram"].map(async provider =>
+      [provider, await initialStatus[provider]])
+  );
 
   const twitchLink = value => {
     try {
@@ -247,6 +253,28 @@ document.addEventListener("DOMContentLoaded", async () => {
     try {
       const caps = await initialStatus.capabilities;
       renderPlatformCapabilities(caps);
+      const { integrationAccountSummary } = await import("/assets/js/integration-summary.js");
+      const targets = { tiktok: "/pages/tiktok.html", twitch: "#twitchIntegrationCard", youtube: "#youtubeIntegrationCard", instagram: "#instagramIntegrationCard" };
+      for (const result of await accountStatuses) {
+        if (result.status !== "fulfilled") continue;
+        const [provider, data] = result.value;
+        const card = document.querySelector(`#platformCapabilitiesGrid [data-provider="${provider}"]`);
+        if (!card || !Object.hasOwn(targets, provider)) continue;
+        const summary = integrationAccountSummary(provider, data);
+        const section = document.createElement("div");
+        section.className = "provider-capability-account";
+        const info = document.createElement("p");
+        info.textContent = summary
+          ? `Konto: ${summary.identity || "nicht bestätigt"} · Berechtigungen: ${summary.scopes.join(", ") || "nicht dokumentiert"}${summary.error ? ` · Fehler: ${summary.error}` : ""}`
+          : "Kontostatus derzeit nicht prüfbar.";
+        section.append(info);
+        const action = document.createElement("a");
+        action.className = "btn ghost";
+        action.href = targets[provider];
+        action.textContent = "Verbindung verwalten";
+        section.append(action);
+        card.append(section);
+      }
       const oauth = Array.isArray(caps?.integrations?.oauth) ? caps.integrations.oauth : [];
       const twitch = oauth.find(item => item.provider === "twitch");
       if (twitch && twitchIntegrationStatus && !twitchIntegrationStatus.dataset.liveStatus) {

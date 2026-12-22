@@ -156,3 +156,10 @@ and the diagnostic-output incident. TikTok review remains after YouTube acceptan
 - Discord: öffentliche Einladung bestätigt, Widget nicht freigegeben. Vorhandene Entwickler-App im Portal gesichtet; Bot-/OAuth-Zuordnung und minimale Berechtigungen bleiben zu klären. CFScord bleibt separat.
 - Launcher: 26 lokale Tests und 5 Syntax-/Renderer-Prüfungen bestanden. OBS-Port 4455 ist nicht erreichbar; die aktiven Firewall-Ausnahmen konnten mangels Leserechten nicht vollständig geprüft werden. Keine Firewall- oder OBS-Freigabe geändert. PlayStation-Import benötigt ein autorisiertes Geräte-Pairing.
 - Production, bestehende Verbindungen und Daten wurden nicht verändert. Öffentliche Registrierung und Medienuploads bleiben geschlossen. Der alte Neon-Zugang bleibt bis zur gesonderten Freigabe und vollständigen Verbraucherprüfung aktiv.
+
+## Phase 3–5 – Umsetzung 23.12.2026
+
+- Integration Center: Kontoname, bekannte erteilte Lese-Berechtigungen und bereinigte Fehler werden aus bestehenden geschützten Statusantworten ergänzt. Bestehende Verwaltungsaktionen bleiben verlinkt. Provider-Status bleibt bei Fehlern unbekannt.
+- Creator Dashboard: Projektübersicht lädt weitere Seiten. Widgets, Szenen und Universal-Bundles lassen sich über ihre kontogebundenen Editorpfade öffnen. Für andere Werkzeugtypen bleibt der Einstieg zum Werkzeug erhalten.
+- Design Studio: Der bestehende Universal Builder und eingebettete Widget-Editor bleiben erhalten. Kontogebundene Markenprofile speichern Farben und Schrift über die vorhandenen Creator-Einstellungen. Einzelne Eigenschaften lassen sich ausdrücklich auswählen; Änderungen an Bundles erfolgen erst beim Speichern. Versionskonflikte werden abgelehnt.
+- Neue Tests prüfen erlaubte Datenfelder, Profilvalidierung, Kontentrennung und Versionskonflikte mit einem synthetischen Speicheradapter. `npm run check` bestand im separaten Arbeitsbaum. Echte authentifizierte Browserabnahme und Deployment stehen aus.

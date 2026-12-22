@@ -75,11 +75,48 @@ export async function creatorSettings(req,body=null){
   const pool=getPool(),entitlements={plan:account.plan||"free",admin:account.admin===true};
   if(body===null){const row=await getSettings(pool,account.id);return {ok:true,settings:row?.settings||{},updated_at:row?.updated_at||null,entitlements};}
   if(!object(body?.settings))return fail("INVALID_SETTINGS",400);
-  if(own(body.settings,"creator_setup"))return fail("USE_CREATOR_SETUP_API",409);
+  if(own(body.settings,"creator_setup")||own(body.settings,"brand_profiles"))return fail("USE_CREATOR_SETTINGS_API",409);
   // Preserve the reserved setup namespace on ordinary settings replacement.
   const result=await changeSettings(pool,account.id,current=>({settings:{...body.settings,
-    ...(own(current,"creator_setup")?{creator_setup:current.creator_setup}:{})}}));
+    ...(own(current,"creator_setup")?{creator_setup:current.creator_setup}:{}),
+    ...(own(current,"brand_profiles")?{brand_profiles:current.brand_profiles}:{})}}));
   return result.error?result:{ok:true,settings:result.row.settings,updated_at:result.row.updated_at,entitlements};
 
 
+}
+
+export function normalizeBrandProfiles(value){
+  if(!Array.isArray(value)||value.length>10)return null;
+  const ids=new Set(), fonts=["Inter","system-ui","Arial","Verdana","Trebuchet MS"];
+  const result=[];
+  for(const p of value){
+    if(!object(p)||Object.keys(p).some(k=>!["id","name","accent","text_color","background","font_family"].includes(k))||
+      typeof p.id!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(p.id)||ids.has(p.id)||
+      typeof p.name!=="string"||!p.name.trim()||p.name.trim().length>80||!fonts.includes(p.font_family)||
+      ![p.accent,p.text_color,p.background].every(v=>typeof v==="string"&&/^#[0-9a-f]{6}$/i.test(v)))return null;
+    ids.add(p.id);result.push({id:p.id,name:p.name.trim(),accent:p.accent,text_color:p.text_color,background:p.background,font_family:p.font_family});
+  }
+  return result;
+}
+function brandView(settings={}){
+  const present=own(settings,"brand_profiles"),profiles=present?normalizeBrandProfiles(settings.brand_profiles):[];
+  return {profiles:profiles||[],version:present?createHash("sha256").update(JSON.stringify(settings.brand_profiles)).digest("hex"):null,valid:profiles!==null};
+}
+export async function creatorBrandProfiles(req,body=null){
+  const account=await currentAccount(req);if(!account)return fail("AUTHENTICATION_REQUIRED",401);
+  const pool=getPool();
+  if(body===null)return {ok:true,...brandView((await getSettings(pool,account.id))?.settings||{})};
+  return saveCreatorBrandProfiles(pool,account.id,body);
+}
+export async function saveCreatorBrandProfiles(pool,accountId,body){
+  if(typeof accountId!=="string"||!accountId)return fail("AUTHENTICATION_REQUIRED",401);
+  if(!object(body)||Object.keys(body).length!==2||!own(body,"profiles")||!own(body,"expected_version")||
+    !(body.expected_version===null||(typeof body.expected_version==="string"&&/^[0-9a-f]{64}$/.test(body.expected_version))))return fail("INVALID_BRAND_PROFILES",400);
+  const profiles=normalizeBrandProfiles(body.profiles);if(!profiles)return fail("INVALID_BRAND_PROFILES",400);
+  const result=await changeSettings(pool,accountId,current=>{
+    const previous=brandView(current);
+    if(!previous.valid||previous.version!==body.expected_version)return fail("BRAND_PROFILE_VERSION_CONFLICT",409);
+    return {settings:{...current,brand_profiles:profiles}};
+  });
+  return result.error?result:{ok:true,...brandView(result.row.settings)};
 }
