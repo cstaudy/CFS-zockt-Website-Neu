@@ -22,6 +22,8 @@ export const migrationFiles = [
   '042_upload_object_lifecycle.sql', '043_beta_test_sessions.sql', '044_youtube_oauth_transactions.sql'
 ];
 
-export function loadMigrationSql(file) {
-  return readFile(join(root, 'migrations', file), 'utf8');
+export async function loadMigrationSql(file) {
+  // Git checkout line endings differ between Windows and Linux. The ledger
+  // always hashes the repository's LF SQL, matching the Linux deployment.
+  return (await readFile(join(root, 'migrations', file), 'utf8')).replace(/\r\n/g, '\n');
 }

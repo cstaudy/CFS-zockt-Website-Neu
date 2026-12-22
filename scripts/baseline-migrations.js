@@ -3,6 +3,7 @@ import { baselineMigrations } from '../src/migration-runner.js';
 import { loadMigrationSql } from '../src/migrations.js';
 import { legacyBaselineFiles } from '../src/legacy-baseline-files.js';
 import { assertHistoricalBaselineShape } from '../src/legacy-schema-shape.js';
+import { assertManualMigrationIntent, assertMigrationTarget } from '../src/release-migration-guard.js';
 
 if (process.env.CONFIRM_MIGRATION_BASELINE !== 'yes' ||
     process.env.CONFIRM_VERIFIED_DATABASE_BACKUP !== 'yes' ||
@@ -11,10 +12,12 @@ if (process.env.CONFIRM_MIGRATION_BASELINE !== 'yes' ||
 }
 
 try {
+  await assertManualMigrationIntent();
   const pool = getPool();
   if (!pool) throw new Error('DATABASE_URL fehlt.');
   const client = await pool.connect();
   try {
+    await assertMigrationTarget(client);
     // Fail closed before any baseline DDL or ledger writes, including if a
     // required old column was manually changed but CREATE TABLE IF NOT EXISTS
     // would otherwise silently ignore the mismatch.

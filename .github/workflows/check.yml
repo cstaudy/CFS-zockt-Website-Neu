@@ -41,6 +41,8 @@ jobs:
           command -v ffmpeg
           command -v ffprobe
       - run: npm run check
+      - name: Release migration and maintenance guards
+        run: npm run test:release-guards
       - name: YouTube OAuth transactions on isolated PostgreSQL 18 with synthetic provider
         env:
           CFS_YOUTUBE_OAUTH_PG_TEST: 'yes'

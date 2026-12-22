@@ -12,6 +12,7 @@ import { access, readFile, stat } from "node:fs/promises";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { closeDatabase, databaseCheck, getPool } from "./src/db.js";
+import { maintenanceEnabled, maintenanceBlocks, maintenancePayload, maintenanceReadyPayload } from "./src/maintenance-mode.js";
 import { oauthStateCleanupEnabled, startOAuthStateCleanup } from "./src/oauth-state-cleanup.js";
 import { currentAccount, login, logout, register, cookie, sessionCookieName, requestPasswordReset, resetPassword, updateProfile, changePassword, listSessions, logoutAll, exportAccount, deleteAccount } from "./src/auth.js";
 import { accountAccessView } from "./src/admin-access.js";
@@ -436,6 +437,10 @@ async function handle(req, res) {
   res.setHeader("x-request-id", id);
   const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
   const method = req.method || "GET";
+  if (maintenanceEnabled() && maintenanceBlocks(url.pathname)) {
+    res.setHeader("retry-after", "300");
+    return json(res, 503, maintenancePayload());
+  }
 
   const isRateLimitExempt = url.pathname === "/api/health" || url.pathname === "/api/ready" ||
     url.pathname === "/api/webhooks/twitch/eventsub" || /\/api\/auth\/(?:tiktok|twitch|youtube|instagram|facebook)\/callback$/.test(url.pathname);
@@ -602,6 +607,7 @@ async function handle(req, res) {
   if (url.pathname === "/api/creator/twitch/sync" && method === "POST") { const result=await syncTwitch(req); return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result); }
 
   if (url.pathname === "/api/ready" && ["GET", "HEAD"].includes(method)) {
+    if (maintenanceEnabled()) return json(res, 200, maintenanceReadyPayload(process.env, version));
     const database = await databaseCheck();
     const ready = database.connected;
     return json(res, ready ? 200 : 503, { ok: ready, status: ready ? "ready" : database.configured ? "database_unavailable" : "waiting_for_database", checks: { configuration: true, database }, version });
@@ -620,6 +626,7 @@ async function handle(req, res) {
   }
 
   if (url.pathname === "/api/public/status" && ["GET", "HEAD"].includes(method)) {
+    if (maintenanceEnabled()) return json(res, 200, { ok: true, service: "cfs-zockt", status: "maintenance" });
     // Public status reports real account-store readiness, not a synthetic green light.
     // Do not expose database connection strings or internal errors to visitors.
     const database = await databaseCheck();
