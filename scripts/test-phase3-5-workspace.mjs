@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { integrationAccountSummary } from "../assets/js/integration-summary.js";
 import { normalizeBrandProfiles, saveCreatorBrandProfiles } from "../src/creator-settings.js";
+import { discordBotStatus } from "../src/discord-bot-status.js";
+import { providerEndpoint } from "../src/provider-http.js";
 
 const profile = { id: "123e4567-e89b-42d3-a456-426614174000", name: " CFS ", accent: "#11aaff", text_color: "#ffffff", background: "#001122", font_family: "Inter" };
 assert.equal(normalizeBrandProfiles([profile])[0].name, "CFS");
@@ -34,4 +36,16 @@ assert.deepEqual(settings.get("account-b"), { other: true });
 assert.equal((await saveCreatorBrandProfiles(pool, "account-a", { profiles: [], expected_version: null })).status, 409);
 assert.equal((await saveCreatorBrandProfiles(pool, "account-a", { profiles: [], expected_version: saved.version })).ok, true);
 assert.equal((await saveCreatorBrandProfiles(pool, "missing", { profiles: [], expected_version: null })).status, 401);
+const discordEnv = { DISCORD_BOT_READ_ENABLED: "yes", DISCORD_GUILD_ID: "123456", DISCORD_BOT_TOKEN: "synthetic-test-only" };
+assert.equal((await discordBotStatus({}, () => { throw Error("must not call"); })).state, "not_configured");
+const discord = await discordBotStatus(discordEnv, async request => {
+  assert.equal(request.endpoint, "guild");
+  assert.equal(request.search.guild_id, "123456");
+  return { data: { id: "123456", name: "Community", approximate_member_count: 7, approximate_presence_count: 2, private: "omitted" } };
+});
+assert.deepEqual(discord, { ok: true, state: "verified", guild: { name: "Community", approximate_members: 7, approximate_online: 2 } });
+assert.equal((await discordBotStatus(discordEnv, async () => ({ data: { id: "999999", name: "Other" } }))).state, "unavailable");
+assert.equal((await discordBotStatus(discordEnv, async () => { throw { status: 403 }; })).state, "authorization_required");
+assert.equal(providerEndpoint("discord", "guild", { guild_id: "123456" }).search, "?with_counts=true");
+assert.throws(() => providerEndpoint("discord", "guild", { guild_id: "../other" }));
 console.log("Phase 3–5 account summaries, brand validation and project handoff contracts: PASS");

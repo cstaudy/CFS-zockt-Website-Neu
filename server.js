@@ -46,6 +46,7 @@ import { startYouTube, finishYouTube, youtubeConfigured, getYouTubeStatus, getYo
 import { startInstagram, finishInstagram, instagramConfigured, getInstagramStatus, getInstagramContent, disconnectInstagram, syncInstagram, getInstagramVisibility, setInstagramVisibility, publicInstagram } from "./src/instagram.js";
 import { startFacebook, finishFacebook, facebookConfigured, getFacebookStatus, getFacebookContent, disconnectFacebook, syncFacebook, getFacebookVisibility, setFacebookVisibility, publicFacebook } from "./src/facebook.js";
 import { discordPublicConfigured, publicDiscordCommunity } from "./src/discord-public.js";
+import { discordBotStatus } from "./src/discord-bot-status.js";
 import { builderState, saveBundle, renameBundle, deleteBundle } from "./src/universal-builder.js";
 import { listDevices, getDeviceLink, confirmDevice, revokeDevice, registerDevice, launcherHeartbeat } from "./src/launcher.js";
 import { listToolProjects, getToolProject, saveToolProject, deleteToolProject, listClips, createClip, updateClip, deleteClip, orderClips } from "./src/tool-projects.js";
@@ -668,6 +669,10 @@ async function handle(req, res) {
     return json(res, 200, await publicFacebook());
   }
 
+  if (url.pathname === "/api/admin/discord/bot-status" && method === "GET") {
+    const admin=await requireAdmin(req);if(admin.error)return json(res,admin.status,{error:admin.error});
+    return json(res,200,await discordBotStatus());
+  }
   if (url.pathname === "/api/public/discord" && ["GET", "HEAD"].includes(method)) {
     return json(res, 200, await publicDiscordCommunity());
   }

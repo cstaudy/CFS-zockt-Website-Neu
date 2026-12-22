@@ -221,6 +221,21 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
         card.append(featureNote, featureList);
       }
+      if (p.provider === "discord" && me.admin === true) {
+        const check = document.createElement("button");
+        check.type = "button"; check.className = "btn ghost"; check.textContent = "Bot-Zugriff prüfen";
+        const result = document.createElement("p"); result.setAttribute("role", "status");
+        check.addEventListener("click", async () => {
+          check.disabled = true;
+          try {
+            const data = await boundedStatus("/api/admin/discord/bot-status");
+            result.textContent = data.state === "verified" ? `${data.guild.name} · Mitglieder ca. ${data.guild.approximate_members ?? "unbekannt"} · Online ca. ${data.guild.approximate_online ?? "unbekannt"}`
+              : data.state === "not_configured" ? "Bot-Lesezugriff ist deaktiviert oder nicht konfiguriert." : "Bot-Zugriff nicht bestätigt. Bitte Serverzuordnung und Berechtigung prüfen.";
+          } catch { result.textContent = "Bot-Status derzeit nicht prüfbar."; }
+          finally { check.disabled = false; }
+        });
+        card.append(check, result);
+      }
       grid.append(card);
     }
     status.textContent = "Status aus gespeicherten Kontodaten; keine Live- oder Publishing-Freigabe bestätigt.";
