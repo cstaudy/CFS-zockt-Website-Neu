@@ -61,6 +61,10 @@ assert.deepEqual(gate({ NODE_ENV: "development", CFS_MEDIA_UPLOADS_ENABLED: "fal
   "an explicit disable switch closes local media writes");
 assert.deepEqual(gate({ NODE_ENV: "production", CFS_RELEASE_MODE: "yes" }), { persistentUploadsConfigured: false, mediaUploadsEnabled: false },
   "release mode must disable uploads when persistence is not configured");
+assert.deepEqual(gate({ NODE_ENV: "production" }), { persistentUploadsConfigured: false, mediaUploadsEnabled: false },
+  "production must default to the protected release gate");
+assert.deepEqual(gate({ NODE_ENV: "test", RENDER: "true" }), { persistentUploadsConfigured: false, mediaUploadsEnabled: false },
+  "hosted services must default to the protected release gate");
 assert.deepEqual(gate({ NODE_ENV: "production", CFS_RELEASE_MODE: "yes", CFS_MEDIA_UPLOADS_ENABLED: "true", ASSET_STORAGE_PERSISTENCE_VERIFIED: "yes" }), { persistentUploadsConfigured: false, mediaUploadsEnabled: false },
   "operator flag cannot override an unconfigured storage target");
 assert.deepEqual(gate({ NODE_ENV: "production", CFS_RELEASE_MODE: "yes", CFS_MEDIA_UPLOADS_ENABLED: "true", ASSET_STORAGE_PERSISTENCE_VERIFIED: "yes", ASSET_UPLOAD_PERSISTENCE_CONFIRMED: "yes" }), { persistentUploadsConfigured: true, mediaUploadsEnabled: true },
