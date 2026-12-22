@@ -14,6 +14,9 @@ on:
       - 'src/upload-write.js'
       - 'src/assets.js'
       - 'src/user-media.js'
+      - 'src/migrations.js'
+      - 'src/release-migration-guard.js'
+      - 'scripts/migrate.js'
 
 permissions:
   contents: read
