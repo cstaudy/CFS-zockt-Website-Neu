@@ -37,6 +37,7 @@ import { getPublicWidget } from "./src/widget-output.js";
 import { listAssets, uploadAsset, updateAsset, deleteAsset } from "./src/assets.js";
 import { createPackage, listPackages, listShopCatalog, listPublicShopCatalog, getTechnicalShopProduct, convertBundle } from "./src/packages.js";
 import { startTikTok, finishTikTok, tiktokConfigured, getTikTokStatus, getTikTokContent, disconnectTikTok, syncTikTok, publicTikTokVideos, clearTikTokCaches } from "./src/tiktok.js";
+import { startTikTokReview, finishTikTokReview, reviewCallbackSelected, readTikTokReview, disconnectTikTokReview, tiktokReviewAvailable } from "./src/tiktok-review.js";
 import { startTwitch, finishTwitch, twitchConfigured, getTwitchStatus, getTwitchContent, disconnectTwitch, syncTwitch } from "./src/twitch.js";
 import { getPlayStationState, getPlayStationVisibility, importPlayStationGames, previewPlayStationImport, publicPlayStationState, setPlayStationVisibility, syncPlayStationFromLauncher } from "./src/playstation.js";
 import { publicGamesFromPlayStation } from "./src/public-games.js";
@@ -555,7 +556,11 @@ async function handle(req, res) {
     if (result?.error) return json(res, result.status || 500, { error: result.error });
     return;
   }
-  if (["/api/auth/tiktok/callback", "/auth/tiktok/callback"].includes(url.pathname) && method === "GET") { const result=await finishTikTok(req,res,url); if(result?.error)return json(res,result.status,{error:result.error,message:result.detail}); return; }
+  if (["/api/auth/tiktok/callback", "/auth/tiktok/callback"].includes(url.pathname) && method === "GET") { const result=await (url.pathname === "/api/auth/tiktok/callback" && reviewCallbackSelected(req,url) ? finishTikTokReview(req,res,url) : finishTikTok(req,res,url)); if(result?.error)return json(res,result.status,{error:result.error,message:result.detail}); return; }
+  if (url.pathname === "/api/integrations/tiktok/review/start" && method === "GET") { const result=await startTikTokReview(req,res); if(result?.error)return json(res,result.status,{error:result.error}); return; }
+  if (url.pathname === "/api/integrations/tiktok/review/availability" && method === "GET") return json(res,200,{available:await tiktokReviewAvailable(req)});
+  if (url.pathname === "/api/integrations/tiktok/review/content" && method === "GET") { const result=await readTikTokReview(req,url.searchParams.get("cursor")); return json(res,result.error ? result.status : 200,result); }
+  if (url.pathname === "/api/integrations/tiktok/review/disconnect" && method === "POST") { if (!req.headers.origin || !requestOriginAllowed(req)) return json(res,403,{error:"CSRF_ORIGIN_REQUIRED"}); const result=await disconnectTikTokReview(req); return json(res,result.error ? result.status : 200,result); }
   if (url.pathname === "/api/integrations/youtube/start" && method === "GET") { const result = await startYouTube(req, res); if (result?.error) return json(res, result.status || 500, { error: result.error }); return; }
   if (["/api/auth/youtube/callback", "/auth/youtube/callback"].includes(url.pathname) && method === "GET") { const result = await finishYouTube(req,res,url); if(result?.error)return json(res,result.status,{error:result.error}); return; }
   if (url.pathname === "/api/integrations/instagram/start" && method === "GET") { const result = await startInstagram(req, res); if (result?.error) return json(res, result.status || 500, { error: result.error }); return; }

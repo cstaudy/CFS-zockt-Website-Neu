@@ -278,3 +278,23 @@ Commerce-Bestandteile bleiben geschützt.
 | RESPONSIVE-0144 | Admin-Grids bei 1280/1024/768/390 px | `assets/css/admin-creators.css`, Browserreport | GETESTET / BEHOBEN | manuelle Tastatur- und Screenreaderabnahme |
 | PRIVACY-0144 | Browserartefakte ohne Betreiberadresse | redigierter JSON-Report, keine kontobezogenen Adminbilder | GETESTET | keine echte PII in Abnahmeartefakten |
 | PLAN-015 | Gemeinsame Gesamtabnahme | `docs/operations/AUFTRAG_15_GEMEINSAME_GESAMTABNAHME.md` | VORBEREITET | gesonderte Durchführung und Freigabe |
+## Phase 3 – Plattformanbindungen (22.12.2026)
+
+Ausgangspunkt ist Production-Commit `fbcc9dd715a1f633f1c74c6cda2f2270baf6109e`. Die Arbeiten liegen in einem separaten Branch. Es wurde kein Deployment durchgeführt.
+
+| Plattform | Nachweis / verbleibender Schritt |
+|---|---|
+| TikTok | Separater, standardmäßig gesperrter Review-Pfad mit eigener verschlüsselter Verbindung, Eigentümer- und Sitzungsbindung, einmaligem State sowie separater Erneuerung. PostgreSQL-18.6-Test mit simuliertem Provider bestanden. Echte Sandbox-Autorisierung steht für diesen neuen Code noch aus. Bestehende Live-Verbindung bleibt unberührt. |
+| Twitch | Produktionsdienst enthält OAuth-Variablennamen. Im geöffneten Entwicklerportal waren localhost und Staging als Redirects eingetragen. Zuordnung zum Production-Client und Freigabe des zusätzlichen Production-Redirects noch erforderlich. |
+| Discord | Öffentliche Einladung/Widget über vorhandenen öffentlichen Adapter. Eine Guild-ID ist kein Bot-Token. Tatsächlicher öffentlicher Widget-Zugriff und Einladung gesondert prüfen; kein Discord-Login eingeführt. |
+| Instagram / Facebook | Code für lesende OAuth-Anbindung vorhanden. Im Dienst wurden keine direkten Meta-Client-Variablennamen gefunden. Verknüpfte Gruppen und Meta-App-Zuordnung bleiben zu prüfen. Anmeldung im Meta-Portal erforderlich. |
+| PlayStation | Import über autorisierten, gepaarten Launcher vorgesehen. Kein Zugriff auf private PSN-Daten über erfundene API. Geräte-Pairing und realer Import offen. |
+| OBS / Launcher | Geräte- und OBS-Statuspfade vorhanden. Reale lokale Kopplung und Bestätigung durch Betreiber stehen aus. Keine Firewall-Regeln geändert. |
+
+### TikTok-Review-Konfiguration
+
+Migration 045 ist additiv und muss vor einem freigegebenen Deployment im manuellen Migrationsverfahren angewendet werden. Die Variablen `TIKTOK_REVIEW_ENABLED` (standardmäßig aus), `TIKTOK_REVIEW_CLIENT_KEY`, `TIKTOK_REVIEW_CLIENT_SECRET`, `TIKTOK_REVIEW_OWNER_ACCOUNT_ID`, `TIKTOK_REVIEW_REDIRECT_URI` und der bestehende dedizierte `PROVIDER_TOKEN_KEY` sind erforderlich. Der Redirect muss exakt `https://cfs-zockt.de/api/auth/tiktok/callback` sein. Sandbox- und Live-Client-Key müssen verschieden sein. Werte werden ausschließlich über geschützte Provider-/Render-Verfahren gesetzt. Der Eigentümer sieht die Review-Aktionen nach Aktivierung auf der TikTok-Seite. Lokales Trennen entfernt nur die Review-Zuordnung; eine mögliche TikTok-Freigabe bleibt beim Anbieter bestehen.
+
+Für die Online-Abnahme sind echte Zustimmung des Sandbox-Testkontos, vier Scopes, Profil, Statistik, Videos, Pagination, Token-Erneuerung und Wiederanmeldung zu prüfen. Keine echten Provider-Daten wurden im lokalen Test vorgetäuscht. Offizielle Referenzen sind https://developers.tiktok.com/docs/en/add-a-sandbox und https://developers.tiktok.com/docs/en/login-kit-manage-user-access-tokens.
+
+Production bleibt bis zur gesonderten Freigabe unverändert. Registrierung und Medienuploads bleiben geschlossen. Vor Rollout sind Backup, manuelle Migration 045, Rollback mit Schema-Kompatibilität und CI zu bestätigen. Alte Neon-Zugänge erst nach nachgewiesener Verbrauchertrennung und separater Widerrufsfreigabe sperren.

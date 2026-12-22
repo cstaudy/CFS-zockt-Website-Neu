@@ -25,7 +25,8 @@ assert.deepEqual(pendingLegacyUpgradeFiles, [
   "037_resumable_upload_sessions.sql",
   "042_upload_object_lifecycle.sql",
   "043_beta_test_sessions.sql",
-  "044_youtube_oauth_transactions.sql"
+  "044_youtube_oauth_transactions.sql",
+  "045_tiktok_review_connections.sql"
 ]);
 assert.deepEqual([...legacyBaselineFiles, ...pendingLegacyUpgradeFiles], migrationFiles);
 
