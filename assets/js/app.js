@@ -385,7 +385,7 @@ function initAccessibilityBaseline() {
       skip.className = "skip-link cfs-skip-link";
       skip.href = `#${main.id}`;
       skip.textContent = "Zum Hauptinhalt springen";
-      document.body.prepend(skip);
+      (document.querySelector("header") || document.body).prepend(skip);
     }
   }
 
@@ -489,13 +489,13 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!nav.id) nav.id = `cfs-mobile-nav-${index + 1}`;
     button.setAttribute("aria-controls", nav.id);
     button.setAttribute("aria-expanded", String(nav.classList.contains("open")));
-    button.setAttribute("aria-label", "Navigation öffnen");
+    button.setAttribute("aria-label", "MENÜ – Navigation öffnen");
 
     const setOpen = open => {
       nav.classList.toggle("open", open);
       button.classList.toggle("is-open", open);
       button.setAttribute("aria-expanded", String(open));
-      button.setAttribute("aria-label", open ? "Navigation schließen" : "Navigation öffnen");
+      button.setAttribute("aria-label", open ? "MENÜ – Navigation schließen" : "MENÜ – Navigation öffnen");
       button.textContent = open ? "SCHLIESSEN" : "MENÜ";
       if (!open) nav.querySelectorAll("details[open]").forEach(detail => detail.removeAttribute("open"));
     };

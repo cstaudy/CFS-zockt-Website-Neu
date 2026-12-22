@@ -1,0 +1,94 @@
+/* Shared, scoped workbench tokens for the two creator editors currently being aligned. */
+body[data-cfs-r113-studio="1"],
+body.cfs-website-studio,
+body.creator-workspace[data-cfs-product-v199="1"],
+body.sm-app {
+  --cfs-workbench-bg: #07101f;
+  --cfs-workbench-surface: #0e1a2b;
+  --cfs-workbench-raised: #132238;
+  --cfs-workbench-border: #263a53;
+  --cfs-workbench-text: #e8f1fb;
+  --cfs-workbench-muted: #9aacc2;
+  --cfs-workbench-accent: #22d3ff;
+  --cfs-workbench-focus: #8be8ff;
+  color: var(--cfs-workbench-text);
+  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  font-synthesis: none;
+}
+
+body.sm-app {
+  --sm-bg: var(--cfs-workbench-bg);
+  --sm-panel: var(--cfs-workbench-surface);
+  --sm-border: var(--cfs-workbench-border);
+  --sm-text: var(--cfs-workbench-text);
+  --sm-muted: var(--cfs-workbench-muted);
+  --sm-accent: var(--cfs-workbench-accent);
+  --sm-blue: #8bdcff;
+}
+
+body[data-cfs-r113-studio="1"] .ws-editor-appbar,
+body[data-cfs-r113-studio="1"] .ws-editor-panel,
+body.sm-app .sm-library,
+body.sm-app .sm-workspace,
+body.sm-app .sm-settings {
+  border-color: var(--cfs-workbench-border);
+}
+
+body[data-cfs-r113-studio="1"] .ws-editor-appbar,
+body[data-cfs-r113-studio="1"] .ws-editor-panel,
+body.sm-app .sm-library,
+body.sm-app .sm-settings {
+  background-color: var(--cfs-workbench-surface);
+}
+
+body[data-cfs-r113-studio="1"] :is(button, input, select, textarea, a):focus-visible,
+body.cfs-website-studio :is(button, input, select, textarea, a):focus-visible,
+body.creator-workspace[data-cfs-product-v199="1"] :is(button, input, select, textarea, a):focus-visible {
+  outline: 2px solid var(--cfs-workbench-focus);
+  outline-offset: 2px;
+}
+
+body[data-cfs-r113-studio="1"] :is(input, select, textarea),
+body.cfs-website-studio :is(input, select, textarea),
+body.creator-workspace[data-cfs-product-v199="1"] :is(input, select, textarea),
+body.sm-app :is(input:not([type="checkbox"]):not([type="range"]):not([type="color"]), select, textarea) {
+  border-color: var(--cfs-workbench-border);
+  color: var(--cfs-workbench-text);
+}
+
+body[data-cfs-r113-studio="1"] :is(h1, h2, h3),
+body.cfs-website-studio :is(h1, h2, h3),
+body.creator-workspace[data-cfs-product-v199="1"] :is(h1, h2, h3) {
+  font-family: inherit;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+body[data-cfs-r113-studio="1"] :is(button, input, select, textarea),
+body.cfs-website-studio :is(button, input, select, textarea),
+body.creator-workspace[data-cfs-product-v199="1"] :is(button, input, select, textarea) {
+  font-family: inherit;
+}
+
+body[data-cfs-r113-studio="1"] :is(button, a),
+body.cfs-website-studio :is(button, a),
+body.creator-workspace[data-cfs-product-v199="1"] :is(button, a) {
+  touch-action: manipulation;
+}
+
+body.sm-app .sm-btn.sm-primary,
+body.sm-app .sm-live-dot {
+  border-color: #168cad;
+  background-color: var(--cfs-workbench-accent);
+}
+
+@media (max-width: 720px) {
+  body.sm-app .sm-header {
+    gap: 12px;
+  }
+
+  body.sm-app .sm-stage-toolbar,
+  body.sm-app .sm-preview-footer {
+    flex-wrap: wrap;
+  }
+}

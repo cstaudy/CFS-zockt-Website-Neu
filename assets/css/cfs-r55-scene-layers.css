@@ -20,3 +20,6 @@
 .cfs-r55-actions button:disabled{opacity:.25;cursor:not-allowed}
 .cfs-r55-help,.cfs-r55-empty{font-size:11px;line-height:1.45;color:#a5bccc;margin:8px 2px 0}
 @media(max-width:520px){.cfs-r55-list{max-height:225px}.cfs-r55-row{padding:4px}.cfs-r55-actions button{min-width:28px;height:31px}.cfs-r55-subtitle{font-size:9px}}
+
+.scene-group-actions,.scene-align-actions{display:grid;gap:5px;margin-top:8px;grid-template-columns:repeat(2,minmax(0,1fr))}.scene-align-actions{grid-template-columns:repeat(3,minmax(0,1fr))}.scene-group-actions .btn,.scene-align-actions .btn{min-width:0;padding:7px 5px;font-size:10px;line-height:1.2}.scene-group-actions .btn:disabled,.scene-align-actions .btn:disabled{opacity:.42;cursor:not-allowed}
+@media(max-width:520px){.scene-group-actions .btn,.scene-align-actions .btn{font-size:9px;padding:8px 3px}}

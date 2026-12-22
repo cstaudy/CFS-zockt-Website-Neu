@@ -1,0 +1,6 @@
+Auftrag 14.6.2 – Wiederherstellungsmanifest (SHA-256)
+
+streamdesigns-14.6.2-originalbestand.zip C9B9E8CB119C88A58563F89452E7B5AE874A16197B3F4B776A5358730A5997FF
+STREAMDESIGNS_VOLLSTAENDIGKEITSMATRIX_BEFORE_14_6_2.csv E2651E6F7431097FEA14904791DE078E1B456F57CE2985A69E3226D53F4086D7
+
+Die Dateien sind historische Sicherungen und werden nicht von der aktiven Website geladen.

@@ -37,8 +37,7 @@ body.cfs-r111-atmosphere :is(.site-header,.creator-site-header,.sm-header){
    The copy sits on a deliberately dark left-hand reading zone. */
 body.cfs-r111-atmosphere.public-home .gaming-hero{
   background:
-    linear-gradient(90deg,rgba(2,10,23,.96) 0%,rgba(3,15,32,.86) 37%,rgba(3,13,29,.49) 69%,rgba(2,8,19,.44) 100%),
-    url('/assets/img/brand/cfs-site-background-r110.webp') center 43% / cover no-repeat!important;
+    linear-gradient(90deg,rgba(2,10,23,.96) 0%,rgba(3,15,32,.86) 37%,rgba(3,13,29,.49) 69%,rgba(2,8,19,.44) 100%)!important;
   border-bottom:1px solid rgba(64,164,225,.21)!important;
 }
 body.cfs-r111-atmosphere.public-home .gaming-hero::before{
@@ -103,8 +102,7 @@ body.cfs-r111-atmosphere :is(a,button,summary):focus-visible{
   }
   body.cfs-r111-atmosphere.public-home .gaming-hero{
     background:
-      linear-gradient(180deg,rgba(2,10,23,.90),rgba(2,10,23,.77) 55%,rgba(2,10,23,.84)),
-      url('/assets/img/brand/cfs-site-background-r110.webp') 50% 28% / auto 570px no-repeat!important;
+      linear-gradient(180deg,rgba(2,10,23,.90),rgba(2,10,23,.77) 55%,rgba(2,10,23,.84))!important;
   }
   body.cfs-r111-atmosphere.public-home .r104-hero-mark{opacity:0!important;
     top:6%!important;right:-21%!important;width:88vw!important;}

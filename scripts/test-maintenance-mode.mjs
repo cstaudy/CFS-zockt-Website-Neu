@@ -10,7 +10,9 @@ assert.equal(maintenanceEnabled({ CFS_MAINTENANCE_MODE: "TRUE" }), true);
 assert.equal(maintenanceEnabled({ CFS_MAINTENANCE_MODE: "false" }), false);
 assert.equal(maintenanceAllows("/api/health"), true);
 assert.equal(maintenanceAllows("/api/ready"), true);
-assert.equal(maintenanceAllows("/api/integrations/status"), true);
+assert.equal(maintenanceAllows("/api/integrations/status"), false);
+assert.equal(maintenanceBlocks("/api/auth/youtube/callback"), true);
+assert.equal(maintenanceBlocks("/auth/youtube/callback"), true);
 assert.equal(maintenanceAllows("/api/public/status"), true);
 assert.equal(maintenanceAllows("/api/account/me"), false);
 assert.equal(maintenanceAllows("/api/launcher/jobs"), false);
@@ -32,7 +34,8 @@ assert.deepEqual(maintenanceReadyPayload({}, "test"), {
   version: "test"
 });
 assert.match(startScript, /maintenanceEnabled/);
-assert.match(startScript, /process\.env\.DATABASE_URL && !maintenanceEnabled\(\)/);
+assert.match(startScript, /hostedRelease\(\) && !maintenanceEnabled\(\)/);
+assert.doesNotMatch(startScript, /import\(["']\.\/migrate\.js["']\)/);
 const maintenanceGate = serverScript.indexOf("if (maintenanceEnabled() && maintenanceBlocks(url.pathname))");
 const healthRoute = serverScript.indexOf('if (url.pathname === "/api/health"');
 const readyRoute = serverScript.indexOf('if (url.pathname === "/api/ready"');

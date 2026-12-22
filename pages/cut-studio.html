@@ -17,6 +17,7 @@
   <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
   <link rel="stylesheet" href="/assets/css/cfs-brand-v198.css" data-cfs-brand-v198>
   <link rel="stylesheet" href="/assets/css/cfs-product-v199.css" data-cfs-product-v199>
+  <link rel="stylesheet" href="/assets/css/cfs-core-product-v1.css?v=1">
 <link rel="stylesheet" href="/assets/css/cfs-workspace-v205.css">
 <link rel="stylesheet" href="/assets/css/cfs-guide-v5.css">
 <link rel="stylesheet" href="/assets/css/cfs-help-v6.css">
@@ -44,12 +45,17 @@
   <script src="/assets/js/cfs-r116-studio.js?v=R116" defer></script>
   <link rel="stylesheet" href="/assets/css/cfs-r138-navigation.css?v=R138" data-cfs-r138>
   <link rel="stylesheet" href="/assets/css/cfs-r168-product.css?v=R168" data-cfs-product-brand="R168">
+  <link rel="stylesheet" href="/assets/css/cfs-reference-system.css?v=5">
+  <link rel="stylesheet" href="/assets/css/cfs-studio-workbench.css?v=3">
+<link rel="stylesheet" href="/assets/css/cut-timeline-editor.css">
+  <link rel="stylesheet" href="/assets/css/media-upload-status.css?v=rc2">
+  <script src="/assets/js/media-upload-status.js?v=rc2" defer></script>
 </head>
 <body data-cfs-r113-studio="1" data-cfs-r108-view="cut-studio" data-cfs-product-v199="1" data-cfs-brand-v192="1" data-cut-mode="quick" class="cfs-r6-ui cfs-r7-ui creator-workspace cfs-r111-atmosphere" data-cfs-brand-v198="1">
 <header class="site-header creator-site-header">
   <div class="container header-inner creator-header-inner">
     <a class="creator-brand cfs-neon-brand" href="/pages/dashboard.html" aria-label="cfs_zockt Creator Suite Dashboard">
-      <img class="cfs-neon-brand-logo creator-brand-logo" src="/assets/img/brand/cfs-zockt-logo.png" alt="cfs_zockt">
+      <img class="cfs-neon-brand-logo creator-brand-logo" src="/assets/img/brand/cfs-zockt-mark-clean.png" alt="cfs_zockt">
       <span>CREATOR SUITE</span>
     </a>
     <button class="mobile-toggle creator-mobile-toggle" data-mobile-toggle id="mobileNavToggle" type="button">MENÜ</button>
@@ -182,8 +188,8 @@
           <div class="cut-section-head"><div><span>SCHRITT 3</span><h3>Ton & Musik</h3><p>Optional. Aktiviere nur, was du wirklich brauchst. Dateien werden später lokal im Launcher zugeordnet.</p></div><strong class="cut-section-badge optional">OPTIONAL</strong></div>
           <div class="cut-audio-quick-grid">
             <article class="cut-audio-quick-card"><div><b>Originalton</b><small>Ton aus deinem Stream-Video</small></div><label><span>ORIGINALTON</span><select id="cutSourceMute"><option value="false">An</option><option value="true">Stumm</option></select></label></article>
-            <article class="cut-audio-quick-card"><div><b>Musik</b><small>Eine Musikspur unter den Reel-Export legen</small></div><label><span>MUSIK</span><select id="cutMusicEnabled"><option value="false">Aus</option><option value="true">Aktiv</option></select></label><label><span>DATEINAME</span><input id="cutMusicName" maxlength="240" placeholder="z. B. background.mp3"></label></article>
-            <article class="cut-audio-quick-card"><div><b>Voiceover</b><small>Gesprochene Spur über den Clip legen</small></div><label><span>VOICEOVER</span><select id="cutVoiceEnabled"><option value="false">Aus</option><option value="true">Aktiv</option></select></label><label><span>DATEINAME</span><input id="cutVoiceName" maxlength="240" placeholder="z. B. voiceover.wav"></label></article>
+            <article class="cut-audio-quick-card"><div><b>Musik</b><small>Eine Musikspur unter den Reel-Export legen</small></div><label><span>MUSIK</span><select id="cutMusicEnabled"><option value="false">Aus</option><option value="true">Aktiv</option></select></label><label><span>MEDIENBIBLIOTHEK</span><select id="cutMusicAsset"><option value="">Keine Bibliotheksdatei gewählt</option></select></label><label><span>DATEINAME / REFERENZ</span><input id="cutMusicName" maxlength="240" placeholder="z. B. background.mp3"></label></article>
+            <article class="cut-audio-quick-card"><div><b>Voiceover</b><small>Gesprochene Spur über den Clip legen</small></div><label><span>VOICEOVER</span><select id="cutVoiceEnabled"><option value="false">Aus</option><option value="true">Aktiv</option></select></label><label><span>MEDIENBIBLIOTHEK</span><select id="cutVoiceAsset"><option value="">Keine Bibliotheksdatei gewählt</option></select></label><label><span>DATEINAME / REFERENZ</span><input id="cutVoiceName" maxlength="240" placeholder="z. B. voiceover.wav"></label></article>
             <article class="cut-audio-quick-card"><div><b>Automatisches Ducking</b><small>Musik wird leiser, sobald Voiceover läuft</small></div><label><span>DUCKING</span><select id="cutDuckingEnabled"><option value="false">Aus</option><option value="true">Aktiv</option></select></label></article>
           </div>
 
@@ -272,6 +278,12 @@
           </div>
           <div class="cut-export-check" aria-label="Exportplan prüfen"><div><strong>Export-Check vor dem Launcher</strong><p>Prüft markierte Clip-Grenzen, Quellnamen und zugeordnete Audio-Dateinamen. Kein Ersatz für eine echte Codec- und Ergebnisprüfung im Launcher.</p></div><button type="button" class="btn" id="cutCheckExport">Exportplan prüfen</button><div id="cutExportCheckResult" role="status" aria-live="polite">Noch keine Prüfung gestartet.</div></div>
           <section class="cut-r39-quality" aria-label="Technische Bildqualität vor dem Export"><div class="cut-r39-title"><h4>Bildqualität prüfen</h4><button class="btn" id="cutR39Inspect" type="button">Aktualisieren</button></div><div id="cutR39Quality" role="status" aria-live="polite">Qualitätsdaten werden vorbereitet.</div></section>
+          <details class="panel" id="cutTimelineEditor">
+            <summary>Mehrspur-Timeline</summary>
+            <p>Optionaler lokaler Export. Medien werden im Launcher anhand ihrer Schlüssel ausgewählt. Szenen und Widgets benötigen ein lokal gerendertes PNG, JPEG oder WebP.</p>
+            <label><input type="checkbox" data-timeline-enable> Mehrspur-Timeline verwenden</label>
+            <div data-timeline-body hidden></div>
+          </details>
           <div class="cut-job-create"><button class="btn primary" id="queueCutExport">EXPORT IM LAUNCHER VORBEREITEN</button><span>Es wird nur ein sicherer Arbeitsauftrag erstellt. Deine Video- und Audiodateien bleiben lokal.</span></div>
         </section>
       </div>
@@ -293,11 +305,10 @@
 <div class="cut-toast" id="cutToast" hidden></div>
 <script src="/assets/js/app.js"></script>
 <script src="/assets/js/cut-audition-clock.js"></script>
-<script src="/assets/js/cut-studio.js"></script>
+<script src="/assets/js/cut-timeline-editor.js"></script><script src="/assets/js/cut-studio.js"></script><script src="/assets/js/cfs-cut-audio-library.js"></script>
 <script src="/assets/js/cfs-creator-ux-v189.js"></script>
 <script src="/assets/js/cfs-product-v199.js" defer></script>
 <script src="/assets/js/cfs-help-v6.js" defer></script><script src="/assets/js/cfs-guide-v5.js" defer></script><script src="/assets/js/cfs-guide-journeys.js" defer></script><script src="/assets/js/cfs-workspace-v205.js" defer></script>
 <script src="/assets/js/cut-preview-core-v32063.js" defer></script><script src="/assets/js/cut-local-preview.js" defer></script><script src="/assets/js/cfs-r39-cut-quality.js?v=R39" defer></script>  <script src="/assets/js/cfs-r33-studio-focus.js?v=R33" defer></script>
 </body>
 </html>
-

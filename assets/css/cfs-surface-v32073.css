@@ -111,7 +111,6 @@ body.cfs-r6-ui {
 .cfs-r6-ui .integration-group{border-color:var(--cfs-r6-line)}
 .cfs-r6-ui .creator-nav-more-menu{z-index:130}
 .cfs-r6-ui :is(.gaming-btn,.btn,.sm-btn,.cfs-r6-shop-shortcuts>a,.cfs-r6-entry-card,.cfs-r6-suite-grid>a):focus-visible{outline:3px solid #70dfff!important;outline-offset:3px}
-.cfs-r6-ui :is(#originalDesigns,#shopDiscovery,#shopDownloadCenter,#shopDesignAssistant,#aiGeneratedDesigns){scroll-margin-top:100px}
 @media (max-width:1100px){
   .cfs-r6-ui .site-header :is(.gaming-brand,.cfs-public-brand,.creator-brand) img{width:155px!important}
   .cfs-r6-ui .site-header :is(.gaming-brand,.cfs-public-brand,.creator-brand)>small{display:none}

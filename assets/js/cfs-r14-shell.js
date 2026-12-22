@@ -4,13 +4,13 @@
   const path = location.pathname.toLowerCase();
   const supported = new Set([
     '/', '/index.html', '/pages/shop.html', '/pages/dashboard.html',
-    '/pages/creator-suite.html','/pages/admin.html','/pages/design-vorschau.html',
+    '/pages/creator-suite.html','/pages/admin.html',
     '/pages/admin-creators.html','/pages/widget-studio.html','/pages/stream-studio.html',
     '/pages/universal-builder.html','/pages/integrations.html','/pages/settings.html',
-    '/pages/setup.html','/pages/cfs-ai.html','/pages/cut-studio.html',
+    '/pages/setup.html','/pages/cut-studio.html',
     '/pages/launcher-download.html','/pages/merch.html','/pages/login.html',
     '/pages/account.html','/pages/support.html','/pages/games.html',
-    '/pages/original-design.html','/pages/scene-studio.html','/pages/roadmap.html',
+    '/pages/scene-studio.html','/pages/roadmap.html',
     '/pages/stream-maker.html','/pages/editor.html','/pages/launcher.html',
     '/pages/tiktok.html','/pages/launcher-connect.html','/pages/system-check.html',
     '/pages/obs-setup.html'
@@ -44,7 +44,7 @@
   const inner = node('div', 'cfs-r14-top-inner');
   // R83 logo correction: the genuine CFS symbol is the only visible header brand.
   // Accessible naming stays on the link, not as extra visual text.
-  const brand = node('a', 'r14-mark cfs-r83-logo-only');
+  const brand = node('a', 'r14-mark');
   brand.href = '/';
   brand.setAttribute('aria-label', 'CFS Zockt – Startseite');
   const logo = document.createElement('img');
@@ -53,10 +53,11 @@
   logo.width = 48;
   logo.height = 48;
   brand.append(logo);
+  brand.append(node('span', 'r14-wordmark', 'cfs_zockt'));
 
   const menu = node('details', 'cfs-r23-menu');
   const summary = node('summary', '', 'Menü');
-  summary.setAttribute('aria-label', 'Hauptnavigation öffnen');
+  summary.setAttribute('aria-label', 'Menü – Hauptnavigation öffnen');
   const links = node('nav','cfs-r14-links');
   links.setAttribute('aria-label','Hauptnavigation');
   const add = (label, href, extraClass = '') => {
@@ -101,7 +102,7 @@
   const breakpoint = window.matchMedia('(max-width: 760px)');
   const adapt = () => {
     menu.open = !breakpoint.matches;
-    summary.setAttribute('aria-label', breakpoint.matches ? 'Hauptnavigation öffnen' : 'Hauptnavigation');
+    summary.setAttribute('aria-label', breakpoint.matches ? 'Menü – Hauptnavigation öffnen' : 'Menü – Hauptnavigation');
   };
   adapt();
   if (breakpoint.addEventListener) breakpoint.addEventListener('change',adapt);
@@ -132,6 +133,10 @@
     if (!data?.authenticated) return;
     dashboard.hidden = false;
     login.href = '/pages/account.html';login.textContent = 'Konto';
-    if (data.admin === true) admin.hidden = false;
+    if (data.account?.admin === true) admin.hidden = false;
+    if (path === '/pages/admin.html') {
+      const logout = document.querySelector('.creator-site-header [data-logout]');
+      if (logout) { logout.textContent = 'Abmelden'; account.append(logout); }
+    }
   }).catch(() => {});
 })();

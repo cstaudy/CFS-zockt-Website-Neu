@@ -1,65 +1,27 @@
-# Verbindliche Codex-Anweisungen fuer CFS Zockt Website 3
+# VERBINDLICHE CODEX-ANWEISUNGEN – CFS ZOCKT WEBSITE 3
 
-## Projektgrenzen
+## Bevor du irgendeinen Code änderst
+1. Lies diese Datei, `CODEX_START_HIER.md` und `codex_handover/CODEX_AUFTRAG_KOPIEREN.md` vollständig.
+2. Betrachte die Bilder `codex_handover/referenzbilder/01_startseite.png` bis `06_admin_bereich.png` und die echten Markenassets in `codex_handover/brand/`. Nur diese Bilder sind visuelle Freigaben; keine neue Bildsuche als Ersatz.
+3. Lies den vorhandenen Architektur- und Versionsvergleich sowie `codex_handover/FEATURE_ENTSCHEIDUNGSMATRIX.csv`.
+4. Inventarisiere die laufende Anwendung, ihre URLs/Seiten, APIs und Funktionen. Prüfe die Start- und Testbefehle, ohne produktive Datenbanken oder Konten zu verändern.
 
-- Ausschliesslich dieses Repository bearbeiten.
-- Haushaltsapp und CFScord vollstaendig ausschliessen.
-- Keine Produktionsumschaltung, produktiven Datenbankaenderungen, Loeschungen,
-  Force-Pushes oder Sicherheitsumgehungen ohne ausdrueckliche Freigabe.
-- Geheimnisse, Passwoerter, Tokens, Dumps und private Schluessel niemals in Git,
-  Chat, Quellcode oder Diagnoseprotokollen speichern oder ausgeben.
+## Master-Regel
+**Alle Quellcodedateien an dieser Projektwurzel gehören zur AKTUELLEN WEBSITE 3.** Verwende sie als einzigen Master. Ältere ZIPs unter `_codex_sources/` sind ausschließlich Vergleichsquellen, nie zur pauschalen Überschreibung. Kein blindes Mergen und keine neue Website parallel neben der bestehenden aufbauen.
 
-## Arbeitsueberwachung und Wiederherstellung
+**Projektgrenze:** CFS Zockt Website 3 und die separate Haushalts-App sind eigenständige Projekte. Projektfremde Haushalts-App-Komponenten, Datenmodelle, APIs, Abhängigkeiten oder Assets dürfen nicht ohne ausdrückliche Freigabe in dieses Repository übernommen werden. Bei unklarer Herkunft bleibt der Bestandteil erhalten, wird als unklar dokumentiert und nicht unkontrolliert gelöscht.
 
-Vor, waehrend und nach jeder Aufgabe ist der Arbeitszustand aktiv zu pruefen:
+## Selektive Feature-Übernahme
+Nur fehlende, zum Produkt passende und technisch sichere Funktionen aus alten Versionen übernehmen. Zuerst auf bereits vorhandene Entsprechungen prüfen; bei Duplikaten die bestehende Funktion verbessern statt eine zweite Implementierung zu schaffen. Für jedes Feature Ziel, Nutzen, Risiken, Abhängigkeiten, Entscheidung und Tests in `codex_handover/FEATURE_ENTSCHEIDUNGSMATRIX.csv` bzw. einem Ergebnisbericht dokumentieren. Keine ungeprüften OBS-/Launcher-Desktopfunktionen als funktionierende Websitefeatures ausweisen.
 
-1. Repository, Branch, HEAD, Remote-Tracking-Stand und Arbeitsbaum pruefen.
-2. Nach Abbruch, Timeout, Sitzungsende oder fehlgeschlagener Dateioperation
-   offene Prozesse, Lockdateien, temporare Dateien und unvollstaendige Artefakte
-   suchen.
-3. `git status`, relevante Diffs, Index/Commit-Zustand und `git diff --check`
-   ausfuehren. Bestehende Benutzeränderungen nicht blind ueberschreiben.
-4. Dateiänderungen auf Vollstaendigkeit, Parsefehler, leere/trunkierte Dateien
-   und widerspruechliche Zwischenstaende pruefen.
-5. Backup-Dateien nur als erfolgreich behandeln, wenn Dump, Manifest, Hash-
-   Vergleich und die vorgesehene Restore-Pruefung erfolgreich sind.
-6. Fehlgeschlagene oder unvollstaendige Sicherungen niemals automatisch als
-   gueltig weiterverwenden; vorhandene Artefakte nicht unkontrolliert loeschen.
-7. Nach jeder Reparatur passende Syntax-, Funktions- und Regressionstests
-   ausfuehren und das Ergebnis nachvollziehbar dokumentieren.
-8. Offene Arbeiten, Blockaden, erwartete Eingaben und den sicheren Fortsetzungs-
-   punkt in einem Bericht oder der passenden Projektdokumentation festhalten.
+## Verbindliche Optik
+Nutze die sechs freigegebenen Designbilder in `codex_handover/referenzbilder/` als Layout-/Stilreferenz, die Originaldateien aus `codex_handover/brand/` für rundes CFS-Logo und Berg-/See-Hintergrund. Dunkles Marineblau, Cyan und Weiß; klare matte Typografie, wenig Glow; gemeinsames responsives Designsystem. Bestehende Funktionen erhalten. Betrachte Mockup-Zahlen und -Spiele als Illustrationen, nicht als echte Daten. Twitch sichtbar integrieren; keine Discord-OAuth-Anmeldung.
 
-## Git- und Aenderungsregeln
+## Streamdesigns
+Die vorgefertigten Streamdesignpakete, der 31er-/16er-/496er-Katalog, Vorschauen und zugehörige Shop-/Importangebote sind durch Auftrag 14.6.2 verbindlich aus dem aktuellen Projektumfang entfernt. Das separate Archiv unter `docs/operations/archives/` ist ausschließlich historische Sicherung und darf nicht wieder als aktives Angebot eingebunden werden. Stream Studio, Widget Studio, Scene Studio, Cut Studio, Audio Studio, Stream Maker, Universal Builder, Creator Editor, eigene Medien, eigene Overlays und eigene Widgets bleiben erhalten. Keine neuen vorgefertigten Designpakete oder erfundenen Originalmotive einbauen.
 
-- In kleinen, nachvollziehbaren Aenderungen arbeiten.
-- Vor Commit und Push nur den beabsichtigten Diff aufnehmen.
-- Gepruefte Aenderungen mit aussagekraeftigem Commit sichern.
-- Ausschliesslich normale Pushes auf die vorgesehene Branch verwenden.
-- Keine destruktiven Git-Befehle wie `reset --hard` oder Force-Push.
-- Temporäre Abhaengigkeiten und Testdateien nach der Pruefung entfernen, sofern
-  sie nicht Teil des Projekts sind; dabei keine Benutzerdateien loeschen.
+## Ausführungsprozess und Übergabe
+Erstelle zunächst eine Baseline, Tests und Plan; arbeite in kleinen, nachvollziehbaren Änderungen; nach jeder Änderung testen; danach echte Screenshots der laufenden Seiten mit den Referenzen vergleichen. Bei nicht konfigurierten externen APIs oder DB nur `blocked`/`ungetestet` melden. Geheimnisse nie ausgeben/einchecken, keine Datenbank zurücksetzen, keine produktiven Migrationen ohne Prüfung. Liefere genaue Liste der Änderungen/Übernahmen, Tests, offene Risiken/Abhängigkeiten, Screenshots und Rollback-Pfad. Details stehen in `codex_handover/CODEX_AUFTRAG_KOPIEREN.md`.
 
-## Datenbank- und Backup-Sicherheit
-
-- Produktionszugangsdaten nur ueber geschuetzte lokale Eingaben verarbeiten.
-- PostgreSQL-Backups ausserhalb von Git und OneDrive auf nachweislich geschuetz-
-  tem lokalen Speicher ablegen.
-- `verify-full`, System-CA-Pruefung und BitLocker-Schutz nicht abschwaechen.
-- SHA-256-Manifest zwingend erzeugen und vor jeder Restore-Pruefung validieren.
-- Restore nur in einer leeren, isolierten, nicht produktiven Datenbank.
-- Keine `DROP DATABASE`, `--clean`, Datenbank-Resets oder produktiven Schreib-
-  zugriffe als Teil einer Sicherungspruefung.
-- Bei nicht verifizierbarem Schutzstatus oder unklarer Datenlage abbrechen und
-  den Zustand als BLOCKED melden.
-
-## Website-Master und Qualitaet
-
-- Die Dateien an der Projektwurzel sind der aktuelle Website-Master.
-- Vor Codeaenderungen Architektur-, Handover- und relevante Referenzdokumente
-  pruefen; keine alten ZIP-Quellen blind uebernehmen.
-- Bestehendes CFS-Logo, Markenassets, Standarddesign und responsive Verhalten
-  erhalten.
-- Keine erfundenen Integrationszustaende, Statistiken oder Originaldesigns.
-- Externe APIs und Datenbanken nur als PASS melden, wenn sie tatsaechlich
-  verifiziert wurden; sonst BLOCKED oder UNGETESTET dokumentieren.
+## Repository-Hygiene
+Ändere die Dateien in dieser Wurzel statt Kopien in `codex_handover/` oder `_codex_sources/`. Die Unterordner dienen als Referenzen. Trage Quelländerungen nicht in alte ZIPs ein. Vermeide `.env`-Secrets im Repository.

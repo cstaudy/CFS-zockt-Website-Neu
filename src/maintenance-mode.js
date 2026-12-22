@@ -1,13 +1,7 @@
 const allowedDuringMaintenance = new Set([
   "/api/health",
   "/api/ready",
-  "/api/integrations/status",
   "/api/public/status"
-]);
-
-const blockedNonApiCallbacks = new Set([
-  "/auth/tiktok/callback",
-  "/auth/twitch/callback"
 ]);
 
 export function maintenanceEnabled(env = process.env) {
@@ -21,7 +15,7 @@ export function maintenanceAllows(pathname) {
 export function maintenanceBlocks(pathname) {
   const path = String(pathname || "");
   if (path.startsWith("/api/")) return !maintenanceAllows(path);
-  return blockedNonApiCallbacks.has(path);
+  return path.startsWith("/auth/") || path === "/auth";
 }
 
 export function maintenanceReadyPayload(env = process.env, version = "local") {

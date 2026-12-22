@@ -2,7 +2,7 @@
 (()=>{'use strict';
 const sections=[
   {label:'Dashboard',href:'/pages/dashboard.html',paths:['dashboard.html']},
-  {label:'Meine Tools',href:'/pages/creator-suite.html',paths:['creator-suite.html','universal-builder.html','widget-studio.html','stream-maker.html','scene-studio.html','editor.html','cut-studio.html','audio-studio.html','games.html','shop.html','shop-product.html','launcher.html','cfs-ai.html']},
+  {label:'Meine Tools',href:'/pages/creator-suite.html',paths:['creator-suite.html','universal-builder.html','widget-studio.html','stream-maker.html','scene-studio.html','editor.html','cut-studio.html','audio-studio.html','games.html','shop.html','shop-product.html','launcher.html']},
   {label:'Streams & Content',href:'/pages/stream-studio.html',paths:['stream-studio.html','tiktok.html','integrations.html','obs-setup.html']},
   {label:'Community',href:'/#community',paths:[]},
   {label:'Account',href:'/pages/account.html',paths:['account.html','settings.html','setup.html','launcher-connect.html','technical-status.html']}

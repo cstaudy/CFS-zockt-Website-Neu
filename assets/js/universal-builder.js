@@ -2,13 +2,13 @@
 "use strict";
 const app=document.getElementById("builderApp");if(!app)return;
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>Array.from(r.querySelectorAll(s));
-const state={data:null,step:"design",design:null,platforms:["obs"],widgetPlatform:"obs",elements:[],activeId:null,format:"landscape",bundleId:null,bundleVersion:null,showAllDesigns:false,saving:false,exporting:false,lastError:null,lastExportError:null};
+const state={data:null,step:"design",design:null,platforms:["obs"],widgetPlatform:"obs",elements:[],widgetRefs:[],activeId:null,format:"landscape",bundleId:null,bundleVersion:null,showAllDesigns:false,saving:false,exporting:false,lastError:null,lastExportError:null};
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
 const clone=value=>JSON.parse(JSON.stringify(value));
 // R68: the core owns persisted design, selection and stage; UIs subscribe to changes.
 // R94: bounded, local-only edit history. Never roll back a server bundle version.
 const undoState={states:[],index:-1,restoring:false,lastKind:'',lastAt:0};
-function editSnapshot(){return JSON.stringify({design:state.design,platforms:state.platforms,elements:state.elements,settings:state.data?.settings||{},activeId:state.activeId});}
+function editSnapshot(){return JSON.stringify({design:state.design,platforms:state.platforms,elements:state.elements,widgetRefs:state.widgetRefs,settings:state.data?.settings||{},activeId:state.activeId});}
 function resetHistory(){undoState.states=[editSnapshot()];undoState.index=0;undoState.lastKind='';undoState.lastAt=0;}
 function historyStatus(){return {canUndo:undoState.index>0,canRedo:undoState.index>=0&&undoState.index<undoState.states.length-1};}
 function notifyChange(kind){
@@ -31,7 +31,7 @@ function travelHistory(delta){
  const index=undoState.index+delta;if(!state.data||index<0||index>=undoState.states.length)return false;
  const saved=JSON.parse(undoState.states[index]);undoState.restoring=true;
  try{
-  state.design=saved.design;state.platforms=clone(saved.platforms);state.elements=clone(saved.elements);
+  state.design=saved.design;state.platforms=clone(saved.platforms);state.elements=clone(saved.elements);state.widgetRefs=clone(saved.widgetRefs||[]);
   state.data.settings=clone(saved.settings);state.activeId=state.elements.some(x=>x.id===saved.activeId)?saved.activeId:state.elements.at(-1)?.id||null;
   undoState.index=index;undoState.lastKind='';renderDesigns();renderPlatforms();renderWidgetPlatform();renderWidgets();renderContent();renderPreview();
  }finally{undoState.restoring=false;}
@@ -57,7 +57,7 @@ function expireBuilderSession(){
  if(!state.data)return;
  // Preserve a sanitized pending draft before clearing the authenticated view.
  window.dispatchEvent(new CustomEvent('cfs:builder-session-ending'));
- state.data=null;state.elements=[];state.activeId=null;state.bundleId=null;state.bundleVersion=null;
+ state.data=null;state.elements=[];state.widgetRefs=[];state.activeId=null;state.bundleId=null;state.bundleVersion=null;
  state.platforms=['obs'];state.widgetPlatform='obs';undoState.states=[];undoState.index=-1;
  for(const id of ['ubSavedBundles','ubAssetShelf','ubStage','ubWidgetGrid','ubContentList']){
   const el=document.getElementById(id);if(el)el.replaceChildren();
@@ -68,13 +68,14 @@ function expireBuilderSession(){
 async function readApiResponse(response,fallback){
  let data;
  try{data=await response.json();}catch{data=null;}
+ const validSuccess=window.CFSApiResponseContract?.validSuccess(response,data)===true;
  if(!response.ok){
   if(response.status===401)expireBuilderSession();
   throw friendlyApiError(response.status,data,fallback);
  }
  // A broken proxy may answer 200 with HTML, an empty JSON document or
  // {ok:false}. Do not mistake any of those for a valid empty design list.
- if(!data||typeof data!=='object'||Array.isArray(data)||data.ok!==true)
+ if(!validSuccess)
   throw new Error('Ungültige Serverantwort. Vorhandene Designs wurden nicht überschrieben. Bitte erneut versuchen.');
  return data;
 }
@@ -99,7 +100,7 @@ function readableError(error){
  if(error instanceof TypeError)return new Error("Keine Netzwerkverbindung. Dein Entwurf bleibt im Editor; bitte Verbindung prüfen und erneut versuchen.");
  return error instanceof Error?error:new Error(String(error||"Unbekannter Fehler"));
 }
-function config(){return{design_key:state.design,platforms:state.platforms,elements:clone(state.elements),settings:clone(state.data.settings||{})};}
+function config(){return{design_key:state.design,platforms:state.platforms,elements:clone(state.elements),widget_refs:state.widgetRefs.map(ref=>ref.widget_id),settings:clone(state.data.settings||{})};}
 // R70: portable backups are explicit data-only documents. Never serialize private URLs, tokens or asset IDs.
 const PORTABLE_SCHEMA="cfs-creator-design-v1";
 const PORTABLE_TYPES=new Set(["starting","pause","ending","offline","countdown","schedule","social_bar","ticker","sponsor","camera_frame","panels","text","image","counter","goal","alert","chat","event_feed"]);
@@ -196,7 +197,7 @@ function stageMarkup(model=stageModel(),assetUrl=url=>url){
   const width=val(x.size?.width,dimension[0])/dimension[0]*100,height=val(x.size?.height,dimension[1])/dimension[1]*100;
   return ` style="left:${left}%;top:${top}%;width:${width}%;height:${height}%"`;
  };
- return `<div class="ub-stage-bg"></div><div class="ub-stage-channel">${esc(s.channel_name||"CFS ZOCKT")}</div><div class="ub-stage-title">${esc(String(d.label||"Design").toUpperCase())} · ${esc(items.length?"STREAM BUNDLE":"DEIN STREAM")}</div>${items.map(x=>{const src=x.source_url?assetUrl(x.source_url):"";if(x.type==="image"&&x.source_key==="original_design_png")return `<div class="ub-stage-item ub-original-layer" data-ub-type="image" data-ub-id="${esc(x.id)}"${itemPosition(x)}>${src?`<img src="${esc(src)}" class="ub-stage-asset" alt="${esc(x.label)}">`:""}</div>`;if(x.source_key==='r92_manual_goal'){
+ return `<div class="ub-stage-bg"></div><div class="ub-stage-channel">${esc(s.channel_name||"CFS ZOCKT")}</div><div class="ub-stage-title">${esc(String(d.label||"Design").toUpperCase())} · ${esc(items.length?"STREAM BUNDLE":"DEIN STREAM")}</div>${items.map(x=>{const src=x.source_url?assetUrl(x.source_url):"";if(x.source_key==='r92_manual_goal'){
  const target=Math.max(1,Math.min(1000000000,Math.round(Number(x.goal)||1)));
  const current=Math.max(0,Math.min(target,Math.round(Number(x.metric)||0)));
  const percent=Math.round(current/target*10000)/100;
@@ -225,19 +226,20 @@ function renderStageInto(stage,model=stageModel()){
 function renderMiniPreview(){const el=$("#ubMiniPreview");el.innerHTML='<div class="ub-stage cfs-r67-stage"></div>';renderStageInto(el.firstElementChild);}
 function renderPreview(){renderStageInto($("#ubStage"));$("#ubExportElements").textContent=`${state.elements.length} Elemente`;$("#ubExportPrice").textContent=priceLabel(state.elements.length);$("#ubBundleName").value=$("#ubBundleName").value||"Mein Creator Bundle";renderSavedBundles();}
 function renderSavedBundles(){const list=$("#ubSavedBundles"),rows=state.data.bundles||[];list.innerHTML=rows.length?`<small>GESPEICHERTE BUNDLES</small>`+rows.slice(0,5).map(x=>`<article><strong>${esc(x.name)}</strong><button data-load-bundle="${esc(x.id)}">ÖFFNEN</button></article>`).join(""):"";$$('[data-load-bundle]',list).forEach(b=>b.onclick=()=>loadBundle(b.dataset.loadBundle));}
-function applyBundle(row){state.bundleId=row.id;state.bundleVersion=row.version;state.design=row.design_key;state.platforms=clone(row.platforms||["obs"]);state.widgetPlatform=state.platforms[0]||"obs";state.elements=clone(row.elements||[]);state.activeId=state.elements.at(-1)?.id||null;state.data.settings=clone(row.settings||{});renderDesigns();renderPlatforms();renderWidgetPlatform();renderWidgets();setStep("preview");message(`„${row.name}“ geladen.`);$("#ubBundleName").value=row.name;notifyChange("open");}
+function applyBundle(row){state.bundleId=row.id;state.bundleVersion=row.version;state.design=row.design_key;state.platforms=clone(row.platforms||["obs"]);state.widgetPlatform=state.platforms[0]||"obs";state.elements=clone(row.elements||[]);state.widgetRefs=clone(row.widget_refs||[]);state.activeId=state.elements.at(-1)?.id||null;state.data.settings=clone(row.settings||{});renderDesigns();renderPlatforms();renderWidgetPlatform();renderWidgets();setStep("preview");message(`„${row.name}“ geladen.`);$("#ubBundleName").value=row.name;notifyChange("open");}
 async function loadBundle(id){const row=(state.data.bundles||[]).find(x=>x.id===id);if(row)applyBundle(row);}
 function resetBundle(){
  if(state.saving)return;
  if(state.elements.length&&!window.confirm("Neues Bundle starten? Nicht gespeicherte Änderungen gehen verloren. Gespeicherte Bundles bleiben erhalten."))return;
- state.bundleId=null;state.bundleVersion=null;state.elements=[];state.activeId=null;
+ state.bundleId=null;state.bundleVersion=null;state.elements=[];state.widgetRefs=[];state.activeId=null;
  const name=$("#ubBundleName");if(name)name.value="Mein Creator Bundle";
  renderDesigns();renderWidgets();renderContent();setStep("design");notifyChange("clear");message("Neues leeres Bundle. Bestehende gespeicherte Bundles bleiben erhalten.");
 }
 async function saveBundle(){
  if(state.saving)return;
- if(!state.elements.length||state.elements.length>24){message("Zum Speichern sind 1 bis 24 Elemente erlaubt.","error");if(!state.elements.length)setStep("widget");return}
+ if(!state.elements.length||state.elements.length>24){message("Zum Speichern sind 1 bis 24 Elemente erlaubt.","error");window.dispatchEvent(new CustomEvent("cfs:builder-save-failed"));if(!state.elements.length)setStep("widget");return}
  state.saving=true;const button=$("#ubSaveBundle");if(button)button.disabled=true;
+ window.dispatchEvent(new CustomEvent("cfs:builder-save-started"));
  const name=$("#ubBundleName").value.trim()||"Mein Creator Bundle";
  const url=state.bundleId?`/api/creator/universal-builder/bundles/${encodeURIComponent(state.bundleId)}`:"/api/creator/universal-builder/bundles";
  const method=state.bundleId?"PUT":"POST";
@@ -248,10 +250,10 @@ async function saveBundle(){
   const confirmed=persistedBundleOrThrow(data.bundle,{id:state.bundleId,previousVersion:state.bundleId?state.bundleVersion:null});
   state.bundleId=confirmed.id;state.bundleVersion=confirmed.version;
   state.data.bundles=[confirmed,...(state.data.bundles||[]).filter(x=>x.id!==confirmed.id)];
-  message("Bundle gespeichert. Du kannst es jederzeit weiterbearbeiten.");renderSavedBundles();notifyChange("saved");window.dispatchEvent(new CustomEvent("cfs:builder-saved"));return data.bundle;
- }catch(error){state.lastError=readableError(error);message(state.lastError.message,"error");return null}finally{state.saving=false;if(button)button.disabled=false}
+  message("Bundle gespeichert. Du kannst es jederzeit weiterbearbeiten.");renderSavedBundles();notifyChange("saved");window.dispatchEvent(new CustomEvent("cfs:builder-saved"));window.dispatchEvent(new CustomEvent("cfs:builder-save-succeeded",{detail:{id:confirmed.id,version:confirmed.version}}));return data.bundle;
+ }catch(error){state.lastError=readableError(error);message(state.lastError.message,"error");window.dispatchEvent(new CustomEvent("cfs:builder-save-failed"));return null}finally{state.saving=false;if(button)button.disabled=false}
 }
-function manifest(){const d=selectedDesign(),s=state.data.settings||{};return{schema:"cfs-universal-bundle-v203",name:$("#ubBundleName").value.trim()||"Mein Creator Bundle",design:{key:d.key,label:d.label,accent:s.accent||d.accent,second:d.second},platforms:state.platforms,elements:state.elements.map(x=>({...x,source_url:x.source_url||(state.data.widgets||[]).find(w=>w.id===x.widget_type)?.source_url||""})),settings:s,pricing:{beta:true,label:priceLabel(state.elements.length)},exports:{obs_html:"obs/index.html",cfs_manifest:"manifest.json"},created_at:new Date().toISOString()};}
+function manifest(){const d=selectedDesign(),s=state.data.settings||{};return{schema:"cfs-universal-bundle-v203",name:$("#ubBundleName").value.trim()||"Mein Creator Bundle",design:{key:d.key,label:d.label,accent:s.accent||d.accent,second:d.second},platforms:state.platforms,elements:state.elements.map(x=>({...x,source_url:x.source_url||(state.data.widgets||[]).find(w=>w.id===x.widget_type)?.source_url||""})),widget_refs:state.widgetRefs.map(ref=>({name:String(ref.name||"Widget").slice(0,160),widget_type:String(ref.widget_type||"obs_overlay").slice(0,80),kind:"private-reference-omitted-from-export"})),settings:s,pricing:{beta:true,label:priceLabel(state.elements.length)},exports:{obs_html:"obs/index.html",cfs_manifest:"manifest.json"},created_at:new Date().toISOString()};}
 function downloadText(name,text,mime="application/json"){const blob=new Blob([text],{type:mime}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),500);}
 function crc32(bytes){let table=crc32.table;if(!table){table=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?0xedb88320^(c>>>1):c>>>1;table[n]=c>>>0;}crc32.table=table;}let c=0xffffffff;for(const b of bytes)c=table[(c^b)&255]^(c>>>8);return(c^0xffffffff)>>>0;}
 function u16(n){return[new Uint8Array([n&255,(n>>>8)&255])];}function u32(n){return[new Uint8Array([n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255])];}
@@ -296,7 +298,7 @@ async function exportBundle(){
     const path=`assets/bild-${sourcePaths.size+1}.${ext}`;files.push({name:path,body:bytes});sourcePaths.set(src,path);
    }catch(error){throw Error(`Bild ${sources.indexOf(src)+1} konnte nicht offline eingebettet werden (${error.message}). Kein ZIP erstellt. Bitte Bild ersetzen oder erneut hochladen.`)}
   }
-  // Portable export: signed/private original URLs must not leak into the shared manifest.
+  // Portable export: signed/private media URLs must not leak into the shared manifest.
   m.elements=m.elements.map(x=>({...x,source_url:sourcePaths.get(x.source_url)||""}));
   m.settings={channel_name:String(s.channel_name||"").slice(0,80),accent:toColor(s.accent,model.design.accent),text_color:toColor(s.text_color,"#f4f8ff"),background:toColor(s.background,model.design.surface),font_family:["Inter","system-ui","Arial","Verdana","Trebuchet MS"].includes(s.font_family)?s.font_family:"Inter",animation:["none","soft","pulse","glow","slide","pop"].includes(s.animation)?s.animation:"none",animation_speed:Math.max(.25,Math.min(3,Number(s.animation_speed)||1)),format};
   const htmlBody=stageMarkup(model,src=>sourcePaths.has(src)?`../${sourcePaths.get(src)}`:"");
@@ -329,7 +331,7 @@ function applyStaticTemplate(id,replace=false){
    size:{width:Number(item.size?.width)||640,height:Number(item.size?.height)||120}};
  });
  state.design=design.key;state.platforms=['obs'];state.widgetPlatform='obs';
- state.elements=items;state.activeId=items[0].id;state.bundleId=null;state.bundleVersion=null;
+ state.elements=items;state.widgetRefs=[];state.activeId=items[0].id;state.bundleId=null;state.bundleVersion=null;
  state.data.settings={channel_name:'',accent:toColor(t.accent,design.accent),background:toColor(t.background,design.surface),
   text_color:'#f4f8ff',font_family:'Inter',animation:t.animation||'none',animation_speed:1,
   format:['landscape','vertical','square'].includes(t.format)?t.format:'landscape',transparency:t.transparency===1?1:0};
@@ -339,94 +341,22 @@ function applyStaticTemplate(id,replace=false){
  return {id:t.id,version:t.version,name:t.name,count:items.length};
 }
 function availableStaticTemplatesTypes(){const last=state.widgetPlatform;state.widgetPlatform='obs';try{return availableWidgets().filter(d=>d.provider==='obs');}finally{state.widgetPlatform=last;}}
-// R90: A private original PNG becomes a movable/resizable static image element.
-// The historical HTML scene engine is NOT imported or executed in the Builder.
-function importOriginalLayers(payload,{replace=false}={}){
- if(!state.data)throw Error('Bitte anmelden und den Builder laden.');
- const catalog=payload&&Array.isArray(payload.layers)?payload.layers:[];
- const design=String(payload?.design?.id||'');const color=String(payload?.color?.id||'');
- if(!/^[a-z0-9-]{1,80}$/.test(design)||!/^[a-z0-9-]{1,40}$/.test(color))throw Error('Originaldesign oder Farbvariante ungültig.');
- const validLayers=catalog.filter(x=>x&&/^\d{2}-[A-Za-z0-9ÄÖÜäöüß-]{1,90}\.png$/.test(x.file));
- if(!validLayers.length||validLayers.length>8||validLayers.length!==catalog.length||new Set(validLayers.map(x=>x.file)).size!==validLayers.length)throw Error('Bitte 1 bis 8 unterschiedliche Original-PNGs auswählen.');
- if(state.elements.length&&!replace)throw Error('Vorhandener Entwurf muss vor dem Ersetzen bestätigt werden.');
- // Only server-verified URLs, based on an exact approved path, can be serialized.
- const elements=validLayers.map((layer,index)=>{
-  const expect=`/api/creator/universal-builder/original-layer/${design}/${color}/${encodeURIComponent(layer.file)}`;
-  if(layer.url!==expect)throw Error('Die originale Bildadresse wurde nicht bestätigt.');
-  const width=Number(layer.width),height=Number(layer.height);
-  if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<20||height<20||width>4096||height>4096)throw Error('Ungültige Bildabmessungen.');
-  return {id:`r69_original_${index}_${Date.now().toString(36)}`,type:'image',platform:'obs',source_key:'original_design_png',widget_type:'',label:String(layer.label||layer.file).slice(0,120),text:'',subtitle:'',goal:0,metric:'',enabled:true,source_url:expect,position:{x:0,y:0},size:{width,height}};
- });
- // Vertical originals use a vertical stage; others default to the usual landscape output.
- const vertical=elements[0].size.height>elements[0].size.width*1.35;
- const key=state.data.designs.find(d=>d.key===design)?.key||state.design;
- const nextSettings={...state.data.settings,format:vertical?'vertical':'landscape',transparency:1,animation:'none',accent:toColor(payload.color.accent,state.data.settings.accent||'#20c7ff')};
- state.elements=elements;state.activeId=elements[0].id;state.design=key;state.platforms=['obs'];state.widgetPlatform='obs';state.bundleId=null;state.bundleVersion=null;state.data.settings=nextSettings;
- const input=$('#ubBundleName');if(input)input.value=`${String(payload.design?.name||design).slice(0,60)} · ${String(payload.color?.name||color).slice(0,40)}`;
- renderDesigns();renderPlatforms();renderWidgetPlatform();renderWidgets();renderContent();renderPreview();notifyChange('open');
- return {count:elements.length,name:input?.value||'Originaldesign'};
-}
-// R91: audited scene-mode conversion. This is a new editable approximation, NOT the legacy HTML engine.
-const R91_SCENE_MODES=new Set(["start", "pause", "end", "offline", "countdown", "schedule", "credits", "gameRight", "gameLeft", "gameMinimal", "talk", "duo", "cameraFull", "portrait", "wide", "camera169", "camera43", "cameraSquare", "cameraCircle", "alertWide", "alertCompact", "alertVertical", "goal", "countdownWidget", "socials", "ticker", "labels", "sponsor", "panel"]);
-function importOriginalScene(payload,{replace=false,title='GLEICH GEHT’S LOS',subtitle='Willkommen im Stream',motion='none',countdownSeconds=300,goalCurrent=25,goalTarget=100,tickerText='Willkommen im Stream'}={}){
- if(!state.data)throw Error('Bitte anmelden und Builder laden.');
- const scene=payload?.scene;
- if(!scene||!R91_SCENE_MODES.has(scene.id)||!/^\d{2}-[A-Za-z]+\.html$/.test(scene.file)||!['landscape','vertical','square'].includes(scene.format))throw Error('Szenenvorlage ungültig.');
- const listed=(payload?.scenes||[]).find(row=>row.id===scene.id);
- if(!listed||JSON.stringify(listed)!==JSON.stringify(scene))throw Error('Szenenvorlage wurde nicht vom Server bestätigt.');
- const image=payload.layers?.find(x=>x.file===scene.image);
- if(!image)throw Error('Zugehöriges Originalbild fehlt.');
- const text=String(title||'').trim().slice(0,180),sub=String(subtitle||'').trim().slice(0,180);
- if(!text||/[\u0000-\u001f]/.test(text+sub))throw Error('Text ist ungültig.');
- if(!['none','soft','pulse','glow','slide','pop'].includes(motion))throw Error('Unbekannte Bewegung.');
- // Validate specialized inputs before modifying the existing draft.
- if(['countdown','countdownWidget'].includes(scene.id)&&(!Number.isSafeInteger(Number(countdownSeconds))||Number(countdownSeconds)<0||Number(countdownSeconds)>359999))throw Error('Countdown: nur ganze Sekunden von 0 bis 359999 zulässig.');
- if(scene.id==='goal'&&(!Number.isSafeInteger(Number(goalCurrent))||!Number.isSafeInteger(Number(goalTarget))||Number(goalTarget)<1||Number(goalTarget)>1000000000||Number(goalCurrent)<0||Number(goalCurrent)>Number(goalTarget)))throw Error('Ungültige Zielwerte.');
- if(scene.id==='ticker'&&(!String(tickerText||'').trim()||String(tickerText).trim().length>180||/[\u0000-\u001f]/.test(String(tickerText))))throw Error('Ungültiger Ticker-Text.');
- const result=importOriginalLayers({...payload,layers:[image]},{replace});
- // Adapt image to output frame; do not claim source-engine dimensions are reproduced.
- const dim={landscape:[1920,1080],vertical:[1080,1920],square:[1080,1080]}[scene.format];
- const first=state.elements[0];first.size={width:dim[0],height:dim[1]};
- const textItem={id:`r69_scene_text_${Date.now().toString(36)}`,type:'text',platform:'obs',source_key:'text',widget_type:'',label:scene.name,text,subtitle:sub,goal:0,metric:'',enabled:true,position:{x:85,y:550},size:{width:Math.round(dim[0]*.72),height:Math.round(dim[1]*.25)}};
- state.elements.push(textItem);state.activeId=textItem.id;
- // R92: manual scene extras are persisted using the existing element schema;
- // no timer events, provider data, additional API, or original engine execution.
- let special=null;
- const extraBase={id:`r69_scene_special_${Date.now().toString(36)}`,platform:'obs',widget_type:'',enabled:true,position:{x:95,y:scene.format==='vertical'?970:800},size:{width:Math.round(dim[0]*.70),height:Math.round(dim[1]*.13)},goal:0,metric:'',subtitle:''};
- if(['countdown','countdownWidget'].includes(scene.id)){
-  const n=Number(countdownSeconds);
-  if(!Number.isSafeInteger(n)||n<0||n>359999)throw Error('Countdown: nur ganze Sekunden von 0 bis 359999 zulässig.');
-  const pad=k=>String(k).padStart(2,'0');
-  const time=n>=3600?`${pad(Math.floor(n/3600))}:${pad(Math.floor(n%3600/60))}:${pad(n%60)}`:`${pad(Math.floor(n/60))}:${pad(n%60)}`;
-  special={...extraBase,type:'countdown',source_key:'r92_static_countdown',label:'Countdown (Momentaufnahme)',text:time,subtitle:'Countdown · statische Momentaufnahme'};
- }else if(scene.id==='goal'){
-  const current=Number(goalCurrent),target=Number(goalTarget);
-  if(!Number.isSafeInteger(target)||target<1||target>1000000000||!Number.isSafeInteger(current)||current<0||current>target)throw Error('Ziel: Stand und Ziel als ganze Zahlen eingeben (0 bis Ziel, Ziel maximal 1 Mrd.).');
-  special={...extraBase,type:'goal',source_key:'r92_manual_goal',label:'Community-Ziel (manuell)',text:'Community-Ziel',subtitle:'Manueller Stand · nicht live',goal:target,metric:String(current)};
- }else if(scene.id==='ticker'){
-  const textValue=String(tickerText||'').trim();
-  if(!textValue||textValue.length>180||/[\u0000-\u001f]/.test(textValue))throw Error('Ticker-Text muss 1 bis 180 zulässige Zeichen enthalten.');
-  special={...extraBase,type:'ticker',source_key:'r92_manual_ticker',label:'Ticker (manuell)',text:textValue,subtitle:'Manuelle Textmeldung · statisch'};
- }
- if(special){state.elements.push(special);state.activeId=special.id;}
- state.data.settings={...state.data.settings,format:scene.format,animation:motion,transparency:1};
- const input=$('#ubBundleName');if(input)input.value=`${String(payload.design?.name||'Design').slice(0,50)} · ${scene.name} · ${String(payload.color?.name||'Farbe').slice(0,30)}`;
- renderWidgets();renderContent();renderPreview();notifyChange('open');
- return {name:input?.value||result.name,count:state.elements.length,mode:scene.id,manual:!!special};
-}
 // R64: the existing, permission-checked API and editor logic stay the single source of truth.
 // The four-step Universal Builder accesses them through a minimal bridge.
 window.CFSUniversalBuilder = Object.freeze({
- importOriginalLayers(payload,options={}){return importOriginalLayers(payload,options);},
- importOriginalScene(payload,options={}){return importOriginalScene(payload,options);},
  template(id,options={}){return applyStaticTemplate(id,options.replace===true);},
  history(){return historyStatus();},undo(){return travelHistory(-1);},redo(){return travelHistory(1);},
- snapshot(){return {ready:!!state.data,activeId:state.activeId,designs:clone(state.data?.designs||[]),platforms:clone(state.data?.platforms||[]),registry:clone(state.data?.registry||[]),assets:clone(state.data?.assets||[]),bundles:clone(state.data?.bundles||[]),elements:clone(state.elements),selectedDesign:state.design,selectedPlatforms:[...state.platforms],settings:clone(state.data?.settings||{}),bundleId:state.bundleId,bundleVersion:state.bundleVersion};},
+ snapshot(){return {ready:!!state.data,activeId:state.activeId,designs:clone(state.data?.designs||[]),platforms:clone(state.data?.platforms||[]),registry:clone(state.data?.registry||[]),assets:clone(state.data?.assets||[]),widgets:clone(state.data?.widgets||[]),bundles:clone(state.data?.bundles||[]),elements:clone(state.elements),widget_refs:clone(state.widgetRefs),selectedDesign:state.design,selectedPlatforms:[...state.platforms],settings:clone(state.data?.settings||{}),bundleId:state.bundleId,bundleVersion:state.bundleVersion};},
+ widgets(){return clone(state.data?.widgets||[]);},
+ async refreshWidgets(){if(!state.data)return false;const response=await fetch('/api/creator/widget-studio/widgets',{credentials:'same-origin',cache:'no-store'});const data=await readApiResponse(response,'Widget Studio konnte nicht synchronisiert werden.');if(!Array.isArray(data.widgets))throw Error('Widget-Liste unvollständig.');state.data.widgets=data.widgets;const byId=new Map(data.widgets.map(row=>[String(row.id),row]));state.widgetRefs=state.widgetRefs.map(ref=>{const row=byId.get(String(ref.widget_id));return row?{...ref,version:row.version,name:row.name,widget_type:row.widget_type}:ref;});notifyChange('refresh');return true;},
+ async createWidget(name){if(!state.data)throw Error('Bitte zuerst anmelden.');const response=await fetch('/api/creator/widget-studio/widgets',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({widget_type:'obs_overlay',template_key:'blank',name:String(name||'Mein Design-Widget').trim().slice(0,160)})});let data;try{data=await response.json();}catch{}if(!response.ok||!data?.widget?.id)throw friendlyApiError(response.status,data,'Widget konnte nicht erstellt werden.');state.data.widgets=[data.widget,...(state.data.widgets||[]).filter(row=>row.id!==data.widget.id)];notifyChange('refresh');return data.widget;},
+ attachWidget(id){const widget=(state.data?.widgets||[]).find(row=>String(row.id)===String(id));if(!widget)throw Error('Widget nicht gefunden oder nicht deinem Konto zugeordnet.');if(state.widgetRefs.some(ref=>String(ref.widget_id)===String(widget.id)))return false;if(state.widgetRefs.length>=12)throw Error('Maximal 12 Widgets pro Bundle.');state.widgetRefs=[...state.widgetRefs,{widget_id:widget.id,version:widget.version,name:widget.name,widget_type:widget.widget_type,kind:'reference'}];renderPreview();notifyChange('widget-reference');return true;},
+ detachWidget(id){const before=state.widgetRefs.length;state.widgetRefs=state.widgetRefs.filter(ref=>String(ref.widget_id)!==String(id));if(before===state.widgetRefs.length)return false;renderPreview();notifyChange('widget-reference');return true;},
  theme(designKey,accent){if(!state.data)return false;const def=state.data.designs?.find(x=>x.key===designKey);if(!def)return false;state.design=designKey;state.data.settings.accent=toColor(accent,def.accent);renderDesigns();renderContent();renderPreview();notifyChange("theme");return true;},
  palette(accent){if(!state.data)return;state.data.settings.accent=toColor(accent,selectedDesign().accent);renderContent();renderPreview();notifyChange("palette");},
  platforms(keys){if(!state.data)return;const accepted=(state.data.platforms||[]).map(x=>x.key);state.platforms=[...new Set(keys.filter(x=>accepted.includes(x)))];if(!state.platforms.length)state.platforms=['obs'];state.widgetPlatform=state.platforms.find(x=>x!=='obs')||state.platforms[0];renderPlatforms();renderWidgetPlatform();renderWidgets();notifyChange("platforms");},
  add(key,platform){if(!state.data)return false;const current=state.widgetPlatform;state.widgetPlatform=platform||'obs';const defined=[...(state.data.registry||[]),...availableWidgets()].find(x=>x.key===key&&x.available!==false&&(x.provider||'obs')===state.widgetPlatform);if(!defined){state.widgetPlatform=current;return false;}const added=addWidget(key);state.widgetPlatform=current;renderWidgets();return added===true;},
- clear(){state.elements=[];state.activeId=null;state.bundleId=null;state.bundleVersion=null;renderWidgets();renderContent();renderPreview();notifyChange("clear");},
+ clear(){state.elements=[];state.widgetRefs=[];state.activeId=null;state.bundleId=null;state.bundleVersion=null;renderWidgets();renderContent();renderPreview();notifyChange("clear");},
  upload(file){return uploadBuilderAsset(file,{apply:false});},
  useAsset(asset,target='active_element'){if(!state.data||!asset||!state.data.assets.some(x=>x.id===asset.id))return false;const choice=$('#ubAssetTarget');if(choice)choice.value=target;applyBuilderAsset(asset);return true;},
  async save(name){const input=$('#ubBundleName');if(input&&name)input.value=String(name).slice(0,140);const saved=await saveBundle();if(!saved)throw state.lastError||Error("Speichern fehlgeschlagen.");return saved;},
@@ -453,7 +383,7 @@ window.CFSUniversalBuilder = Object.freeze({
  importPortable(doc,{replace=false}={}){
   if(!state.data)throw Error("Bitte erst anmelden.");const parsed=validatePortable(doc);
   if(state.elements.length&&!replace)throw Error("Für den Import erst den Austausch des aktuellen Entwurfs bestätigen.");
-  state.bundleId=null;state.bundleVersion=null;state.design=parsed.config.design_key;state.platforms=clone(parsed.config.platforms);state.widgetPlatform=state.platforms[0];state.elements=clone(parsed.config.elements);state.activeId=state.elements[0]?.id||null;
+  state.bundleId=null;state.bundleVersion=null;state.design=parsed.config.design_key;state.platforms=clone(parsed.config.platforms);state.widgetPlatform=state.platforms[0];state.elements=clone(parsed.config.elements);state.widgetRefs=[];state.activeId=state.elements[0]?.id||null;
   state.data.settings=clone(parsed.config.settings);const input=$("#ubBundleName");if(input)input.value=parsed.name;
   renderDesigns();renderPlatforms();renderWidgetPlatform();renderWidgets();renderContent();renderPreview();notifyChange("open");
   return {name:parsed.name,mediaOmitted:parsed.mediaOmitted};

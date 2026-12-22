@@ -2,12 +2,12 @@
   "use strict";
 
   const BRAND_MARK = "/assets/img/brand/cfs-zockt-mark-clean.png";
-  const BRAND_WORDMARK = "/assets/img/brand/cfs-zockt-wordmark-transparent.png";
+  const BRAND_WORDMARK = "/assets/img/brand/cfs-zockt-mark-clean.png";
   const path = location.pathname.toLowerCase();
   // Eigenständige Werkzeuge behalten bewusst ihr eigenes Layout; sie nutzen
   // aus der gemeinsamen Hülle nur Tastatur-Sprunglink und Jahreszahl.
   const standaloneTools = new Set([
-    "/pages/design-vorschau.html", "/pages/obs-setup.html", "/pages/stream-maker.html"
+    "/pages/obs-setup.html", "/pages/stream-maker.html"
   ]);
 
   const generalCreatorPages = new Set([
@@ -22,7 +22,6 @@
     "/pages/audio-studio.html",
     "/pages/games.html",
     "/pages/shop.html",
-    "/pages/cfs-ai.html"
   ]);
 
   const specializedCreatorPages = new Set([
@@ -36,7 +35,6 @@
   function brandContextLabel(creator = false) {
     if (!creator) return "GAMING · STREAMS · COMMUNITY";
     if (path === "/pages/admin.html" || path === "/pages/admin-creators.html") return "ADMIN CONTROL";
-    if (path === "/pages/cfs-ai.html") return "CFS AI";
     return "CREATOR SUITE";
   }
 
@@ -44,7 +42,7 @@
     return `
       <span class="cfs-brand-wordmark"><img src="${BRAND_WORDMARK}" alt="" aria-hidden="true"></span>
       <span class="cfs-brand-copy">
-        <strong>CFS ZOCKT</strong>
+        <strong>cfs_zockt</strong>
         <small>${brandContextLabel(creator)}</small>
       </span>`;
   }
@@ -130,7 +128,7 @@
     // Editors, links and account JS are preserved, not cloned into the sidebar.
     const items = [
       ["Dashboard", "/pages/dashboard.html", "dashboard", ["/pages/dashboard.html"]],
-      ["Meine Tools", "/pages/creator-suite.html", "widgets", ["/pages/creator-suite.html", "/pages/universal-builder.html", "/pages/widget-studio.html", "/pages/stream-maker.html", "/pages/scene-studio.html", "/pages/editor.html", "/pages/cut-studio.html", "/pages/audio-studio.html", "/pages/games.html", "/pages/shop.html", "/pages/launcher.html", "/pages/cfs-ai.html"]],
+      ["Meine Tools", "/pages/creator-suite.html", "widgets", ["/pages/creator-suite.html", "/pages/universal-builder.html", "/pages/widget-studio.html", "/pages/stream-maker.html", "/pages/scene-studio.html", "/pages/editor.html", "/pages/cut-studio.html", "/pages/audio-studio.html", "/pages/games.html", "/pages/shop.html", "/pages/launcher.html"]],
       ["Streams & Content", "/pages/stream-studio.html", "stream", ["/pages/stream-studio.html", "/pages/tiktok.html", "/pages/integrations.html"]],
       ["Community", "/#community", "overview", []],
       ["Account & Einstellungen", "/pages/account.html", "account", ["/pages/account.html", "/pages/settings.html", "/pages/setup.html", "/pages/launcher-connect.html"]]
@@ -152,7 +150,7 @@
       const response = await fetch("/api/account/me", { credentials:"same-origin", headers:{"Accept":"application/json"} });
       if (!response.ok) return;
       const data = await response.json();
-      if (!data?.admin) return;
+      if (data?.account?.admin !== true) return;
 
       const moreMenu = document.querySelector(".creator-nav-more-menu");
       if (moreMenu) {
@@ -264,6 +262,15 @@
     document.head.appendChild(link);
   }
 
+  function ensureOriginalReferenceFinish() {
+    if (document.querySelector('link[data-cfs-original-reference-v1]')) return;
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = "/assets/css/cfs-original-reference-v1.css";
+    link.dataset.cfsOriginalReferenceV1 = "1";
+    document.head.appendChild(link);
+  }
+
   function injectFallbackBrandHeader() {
     // Spezialseiten besitzen eigene Header oder eine eigenständige kompakte Navigation.
     // Kein zweites Header-Element darüber legen.
@@ -309,7 +316,10 @@
 
   function injectCreatorProductSignature() {
     if (!document.body.classList.contains("creator-workspace")) return;
-    if (document.querySelector(".cfs-product-signature-v180")) return;
+    // The product signature is a fallback for creator pages without a footer.
+    // Public pages already own a full footer; appending another signature there
+    // creates a duplicate copyright block.
+    if (document.querySelector(".cfs-product-signature-v180, footer")) return;
     const footer = document.createElement("footer");
     footer.className = "cfs-product-signature-v180";
     footer.innerHTML = `<div class="cfs-brand-lockup">${brandMarkup({ creator: true })}</div><small>© <span data-cfs-current-year>${new Date().getFullYear()}</span> cfs_zockt · Alle Rechte vorbehalten.</small>`;
@@ -333,7 +343,7 @@
       skip.addEventListener("blur", () => { skip.style.transform="translateY(-180%)"; });
     }
     skip.addEventListener("click", () => main.focus({preventScroll:true}));
-    document.body.prepend(skip);
+    (document.querySelector("header") || document.body).prepend(skip);
   }
 
   function init() {
@@ -359,6 +369,7 @@
     installUiBundleAssets();
     ensureBrandV198();
     ensureSuiteV203();
+    ensureOriginalReferenceFinish();
     ensureSkipLink();
     // Wrapped desktop navigation changes the actual sticky header height.
     const header = document.querySelector(".site-header, .gaming-header, header.top");
@@ -375,3 +386,5 @@
     init();
   }
 })();
+
+

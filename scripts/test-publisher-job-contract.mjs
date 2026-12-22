@@ -1,0 +1,23 @@
+import assert from "node:assert/strict";
+import { buildPublishingDraft, comparePublishingIntent, reducePublishingTarget } from "../src/publisher-job-contract.js";
+
+const account = "22222222-2222-4222-8222-222222222222", request = "44444444-4444-4444-8444-444444444444";
+const a1 = "55555555-5555-4555-8555-555555555555", a2 = "66666666-6666-4666-8666-666666666666";
+const body = { media_id: "11111111-1111-4111-8111-111111111111", targets: ["tiktok", "instagram_reels"], title: "Highlight", description: "Text", captions: true, brand_style: "gaming" };
+const job = buildPublishingDraft(account, request, body);
+assert.equal(job.mode, "contract_only"); assert.equal(job.targets.length, 2); assert.notEqual(job.targets[0].key, job.targets[1].key);
+assert.equal(comparePublishingIntent(job, buildPublishingDraft(account, request, { ...body, targets: [...body.targets].reverse() })), "same_intent");
+assert.equal(comparePublishingIntent(job, buildPublishingDraft(account, request, { ...body, title: "Different" })), "conflict");
+assert.equal(buildPublishingDraft("bad", request, body).error, "INVALID_PUBLISHING_IDENTITY");
+const step = (current, type, extra = {}) => reducePublishingTarget(current, { type, expected_revision: current.revision, ...extra });
+assert.equal(step(job.targets[0], "authorize").state, "queued");
+const queued = step(job.targets[0], "authorize");
+const preparing = step(queued, "begin_attempt", { attempt_id: a1 }); assert.equal(preparing.attempts, 1);
+assert.equal(step(preparing, "submit_started", { attempt_id: a2 }).error, "PUBLISHING_TRANSITION_DENIED");
+const submitting = step(preparing, "submit_started", { attempt_id: a1 });
+const unknown = step(submitting, "submission_unknown", { attempt_id: a1 }); assert.equal(unknown.state, "reconcile_required");
+const accepted = step(unknown, "provider_accepted", { attempt_id: a1, provider_ref: "remote-1" }); assert.equal(accepted.state, "submitted");
+assert.equal(step(accepted, "provider_published", { provider_ref: "wrong" }).error, "PUBLISHING_TRANSITION_DENIED");
+assert.equal(step(accepted, "provider_published", { provider_ref: "remote-1" }).state, "published");
+assert.equal(step(queued, "cancel").state, "canceled"); assert.equal(job.targets[0].state, "draft");
+console.log("Publisher job contract: idempotency, revision guards, independent targets and reconciliation states passed.");

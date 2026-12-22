@@ -1,0 +1,21 @@
+ID;Bereich;Prüfverfahren;Ergebnis;Nachweis;Offene Grenze
+UX-001;Öffentliche Startseite;Lokaler Server plus isolierte Edge-Laufzeitprüfung;PASS;Aktuelle Desktop-/Mobile-Screenshots unter browser-captures/20261201-authenticated;keine
+UX-002;Hauptnavigation;Sitemap, Funktionsinventar, HTML-Integrität und authentifizierte Browsermatrix;PASS;WEBSITE3_SITEMAP_20261201.md, 64 HTML-Seiten, 27 Kernflüsse;keine
+UX-003;CFS Guide geschlossen;Startseite vor Interaktion;PASS;Guide-Symbol sichtbar, Dialog nicht geöffnet;weitere Browserprofile offen
+UX-004;CFS Guide geöffnet;bewusste lokale Interaktion;PASS;Startseite-Guide-Screenshot;Screenreader-Realabnahme offen
+UX-005;Support und Fehlerweg;Edge-Laufzeitprüfung;PASS;Support-Screenshot und AX-Text;Formularübermittlung nicht ausgeführt
+UX-006;CFS AI;direkte Statusseite und API-Vertrag;BEWUSST DEAKTIVIERT;CFS AI Status-Screenshot, 410-Test;keine KI-Funktion vorgesehen
+UX-007;Integrationen;PG18.6-Synthetikkonto, Integrationsseite, Providerverträge und Statusprojektionen;TEILWEISE;Browsermatrix plus Twitch/TikTok/YouTube/Discord/PlayStation-Vertragstests;echte Providerkonten/OAuth bleiben BLOCKED bis Auftraggeber-Autorisierung
+UX-008;Technischer Shop;PG18.6-Synthetikkonto, Shop-UI, Katalog-Readmodel und Runtime;PASS;Shop-Screenshots, technical-shop-catalog und lokaler Runtime-Smoke;Commerce/Billing bleibt deaktiviert
+UX-009;Creator Dashboard;PG18.6-Synthetikkonto plus Desktop-/Mobile-Browsermatrix;PASS;synthetic-creator-dashboard-*.png und authenticated-browser-results.json;keine
+UX-010;Creator Studios;PG18.6-Creator-E2E plus Creator-Studio-Verträge, native Medienprüfung und Browsermatrix;PASS;test-account-creator-flow, test-creator-studios, test-website-studio-existing-pg, Studio-Screenshots;persönliche Creator-/OBS-Abnahme bleibt offen
+UX-011;Launcher;PG18.6-Launcher-/PlayStation-E2E, Claim-/Security-Tests und Browsermatrix;TEILWEISE;Launcher- und PlayStation-Vertragsnachweise;echte Windows-GUI-/ACL-Abnahme bleibt extern BLOCKED
+UX-012;OBS;read-only Output-/Renderer-Verträge, Creator-E2E und OBS-Setup-Browsermatrix;TEILWEISE;OBS-Ausgabe-/Renderer-Tests und Screenshots;echte installierte OBS-Geräteabnahme bleibt extern BLOCKED
+UX-013;Providerprojektionen;Twitch/TikTok/YouTube/Discord/PlayStation-Verträge, PG18-Fallbacks und Browsermatrix;TEILWEISE;Providerregressionen plus Integrations-/Statusseiten;echte Providerkonten und Datenaktualität bleiben extern BLOCKED
+UX-014;Responsive;Responsive Contract plus 432 authentifizierte Zustände;PASS;54 authentifizierte Seiten, 64 HTML-Dateien, Breakpoints 980/760/520, keine Overflow-Records;keine
+UX-015;Accessibility;HTML/AX-Sichtprüfung;TEILWEISE;Skiplinks, Labels, Statusrollen und Guide-Dialog sichtbar;manueller Screenreader offen
+UX-016;Assets;lokaler Assetcheck und aktuelle Screenshotmatrix;PASS;keine fehlenden lokalen Assets, sechs Referenzbereiche Desktop/Mobile;keine unnötigen aktiven historischen Branding-Assets
+UX-017;Projektgrenze;Boundary- und Static-Boundary-Test;PASS;CFS-only markers, keine Haushaltsbestandteile;keine
+UX-018;Root-Regressionslauf;`npm.cmd run check`;PASS;vollständiger Testlauf ohne Fehler;keine externe oder produktive Mutation
+UX-019;Git;Diffcheck, Paket-/Hygieneprüfung und Status;TEILWEISE;`git diff --check`, 144-Dateien-Paket, Secret-/Privatdatei-/Backup-Schutz;kein Commit ohne ausdrückliche Freigabe, kein Push/Merge/Deployment
+UX-020;Migration 026;Ledger-/Release-Nachweise;BLOCKER;bestehender Produktionsfreigabestatus;echtes Ziel-Ledger separat

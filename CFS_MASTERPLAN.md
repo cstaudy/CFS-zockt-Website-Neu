@@ -1,0 +1,147 @@
+﻿# CFS_Zockt Creator Suite – Masterplan
+
+Stand 20.12.2026 · Konsolidierte Übergabefassung für VS Code
+
+## Ziel und Grenzen
+
+Die Suite unterstützt kleinere Creator und Communitys mit verbundenen, verständlichen Werkzeugen. Sicherheit, Stabilität und Bedienbarkeit haben Vorrang. Bestehende Implementierungen weiterverwenden. Zusätzliche Kosten bleiben bei 0 Euro. CFScord bleibt separat.
+
+Keine eigenmächtigen Deployments, Produktionsänderungen, öffentlichen Testveröffentlichungen oder Anbieter-Reviews. Keine Öffnung des Medien-Sicherheitsgates ohne ausdrückliche Betriebsfreigabe. Commerce und zusätzliche KI-Dienste bleiben zurückgestellt.
+
+## Nachweisbasis
+
+- Lokaler geprüfter RC `3588bd4835c21a96fe46a71e0c1dcf355795bf40`, privates Bundle und isolierte PostgreSQL-/Neon-Abnahme gemäß `outputs/neon-final-3588bd4/BERICHT-B-NEON-STORAGE-ABSCHLUSS.md`.
+- Staging läuft laut Render-Deployment auf `8f94d3fec49e0cb1c183d3c2897874ce4af35b67`, Branch `codex/platform-design-20261212`. Der RC ist damit noch nicht auf diesem Host abgenommen.
+- Website-Inventar und 56-Seiten-Matrix in `outputs/website-analysis-20261219/`. Die damalige HTTP-Prüfung fand 52/60 Ziele auf der offiziellen Domain und 60/60 auf Staging. Die acht 404-Ziele sind historische Befunde und müssen am freigegebenen Zielstand erneut geprüft werden.
+- YouTube-Staging wurde mit OAuth-Variablen neu bereitgestellt. Beide Google-Testkonten sind in der Zielgruppe sichtbar. Zwei frische Autorisierungen scheiterten mit `YOUTUBE_OAUTH_STATE_INVALID`. Ein erfolgreicher Kanalabruf ist nicht nachgewiesen.
+- Bisherige Fachpläne in `docs/PROVIDER_INTEGRATIONS_MASTERPLAN.md` und `docs/operations/GESAMTABNAHME_MASTERPLAN.md` bleiben erhalten. Ihre älteren Statusangaben werden durch neuere datierte Nachweise präzisiert.
+
+## Statusregeln
+
+`BESTANDEN` gilt nur für den genannten Test und die genannte Umgebung. `TEILWEISE` bezeichnet vorhandenen Code mit offenen Nachweisen. `OFFEN` bezeichnet eine ausstehende Aufgabe, `GEPLANT` eine noch nicht abgenommene Erweiterung und `PAUSIERT` eine bewusst nicht freigegebene Funktion. Gespeicherte Zugangskonfigurationen allein belegen keine erfolgreiche Provider-Verbindung.
+
+## Priorisierte Aufgaben
+
+| ID | Phase / Status | Aufgabe und Abnahmekriterium | Nachweis / Abhängigkeit |
+|---|---|---|---|
+| P1-01 | 1 · BESTANDEN lokal | RC und Sicherung erhalten. Originalharness und gezielte Storage-Prüfungen nicht ohne relevante Änderungen wiederholen. | Neon-Abschlussbericht, RC `3588bd4`; Storage-GO nur für begrenzte geschlossene Beta. |
+| P1-02 | 1 · OFFEN | Zielhost und RC eindeutig zuordnen. Nach gesonderter Deployment-Freigabe Commit, Migrationen, Rollback, Health/Readiness und alle 56 Seiten prüfen. Acht frühere 404-Ziele gezielt nachprüfen. | `VOLLSTAENDIGE-GESAMTANALYSE.md`, `public-http.json`; keine ungeprüfte Produktionsmigration. |
+| P1-03 | 1 · TEILWEISE | Sicherheitsklassifizierung, betroffene Schlüsselrotationen und Rechtsfreigaben mit Betreiber dokumentieren. Geschlossene Registrierung und deaktivierte Uploads für eingeschränkte Vorschau nachweisen. | Betreiberfreigaben erforderlich; Mediengate bleibt geschlossen. |
+| P1-04 | 1 · TEILWEISE | Authentifizierte Staging-Abnahme mit synthetischen Konten, Rollen, Kontentrennung, mobilen Ansichten und Projekt-Persistenz. Testwerkzeugfehler getrennt erfassen. | Lokale Vertragsprüfungen im Gesamtbericht; Zielhost-Abnahme nach Freigabe. |
+| P2-01 | 2 · TEILWEISE | Rollen, MFA, Sitzungen, Recovery, Sperren, Einladungen und Quoten serverseitig abnehmen. Fremde Konten dürfen keine privaten Ressourcen lesen oder ändern. | Lokale MFA-/Recovery-Verträge; echte Zustellung und Zielhost noch gesondert prüfen. |
+| P2-02 | 2 · GEPLANT | Zentrale Administration mit Funktionsschaltern, Audit, Moderation, Support, Monitoring und datenschutzgerechter Nutzungserfassung vervollständigen. Notabschaltung und Rücknahme testen. | P2-01, Betreiberentscheidungen. |
+| P3-01 | 3 · TEILWEISE | YouTube-OAuth-State gezielt beheben. Startantwort, Cookie-Präsenz bei Callback, PKCE und einmaligen DB-Verbrauch ohne geheime Werte prüfen. Zwei Konten und Fehlerfälle testen, danach realen Kanal lesend synchronisieren. | `src/youtube.js` `startYouTube`/`finishYouTube`, `src/provider-oauth.js`, `src/auth.js`; Google-Testnutzer bestätigt, State-Fehler zweimal reproduziert. Keine Schutzprüfung abschalten. |
+| P3-02 | 3 · TEILWEISE | Twitch, TikTok, Discord und Meta einzeln abnehmen. Scopes, Refresh, Trennung, reale Daten und Berechtigungsfehler belegen. EventSub, Discord-Bot und Publishing separat freigeben. | Vorhandene Provider-Adapter und frühere Sandbox-Nachweise; TikTok-Review separat, keine Einreichung. |
+| P3-03 | 3 · TEILWEISE | PlayStation nur aus autorisierter Launcher-/Importquelle; OBS lokal authentifiziert und netzbegrenzt; E-Mail-Zustellung und Launcher-Gerätebindung praktisch prüfen. | Bestehende Verträge; keine unautorisierte PSN-Direktabfrage oder Streamstarts. |
+| P3-04 | 3 · GEPLANT | Integration Center vereinheitlichen. Verbinden, Trennen, letzte Synchronisierung, Scopes, Fehler und Kontingente mit belegten Providerzuständen anzeigen. | P3-01 bis P3-03; öffentliche Projektion separat freigeben. |
+| P4-01 | 4 · TEILWEISE | Dashboard, Projektverwaltung und Navigation vereinheitlichen. Erstellen, Speichern, Neuladen und Wiederöffnen mit Eigentümerprüfung abnehmen. | P1-04, P2-01; bestehende Creator-Vertragstests. |
+| P5-01 | 5 · TEILWEISE | Widget Studio, Universal Builder und Overlay-Funktionen im Design Studio zusammenführen. Referenzen, Ebenen, Speicherung, Vorschau, Veröffentlichung und Löschung prüfen. | Frühere Widget-/Scene-Verträge und Design-Studio-Abnahme; Rückfall auf bestehende Editoren erhalten. |
+| P6-01 | 6 · TEILWEISE | Cut, Audio und Converter als Media Studio verbinden. Eigene Assets, Timeline, Export und dekodierbare Ergebnisse prüfen. | Bestehender Audio-zu-Cut-Pfad; Speicherfreigabe und lokale FFmpeg-Laufzeit erforderlich. Raster-Overlays sind nicht dynamisch. |
+| P7-01 | 7 · TEILWEISE | Stream Maker, Scene/Stream Studio, Launcher, OBS und Multistream koordinieren. Lokalen Preflight, Szenen und sichere Gerätebindung nachweisen. | P3-03, isoliertes OBS-Profil; keine öffentlichen Teststreams. |
+| P8-01 | 8 · GEPLANT | Creator Planner, Multi-Publisher und Historie verbinden. Zielkonten, Vorschau, explizite Bestätigung, idempotente Aufträge und Wiederaufnahme abnehmen. | P3-04 und separate Anbieterfreigaben; bei fehlender offizieller API manueller Export. Keine Testveröffentlichungen. |
+| P9-01 | 9 · TEILWEISE | Video Analyzer und datenschutzgerechte Website-Analytics auf belegte Daten begrenzen. Fehlende Kennzahlen leer lassen. Lokale Videoanalyse mit FFmpeg prüfen. | P3-04, P6-01; zusätzliche Analytics-Scopes gesondert freigeben. |
+| P10-01 | 10 · PAUSIERT | CFS AI und Website Analyzer erst nach eigenem Nutzen-, Datenschutz- und Kostenentscheid aktivieren. Lokale Vorschläge überprüfbar kennzeichnen. | Kein eigenes großes Sprachmodell; keine erfundenen Analysewerte. |
+| P11-01 | 11 · GEPLANT | Mobile Administration responsiv und barrierearm abnehmen. Rollen, Sicherheitsstatus und Notabschaltung auch mobil prüfen. | P2-02; serverseitige Rechte unverändert. Keine nativen Apps geplant. |
+| P12-01 | 12 · PAUSIERT | Weitere offiziell unterstützte Provider nur bei belegtem Nutzen aufnehmen. Kick, Custom RTMP und manuelle Alternativen bewerten. | Einzelne Freigaben, kostenlose Kontingente und Sicherheitsprüfung. |
+
+## Bewusst zurückgestellt
+
+Eigenes Videoportal, soziales Netzwerk, Cloud-Streaming, professionelle Schnitt-/Tonstudio-Konkurrenz, großes eigenes KI-Modell, native Mobil-Apps und eigenes Zahlungssystem sind derzeit außerhalb des Umfangs. Shop/Commerce, PayPal-Zahlungen, zusätzliche Publishing- und Live-Rechte bleiben geplante Einzelentscheidungen. Vorhandene Funktionen bleiben erhalten.
+
+## Aktueller kompakter Plan für Phase 1
+
+1. **B** bestätigt bestehende Sicherheits- und Rechtsnachweise mit dem Betreiber und hält den RC geschützt. Keine erneute Storage-Abnahme ohne Änderung.
+2. **A** übernimmt diesen Plan in den zentralen Projektstand, klärt den YouTube-State-Fehler mit gezieltem Regressionstest und benennt den exakten Zielcommit samt Rückfallstand. Keine Cookie- oder Tokenwerte protokollieren.
+3. **Betreiber** entscheidet über konkretes Staging-Deployment und dessen Konfiguration. Production und öffentliche Medien bleiben gesperrt.
+4. **B** prüft nach Freigabe die Zielversion, Seiten, Anmeldung, Kontentrennung, Kernflüsse und den YouTube-Callback mit einem autorisierten Testkonto. Erst danach weitere Phasen priorisieren.
+
+## Übergabe des YouTube-Befunds
+
+`YOUTUBE_OAUTH_STATE_INVALID` entsteht vor dem Datenbankverbrauch im Vergleich des Callback-States mit dem Cookie. Der Start setzt zwei Secure-/HttpOnly-/SameSite=Lax-Cookies und antwortet mit 302. Der tatsächliche Empfang und die Weitergabe der beiden Set-Cookie-Header auf Render sind noch ungeklärt. Prüfen, ob Start und Callback denselben Host und Browserkontext verwenden, ob ein weiterer Start den Cookie überschreibt und ob die Header getrennt ausgeliefert werden. Diagnose nur als Präsenz-/Vergleichsstatus. State, PKCE, Accountbindung und Einmalverbrauch bleiben verpflichtend. Keine weiteren Autorisierungsversuche bis zur gezielten Diagnose.
+
+## Persönliche Entscheidungen
+
+Nur erforderliche Sicherheits-/Rechtsfreigaben, konkrete Staging- und spätere Betriebsfreigabe sowie einzelne zusätzliche Provider-Berechtigungen oder Veröffentlichungen. Keine automatische Freigabe durch diesen Plan.
+
+## Fortschrittsnachtrag – 20.12.2026
+
+### Phase 1 – Website-Grundlage
+
+- **PC-Codex-Prüfung nach Releasevorbereitung:** PC-Codex meldet den Stand `153970c380f8225280a5b629d6f3fe5850971fd7` wiederhergestellt und PostgreSQL, Release-Layout-Test sowie Render-Konfiguration praktisch geprüft. Diese Punkte werden nicht erneut ausgeführt. Die Online-Bereitstellung und öffentliche Zielhostabnahme bleiben getrennte Schritte.
+- **Release-Abstammung geprüft:** Staging `8f94d3fec49e0cb1c183d3c2897874ce4af35b67` ist Vorfahr des RC-Zweigs. Der vollständige lokale Stand enthält RC `3588bd4835c21a96fe46a71e0c1dcf355795bf40`, YouTube-Korrektur `0f832c0405dda93f507830857d88305ad06b675c` und Masterplan-Stand `7a9e70aa487e17535460229ca48b6c78d2dcdc56`. Der bisherige Staging-Stand bleibt der Rollback-Punkt. Kein Deployment erfolgt.
+- **YouTube-URI-Vertrag geprüft:** Für Staging explizit setzen: `YOUTUBE_REDIRECT_URI=https://cfs-zockt-staging.onrender.com/auth/youtube/callback`. Start-URL, OAuth-Callback-Diagnose und Google-Tokenaustausch beziehen die URI jeweils aus `youtubeRedirectUri()`, welches `YOUTUBE_REDIRECT_URI` über den gemeinsamen Redirect-URI-Validator liest. Die Codeprüfung bestätigt den Vertrag; eine erneute unabhängige Render-Variablenabfrage ist hier nicht erfolgt.
+- **Gitleaks-Abgleich – exakt verifiziert:** Die PC-Übergabedatei bestand den angegebenen SHA-256. Sie nannte `f776b8a` als Ziel, hatte aber `requested_commit_verified=false` und tatsächlich `153970c` gescannt. In der lokalen Arbeitskopie wurde `f776b8adfb9271b7d6a2cdd3ce935153b9089f1c` mit Gitleaks 8.30.1 und unveränderten Workflow-Optionen (`git --log-opts=--all --redact --no-banner --log-level=fatal`, exit 1 bei Findings) neu gescannt. Vor den Ausnahmen: 20/20 Fingerprints der Übergabe exakt vorhanden, 0 zusätzliche und 0 fehlende Befunde. Die 8 zusätzlichen gegenüber dem alten 15er Stand liegen als UUID-Literale in synthetischen Testfixtures (4 in `scripts/test-upload-storage-s3.mjs`, 4 in `scripts/test-upload-object-cleanup-ops.mjs`); PC-Evidenz bestätigt lokale Fixtures ohne Provider-Zugangsdaten, und die Fundzeilen enthalten keine externe URL. Die 3 früheren Findings haben weiterhin Git-Objekte, sind aber von keinem mit `--all` gescannten Ref erreichbar; das erklärt ihre Nichtbeobachtung im aktuellen Ref-Scan. Der 20er Satz umfasst 13 belegte synthetische Testwerte und 7 bestätigte Fehlalarme (öffentliche Discord-Kennung/CSS-Selektoren). `.gitleaksignore` enthält ausschließlich diese 20 exakten Fingerprints, keine Datei- oder Regelpauschalen. Nach Eintrag ergab derselbe lokale Full-history-Scan 0 Findings / Exit 0. Das GitHub-Workflow-YAML pinnt weiterhin v8.30.1 und scannt alle erreichbaren Refs; der Staging-Trigger ist ergänzt, aber für diesen Commit noch nicht remote gelaufen. Native GitHub Secret Scanning bleibt separat und hier nicht abrufbar. Google-Secret-Rotation/Widerruf des alten Secrets bleiben bis zum erfolgreichen Funktionstest offen.
+- **Gezielte Testwerkzeug-Befunde:** Inventarprüfung `scripts/test-inventory-reconciliation.mjs` bestanden (67 HTML-Dateien, 57 reguläre Seiten und 10 technische Endpunkte). Die YouTube-OAuth- und State/PKCE-Regressionen bestanden. `scripts/test-release-layout.mjs` ist syntaktisch gültig, wurde aber nicht praktisch ausgeführt: verlangt explizites Opt-in und isolierte lokale PostgreSQL-Datenbank; in dieser Umgebung sind weder `DATABASE_URL` noch das Opt-in gesetzt. Keine externe DB verwendet.
+- **Release-Veröffentlichung:** Der vorgesehene Stand bleibt lokal, bis Secret-Scan-Status und erforderliche Freigaben geklärt sind. Nach Freigabe den kompletten Commit-Stand, nicht nur den letzten Dokumentationscommit, deployen; zuerst Staging-Health/Readiness und die acht historischen 404-Seiten prüfen. Bei Fehlern auf `8f94d3fec49e0cb1c183d3c2897874ce4af35b67` zurückrollen.
+
+- **P1-01 – BESTANDEN lokal:** RC `3588bd4835c21a96fe46a71e0c1dcf355795bf40` bleibt durch den lokalen Tag `website-1.0-rc-pg-pass-3588bd4` und privates Bundle gesichert. PC-Codex bestätigte das vollständige unveränderte PostgreSQL-Originalharness; dieser Nachweis wird nicht erneut ausgeführt.
+- **P1-02 – OFFEN:** PC-Codex bestätigte die Render-Konfiguration und den bisherigen Staging-/Rollback-Commit `8f94d3fec49e0cb1c183d3c2897874ce4af35b67`. Der vollständige Release-Stand ist noch nicht deployed. Nach geklärtem Secret-Scan und ausdrücklicher Deployment-Freigabe Health/Readiness und die acht historischen 404-Routen online prüfen.
+- Die acht am 19.12. gemeldeten offiziellen 404-Routen (`/pages/analytics.html`, `/pages/creator-planner.html`, `/pages/instagram.html`, `/pages/media-converter.html`, `/pages/shop-admin.html`, `/pages/social.html`, `/pages/website-studio.html`, `/pages/youtube.html`) existieren sämtlich im geprüften RC. Der lokale HTML-/Static-Boundary-Check bestand. Das spricht für eine Bereitstellungsstandabweichung, beweist sie aber nicht; HTTP auf dem Zielhost bleibt offen.
+- **P1-03 – TEILWEISE:** 20/20 aktuelle Gitleaks-Fingerprints sind lokal abgeglichen und mit exakten Einträgen behandelt; unveränderte Full-history-Regression bestand mit 0 Findings. Der konkrete GitHub-Action-Lauf und native GitHub Secret Scanning sind noch nicht remote bestätigt. Google-Secret-Rotation/Widerruf und Rechtsfreigaben bleiben offen. Uploads bleiben deaktiviert.
+- **P1-04 – TEILWEISE:** Lokale Vertrags- und Gesamttests bestehen; authentifizierte Staging-Prüfung mit Testkonten und Projektpersistenz ist noch nicht erfolgt.
+
+### YouTube-OAuth – lokale Korrektur, Zielhost noch offen
+
+- Codevergleich `8f94d3f` ↔ RC `3588bd4`: `src/youtube.js`, `src/provider-oauth.js` und `src/auth.js` waren in den relevanten Bereichen unverändert.
+- Bestätigte Implementierungslücken: ein globales Cookiepaar für alle YouTube-Versuche erlaubte Überschreiben paralleler Flows; `startYouTube()` prüfte nicht, ob der besuchte Website-Origin zum Callback-Origin passt. Cookieattribute und das Setzen eines `Set-Cookie`-Arrays sind im Anwendungscode korrekt; tatsächliche Render-Auslieferung der Header ist nicht nachgewiesen.
+- Die vorherige PC-Meldung nennt `/api/auth/youtube/callback`; der OAuth-Helper erzeugt und validiert `/auth/youtube/callback`, während der Server beide Pfade routet. Diese Abweichung muss mit der tatsächlichen Laufzeitkonfiguration und dem Google-Portal abgeglichen werden. Der Pfadunterschied allein erklärt keinen Ausfall eines Cookies mit `Path=/`.
+- Auf Branch `fix/youtube-oauth-state-20261220`, Commit `0f832c0405dda93f507830857d88305ad06b675c`: State-/PKCE-Cookies sind pro Versuch getrennt; abweichender Start-Origin wird fail-closed abgelehnt. Die Callbackdiagnose enthält nur Request-ID, boolesche Präsenz-/Vergleichswerte, Originstatus und Pfade. State, PKCE, Ablauf, Einmalverbrauch und Kontobindung bleiben aktiv.
+- **Testergebnis:** gezielte YouTube-OAuth-, Provider-, Request-ID- und Logschutztests bestanden; `npm.cmd run check` Exitcode 0. Kein echter Google-Aufruf und keine Stagingbereitstellung.
+- Andere Provider besitzen teils dieselbe statische Cookie-Struktur und könnten parallele gleichartige Flows überschreiben. Sie blieben unverändert, weil für sie kein Fehlernachweis vorliegt.
+
+### Übergabe an PC-Codex – praktische YouTube-Abnahme
+
+1. Vor dem Test den tatsächlich laufenden Staging-Commit und den genehmigten Dienst bestätigen; diesen lokalen Commit nicht als bereitgestellt annehmen.
+2. Ohne Werte offenzulegen bestätigen, dass `APP_BASE_URL`, `YOUTUBE_REDIRECT_URI` und der öffentliche Start-/Callbackhost denselben Origin verwenden. Der exakte Google-Portal-Rückruf muss dem vom Server erzeugten Pfad `/auth/youtube/callback` entsprechen. Die bisher beobachtete `/api/auth/youtube/callback`-Adresse vorab auflösen.
+3. Nach gesonderter Freigabe mit einem bestätigten synthetischen Testkonto starten. Je Flow zwei getrennte `Set-Cookie`-Header, host-only/secure/lax-Attribute und Rückkehr zum Integrationsbereich prüfen. Request-ID und bereinigte Diagnosekorrelation sichern; niemals Cookies, State, Code, Token oder vollständige Callback-URL exportieren.
+4. Zweites bestätigtes Testkonto separat prüfen; danach State-Manipulation, fehlenden PKCE-Verifier und Replay nur in der isolierten Testumgebung abnehmen. Echte Google-Autorisierung und Kanalabruf bleiben bis zur Stagingfreigabe offen.
+
+### Staging- und Rollbackstatus
+
+Kein Push oder Deployment wurde ausgeführt. Vor einer späteren ausdrücklichen Stagingfreigabe den aktuellen Live-Commit/Deploy als Rücknahmepunkt festhalten, nur den Integrationsbranch per PR samt vollständiger CI prüfen, Datenbankmigrationen ausschließen und anschließend Health, Readiness, geschlossene Registrierung, deaktivierte Uploads sowie die betroffenen Routen prüfen. Das Rollbackziel ist der unmittelbar zuvor bestätigte Live-Deploy, nicht eine vermutete lokale Referenz.
+
+## GitHub-/Staging-Abnahme – 20.12.2026 (PR #166)
+
+- Release-Branch: release/website-1.0-rc-github-ready-20261220; geprüfter Head zum Zeitpunkt dieses Nachtrags: 53ab423701eab8d880be0fbd1c3074f7e6e516a1. Der Draft-PR #166 zielt auf codex/platform-design-20261212, weil Render-Service cfs-zockt-staging auf diesen Branch konfiguriert ist. Live-/Rollback-Commit laut Render-Konfiguration: 8f94d3fec49e0cb1c183d3c2897874ce4af35b67. security/staging-neon-tls-20261125 ist nicht der Service-Branch. PR-Änderungsumfang zum Abruf: 69 Commits / 112 Dateien.
+- CI am Head: Media storage integration #57 PASS (beide Jobs); Secret scanning #28 PASS (vollständige erreichbare Historie; exakt begrenzte Allowlist bleibt aktiv); Website checks #914 FAIL. Die Website-Prüfung bestand npm check, Renderer-, Upload-Session-, Launcher-/OBS- und mehrere gezielte Regressionen, scheiterte danach im PostgreSQL-Registrierungs-/Creator-End-to-End-Test.
+- Offener Fehler: scripts/test-account-creator-flow.mjs timed out beim authentifizierten chunked Upload von 16 MiB + 1 Byte (Chunked upload response timed out, 60 s). Der isolierte 33-Byte-Überlaufstest für receiveRawToTemp in Website CI bestand. Damit ist der Fehler im großen End-to-End-/HTTP-Pfad weiterhin nicht lokalisiert. Produktänderungen und Timeoutanpassungen im PR haben den Fehler nicht behoben. Keine weitere Zeitverlängerung oder Sicherheitsabschwächung als Ersatz; bis zur Ursachenklärung bleibt Website CI NO-GO.
+- Migrationen/Releaseumfang: PR enthält vorgeschlagene Migrationen 037 und 042; sie wurden ausschließlich in isolierten CI-Datenbanken geprüft. Migrationen 038–041 sind nicht Teil des PR. Vor Merge oder Deployment ist gesonderte Prüfung/Freigabe des tatsächlichen Staging-Datenbankziels und beider Migrationen erforderlich. Es wurde keine dauerhafte Datenbank verändert.
+- Entscheidung: Draft bleibt offen. Kein Merge und kein Deployment. Storage CI und Secret Scan sind PASS, aber Gesamtfreigabe für Staging ist NO-GO, bis Website CI vollständig PASS ist und Migrations-/Rollback-Freigaben vorliegen.
+
+## Website-CI- und Staging-Vorbereitung – 20.12.2026 (PR #166)
+
+- **Geprüfter Code-Commit:** 473ddcfcc5bf1f79b9f4a562601eacf9d1c03e4a. Draft PR #166 bleibt offen gegen den tatsächlich von Render konfigurierten Branch codex/platform-design-20261212; dokumentierter Live-/Rollback-Commit ist 8f94d3fec49e0cb1c183d3c2897874ce4af35b67.
+- **Chunked-upload-Ursache und Korrektur:** Nach vollständig empfangenem chunked Request kann Node den Requeststream regulär als destroyed kennzeichnen. Der Server verwarf fälschlich die anschließende PAYLOAD_TOO_LARGE-Antwort. Die Fehlerbehandlung ignoriert nun echte Abbrüche (aborted/incomplete) und zerstörte Responses, lässt aber vollständige Requests zur 413-Antwort durch. 16-MiB-Grenze bleibt unverändert. Website CI bestätigt 16 MiB als Inhaltsvalidierung und 16 MiB + 1 Byte als HTTP 413; danach erfolgreiche reguläre Uploads und keine persistenten Uploadartefakte für den Oversize-Fall.
+- **Registrierungsfehler-Testvertrag:** Bei absichtlich fehlschlagendem DB-Insert weist der Test nun den echten Objektjournal-Vertrag nach: cleanup_pending, keine Medienmetadaten, geschützter 404-Zugriff; danach entfernt das isolierte Harness genau sein synthetisches Objekt. Produktiver Journal-/Cleanup-Code und Sicherheitsgrenzen wurden hierfür nicht abgeschwächt.
+- **Migrationstest-Korrekturen:** Backup-Quellen starten im isolierten PostgreSQL-18-Rehearsal ausdrücklich bei Ledger 001–037, danach werden Entwürfe 038–041 und registrierte Migration 042 in der Zielkopie angewandt. Isolierter Combined-Rehearsal verifiziert 42 Ledger-Einträge, 19 neue Tabellen, Checksummen, Restore, unveränderte Bestandsdaten, Wiederholung ohne Änderungen und Fehler-Rollback. CI-Rehearsals bestehen; keine Migration wurde auf Neon oder einer anderen dauerhaften DB ausgeführt.
+- **CI am Code-Commit:** Website checks #920 PASS (Job check und alle enthaltenen Schritte, einschließlich PostgreSQL-E2E, Backup-/Restore-/Migration-Rehearsals, Browsermatrix und Lighthouse); Media storage integration #63 PASS (s3mock-streaming und loopback-http-resource); Secret scanning #34 PASS. Keine pauschale Scanabschaltung.
+- **Staging-Ziel-DB:** Render-Service und Branch sind bestätigt; die Umgebungsvariablenliste weist DATABASE_URL aus, aber Render-Schnittstelle gibt den Verbindungswert bewusst nicht zurück. Damit sind Neon-Projekt/Branch-Zuordnung, Live-Ledger, Zieldatenfingerprints und zielbezogener Restore/Backup über diese Verbindung nicht verifiziert. Die bestandenen CI-Restoretests sind synthetische isolierte Prüfungen und ersetzen diese Zielprüfung nicht. Keine Verbindung zu einer geratenen Neon-Datenbank.
+- **Entscheidung:** Technische CI-Bereitschaft für den geprüften Code: PASS. Merge/Deployment bleibt ausstehend und Staging-Migrationen NO-GO, bis der Betreiber den tatsächlichen Neon-Zweig samt isolationssicherem Backup/Restore und Ledgerprüfung bestätigt und die konkrete Migration-/Deploymentfreigabe erteilt. PR bleibt Draft; kein Merge und kein Deployment.
+
+
+## Staging-Bereitstellung – Abschlussnachtrag (20.12.2026)
+
+- **Freigabenachweis:** `STAGING_DEPLOYMENT_FREIGABE.json` wurde lokal gegen SHA-256 `C5EDAADFBC9E7A0F8427059A556EFD18B62C94C16270302916084932165B88CF` geprüft; die Prüfsumme stimmt. Der Nachweis bestätigt Render-Zielzuordnung zu Neon `cfs-zockt-render-migration / staging-isolated-test`, die dedizierte Nicht-Superuser-Rolle mit den erforderlichen Rechten sowie einen isolierten Restore von 44 Tabellen ohne Digest-Abweichungen.
+- **Sicherung:** Die DPAPI-geschützte Backup-Datei war vorhanden; ihr tatsächlicher SHA-256 stimmt mit dem im Nachweis genannten Wert `9933757936138e4f7903a8c583adbc1e0e149b227020c8caa2c774e80606568f` überein. Kein neues Backup wurde erstellt.
+- **Merge/Deployment:** PR #166 wurde nach erneuter Head- und CI-Prüfung in `codex/platform-design-20261212` gemergt. Geprüfter PR-Head: `09fb6fa02b421117c5ab100c90ce6f862f382a83`. Merge-Commit: `ddd59556210ae56569f38649283fa5603c3d6ce5`. Render-Service `cfs-zockt-staging` meldete Deployment `dep-dck47rt6e07s73epgoag` als `live` auf genau diesem Commit; Render-Event `deploy_ended` meldete Erfolg.
+- **CI:** PR-Head Website checks #921, Media storage integration #64 und Secret scanning #35 bestanden. Post-merge Website checks #922, Media storage integration #65 und Secret scanning #36 bestanden.
+- **Migrationen:** Auf dem bestätigten Neon-Branch wurden 38 unterschiedliche Ledger-Einträge festgestellt. Migration `037_resumable_upload_sessions.sql` hat SHA-256 `cdf2544570dd385e8b96f45183a49f18455e916d94457d51a59781ee047cb875`; Migration `042_upload_object_lifecycle.sql` hat SHA-256 `be7178bfbbaea4e4702ee907d1e0f9b0b45db982fdeb6290e9fc57271538f2e0`. Beide Werte stimmen mit den Dateien im Merge-Commit überein. Die Ledger-Zeitstempel liegen beim Deployment; 038–041 sind nicht registriert. Die beiden Migrationen sind additiv; der öffentliche Tabellenbestand stieg von 44 auf 47.
+- **Online-Abnahme – teilweise BLOCKED:** Render bestätigt Deploymentstatus `live`; die App-Protokollabfrage zeigte einen Startmarker und keinen erkannten Datenbankfehler. Direkte HTTP-Aufrufe aus der verwalteten Ausführungsumgebung wurden durch deren Socket-Berechtigung blockiert (`System.Net.Sockets.SocketException`, Zugriff auf Zielport 443 unzulässig). Der In-App-Browser-Zugriffshost war ebenfalls nicht verfügbar. Deshalb sind Health, Readiness, Login, die acht zuvor fehlerhaften Seiten, Registrierungs-/Upload-Schalter, geschützte Integrationsendpunkte und YouTube-Callback-Erreichbarkeit online nicht unabhängig bestätigt. Für die abgefragten App-Protokolle wurden keine üblichen Token-/Secret-Muster erkannt; dies ist keine vollständige Protokoll-Sicherheitszertifizierung.
+- **Nächster Abnahmeschritt:** PC-Codex prüft die genannten HTTP-Routen im normalen Windows-Benutzerkontext und bestätigt die sichtbaren Betriebsflags. Es ist kein weiterer Deploy nötig, solange kein konkreter Fehler oder Codeänderungsbedarf festgestellt wird.
+
+## Nachtrag – Beta-Sitzungsschema (21.12.2026)
+
+- Ursache des Laufzeitfehlers `BETA_SESSION_SCHEMA_NOT_APPLIED`: Der bestehende Beta-Sitzungs- und Schrittcode ist vorhanden, aber die Tabellen waren nur in `docs/operations/BETA_TEST_SESSIONS_MIGRATION_040_DRAFT.sql` vorbereitet und nicht im regulären Migrationsmanifest registriert.
+- Für die gezielte Korrektur ist daraus die additive reguläre Migration `migrations/043_beta_test_sessions.sql` erstellt und im Feature-Branch `fix/beta-session-schema-043-20261221` nach Migration 042 registriert. Die Entwurfsdatei 040, Migrationen 001–037, 042 und deren Ledger-Prüfsummen bleiben unangetastet; Entwürfe 038–041 werden nicht aktiviert.
+- **Isolierte Prüfung bestanden:** GitHub Website-CI #934 führte den regulären Runner von Ledger 001–037 plus 042 (38 Einträge) auf 39 mit ausschließlich Migration 043. Geprüft wurden Tabellen, Fremdschlüssel-/Löschregeln, Indizes, Trigger, wiederholte Ausführung, Bestandskonten und Kohortenmitgliedschaft sowie Admin-Liste/-Detail mit synthetischen Sitzungen; anonym 401, Creator 403, Admin Zugriff. Website-CI #934 und Secret Scan #48: **PASS**.
+- **Staging-Blocker vor Anwendung:** Die lesende Berechtigungsprüfung der dedizierten Staging-Rolle ergab `REFERENCES` auf `public.beta_cohorts` = false. Die Migration 043 definiert dort einen Fremdschlüssel mit `ON DELETE RESTRICT`; die Rolle benötigt daher vor der Anwendung explizit `REFERENCES` auf `public.beta_cohorts`. Keine Rechte wurden geändert und keine Migration wurde auf Neon angewendet.
+- Deployment-/Anwendungsstatus: nicht freigegeben und nicht ausgeführt. Erforderlich sind bestandene PR-CI und eine separat bestätigte, zielbezogene Berechtigungsvoraussetzung. Keine Provider- oder Produktionsänderung vorgenommen.
+## YouTube OAuth release candidate
+
+The YouTube handler now uses short-lived encrypted server-side transactions
+bound to the authenticated account and session. Migration 044 follows the
+independently deployable admin migration 043. PostgreSQL acceptance uses a
+synthetic provider; real Google authorization and refresh require an approved
+staging deployment and operator consent. See
+`docs/operations/YOUTUBE_OAUTH_TRANSACTION_RELEASE.md` for rollout, rollback
+and the diagnostic-output incident. TikTok review remains after YouTube acceptance.

@@ -1,0 +1,20 @@
+import assert from "node:assert/strict";
+import { buildMediaConversionArgs, normalizeMediaConversion } from "../src/media-converter.js";
+import { validAudioSignature } from "../src/upload-media-policy.js";
+
+const accountId = "11111111-1111-4111-8111-111111111111";
+const sourceId = "22222222-2222-4222-8222-222222222222";
+assert.deepEqual(normalizeMediaConversion({ source_kind: "media", source_id: sourceId, output: "video_vertical", name: "Clip" }), { source_kind: "media", source_id: sourceId, output: "video_vertical", name: "Clip" });
+assert.equal(normalizeMediaConversion({ source_kind: "asset", source_id: sourceId, output: "not-supported" }).error, "INVALID_MEDIA_CONVERSION");
+assert.equal(normalizeMediaConversion({ source_kind: "media", source_id: "not-a-uuid", output: "audio_mp3" }).error, "INVALID_MEDIA_CONVERSION");
+const video = buildMediaConversionArgs({ inputPath: "C:/local/input.mp4", outputPath: "C:/local/output.mp4", output: "video_vertical" });
+assert(video.join(" ").includes("1080:1920"));
+assert(video.includes("libx264"));
+assert(video.includes("-progress") && video.includes("pipe:1"));
+const audio = buildMediaConversionArgs({ inputPath: "C:/local/input.wav", outputPath: "C:/local/output.mp3", output: "audio_mp3" });
+assert(audio.includes("-vn") && audio.includes("libmp3lame"));
+assert(!audio.join(" ").includes("publish") && !audio.join(" ").includes("live"));
+assert.equal(validAudioSignature("audio/wav", Buffer.from("52494646ffffffff57415645", "hex")), true);
+assert.equal(validAudioSignature("audio/mpeg", Buffer.from("49443304000000000000", "hex")), true);
+assert.equal(validAudioSignature("audio/wav", Buffer.from("not-audio")), false);
+console.log(`Media converter contract: ${accountId.slice(0, 8)} fixture isolation, profile validation, native video/audio command planning and no external action passed.`);

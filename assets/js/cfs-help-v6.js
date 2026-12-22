@@ -2,8 +2,9 @@
 (() => {
   "use strict";
 
-  const MARK = "/assets/img/brand/cfs-zockt-mark-original.png";
+  const MARK = "/assets/img/brand/cfs-zockt-mark-clean-540.webp";
   const path = location.pathname.toLowerCase();
+  const EXCLUDED_PATHS = new Set(["/pages/admin.html","/pages/admin-creators.html","/pages/cfs-ai.html","/pages/widget-studio.html","/pages/stream-studio.html","/pages/scene-studio.html","/pages/cut-studio.html","/pages/audio-studio.html","/pages/editor.html","/pages/universal-builder.html","/pages/stream-maker.html","/pages/launcher.html","/pages/launcher-connect.html","/pages/technical-status.html","/pages/obs-setup.html","/pages/system-check.html","/pages/cfson-lab.html"]);
 
   const TOPICS = Object.freeze({
     start: {
@@ -36,7 +37,7 @@
       text:"Dein Passwort wird für sensible Account-Aktionen zusätzlich abgefragt. Gib es nur in den offiziellen cfs_zockt Formularen ein.",
       steps:[
         "Verwende ein langes, einzigartiges Passwort.",
-        "Gib dein Passwort niemals in Support-Nachrichten oder in den CFS Guide ein.",
+        "Gib dein Passwort niemals in Support-Nachrichten oder in den cfs_zockt Guide ein.",
         "Bei Verlust den offiziellen Recovery-Ablauf verwenden."
       ],
       actions:[["Passwort-Recovery","/pages/forgot-password.html","primary"],["Account-Sicherheit","/pages/account.html#account-security",""]]
@@ -420,7 +421,7 @@
     if (!keys.length) {
       const empty = document.createElement("div");
       empty.className = "cfs-help-empty";
-      empty.textContent = "Keine passende Schnellhilfe gefunden. Öffne den CFS Guide oder den Support-Bereich und beschreibe kurz, was du erreichen möchtest.";
+      empty.textContent = "Keine passende Schnellhilfe gefunden. Öffne den cfs_zockt Guide oder den Support-Bereich und beschreibe kurz, was du erreichen möchtest.";
       content.appendChild(empty);
       return;
     }
@@ -659,7 +660,7 @@
   }
 
   function init() {
-    if (path.includes("/admin-") || document.body.dataset.cfsHelp === "off") return;
+    if (path.includes("/admin-") || EXCLUDED_PATHS.has(path) || document.body.dataset.cfsHelp === "off") return;
 
     createDrawer();
     insertPageStrip();
