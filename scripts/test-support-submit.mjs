@@ -95,3 +95,16 @@ test("source metadata contains only the page path",async()=>{
   await f.send();
   assert.equal(f.requests[0].body.source_path,"/pages/support.html");
 });
+
+test("rate limit and limiter outage retain fields and retry ID with clear guidance",async()=>{
+  const f=fixture([()=>({ok:false,status:429,json:async()=>({error:"RATE_LIMITED"})}),()=>({ok:false,status:503,json:async()=>({error:"SUPPORT_RATE_LIMIT_UNAVAILABLE"})}),success]);
+  await f.send();
+  assert.match(f.status.textContent,/Zu viele.*später/);
+  assert.ok(f.classes.has("bad"));
+  await f.send();
+  assert.match(f.status.textContent,/vorübergehend nicht verfügbar/);
+  assert.equal(f.resetCount,0);
+  await f.send();
+  assert.equal(new Set(f.requests.map(r=>r.body.submission_id)).size,1);
+  assert.equal(f.resetCount,1);
+});

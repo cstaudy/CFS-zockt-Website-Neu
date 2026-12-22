@@ -24,6 +24,7 @@ import { cleanupExpiredSharedRateLimits, consumeSharedRateLimits, sharedRateLimi
 import { mfaStatus, mfaSetup, mfaEnable, mfaDisable, mfaRecovery } from "./src/mfa.js";
 import { finishMfaLogin, pendingMfaCookie, clearPendingMfaCookie } from "./src/mfa-login.js";
 import { createSupportReport, listSupportReports, updateSupportReport } from "./src/support.js";
+import { enforceSupportLimit } from "./src/support-throttle.js";
 import { gameState, gameRuntime, gameRules, getPublicGameRuntime } from "./src/games.js";
 import { modulesState, launcherModuleState, audioModuleState } from "./src/modules.js";
 import { readCreatorEvidence, readLauncherEvidence, streamReadiness, technicalStatus } from "./src/creator-status-evidence.js";
@@ -771,7 +772,11 @@ async function handle(req, res) {
     res.setHeader("set-cookie",[cookie(sessionCookieName(),result.token,result.maxAge),clearPendingMfaCookie()]);
     return json(res,200,{authenticated:true,account:result.account,recovery_code_used:result.recovery_code_used});
   }
-  if(url.pathname==="/api/public/support/report"&&method==="POST"){const result=await createSupportReport(await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,201,result);}
+  if(url.pathname==="/api/public/support/report"&&method==="POST"){
+    if(!await enforceSupportLimit(req,res,{sharedEnabled:sharedRateLimitsEnabled,sharedLimit,json}))return;
+    const result=await createSupportReport(await readJson(req));
+    return result.error?json(res,result.status,{error:result.error}):json(res,201,result);
+  }
   if(url.pathname==="/api/public/reviews/merch"&&(method==="GET"||method==="POST")){const result=await publicReviews(req,method==="POST"?await readJson(req):null);return result.error?json(res,result.status,{error:result.error}):json(res,method==="POST"?201:200,result);}
   if(url.pathname==="/api/public/tiktok/videos"&&method==="GET")return json(res,200,await publicTikTokVideos({cursor:url.searchParams.get("cursor"),maxCount:url.searchParams.get("max_count") || url.searchParams.get("maxCount") || 6}));
   if(url.pathname==="/api/creator/modules"&&method==="GET"){const result=await modulesState(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}

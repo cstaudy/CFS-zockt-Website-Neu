@@ -48,6 +48,8 @@ form.addEventListener("submit",async event=>{
     const payload=await response.json().catch(()=>({}));
     if(!response.ok){
       const code=payload?.error;
+      if(response.status===429||code==="RATE_LIMITED")throw new Error("Zu viele Sendeversuche. Bitte versuche es später erneut; deine Eingaben bleiben erhalten.");
+      if(response.status===503)throw new Error("Der Support ist vorübergehend nicht verfügbar. Bitte versuche es später erneut; deine Eingaben bleiben erhalten.");
       if(code==="INVALID_SUPPORT_REPORT")throw new Error("Bitte prüfe Thema, Beschreibung und optionale Kontakt-E-Mail. Deine Eingaben bleiben erhalten.");
       if(code==="SUPPORT_SECRET_DETECTED")throw new Error("Bitte entferne Passwörter oder Tokens sowie private Schlüssel und andere Secrets, bevor du sendest.");
       throw new Error(typeof code==="string"&&code?code:"Die Meldung konnte nicht gesendet werden.");
