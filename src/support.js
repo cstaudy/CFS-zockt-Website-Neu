@@ -36,7 +36,17 @@ export async function createSupportReport(body){
   if([subject,message,email,submissionId,source].some(containsSecret))return{error:"SUPPORT_SECRET_DETECTED",status:400};
   // Keep the page path, never query parameters or fragments that may carry tokens.
   const sourcePath=source.split(/[?#]/,1)[0];
-  const r=await getPool().query("insert into support_reports(submission_id,category,priority,contact_email,subject,message,source_path) values($1,$2,$3,$4,$5,$6,$7) on conflict(submission_id) do update set updated_at=now() returning id",[submissionId||null,category,priority,email||null,subject,message,sourcePath]);
+  const params=[submissionId||null,category,priority,email||null,subject,message,sourcePath];
+  const pool=getPool();
+  let r=await pool.query("insert into support_reports(submission_id,category,priority,contact_email,subject,message,source_path) values($1,$2,$3,$4,$5,$6,$7) on conflict(submission_id) do nothing returning id",params);
+  if(!r.rows.length){
+    if(!submissionId)throw new Error("SUPPORT_STORAGE_CONFIRMATION_INVALID");
+    // Use a separate statement after the unique-key conflict, so a concurrent
+    // committed insert is visible. Do not touch the ticket or its admin state.
+    r=await pool.query("select id from support_reports where submission_id=$1 and category is not distinct from $2 and priority is not distinct from $3 and contact_email is not distinct from $4 and subject is not distinct from $5 and message is not distinct from $6 and source_path is not distinct from $7",params);
+    if(!r.rows.length)return{error:"SUPPORT_SUBMISSION_CONFLICT",status:409};
+  }
+  if(r.rows.length!==1||typeof r.rows[0]?.id!=="string"||!r.rows[0].id.trim())throw new Error("SUPPORT_STORAGE_CONFIRMATION_INVALID");
   return{ok:true,reference:r.rows[0].id,message:"Deine Meldung wurde privat gespeichert."};
 }
 export async function listSupportReports(req,url){const a=await requireAdmin(req);if(a.error)return a;const status=String(url.searchParams.get("status")||"new"),category=String(url.searchParams.get("category")||"all"),query=String(url.searchParams.get("q")||"").trim();const values=[],where=[];if(status!=="all"&&statuses.has(status)){values.push(status);where.push(`status=$${values.length}`);}if(category!=="all"&&categories.has(category)){values.push(category);where.push(`category=$${values.length}`);}if(query){values.push(`%${query}%`);where.push(`(subject ilike $${values.length} or message ilike $${values.length} or coalesce(contact_email,'') ilike $${values.length})`);}const clause=where.length?`where ${where.join(" and ")}`:"";const r=await getPool().query(`select id,category,priority,contact_email,subject,message,source_path,status,admin_note,created_at,updated_at from support_reports ${clause} order by created_at desc limit 200`,values);const all=r.rows;return{ok:true,reports:all,summary:{total:all.length,new:all.filter(x=>x.status==='new').length,reviewing:all.filter(x=>x.status==='reviewing').length,resolved:all.filter(x=>x.status==='resolved').length,new_security:all.filter(x=>x.status==='new'&&x.category==='security').length,critical_open:all.filter(x=>x.priority==='critical'&&!['resolved','rejected'].includes(x.status)).length}};}

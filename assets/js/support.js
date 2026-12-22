@@ -28,6 +28,8 @@ form.addEventListener("submit",async event=>{
     setStatus("Bitte entferne Passwörter oder Tokens sowie private Schlüssel und andere Secrets, bevor du sendest.",true);
     return;
   }
+  const fieldNames=["category","priority","contact_email","subject","message","website"];
+  const submittedFields=fieldNames.map(name=>String(data.get(name)||""));
   submit.disabled=true;setStatus("Meldung wird sicher übermittelt …");
   try{
     const response=await fetch("/api/public/support/report",{
@@ -48,6 +50,10 @@ form.addEventListener("submit",async event=>{
     const payload=await response.json().catch(()=>({}));
     if(!response.ok){
       const code=payload?.error;
+      if(response.status===409&&code==="SUPPORT_SUBMISSION_CONFLICT"){
+        submissionId=makeId();
+        throw new Error("Eine frühere Meldung wurde möglicherweise bereits gespeichert. Wenn du erneut sendest, wird ein neues Ticket erstellt. Deine Eingaben bleiben erhalten.");
+      }
       if(response.status===429||code==="RATE_LIMITED")throw new Error("Zu viele Sendeversuche. Bitte versuche es später erneut; deine Eingaben bleiben erhalten.");
       if(response.status===503)throw new Error("Der Support ist vorübergehend nicht verfügbar. Bitte versuche es später erneut; deine Eingaben bleiben erhalten.");
       if(code==="INVALID_SUPPORT_REPORT")throw new Error("Bitte prüfe Thema, Beschreibung und optionale Kontakt-E-Mail. Deine Eingaben bleiben erhalten.");
@@ -57,8 +63,12 @@ form.addEventListener("submit",async event=>{
     // HTTP success alone does not confirm that the support report was saved.
     const reference=typeof payload?.reference==="string"?payload.reference.trim():"";
     if(payload?.ok!==true||!reference)throw new Error("Speicherung nicht bestätigt. Bitte erneut versuchen; deine Eingaben bleiben erhalten.");
-    setStatus(`Deine Meldung wurde privat gespeichert. Referenz: ${reference.slice(0,8).toUpperCase()}.`);
-    form.reset();submissionId=makeId();
+    const current=new FormData(form);
+    const unchanged=fieldNames.every((name,index)=>String(current.get(name)||"")===submittedFields[index]);
+    const notice=unchanged?"":" Deine Änderungen während der Übermittlung wurden noch nicht gesendet.";
+    setStatus(`Deine Meldung wurde privat gespeichert. Referenz: ${reference.slice(0,8).toUpperCase()}.${notice}`);
+    if(unchanged)form.reset();
+    submissionId=makeId();
   }catch(error){
     setStatus(error?.message||"Die Meldung konnte nicht gesendet werden.",true);
   }finally{submit.disabled=false}

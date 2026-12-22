@@ -108,3 +108,28 @@ test("rate limit and limiter outage retain fields and retry ID with clear guidan
   assert.equal(new Set(f.requests.map(r=>r.body.submission_id)).size,1);
   assert.equal(f.resetCount,1);
 });
+
+test("content conflict retains fields and rotates ID only for a later explicit submission",async()=>{
+  const f=fixture([()=>({ok:false,status:409,json:async()=>({error:"SUPPORT_SUBMISSION_CONFLICT"})}),success]);
+  await f.send();
+  assert.match(f.status.textContent,/bereits gespeichert.*erneut/i);
+  assert.ok(f.classes.has("bad"));
+  assert.equal(f.resetCount,0);
+  assert.equal(f.requests.length,1);
+  await f.send();
+  assert.notEqual(f.requests[0].body.submission_id,f.requests[1].body.submission_id);
+  assert.equal(f.resetCount,1);
+});
+test("edits made during an in-flight request are not erased by its confirmation",async()=>{
+  let resolve;
+  const f=fixture([()=>new Promise(r=>{resolve=r;}),success]);
+  const first=f.send();
+  f.fields.message="Ergänzung während der Übermittlung.";
+  resolve(success());await first;
+  assert.equal(f.resetCount,0);
+  assert.match(f.status.textContent,/Änderungen.*nicht gesendet/);
+  await f.send();
+  assert.equal(f.requests[1].body.message,"Ergänzung während der Übermittlung.");
+  assert.notEqual(f.requests[0].body.submission_id,f.requests[1].body.submission_id);
+  assert.equal(f.resetCount,1);
+});
