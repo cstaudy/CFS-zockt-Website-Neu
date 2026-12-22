@@ -361,7 +361,8 @@ export const uploadStorage = activeStorage;
 export const persistentUploadsConfigured = storageProvider === 's3' || Boolean(
   configuredPathIsDirectory && String(process.env.ASSET_UPLOAD_PERSISTENCE_CONFIRMED || '').trim().toLowerCase() === 'yes'
 );
-const releaseMode = String(process.env.CFS_RELEASE_MODE || '').trim().toLowerCase() === 'yes';
+const releaseMode = process.env.NODE_ENV === 'production' || process.env.RENDER === 'true' ||
+  String(process.env.CFS_RELEASE_MODE || '').trim().toLowerCase() === 'yes';
 const persistenceVerified = String(process.env.ASSET_STORAGE_PERSISTENCE_VERIFIED || '').trim().toLowerCase() === 'yes';
 const releaseUploadsExplicitlyEnabled = String(process.env.CFS_MEDIA_UPLOADS_ENABLED || '').trim().toLowerCase() === 'true';
 export const mediaUploadsEnabled = releaseMode
