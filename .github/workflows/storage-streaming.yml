@@ -15,6 +15,8 @@ on:
       - 'src/upload-write.js'
       - 'src/assets.js'
       - 'src/user-media.js'
+      - 'src/media-converter.js'
+      - 'scripts/test-media-converter.mjs'
       - 'src/migrations.js'
       - 'src/release-migration-guard.js'
       - 'scripts/migrate.js'
