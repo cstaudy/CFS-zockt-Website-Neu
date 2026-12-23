@@ -95,3 +95,5 @@ PAGE;pages/social.html;Social & Community;Öffentliche Plattforminhalte und Comm
 
 PAGE;pages/youtube.html;Öffentlicher YouTube-Hub;Kanalprofil|Uploads|Livestatus|Playlists|datenschutzfreundliche Wiedergabe;cfs-provider-hubs;/api/public/youtube;öffentliche API-Daten des konfigurierten Kanals;read-only API-Cache;bestätigte Inhalte oder neutraler Nicht-verfügbar-Zustand;NEU IMPLEMENTIERT;test-youtube-integration|test-provider-hubs;YouTube API-Konfiguration und echte Kanalabnahme offen
 PAGE;pages/instagram.html;Öffentlicher Instagram-Hub;Profil|Bilder|Karussell|Videos|Reels-Filter;cfs-provider-hubs;/api/public/instagram;autorisierte öffentliche Freigabe;read-only Provider-Projektion;freigegebene Inhalte oder neutraler Privatstatus;NEU IMPLEMENTIERT;test-instagram-integration|test-provider-hubs;Instagram App-Konfiguration und Kontofreigabe offen
+
+PAGE;pages/creator-invitation.html;Konten;Einladung annehmen;assets/js/creator-invitation.js;/api/creator/invitations/accept;Einladungslink und aktive Kohorte;DB;Freigegebenes Creator-Konto;LOKAL GETESTET;test-creator-invitations;Produktionsfreigabe offen
