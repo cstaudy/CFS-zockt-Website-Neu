@@ -1,4 +1,5 @@
 import { currentAccount, sessionFromRequest } from "./auth.js";
+import { activeTikTokReviewer } from "./tiktok-reviewer-access.js";
 import { getPool } from "./db.js";
 import { requestOriginFor } from "./request-origin.js";
 import { createOAuthState, hashOAuthState, consumeOAuthState, OAUTH_STATE_TTL_SECONDS } from "./provider-oauth.js";
@@ -33,7 +34,8 @@ async function owner(req) {
   if (!config || requestOriginFor(req) !== origin) return null;
   const account = await currentAccount(req);
   const session = sessionFromRequest(req);
-  if (!account || !account.email_verified_at || account.id !== config.owner || !session) return null;
+  if (!account || !account.email_verified_at || !session ||
+      (account.id !== config.owner && !activeTikTokReviewer(account))) return null;
   return { account, config, provider: "tiktok_review:" + hashOAuthState(session) };
 }
 export async function tiktokReviewAvailable(req) {
