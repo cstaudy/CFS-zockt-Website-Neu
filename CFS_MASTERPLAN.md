@@ -145,3 +145,14 @@ synthetic provider; real Google authorization and refresh require an approved
 staging deployment and operator consent. See
 `docs/operations/YOUTUBE_OAUTH_TRANSACTION_RELEASE.md` for rollout, rollback
 and the diagnostic-output incident. TikTok review remains after YouTube acceptance.
+
+## Phase 3 – Plattformabnahme, 22.12.2026
+
+- TikTok: PR #171 enthält den getrennten Review-Pfad und Migration 045. Website CI #946, Media CI #74 und Secret Scan #59 bestanden am Implementierungsstand. Der isolierte PostgreSQL-Test verwendet einen simulierten Anbieter. Echte Autorisierung und die vier Scopes sind für diesen Pfad noch nachzuweisen. Separate Review-Zugangsdaten und Kontozuordnung fehlen im Zielsystem.
+- Rollback: PR #172 erhält Migration 045 im Manifest und nimmt den Review-Pfad zurück. Secret Scan #62 und Media CI #75 bestanden; Website CI #949 war beim letzten Abruf noch aktiv.
+- Production: Ein neues verschlüsseltes Backup wurde isoliert mit PostgreSQL 18.7 wiederhergestellt. 50 Tabellen und Zeilenzahlen stimmen überein. Für Migration 045 fehlen der geprüften Migrationsrolle CREATE im Schema und REFERENCES auf accounts(id). Die temporären Rechte und der DML-Zugriff der Laufzeitrolle auf die neue Tabelle sind vor dem Rollout gezielt freizugeben. Es wurden keine Rechte geändert.
+- Twitch: separate Production-App mit korrektem Callback registriert. Secret-Übernahme und echte Autorisierung stehen aus. Staging bleibt erhalten.
+- Instagram: Creator-Profil eingerichtet; der vorhandene Adapter unterstützt Instagram Login ohne Facebook-Seite. Entwickler-App und echte Verbindung stehen aus. Facebook wurde auf Wunsch des Betreibers nicht eingerichtet.
+- Discord: öffentliche Einladung bestätigt, Widget nicht freigegeben. Vorhandene Entwickler-App im Portal gesichtet; Bot-/OAuth-Zuordnung und minimale Berechtigungen bleiben zu klären. CFScord bleibt separat.
+- Launcher: 26 lokale Tests und 5 Syntax-/Renderer-Prüfungen bestanden. OBS-Port 4455 ist nicht erreichbar; die aktiven Firewall-Ausnahmen konnten mangels Leserechten nicht vollständig geprüft werden. Keine Firewall- oder OBS-Freigabe geändert. PlayStation-Import benötigt ein autorisiertes Geräte-Pairing.
+- Production, bestehende Verbindungen und Daten wurden nicht verändert. Öffentliche Registrierung und Medienuploads bleiben geschlossen. Der alte Neon-Zugang bleibt bis zur gesonderten Freigabe und vollständigen Verbraucherprüfung aktiv.

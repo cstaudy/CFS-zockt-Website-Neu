@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { assertManualMigrationIntent, assertMigrationTarget, hostedRelease, releaseManifest } from "../src/release-migration-guard.js";
 
 const manifest = await releaseManifest();
-assert.equal(manifest.entries.length, 40);
+assert.equal(manifest.entries.length, 41);
 assert.match(manifest.digest, /^[a-f0-9]{64}$/);
 assert.equal(hostedRelease({ RENDER: "true" }), true);
 assert.equal(hostedRelease({ NODE_ENV: "production" }), true);

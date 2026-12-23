@@ -116,8 +116,14 @@
   <div id="ttContentVideos" class="ref-video-grid"><p class="notice">Verbinde TikTok und synchronisiere dein Profil, um bestätigte Videos zu laden.</p></div>
   <button class="btn" id="ttContentMore" type="button" hidden>MEHR VIDEOS LADEN</button>
 </section>
+<section class="section" id="ttReviewSection" hidden>
+  <div class="section-head"><div><div class="eyebrow">OWNER · REVIEW SANDBOX</div><h2>TIKTOK REVIEW</h2></div></div>
+  <p>Separate Review-Verbindung. Die bestehende TikTok-Verbindung bleibt erhalten.</p>
+  <div class="card-actions"><a class="btn primary" href="/api/integrations/tiktok/review/start">REVIEW AUTORISIEREN</a><button class="btn" id="ttReviewRead" type="button">DATEN ABRUFEN</button><button class="btn" id="ttReviewMore" type="button" hidden>WEITERE VIDEOS</button><button class="btn" id="ttReviewDisconnect" type="button">REVIEW TRENNEN</button></div>
+  <p id="ttReviewStatus" role="status" aria-live="polite"></p><div id="ttReviewVideos" class="ref-video-grid"></div>
+</section>
 </main>
-<script src="/assets/js/app.js"></script><script src="/assets/js/page-tiktok.js?v=2bca376"></script><script src="/assets/js/cfs-creator-ux-v189.js"></script>
+<script src="/assets/js/app.js"></script><script src="/assets/js/page-tiktok.js?v=2bca376"></script><script src="/assets/js/tiktok-review.js" defer></script><script src="/assets/js/cfs-creator-ux-v189.js"></script>
 <script src="/assets/js/cfs-product-v199.js" defer></script>
 <script src="/assets/js/cfs-help-v6.js" defer></script><script src="/assets/js/cfs-guide-v5.js" defer></script><script src="/assets/js/cfs-guide-journeys.js" defer></script><script src="/assets/js/cfs-workspace-v205.js" defer></script>
 </body></html>
