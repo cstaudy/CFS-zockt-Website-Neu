@@ -4,6 +4,7 @@ import { providerRequest, ProviderHttpError } from "./provider-http.js";
 import { consumeOAuthState, createOAuthState, oauthCookieName, readCookie, redirectUri, sameSecretValue, OAUTH_STATE_TTL_SECONDS } from "./provider-oauth.js";
 import { openProviderToken, providerTokenEncryptionStatus, sealProviderToken } from "./provider-token-crypto.js";
 import { withProviderAccess } from "./provider-refresh.js";
+import { twitchOAuthFailureDiagnostic } from "./twitch-oauth-diagnostics.js";
 import { buildProviderSyncMetadata, PROVIDER_CONNECTION_TYPES, tokenStatusFor } from "./provider-contracts.js";
 import {
   normalizeTwitchChannel,
@@ -365,6 +366,7 @@ export async function finishTwitch(req, res, url) {
   if (!row) return { error: "TWITCH_OAUTH_STATE_EXPIRED", status: 400 };
   if (url.searchParams.has("error") || !url.searchParams.get("code")) return { error: "TWITCH_OAUTH_DENIED", status: 400 };
   const code = String(url.searchParams.get("code"));
+  let stage = "token";
   try {
     const body = { client_id: process.env.TWITCH_CLIENT_ID, client_secret: process.env.TWITCH_CLIENT_SECRET, code, grant_type: "authorization_code", redirect_uri: twitchRedirectUri() };
     const verifier = readCookie(req, "cfs_twitch_pkce");
@@ -373,14 +375,18 @@ export async function finishTwitch(req, res, url) {
     const tokenResult = await providerRequest({ provider: "twitch", endpoint: "token", method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(body) });
     const token = await tokenResponse(tokenResult.data);
     if (!token) return { error: "TWITCH_TOKEN_EXCHANGE_FAILED", status: 502 };
+    stage = "validation";
     const validation = await validateTwitchAccessToken(token.access_token);
+    stage = "profile";
     const userResult = await providerRequest({ provider: "twitch", endpoint: "users", search: { id: validation.user_id }, headers: twitchHeaders(token.access_token) });
     const user = normalizeTwitchUser(userResult.data);
     if (!user || user.id !== validation.user_id) return { error: "TWITCH_PROFILE_INVALID", status: 502 };
+    stage = "persistence";
     await getPool().query("insert into twitch_connections (account_id,twitch_user_id,login,display_name,email,access_token,refresh_token,expires_at,scope,updated_at) values ($1,$2,$3,$4,$5,$6,$7,now()+($8||' seconds')::interval,$9,now()) on conflict(account_id) do update set twitch_user_id=excluded.twitch_user_id,login=excluded.login,display_name=excluded.display_name,email=case when excluded.email<>'' then excluded.email else twitch_connections.email end,access_token=excluded.access_token,refresh_token=excluded.refresh_token,expires_at=excluded.expires_at,scope=excluded.scope,updated_at=now()", [row.account_id, user.id, user.login, user.display_name, user.email, sealProviderToken(token.access_token), sealProviderToken(token.refresh_token), String(token.expires_in), validation.scopes.join(" ")]);
     res.writeHead(302, { location: "/pages/integrations.html?twitch=connected" });
     res.end();
   } catch (error) {
+    console.warn(JSON.stringify(twitchOAuthFailureDiagnostic(stage, error)));
     return providerError(error, "TWITCH_TOKEN_EXCHANGE_FAILED");
   }
 }
