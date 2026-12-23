@@ -31,7 +31,14 @@
       <aside class="cfs-center-card"><h2>Arbeitsfluss</h2><div class="cfs-center-list"><div class="cfs-center-item"><div><strong>01 · PLANEN</strong><small>Ein Ziel und einen Zeitpunkt festlegen.</small></div></div><div class="cfs-center-item"><div><strong>02 · ERSTELLEN</strong><small>Projekt, Medienbibliothek und Studios verwenden.</small></div></div><div class="cfs-center-item"><div><strong>03 · PREFLIGHT</strong><small>Stream oder Publisher-Ziel lokal prüfen.</small></div></div><div class="cfs-center-item"><div><strong>04 · FREIGABE</strong><small>Externe Veröffentlichung bleibt eine spätere persönliche Entscheidung.</small></div></div></div></aside>
     </div>
     <section class="cfs-center-card" style="margin-top:18px"><h2>Deine Planung</h2><div id="plannerList" class="cfs-center-list"><div class="cfs-center-empty">Planung wird geladen …</div></div></section>
+    <section class="cfs-center-card" style="margin-top:18px" aria-labelledby="contentDraftTitle">
+      <h2 id="contentDraftTitle">Content Center · Publisher-Entwürfe</h2>
+      <p>Eigene, lokal gespeicherte Entwürfe und Zielprofile. Es wird nichts extern veröffentlicht.</p>
+      <div class="cfs-center-actions"><a class="btn ghost" href="/pages/integrations.html#publisherPreviewTitle">ENTWURF VORBEREITEN</a><button class="btn ghost" id="contentDraftRefresh" type="button">NEU LADEN</button></div>
+      <p id="contentDraftMessage" class="cfs-center-message" role="status" aria-live="polite"></p>
+      <div id="contentDraftList" class="cfs-center-list"></div>
+    </section>
   </main>
-  <script src="/assets/js/app.js"></script><script src="/assets/js/creator-planner.js" defer></script>
+  <script src="/assets/js/app.js"></script><script src="/assets/js/creator-planner.js" defer></script><script src="/assets/js/content-drafts.js" defer></script>
 </body>
 </html>
