@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 import { requestId } from "./src/request-id.js";
 import { requestOriginAllowed } from "./src/request-origin.js";
+import { isTikTokReviewer, activeTikTokReviewer, reviewerRequestAllowed } from "./src/tiktok-reviewer-access.js";
 import { applySecurityHeaders } from "./src/http-security-headers.js";
 import { readJson as readJsonBody } from "./src/request-json.js";
 import { receiveRawToTemp, maxBufferedUploadBytes, cleanupStaleUploadTempDirs } from "./src/request-raw.js";
@@ -14,7 +15,7 @@ import { fileURLToPath } from "node:url";
 import { closeDatabase, databaseCheck, getPool } from "./src/db.js";
 import { maintenanceEnabled, maintenanceBlocks, maintenancePayload, maintenanceReadyPayload } from "./src/maintenance-mode.js";
 import { oauthStateCleanupEnabled, startOAuthStateCleanup } from "./src/oauth-state-cleanup.js";
-import { currentAccount, login, logout, register, cookie, sessionCookieName, requestPasswordReset, resetPassword, updateProfile, changePassword, listSessions, logoutAll, exportAccount, deleteAccount } from "./src/auth.js";
+import { currentAccount, sessionFromRequest, login, logout, register, cookie, sessionCookieName, requestPasswordReset, resetPassword, updateProfile, changePassword, listSessions, logoutAll, exportAccount, deleteAccount } from "./src/auth.js";
 import { accountAccessView } from "./src/admin-access.js";
 import { mailStatus } from "./src/mail.js";
 import { requestEmailVerification as requestVerifiedEmail, verifyEmail as verifyVerifiedEmail } from "./src/email-verification.js";
@@ -466,6 +467,21 @@ async function handle(req, res) {
   }
   if (["POST", "PUT", "PATCH", "DELETE"].includes(method) && !requestOriginAllowed(req)) {
     return json(res, 403, { error: "ORIGIN_NOT_ALLOWED", message: "Die Anfrage stammt nicht von dieser Website." });
+  }
+
+  // Dedicated reviewer sessions can access only the isolated TikTok review flow.
+  if (process.env.TIKTOK_REVIEWER_ACCOUNT_ID &&
+      (url.pathname.startsWith("/api/") || url.pathname.startsWith("/auth/")) && sessionFromRequest(req)) {
+    const reviewerAccount = await currentAccount(req);
+    if (isTikTokReviewer(reviewerAccount)) {
+      const loggingOut = method === "POST" && ["/api/auth/logout", "/api/account/logout"].includes(url.pathname);
+      if ((!activeTikTokReviewer(reviewerAccount) && !loggingOut) || !reviewerRequestAllowed(method, url.pathname)) {
+        return json(res, 403, { error: "REVIEWER_ACCESS_RESTRICTED" });
+      }
+      if (url.pathname === "/api/auth/tiktok/callback" && !await reviewCallbackSelected(req, url)) {
+        return json(res, 403, { error: "REVIEWER_CALLBACK_RESTRICTED" });
+      }
+    }
   }
 
   if (url.pathname === "/api/health" && ["GET", "HEAD"].includes(method)) {

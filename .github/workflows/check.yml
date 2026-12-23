@@ -48,6 +48,8 @@ jobs:
           CFS_YOUTUBE_OAUTH_PG_TEST: 'yes'
           YOUTUBE_OAUTH_TEST_DATABASE_URL: postgresql://cfs_ci:ci_test_only_password@127.0.0.1:5432/postgres
         run: node scripts/test-youtube-oauth-transactions-pg.mjs
+      - name: TikTok restricted reviewer access contract
+        run: node --test scripts/test-tiktok-reviewer-access.mjs scripts/test-tiktok-cache-expiry.mjs
       - name: TikTok review isolation on PostgreSQL 18 with synthetic provider
         env:
           CFS_TIKTOK_REVIEW_PG_TEST: 'yes'
