@@ -6,6 +6,7 @@ on:
   pull_request:
     paths:
       - '.github/workflows/storage-streaming.yml'
+      - 'server.js'
       - 'scripts/test-upload-storage-s3mock.mjs'
       - 'scripts/test-upload-write.mjs'
       - 'scripts/measure-http-upload-resources.mjs'

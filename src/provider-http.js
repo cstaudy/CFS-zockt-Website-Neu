@@ -48,7 +48,8 @@ const endpointTable = Object.freeze({
     revoke: "https://graph.facebook.com/v27.0/me/permissions"
   }),
   discord: Object.freeze({
-    widget: "https://discord.com/api/guilds"
+    widget: "https://discord.com/api/guilds",
+    guild: "https://discord.com/api/v10/guilds"
   })
 });
 
@@ -73,6 +74,11 @@ export function providerEndpoint(provider, endpoint, search = {}) {
     const guildId = String(search?.guild_id || "").trim();
     if (!/^\d{5,25}$/.test(guildId)) throw new ProviderHttpError("PROVIDER_QUERY_INVALID");
     return new URL(`https://discord.com/api/guilds/${guildId}/widget.json`);
+  }
+  if (provider === "discord" && endpoint === "guild") {
+    const guildId = String(search?.guild_id || "").trim();
+    if (!/^\d{5,25}$/.test(guildId)) throw new ProviderHttpError("PROVIDER_QUERY_INVALID");
+    return new URL(`https://discord.com/api/v10/guilds/${guildId}?with_counts=true`);
   }
   if (provider === "facebook" && ["page", "feed", "insights", "liveVideos"].includes(endpoint)) {
     const pageId = String(search?.page_id || "").trim();
@@ -182,7 +188,8 @@ export async function providerRequest({
   const safeHeaders = new Headers(headers);
   for (const name of ["host", "origin", "cookie", "set-cookie", "proxy-authorization", "x-forwarded-host", "x-forwarded-for", "x-forwarded-proto"]) safeHeaders.delete(name);
   const authorization = safeHeaders.get("authorization");
-  if (authorization && !/^(?:Bearer|OAuth) [\x21-\x7e]+$/.test(authorization)) throw new ProviderHttpError("PROVIDER_AUTH_HEADER_INVALID");
+  const botAuth = provider === "discord" && endpoint === "guild" && /^Bot [\x21-\x7e]+$/.test(authorization || "");
+  if (authorization && !botAuth && !/^(?:Bearer|OAuth) [\x21-\x7e]+$/.test(authorization)) throw new ProviderHttpError("PROVIDER_AUTH_HEADER_INVALID");
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), Math.max(250, Number(timeoutMs) || DEFAULT_TIMEOUT_MS));
   let response;

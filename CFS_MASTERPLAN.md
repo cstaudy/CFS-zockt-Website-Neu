@@ -156,3 +156,18 @@ and the diagnostic-output incident. TikTok review remains after YouTube acceptan
 - Discord: öffentliche Einladung bestätigt, Widget nicht freigegeben. Vorhandene Entwickler-App im Portal gesichtet; Bot-/OAuth-Zuordnung und minimale Berechtigungen bleiben zu klären. CFScord bleibt separat.
 - Launcher: 26 lokale Tests und 5 Syntax-/Renderer-Prüfungen bestanden. OBS-Port 4455 ist nicht erreichbar; die aktiven Firewall-Ausnahmen konnten mangels Leserechten nicht vollständig geprüft werden. Keine Firewall- oder OBS-Freigabe geändert. PlayStation-Import benötigt ein autorisiertes Geräte-Pairing.
 - Production, bestehende Verbindungen und Daten wurden nicht verändert. Öffentliche Registrierung und Medienuploads bleiben geschlossen. Der alte Neon-Zugang bleibt bis zur gesonderten Freigabe und vollständigen Verbraucherprüfung aktiv.
+
+## Phase 3–5 – Umsetzung 23.12.2026
+
+- Integration Center: Kontoname, bekannte erteilte Lese-Berechtigungen und bereinigte Fehler werden aus bestehenden geschützten Statusantworten ergänzt. Bestehende Verwaltungsaktionen bleiben verlinkt. Provider-Status bleibt bei Fehlern unbekannt.
+- Creator Dashboard: Projektübersicht lädt weitere Seiten. Widgets, Szenen und Universal-Bundles lassen sich über ihre kontogebundenen Editorpfade öffnen. Für andere Werkzeugtypen bleibt der Einstieg zum Werkzeug erhalten.
+- Design Studio: Der bestehende Universal Builder und eingebettete Widget-Editor bleiben erhalten. Kontogebundene Markenprofile speichern Farben und Schrift über die vorhandenen Creator-Einstellungen. Einzelne Eigenschaften lassen sich ausdrücklich auswählen; Änderungen an Bundles erfolgen erst beim Speichern. Versionskonflikte werden abgelehnt.
+- Neue Tests prüfen erlaubte Datenfelder, Profilvalidierung, Kontentrennung und Versionskonflikte mit einem synthetischen Speicheradapter. `npm run check` bestand im separaten Arbeitsbaum. Echte authentifizierte Browserabnahme und Deployment stehen aus.
+- Discord: Optionaler, standardmäßig gesperrter Bot-Leseweg für genau `DISCORD_GUILD_ID` ergänzt. `DISCORD_BOT_TOKEN` und `DISCORD_BOT_READ_ENABLED=yes` sind für eine spätere genehmigte Einrichtung erforderlich. Nur Admins können den Zugriff aktiv prüfen; der öffentliche Widget-Pfad bleibt unverändert. Keine Nachrichten, Mitgliederlisten oder Schreibrechte werden genutzt. Der echte Bot-Zugriff ist noch nicht bestätigt.
+
+## Praktische Abnahme 23.12.2026
+
+- Render Production wurde nach Freigabe mit `fbcc9dd` neu bereitgestellt. Health und Readiness liefern HTTP 200. Der Twitch-Start meldet `invalid client`. Die im Render-Dienst gespeicherte Client-ID weicht von der Production-App ab. Korrektur und erneutes Konfigurationsdeployment benötigen die geschützte Eingabe und eine gesonderte Deployment-Freigabe. Die Secret-Zuordnung bleibt bis zum Token-Austausch unbestätigt.
+- PR #171 und #172 haben bestandene Website-, Storage- und Secret-CI. PR #173 baut auf #171 auf und hat dieselben Prüfungen bestanden, einschließlich PostgreSQL-Profiltests. Authentifizierte Browserabnahme und separate Staging-/Production-Freigabe stehen aus.
+- Im Neon-Snapshot nutzten vier Production-Verbindungen die neue Laufzeitrolle. Der alte Eigentümer hatte in den abgefragten Branches keine sichtbare Client-Verbindung, besitzt aber weiterhin Objekte. Ein Momentbild belegt keine vollständige Verbraucherfreiheit. Vor einem Widerruf geplante Jobs, Backups und weitere Dienste einzeln bestätigen.
+- Im Staging-Branch wurden keine offenen YouTube-OAuth-Transaktionen gefunden. Die letzte gespeicherte Verbindungsänderung lag vor dem gemeldeten Browser-Inventurvorfall. Ohne Korrelationsnachweis lässt sich ein früherer Token-Austausch für genau diesen Vorgang nicht ausschließen.
