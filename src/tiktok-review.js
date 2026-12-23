@@ -1,7 +1,7 @@
-import { currentAccount, cookie, sessionFromRequest } from "./auth.js";
+import { currentAccount, sessionFromRequest } from "./auth.js";
 import { getPool } from "./db.js";
 import { requestOriginFor } from "./request-origin.js";
-import { createOAuthState, hashOAuthState, consumeOAuthState, readCookie, sameSecretValue, OAUTH_STATE_TTL_SECONDS } from "./provider-oauth.js";
+import { createOAuthState, hashOAuthState, consumeOAuthState, OAUTH_STATE_TTL_SECONDS } from "./provider-oauth.js";
 import { providerRequest } from "./provider-http.js";
 import { openProviderToken, sealProviderToken } from "./provider-token-crypto.js";
 import { withProviderAccess } from "./provider-refresh.js";
@@ -10,7 +10,6 @@ import { TIKTOK_REQUIRED_OAUTH_SCOPES, missingTikTokScopes, fieldsForTikTokScope
 
 const origin = "https://cfs-zockt.de";
 const callback = origin + "/api/auth/tiktok/callback";
-const cookieName = "__Host-cfs_tiktok_review";
 export function reviewConfig(env = process.env) {
   if (env.TIKTOK_REVIEW_ENABLED !== "yes" || !env.TIKTOK_REVIEW_CLIENT_KEY ||
       !env.TIKTOK_REVIEW_CLIENT_SECRET || !env.TIKTOK_REVIEW_OWNER_ACCOUNT_ID ||
@@ -19,8 +18,15 @@ export function reviewConfig(env = process.env) {
   return { key: env.TIKTOK_REVIEW_CLIENT_KEY, secret: env.TIKTOK_REVIEW_CLIENT_SECRET,
     owner: env.TIKTOK_REVIEW_OWNER_ACCOUNT_ID, callback };
 }
-export function reviewCallbackSelected(req, url) {
-  return sameSecretValue(url.searchParams.get("state"), readCookie(req, cookieName));
+export async function reviewCallbackSelected(req, url) {
+  const state = url.searchParams.get("state");
+  if (!state || !/^[A-Za-z0-9_-]{43}$/.test(state)) return false;
+  const context = await owner(req);
+  if (!context) return false;
+  const result = await getPool().query(
+    "select 1 from oauth_states where provider=$1 and account_id=$2 and state=$3 and expires_at>now() limit 1",
+    [context.provider, context.account.id, hashOAuthState(state)]);
+  return Boolean(result.rows.length);
 }
 async function owner(req) {
   const config = reviewConfig();
@@ -33,7 +39,6 @@ async function owner(req) {
 export async function tiktokReviewAvailable(req) {
   return Boolean(await owner(req));
 }
-function clear(res) { res.setHeader("set-cookie", cookie(cookieName, "", 0)); }
 function fail(error = "TIKTOK_REVIEW_UNAVAILABLE", status = 503) { return { error, status }; }
 async function profile(access, scopes, openId) {
   const result = await providerRequest({ provider: "tiktok", endpoint: "userInfo",
@@ -54,15 +59,13 @@ export async function startTikTokReview(req, res) {
     [context.account.id, context.provider, state.hash, String(OAUTH_STATE_TTL_SECONDS)]);
   const url = buildTikTokAuthorizationUrl({ clientKey: context.config.key, scopes: TIKTOK_REQUIRED_OAUTH_SCOPES,
     redirectUri: context.config.callback, state: state.raw, showConsent: true });
-  res.setHeader("set-cookie", cookie(cookieName, state.raw, OAUTH_STATE_TTL_SECONDS));
   res.writeHead(302, { location: url, "cache-control": "no-store" }); res.end();
 }
 export async function finishTikTokReview(req, res, url) {
   const context = await owner(req);
   const state = url.searchParams.get("state");
-  if (!context || !reviewCallbackSelected(req, url)) { clear(res); return fail("TIKTOK_REVIEW_STATE_INVALID", 400); }
+  if (!context || !state || !/^[A-Za-z0-9_-]{43}$/.test(state)) return fail("TIKTOK_REVIEW_STATE_INVALID", 400);
   const consumed = await consumeOAuthState(getPool(), { provider: context.provider, accountId: context.account.id, rawState: state });
-  clear(res);
   if (!consumed || url.searchParams.has("error") || !url.searchParams.get("code")) return fail("TIKTOK_REVIEW_STATE_INVALID", 400);
   try {
     const token = await exchange(context.config, { grant_type: "authorization_code", code: url.searchParams.get("code"), redirect_uri: context.config.callback });

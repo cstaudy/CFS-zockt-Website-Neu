@@ -38,15 +38,16 @@ try {
   const start = async session => {
     const res=response(), result=await review.startTikTokReview(req(session),res);
     if(result) return {result};
-    const auth=new URL(res.headers.location), cookie=res.headers["set-cookie"].split(";")[0];
+    const auth=new URL(res.headers.location);
+    assert.equal(res.headers["set-cookie"],undefined,"review does not require a temporary cookie");
     assert.equal(auth.searchParams.get("client_key"),process.env.TIKTOK_REVIEW_CLIENT_KEY);
     assert.equal(auth.searchParams.get("scope"),"user.info.basic,user.info.profile,user.info.stats,video.list");
-    return {state:auth.searchParams.get("state"),cookie};
+    return {state:auth.searchParams.get("state")};
   };
   const finish = async (session,flow) => {
     const url=new URL(process.env.TIKTOK_REVIEW_REDIRECT_URI);
     url.searchParams.set("state",flow.state); url.searchParams.set("code","synthetic-code");
-    return review.finishTikTokReview(req(session,flow.cookie),response(),url);
+    return review.finishTikTokReview(req(session),response(),url);
   };
   let refreshes=0, exchanges=0;
   globalThis.fetch=async (input,opts={}) => {
@@ -64,7 +65,16 @@ try {
   assert.equal(await review.tiktokReviewAvailable(req(sessions[2])),false);
   assert.equal((await start(sessions[2])).result.status,403);
   const flow=await start(sessions[0]);
-  assert.equal(await review.reviewCallbackSelected(req(sessions[0],flow.cookie),new URL(process.env.TIKTOK_REVIEW_REDIRECT_URI+"?state="+flow.state)),true);
+  const callbackUrl=new URL(process.env.TIKTOK_REVIEW_REDIRECT_URI+"?state="+flow.state);
+  assert.equal(await review.reviewCallbackSelected(req(sessions[0]),callbackUrl),true);
+  assert.equal(await review.reviewCallbackSelected(req(sessions[1]),callbackUrl),false);
+  assert.equal(await review.reviewCallbackSelected(req(sessions[2]),callbackUrl),false);
+  const parallel=await start(sessions[0]);
+  const parallelUrl=new URL(process.env.TIKTOK_REVIEW_REDIRECT_URI+"?state="+parallel.state);
+  assert.equal(await review.reviewCallbackSelected(req(sessions[0]),parallelUrl),true,"parallel transaction remains independent");
+  await db.query("update oauth_states set expires_at=now()-interval '1 second' where state=$1",[createHash("sha256").update(parallel.state).digest("base64url")]);
+  assert.equal(await review.reviewCallbackSelected(req(sessions[0]),parallelUrl),false,"expired transaction rejected");
+  assert.equal((await finish(sessions[0],parallel)).status,400,"expired transaction cannot be consumed");
   assert.equal((await finish(sessions[1],flow)).status,400,"same account different session rejected");
   assert.equal((await finish(sessions[2],flow)).status,400,"foreign account rejected");
   assert.equal(await finish(sessions[0],flow),undefined);
