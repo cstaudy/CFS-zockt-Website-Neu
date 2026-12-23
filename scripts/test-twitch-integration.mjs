@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
+import { twitchOAuthFailureDiagnostic } from "../src/twitch-oauth-diagnostics.js";
 import { createHmac } from "node:crypto";
 import { readFile } from "node:fs/promises";
+
+assert.deepEqual(twitchOAuthFailureDiagnostic("token", {
+  code: "PROVIDER_UNAUTHORIZED", status: 401, providerReason: "invalid_client",
+  message: "private callback and credentials must never be logged"
+}), { event: "twitch_oauth_failure", stage: "token", code: "PROVIDER_UNAUTHORIZED", status: 401, reason: "invalid_client" });
+assert.deepEqual(twitchOAuthFailureDiagnostic("untrusted", {
+  code: "private", status: "401", providerReason: "invalid_grant"
+}), { event: "twitch_oauth_failure", stage: "unknown", code: "UNCLASSIFIED", status: null, reason: "invalid_grant" });
 import {
   normalizeTwitchChannel,
   normalizeTwitchClip,
