@@ -278,34 +278,3 @@ Commerce-Bestandteile bleiben geschützt.
 | RESPONSIVE-0144 | Admin-Grids bei 1280/1024/768/390 px | `assets/css/admin-creators.css`, Browserreport | GETESTET / BEHOBEN | manuelle Tastatur- und Screenreaderabnahme |
 | PRIVACY-0144 | Browserartefakte ohne Betreiberadresse | redigierter JSON-Report, keine kontobezogenen Adminbilder | GETESTET | keine echte PII in Abnahmeartefakten |
 | PLAN-015 | Gemeinsame Gesamtabnahme | `docs/operations/AUFTRAG_15_GEMEINSAME_GESAMTABNAHME.md` | VORBEREITET | gesonderte Durchführung und Freigabe |
-## Phase 3 – Plattformanbindungen (22.12.2026)
-
-Ausgangspunkt ist Production-Commit `fbcc9dd715a1f633f1c74c6cda2f2270baf6109e`. Die Arbeiten liegen in einem separaten Branch. Es wurde kein Deployment durchgeführt.
-
-| Plattform | Nachweis / verbleibender Schritt |
-|---|---|
-| TikTok | Separater, standardmäßig gesperrter Review-Pfad mit eigener verschlüsselter Verbindung, Eigentümer- und Sitzungsbindung, einmaligem State sowie separater Erneuerung. PostgreSQL-18.6-Test mit simuliertem Provider bestanden. Echte Sandbox-Autorisierung steht für diesen neuen Code noch aus. Bestehende Live-Verbindung bleibt unberührt. |
-| Twitch | Produktionsdienst enthält OAuth-Variablennamen. Im geöffneten Entwicklerportal waren localhost und Staging als Redirects eingetragen. Der echte Production-Start liefert HTTP 400 invalid client. Client-ID stimmt mit der geöffneten Staging-App nicht überein. Separate Production-App zur Bestätigung vorbereitet; Staging bleibt erhalten. |
-| Discord | Öffentliche Einladung/Widget über vorhandenen öffentlichen Adapter. Eine Guild-ID ist kein Bot-Token. Der bestehende öffentliche Einladungslink wurde per Discord-API für cfs_zockt Gaming Community bestätigt (Guild-ID 1541672921297190942). Das öffentliche Widget antwortet HTTP 403 / 50004 (deaktiviert). DISCORD_PUBLIC_INVITE_URL und DISCORD_GUILD_ID können gezielt konfiguriert werden. Widget-Aktivierung veröffentlicht zusätzliche Serverdaten und erfordert Betreiberentscheidung. |
-| Instagram / Facebook | Code für lesende OAuth-Anbindung vorhanden. Im Dienst wurden keine direkten Meta-Client-Variablennamen gefunden. Verknüpfte Gruppen und Meta-App-Zuordnung bleiben zu prüfen. Instagram verwendet bereits Instagram Login ohne Facebook-Seite, mit instagram_business_basic. Das angemeldete Profil wurde nach ausdrücklicher Zustimmung in ein öffentliches Creator-Profil umgestellt; Instagram bestätigte die Einrichtung. Das Entwicklerportal bietet Facebook- oder beruflichen Meta-Login an, keinen Instagram-Login. App-Konfiguration und OAuth-Abnahme bleiben offen. Facebook bleibt separat offen. |
-| PlayStation | Import über autorisierten, gepaarten Launcher vorgesehen. Kein Zugriff auf private PSN-Daten über erfundene API. Geräte-Pairing und realer Import offen. |
-| OBS / Launcher | Geräte- und OBS-Statuspfade vorhanden. Reale lokale Kopplung und Bestätigung durch Betreiber stehen aus. Keine Firewall-Regeln geändert. |
-
-### TikTok-Review-Konfiguration
-
-Migration 045 ist additiv und muss vor einem freigegebenen Deployment im manuellen Migrationsverfahren angewendet werden. Die Variablen `TIKTOK_REVIEW_ENABLED` (standardmäßig aus), `TIKTOK_REVIEW_CLIENT_KEY`, `TIKTOK_REVIEW_CLIENT_SECRET`, `TIKTOK_REVIEW_OWNER_ACCOUNT_ID`, `TIKTOK_REVIEW_REDIRECT_URI` und der bestehende dedizierte `PROVIDER_TOKEN_KEY` sind erforderlich. Der Redirect muss exakt `https://cfs-zockt.de/api/auth/tiktok/callback` sein. Sandbox- und Live-Client-Key müssen verschieden sein. Werte werden ausschließlich über geschützte Provider-/Render-Verfahren gesetzt. Der Eigentümer sieht die Review-Aktionen nach Aktivierung auf der TikTok-Seite. Lokales Trennen entfernt nur die Review-Zuordnung; eine mögliche TikTok-Freigabe bleibt beim Anbieter bestehen.
-
-Für die Online-Abnahme sind echte Zustimmung des Sandbox-Testkontos, vier Scopes, Profil, Statistik, Videos, Pagination, Token-Erneuerung und Wiederanmeldung zu prüfen. Keine echten Provider-Daten wurden im lokalen Test vorgetäuscht. Offizielle Referenzen sind https://developers.tiktok.com/docs/en/add-a-sandbox und https://developers.tiktok.com/docs/en/login-kit-manage-user-access-tokens.
-
-Production bleibt bis zur gesonderten Freigabe unverändert. Registrierung und Medienuploads bleiben geschlossen. Vor Rollout sind Backup, manuelle Migration 045, Rollback mit Schema-Kompatibilität und CI zu bestätigen. Alte Neon-Zugänge erst nach nachgewiesener Verbrauchertrennung und separater Widerrufsfreigabe sperren.
-
-### Bereitstellungsprüfung 22.12.2026
-
-- PR 171 enthält den Review-Pfad. Er bindet Origin und Callback an `https://cfs-zockt.de`. Der Staging-Dienst kann diesen Pfad auf seiner eigenen Origin nicht ausführen. Für den verlangten Test auf der offiziellen Domain ist deshalb eine gesondert genehmigte Production-Bereitstellung erforderlich.
-- Die Health-Antworten von `cfs-zockt.de` und `cfs-tiktok-backend.onrender.com` zeigen denselben Commit und Startzeitpunkt. Der zugehörige Render-Dienst heißt `CFS-TikTok-Backend` und hat Auto-Deploy aus. Vor einem Rollout Routing und Datenbankzuordnung im geschützten Betreiberkontext nochmals bestätigen.
-- Die bekannte Production- und Staging-Datenbank haben je 40 Ledger-Einträge bis 044. Alle 40 Staging-Prüfsummen stimmen mit dem Release überein. 045 erstellt ausschließlich die zusätzliche Tabelle mit Fremdschlüssel auf `accounts`. Benötigt werden CREATE im Schema, REFERENCES auf `accounts(id)` und INSERT ins Ledger. Rechte der tatsächlich eingesetzten separaten Migrationsrolle sind vor Freigabe zu prüfen.
-- Die vorhandene verschlüsselte Production-Sicherung stammt vom 22.12. vor dem aktuellen Start. Vor Umschaltung ist ein aktuelles verschlüsseltes Backup mit geprüftem Restore erforderlich. Keine Migration wurde ausgeführt.
-- Schema-kompatibler Rollback liegt in PR 172, Commit `63fc553506765c743be7a92feabce9c36f6c0efb`. Er behält 045 im Manifest und deaktiviert den neuen Review-Pfad durch Rückkehr zum bisherigen Programm. Lokale Vertragsprüfungen bestanden; CI läuft. 045 und bestehende Verbindungen bleiben erhalten.
-- In Render Staging ist `TIKTOK_REVIEW_ENABLED=no` ohne Deployment gespeichert. Die getrennten Review-Zugangsdaten, Eigentümer-ID und Redirect fehlen. Die Aktivierung für die offizielle Domain gehört ausschließlich in die gesondert freizugebende Zielkonfiguration. Keine bestehenden Live- oder Staging-Zugangsdaten ersetzen.
-- Die separate Twitch-App `CFS Zockt Production` wurde mit genehmigtem Production-Callback registriert. Die sichere Übernahme ihrer Zugangsdaten und ein echter OAuth-Test stehen aus. Die Staging-App blieb erhalten.
-- OBS 33.0.1 wurde gestartet. Der erwartete WebSocket-Port 4455 ist nicht erreichbar. Windows meldet für das öffentliche Profil standardmäßig eingehendes Blockieren, die vollständige Prüfung der aktiven Ausnahmeregeln scheiterte jedoch an fehlendem Lesezugriff. Deshalb wurde der WebSocket trotz bedingter Zustimmung nicht aktiviert.
