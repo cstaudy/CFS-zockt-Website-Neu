@@ -18,7 +18,10 @@ const PROVIDERS = Object.freeze({
 });
 
 const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
-const number = value => Number.isSafeInteger(Number(value)) && Number(value) >= 0 ? Number(value) : null;
+const number = value => {
+  if (typeof value !== "number" && !(typeof value === "string" && /^\d+$/.test(value))) return null;
+  return Number.isSafeInteger(Number(value)) && Number(value) >= 0 ? Number(value) : null;
+};
 
 export const ANALYTICS_PROVIDER_DEFINITIONS = PROVIDERS;
 
@@ -44,6 +47,7 @@ async function safeRows(pool, sql, values) {
 }
 
 function pushMetric(target, provider, key, value, source, verified, collectedAt) {
+  if (!verified || !collectedAt) return;
   const metric = normalizeAnalyticsMetric(provider, key, value, source, verified, collectedAt);
   if (metric) target.push(metric);
 }
@@ -54,7 +58,7 @@ export async function buildAnalyticsSnapshot(pool, accountId, { configured = {},
     safeRows(pool, "select follower_count,following_count,likes_count,video_count,last_success_at from tiktok_profiles where account_id=$1", [accountId]),
     safeRows(pool, "select subscriber_count,view_count,video_count,last_success_at,hidden_subscriber_count from youtube_channel_profiles where account_id=$1", [accountId]),
     safeRows(pool, "select followers_count,follows_count,media_count,last_success_at from instagram_profiles where account_id=$1", [accountId]),
-    safeRows(pool, "select count(*)::int as media_count,coalesce(sum(like_count),0)::bigint as likes,coalesce(sum(comments_count),0)::bigint as comments,coalesce(sum(view_count),0)::bigint as views,coalesce(sum(reach),0)::bigint as reach,coalesce(sum(total_interactions),0)::bigint as interactions,max(updated_at) as updated_at from instagram_media where account_id=$1", [accountId]),
+    safeRows(pool, "select count(*)::int as media_count,sum(like_count)::bigint as likes,sum(comments_count)::bigint as comments,sum(view_count)::bigint as views,sum(reach)::bigint as reach,sum(total_interactions)::bigint as interactions,max(updated_at) as updated_at from instagram_media where account_id=$1 having count(*)>0", [accountId]),
     safeRows(pool, "select followers_count,fan_count,last_success_at from facebook_profiles where account_id=$1", [accountId]),
     safeRows(pool, "select metric,value,updated_at from facebook_insights where account_id=$1", [accountId])
   ]);
@@ -65,7 +69,7 @@ export async function buildAnalyticsSnapshot(pool, accountId, { configured = {},
   if (yt) { if (!yt.hidden_subscriber_count) pushMetric(metrics.youtube, "youtube", "subscribers", yt.subscriber_count, "youtube_data_api", Boolean(yt.last_success_at), yt.last_success_at); for (const [key, value] of [["views", yt.view_count], ["videos", yt.video_count]]) pushMetric(metrics.youtube, "youtube", key, value, "youtube_data_api", Boolean(yt.last_success_at), yt.last_success_at); }
   const ig = instagram[0], igMedia = instagramMedia[0];
   if (ig) { for (const [key, value] of [["followers", ig.followers_count], ["following", ig.follows_count], ["media", ig.media_count]]) pushMetric(metrics.instagram, "instagram", key, value, "instagram_business_login", Boolean(ig.last_success_at), ig.last_success_at); }
-  if (igMedia) { for (const [key, value] of [["media", igMedia.media_count], ["likes", igMedia.likes], ["comments", igMedia.comments], ["views", igMedia.views], ["reach", igMedia.reach], ["interactions", igMedia.interactions]]) pushMetric(metrics.instagram, "instagram", key, value, "instagram_business_login", Boolean(ig?.last_success_at), igMedia.updated_at); }
+  if (igMedia) { for (const [key, value] of [["likes", igMedia.likes], ["comments", igMedia.comments], ["views", igMedia.views], ["reach", igMedia.reach], ["interactions", igMedia.interactions]]) pushMetric(metrics.instagram, "instagram", key, value, "instagram_business_login", Boolean(ig?.last_success_at), igMedia.updated_at); }
   const fb = facebookProfile[0];
   if (fb) { for (const [key, value] of [["followers", fb.followers_count], ["fans", fb.fan_count]]) pushMetric(metrics.facebook, "facebook", key, value, "facebook_graph_api", Boolean(fb.last_success_at), fb.last_success_at); }
   for (const row of facebookInsights) { const key = { page_follows: "follows", page_post_engagements: "post_engagements", page_impressions: "impressions", page_impressions_unique: "reach", page_media_view: "media_views" }[row.metric]; if (key) pushMetric(metrics.facebook, "facebook", key, row.value, "facebook_page_insights", true, row.updated_at); }

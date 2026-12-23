@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { buildMediaConversionArgs, normalizeMediaConversion } from "../src/media-converter.js";
 import { validAudioSignature } from "../src/upload-media-policy.js";
 
@@ -17,4 +18,10 @@ assert(!audio.join(" ").includes("publish") && !audio.join(" ").includes("live")
 assert.equal(validAudioSignature("audio/wav", Buffer.from("52494646ffffffff57415645", "hex")), true);
 assert.equal(validAudioSignature("audio/mpeg", Buffer.from("49443304000000000000", "hex")), true);
 assert.equal(validAudioSignature("audio/wav", Buffer.from("not-audio")), false);
+const converter = readFileSync(new URL("../src/media-converter.js", import.meta.url), "utf8");
+assert.match(converter, /if \(!mediaUploadsEnabled\) return fail\("MEDIA_UPLOADS_DISABLED", 503\)/);
+assert(converter.indexOf('if (!mediaUploadsEnabled)') < converter.indexOf('await findSource('));
+const ui = readFileSync(new URL("../assets/js/media-converter.js", import.meta.url), "utf8");
+assert.match(ui, /source_kind: state\.library\.kind, source_id: state\.library\.id/);
+assert.match(ui, /media\/clips\?limit=100/);
 console.log(`Media converter contract: ${accountId.slice(0, 8)} fixture isolation, profile validation, native video/audio command planning and no external action passed.`);
