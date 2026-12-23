@@ -556,7 +556,7 @@ async function handle(req, res) {
     if (result?.error) return json(res, result.status || 500, { error: result.error });
     return;
   }
-  if (["/api/auth/tiktok/callback", "/auth/tiktok/callback"].includes(url.pathname) && method === "GET") { const result=await (url.pathname === "/api/auth/tiktok/callback" && reviewCallbackSelected(req,url) ? finishTikTokReview(req,res,url) : finishTikTok(req,res,url)); if(result?.error)return json(res,result.status,{error:result.error,message:result.detail}); return; }
+  if (["/api/auth/tiktok/callback", "/auth/tiktok/callback"].includes(url.pathname) && method === "GET") { const result=await (url.pathname === "/api/auth/tiktok/callback" && await reviewCallbackSelected(req,url) ? finishTikTokReview(req,res,url) : finishTikTok(req,res,url)); if(result?.error)return json(res,result.status,{error:result.error,message:result.detail}); return; }
   if (url.pathname === "/api/integrations/tiktok/review/start" && method === "GET") { const result=await startTikTokReview(req,res); if(result?.error)return json(res,result.status,{error:result.error}); return; }
   if (url.pathname === "/api/integrations/tiktok/review/availability" && method === "GET") return json(res,200,{available:await tiktokReviewAvailable(req)});
   if (url.pathname === "/api/integrations/tiktok/review/content" && method === "GET") { const result=await readTikTokReview(req,url.searchParams.get("cursor")); return json(res,result.error ? result.status : 200,result); }
