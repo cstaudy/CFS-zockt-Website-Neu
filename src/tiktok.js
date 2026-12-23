@@ -1,3 +1,4 @@
+import { setExpiringCacheEntry } from "./tiktok-cache.js";
 import { getPool } from "./db.js";
 import { currentAccount, cookie } from "./auth.js";
 import { providerRequest, ProviderHttpError } from "./provider-http.js";
@@ -598,7 +599,7 @@ export async function getTikTokContent(req, { cursor = null, maxCount = 6 } = {}
   const epoch = accountEpoch.get(account.id) || 0;
   const promise = readTikTokContentFor(account.id, { cursor: normalizedCursor, maxCount: bounded }).then(result => {
     if ((accountEpoch.get(account.id) || 0) !== epoch) return { error: "TIKTOK_CONNECTION_CHANGED", status: 409 };
-    if (result?.ok) contentCache.set(key, { value: result, expiresAt: Date.now() + CONTENT_TTL_MS, staleUntil: Date.now() + STALE_TTL_MS });
+    if (result?.ok) setExpiringCacheEntry(contentCache, key, result, CONTENT_TTL_MS, STALE_TTL_MS);
     else if (cached?.value?.ok && cached.staleUntil > Date.now()) return staleProjection(cached.value);
     return result;
   }).finally(() => contentInFlight.delete(key));
@@ -653,7 +654,7 @@ export async function publicTikTokVideos({ cursor = null, maxCount = 6 } = {}) {
     const result = await readTikTokContentFor(row.account_id, { cursor: normalizedCursor, maxCount: bounded });
     if (result?.ok) {
       const value = { ...result, public: true, connected: true, cache: { ...(result.cache || {}), mode: "provider", cover_urls: result.video_query?.status === "refreshed" ? "not_persisted" : "not_cached" } };
-      publicCache.set(key, { value, expiresAt: Date.now() + CONTENT_TTL_MS, staleUntil: Date.now() + STALE_TTL_MS });
+      setExpiringCacheEntry(publicCache, key, value, CONTENT_TTL_MS, STALE_TTL_MS);
       return value;
     }
     if (cached?.value?.ok && cached.staleUntil > Date.now()) {
