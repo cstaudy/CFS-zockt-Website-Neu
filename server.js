@@ -46,6 +46,7 @@ import { startYouTube, finishYouTube, youtubeConfigured, getYouTubeStatus, getYo
 import { startInstagram, finishInstagram, instagramConfigured, getInstagramStatus, getInstagramContent, disconnectInstagram, syncInstagram, getInstagramVisibility, setInstagramVisibility, publicInstagram } from "./src/instagram.js";
 import { startFacebook, finishFacebook, facebookConfigured, getFacebookStatus, getFacebookContent, disconnectFacebook, syncFacebook, getFacebookVisibility, setFacebookVisibility, publicFacebook } from "./src/facebook.js";
 import { discordPublicConfigured, publicDiscordCommunity } from "./src/discord-public.js";
+import { discordBotStatus } from "./src/discord-bot-status.js";
 import { builderState, saveBundle, renameBundle, deleteBundle } from "./src/universal-builder.js";
 import { listDevices, getDeviceLink, confirmDevice, revokeDevice, registerDevice, launcherHeartbeat } from "./src/launcher.js";
 import { listToolProjects, getToolProject, saveToolProject, deleteToolProject, listClips, createClip, updateClip, deleteClip, orderClips } from "./src/tool-projects.js";
@@ -66,7 +67,7 @@ import { publicTwitchState, publicTwitchCommunity, publicTwitchMedia } from "./s
 import { receiveTwitchEventSub, eventSubIngestionConfigured } from "./src/twitch-eventsub-ingestion.js";
 import { paypalStatus, createPayPalOrder, capturePayPalOrder } from "./src/paypal.js";
 import { publicLiveControl } from "./src/public-live.js";
-import { creatorSettings } from "./src/creator-settings.js";
+import { creatorSettings, creatorBrandProfiles } from "./src/creator-settings.js";
 import { uploadRoot, uploadStorage, persistentUploadsConfigured, mediaUploadsEnabled, storageProviderStatus } from "./src/upload-storage.js";
 import { mediaUploadStatusPayload } from "./src/media-upload-status.js";
 import { uploadDeliveryHeaders } from "./src/upload-media-policy.js";
@@ -706,6 +707,10 @@ async function handle(req, res) {
     return json(res, 200, await publicFacebook());
   }
 
+  if (url.pathname === "/api/admin/discord/bot-status" && method === "GET") {
+    const admin=await requireAdmin(req);if(admin.error)return json(res,admin.status,{error:admin.error});
+    return json(res,200,await discordBotStatus());
+  }
   if (url.pathname === "/api/public/discord" && ["GET", "HEAD"].includes(method)) {
     return json(res, 200, await publicDiscordCommunity());
   }
@@ -834,6 +839,10 @@ async function handle(req, res) {
   const betaSessionMatch=url.pathname.match(/^\/api\/creator\/beta-test-sessions\/([^/]+)$/);
   if(betaSessionMatch&&(method==="GET"||method==="PUT")){const id=decodeURIComponent(betaSessionMatch[1]);const result=method==="GET"?await getBetaTestSession(req,id):await updateBetaTestSession(req,id,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/creator/technical-status"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});const configured={...{tiktok:tiktokConfigured(),twitch:twitchConfigured(),bridge:launcherConfigured()},mail:mailStatus().email_verification_available,paypal:paypalStatus().configured};return json(res,200,technicalStatus(await readCreatorEvidence(getPool(),account.id,configured),configured));}
+  if(url.pathname==="/api/creator/brand-profiles"&&(method==="GET"||method==="PUT")){
+    if(method==="PUT"&&(!req.headers.origin||!requestOriginAllowed(req)))return json(res,403,{error:"CSRF_ORIGIN_REQUIRED"});
+    const result=await creatorBrandProfiles(req,method==="PUT"?await readJson(req):null);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
+  }
   if(url.pathname==="/api/creator/settings"&&(method==="GET"||method==="PUT")){const result=await creatorSettings(req,method==="PUT"?await readJson(req):null);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/creator/security-readiness"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});const sessionSecret=Boolean(process.env.SESSION_SECRET);return json(res,200,{ok:true,ready:sessionSecret,security:{session_secret:sessionSecret,csrf_origin_check:true,headers:true,mfa_available:true},message:sessionSecret?"Sicherheits-Baseline aktiv; Provider- und Browser-Acceptance bleiben separat.":"SESSION_SECRET fehlt; OAuth ist gesperrt."});}
   if(url.pathname==="/api/creator/suite-readiness"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});return json(res,200,{ok:true,ready:false,checks:{database:true,account:true,creator_tools:false,persistent_uploads:persistentUploadsConfigured},message:"Account-Datenbank erreichbar; Creator-Geräteabnahme und dauerhafte Medienspeicherung nicht bestätigt."});}
