@@ -27,7 +27,8 @@ assert.deepEqual(pendingLegacyUpgradeFiles, [
   "043_beta_test_sessions.sql",
   "044_youtube_oauth_transactions.sql",
   "045_tiktok_review_connections.sql",
-  "046_creator_invitations.sql"
+  "046_creator_invitations.sql",
+  "047_creator_invitation_management.sql"
 ]);
 assert.deepEqual([...legacyBaselineFiles, ...pendingLegacyUpgradeFiles], migrationFiles);
 

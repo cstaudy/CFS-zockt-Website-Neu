@@ -149,21 +149,59 @@
   </section>
   </details>
   <!-- Hidden by default. Display only after server confirms the configured owner. -->
-  <section id="creator-invite-panel" class="r15-owner-console" hidden aria-labelledby="creator-invite-title">
-    <article class="r15-owner-card">
-      <h2 id="creator-invite-title">Persönliche Creator-Einladung</h2>
-      <p>Nur für einzeln freigegebene Creator. Öffentliche Registrierung und Medienuploads bleiben geschlossen.</p>
-      <p id="creator-invite-gate-status" role="status" aria-live="polite"></p>
-      <p><a href="/pages/admin-creators.html#adminSecurity">Admin-Schutz entsperren</a></p>
-      <button type="button" id="creator-invite-gate">Einladungsphase umschalten</button>
-      <button type="button" id="creator-invite-load">Aktive Gruppen laden</button>
-      <form id="creator-invite-admin-form" class="r15-beta-form">
-        <label>Aktive Gruppe <select id="creator-invite-cohort" required><option value="">Gruppe laden</option></select></label>
-        <label>E-Mail <input id="creator-invite-email" type="email" required maxlength="254" autocomplete="off"></label>
-        <button type="submit">Persönliche Einladung senden</button>
+  <section id="creator-invite-panel" class="cfs-invitation-admin" hidden aria-labelledby="creator-invite-title">
+    <header class="cia-header">
+      <div><span class="r14-kicker">PRIVATE CREATOR ACCESS</span><h2 id="creator-invite-title">Einladungsverwaltung</h2>
+        <p>Einzelne Creator gezielt einladen, Gruppen steuern und Zugänge widerrufen.</p></div>
+      <div class="cia-gate-box"><span id="creator-invite-gate-status" role="status" aria-live="polite">Einladungsphase wird geprüft.</span>
+        <button type="button" id="creator-invite-gate">Einladungsphase freigeben</button>
+        <a href="/pages/admin-creators.html#adminSecurity">Admin-Schutz öffnen</a></div>
+    </header>
+    <div class="cia-grid">
+      <article class="cia-card"><div class="cia-card-heading"><div><span class="cia-eyebrow">EINLADEN</span><h3>Einzelne Person</h3></div></div>
+        <form id="creator-invite-admin-form" class="cia-form">
+          <label>E-Mail-Adresse<input id="creator-invite-email" type="email" required maxlength="254" autocomplete="off" placeholder="creator@example.com"></label>
+          <label>Gruppe · optional<select id="creator-invite-cohort"><option value="">Ohne Gruppe · individueller Zugang</option></select></label>
+          <button type="submit" class="cia-primary">Einladung senden</button>
+        </form>
+      </article>
+      <article class="cia-card"><div class="cia-card-heading"><div><span class="cia-eyebrow">EINLADEN</span><h3>Mehrere Personen</h3></div><span class="cia-limit">Bis zu 50</span></div>
+        <form id="creator-invite-bulk-form" class="cia-form">
+          <label>E-Mail-Adressen<textarea id="creator-invite-bulk-emails" rows="5" maxlength="13000" placeholder="Eine Adresse pro Zeile" required></textarea></label>
+          <label>Gruppe · optional<select id="creator-invite-bulk-cohort"><option value="">Ohne Gruppe · individueller Zugang</option></select></label>
+          <button type="submit" class="cia-primary">Ausgewählte einladen</button>
+        </form>
+      </article>
+      <article class="cia-card cia-group-card"><div class="cia-card-heading"><div><span class="cia-eyebrow">ZUGANG STEUERN</span><h3>Gruppen</h3></div></div>
+        <form id="creator-invite-group-form" class="cia-form cia-group-form">
+          <label>Gruppenname<input id="creator-invite-group-name" maxlength="120" required placeholder="Creator Pilot"></label>
+          <label>Testgröße<input id="creator-invite-group-size" type="number" min="1" max="100" value="5" required></label>
+          <button type="submit">Gruppe erstellen</button>
+        </form>
+        <div id="creator-invite-groups" class="cia-list" aria-live="polite"></div>
+      </article>
+      <article class="cia-card cia-access-card"><div class="cia-card-heading"><div><span class="cia-eyebrow">ZUGANG STEUERN</span><h3>Einzelzugänge</h3></div></div>
+        <label class="cia-search">Creator suchen<input id="creator-access-search" type="search" minlength="3" maxlength="80" placeholder="Name oder E-Mail"></label>
+        <div id="creator-access-results" class="cia-list" aria-live="polite"></div>
+        <div id="creator-access-grants" class="cia-list"></div>
+      </article>
+    </div>
+    <section class="cia-card cia-overview" aria-labelledby="creator-invite-overview-title">
+      <div class="cia-card-heading"><div><span class="cia-eyebrow">ÜBERSICHT</span><h3 id="creator-invite-overview-title">Einladungen</h3></div>
+        <button type="button" id="creator-invite-refresh">Aktualisieren</button></div>
+      <div class="cia-filters"><label>Suchen<input id="creator-invite-search" type="search" maxlength="100" placeholder="Name, E-Mail oder Gruppe"></label>
+        <label>Status<select id="creator-invite-filter"><option value="all">Alle Status</option><option value="pending">Offen</option><option value="accepted">Angenommen</option><option value="expired">Abgelaufen</option><option value="revoked">Widerrufen</option></select></label></div>
+      <div class="cia-table-wrap"><table class="cia-table"><thead><tr><th>Person</th><th>Gruppe</th><th>Eingeladen</th><th>Läuft ab</th><th>Einladung</th><th>Zugang</th><th>Aktionen</th></tr></thead><tbody id="creator-invite-rows"><tr><td colspan="7">Einladungen werden geladen.</td></tr></tbody></table></div>
+      <p id="creator-invite-admin-status" class="cia-status" role="status" aria-live="polite"></p>
+    </section>
+    <p class="cia-footnote">Einladungslinks sind einmalig und 24 Stunden gültig. Individuelle Zugänge laufen nach 90 Tagen ab, sofern sie nicht vorher widerrufen werden. Öffentliche Registrierung, Medienuploads und Bezahlfunktionen bleiben gesperrt.</p>
+    <dialog id="creator-invite-confirm" class="cia-dialog" aria-labelledby="creator-invite-confirm-title">
+      <form id="creator-invite-confirm-form"><h3 id="creator-invite-confirm-title">Aktion bestätigen</h3>
+        <p id="creator-invite-confirm-text"></p>
+        <label id="creator-invite-confirm-phrase-wrap" hidden>Bestätigung eingeben<input id="creator-invite-confirm-phrase" autocomplete="off"></label>
+        <div class="cia-dialog-actions"><button type="button" id="creator-invite-confirm-cancel">Abbrechen</button><button type="submit" id="creator-invite-confirm-submit" class="cia-primary">Fortfahren</button></div>
       </form>
-      <p id="creator-invite-admin-status" role="status" aria-live="polite"></p>
-    </article>
+    </dialog>
   </section>
   <section id="r15-owner-console" class="r15-owner-console" hidden aria-labelledby="r15-title">
     <div class="r15-owner-head">
@@ -243,7 +281,8 @@
 <script src="/assets/js/page-admin-v197.js?v=admin-auth-fix-20261122"></script><script src="/assets/js/admin-playstation.js"></script>
 <link rel="stylesheet" href="/assets/css/cfs-r15-owner-console.css?v=R15">
 <script src="/assets/js/cfs-r15-owner-console.js?v=R15" defer></script>
-<script src="/assets/js/creator-invitation-admin.js?v=2" defer></script>
+<script src="/assets/js/creator-invitation-admin.js?v=4" defer></script>
+<link rel="stylesheet" href="/assets/css/creator-invitation-admin.css?v=3">
 <link rel="stylesheet" href="/assets/css/cfs-r77-beta-feedback.css?v=R77">
 <script src="/assets/js/cfs-r77-beta-feedback.js?v=R139" defer></script>
 <link rel="stylesheet" href="/assets/css/cfs-r75-beta-invitations.css?v=R75">
