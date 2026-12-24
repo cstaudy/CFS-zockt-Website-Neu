@@ -226,8 +226,8 @@ Dieser Abschnitt erweitert diesen Masterplan; er ersetzt keine vorhandenen Nachw
 
 1. Zuerst P0-Einladungsabnahme und TikTok-Einreichungsweg; bis dahin keine übrigen Phasen als abgeschlossen ausweisen.
 2. Danach P1–P4 als gemeinsame Basis, anschließend P5–P9 in überschaubaren geprüften Änderungen; P10 querschnittlich und P11 als Schlussabnahme.
-3. Die Einladungskorrekturen liegen lokal auf `feat/invitation-management-20261224` (drei Commits vor `security/production-neon-tls-20261125`) und sind in dieser Phase-3–9-PR nicht enthalten. Sie benötigen eine eigene CI-/PR-Abnahme.
-4. Diese Fassung wird auf einem getrennten Review-Branch auf Basis des offenen Draft-PR #183 ergänzt. #183 bleibt Draft; dessen Tests oder Branchstatus sind nicht auf Einladungscode übertragbar.
+3. Die Einladungsverwaltung aus PR #182 ist am 24.12.2026 in `security/production-neon-tls-20261125` zusammengeführt worden (Merge-Commit `3e72ae4111e3599330743b4938c9f20cbbcbd1f3`). Website checks #978, Media storage integration #94 und Secret scanning #89 bestanden am PR-Head `990766227ca36f7536076208fa34e8033800df6e`. Der lokale Vollcheck bestand; sein gezielter PostgreSQL-Teil wurde mangels isolierter Opt-in-Datenbank übersprungen. Der Merge belegt keine Production-Bereitstellung oder echte Einladung.
+4. Offener Draft-PR #183 basiert auf Merge-Commit `3e72ae4` und integriert Phasen 3–9. Die Einladungskorrekturen sind damit in seiner Basis enthalten, nicht Teil seines Änderungsdiffs. Der Masterplan-Nachtrag wurde auf den PR-Head `dc5186e2d4f1546b3e64ed04368715a19e9464e8` gepusht; seine CI-Prüfungen waren beim letzten Abruf noch `queued`.
 5. Keine Migration, Merge, Production-Änderung, Anbieter-Einreichung oder kostenpflichtige Nutzung ohne die jeweils erforderliche Zielprüfung und Freigabe. Alte Arbeitskopien, Rollbacks und Sicherungen bleiben erhalten.
 
 ## Phase 3–5 – Umsetzung 23.12.2026
