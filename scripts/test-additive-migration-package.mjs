@@ -32,7 +32,8 @@ assert.deepEqual(activeAdditiveMigrations, [
   "043_beta_test_sessions.sql",
   "044_youtube_oauth_transactions.sql",
   "045_tiktok_review_connections.sql",
-  "046_creator_invitations.sql"
+  "046_creator_invitations.sql",
+  "047_creator_invitation_management.sql"
 ], "Only reviewed additive migration files may be active");
 const uploadSessionsMigration = await readFile(new URL("../migrations/037_resumable_upload_sessions.sql", import.meta.url), "utf8");
 assert.match(uploadSessionsMigration, /create table if not exists creator_upload_sessions/);
