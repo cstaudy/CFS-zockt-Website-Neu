@@ -86,6 +86,7 @@ import { releaseOperations, adminBetaCenter, createReleaseCohort, saveCohortMemb
 import { listBetaTestSessions, startBetaTestSession, getBetaTestSession, updateBetaTestSession, adminBetaTestSessions, adminBetaTestSessionDetail } from "./src/beta-test-sessions.js";
 import { listAdminCatalog, createAdminCatalogProduct, updateAdminCatalogProduct, duplicateAdminCatalogProduct, setAdminCatalogStatus, bumpAdminCatalogVersion } from "./src/admin-catalog.js";
 import { readAdminElevation, grantAdminElevation, revokeAdminElevation, requireAdminMutation } from "./src/admin-elevation.js";
+import { issueCreatorInvitation, acceptCreatorInvitation, cleanupCreatorInvitations } from "./src/creator-invitations.js";
 import { exportAdminAudit, adminIncidentState, listAdminReviews, moderateAdminReview, adminCspReports, adminConfigDoctor, adminBillingCenter, adminProductionEvidence, adminProductionReadiness, updateCreatorBeta } from "./src/admin-operations.js";
 import { listWebsitePages, getWebsitePage, createWebsitePage, saveWebsiteDraft, publishWebsitePage, listWebsiteVersions, restoreWebsiteVersion, getWebsiteStudioWorkspace, saveWebsiteStudioWorkspace, publishWebsiteStudioWorkspace, registerWebsiteMedia, saveWebsiteTemplate, saveWebsiteComponent, publicWebsiteContent } from "./src/website-studio.js";
 import { cleanupOrphanUploadObjects } from "./src/upload-object-lifecycle.js";
@@ -470,6 +471,20 @@ async function handle(req, res) {
 
   if (url.pathname === "/api/health" && ["GET", "HEAD"].includes(method)) {
     return json(res, 200, { ok: true, service: "cfs-zockt", status: "healthy", started_at: startedAt, uptime_seconds: Math.floor(process.uptime()), version });
+  }
+  if (url.pathname === "/api/creator/invitations/accept" && method === "POST") {
+    if (!req.headers.origin || !requestOriginAllowed(req)) return json(res,403,{error:"CSRF_ORIGIN_REQUIRED"});
+    if (!await sharedLimit(req,res,"creator-invitation-accept",12,900)) return;
+    if (!sharedRateLimitsEnabled()) {
+      const limit = registrationThrottle.allow(req.socket.remoteAddress || "unknown", "creator-invitation");
+      if (!limit.allowed) return json(res,429,{error:"RATE_LIMITED"});
+    }
+    const result = await acceptCreatorInvitation(await readJson(req));
+    return json(res,result.error ? result.status : 201,result.error ? {error:result.error} : result);
+  }
+  if (url.pathname === "/api/admin/creator-invitations" && method === "POST") {
+    const result = await issueCreatorInvitation(req,await readJson(req));
+    return json(res,result.error ? result.status : 201,result.error ? {error:result.error} : result);
   }
   if (url.pathname === "/api/integrations/status" && ["GET", "HEAD"].includes(method)) {
     const account = await currentAccount(req);
@@ -1370,6 +1385,9 @@ async function runUploadObjectCleanup() {
 }
 
 server.listen(port, host, () => {
+  const invitationCleanup = setInterval(() => { cleanupCreatorInvitations().catch(() => {}); }, 15 * 60 * 1000);
+  invitationCleanup.unref();
+  cleanupCreatorInvitations().catch(() => {});
   if (oauthStateCleanupEnabled()) startOAuthStateCleanup({ poolProvider: getPool });
   if (process.env.CFS_SHARED_RATE_LIMITS_ENABLED === "yes") {
     const cleanupTimer = setInterval(() => {

@@ -95,6 +95,9 @@ try {
   await target.query("update beta_test_sessions set status='completed',completed_at=now() where id=$1", [sessionId]);
   assert.equal(Number((await target.query("select count(*)::int as n from beta_test_session_steps where session_id=$1", [sessionId])).rows[0].n), 1);
 
+  // The migration rehearsal above stays pinned to 043. Runtime authentication
+  // requires the complete current schema, including the invitation column.
+  await applyMigrations(target, registeredMigrationFiles, loadMigrationSql);
   // Exercise the real administrator readers against this isolated database.
   process.env.DATABASE_URL = isolatedUrl.toString();
   process.env.DATABASE_SSL = "false";
@@ -134,7 +137,7 @@ try {
   assert.equal(Number((await target.query("select count(*)::int as n from beta_test_session_steps where session_id=$1", [sessionId])).rows[0].n), 0);
 
   const rerunLedger = (await target.query("select name,checksum from schema_migrations order by name")).rows;
-  await applyMigrations(target, migrationFiles, loadMigrationSql);
+  await applyMigrations(target, registeredMigrationFiles, loadMigrationSql);
   assert.deepEqual((await target.query("select name,checksum from schema_migrations order by name")).rows, rerunLedger);
   const good = normalizeBetaSessionRecords([{ id: "ready", group: "A", title: "Ready", requirement: "required", status: "pass", reference: "local://evidence" }]);
   assert.equal(good.length, 1);

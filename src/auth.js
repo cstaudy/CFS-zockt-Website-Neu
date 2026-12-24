@@ -9,6 +9,11 @@ import { deleteAccountAndOwnedMedia } from "./account-deletion.js";
 
 const scrypt = promisify(scryptCallback);
 const sessionDays = 30;
+const inviteAccess = `(not a.creator_invite_only or exists (
+  select 1 from beta_cohort_members m join beta_cohorts c on c.id=m.cohort_id
+  where m.account_id=a.id and m.status='active' and c.status='active'
+  and (c.starts_at is null or c.starts_at<=now()) and (c.ends_at is null or c.ends_at>now())
+))`;
 
 export function sessionCookieName(env = process.env) {
   return String(env.CFS_REVIEW_HOST_COOKIE_PREFIX || "").trim().toLowerCase() === "yes"
@@ -48,8 +53,8 @@ export function sessionFromRequest(req) {
   return row ? row.slice(name.length + 1) : "";
 }
 
-export async function register({ email, password, display_name }) {
-  const pool = getPool();
+export async function register({ email, password, display_name }, poolOverride = null) {
+  const pool = poolOverride || getPool();
   if (!pool) return { error: "DATABASE_UNAVAILABLE", status: 503 };
   const normalized = normalizeEmail(email);
   const name = String(display_name || "").trim();
@@ -69,7 +74,8 @@ export async function register({ email, password, display_name }) {
 export async function login({ email, password }) {
   const pool = getPool();
   if (!pool) return { error: "DATABASE_UNAVAILABLE", status: 503 };
-  const result = await pool.query("select id, email, display_name, role, plan, password_hash, email_verified_at, created_at from accounts where email = $1", [normalizeEmail(email)]);
+  const result = await pool.query(`select a.id,a.email,a.display_name,a.role,a.plan,a.password_hash,a.email_verified_at,a.created_at
+    from accounts a where a.email=$1 and ${inviteAccess}`, [normalizeEmail(email)]);
   const account = result.rows[0];
   if (!account || !account.password_hash || !(await verifyPassword(password, account.password_hash))) return { error: "INVALID_CREDENTIALS", status: 401 };
   if (publicRegistrationRequiresVerifiedEmail() && !account.email_verified_at) {
@@ -133,7 +139,9 @@ export async function currentAccount(req) {
   const token = sessionFromRequest(req);
   const pool = getPool();
   if (!token || !pool) return null;
-  const result = await pool.query("select a.id, a.email, a.display_name, a.role, a.plan, a.email_verified_at, a.created_at from sessions s join accounts a on a.id = s.account_id where s.token_hash = $1 and s.expires_at > now()", [tokenHash(token)]);
+  const result = await pool.query(`select a.id,a.email,a.display_name,a.role,a.plan,a.email_verified_at,a.created_at
+    from sessions s join accounts a on a.id=s.account_id
+    where s.token_hash=$1 and s.expires_at>now() and ${inviteAccess}`, [tokenHash(token)]);
   if (!result.rows[0]) return null;
   await pool.query("update sessions set last_seen_at = now() where token_hash = $1", [tokenHash(token)]);
   return accountAccessView(result.rows[0]);

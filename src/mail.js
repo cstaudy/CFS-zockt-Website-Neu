@@ -57,3 +57,19 @@ export async function sendMail({ to, token, type = "recovery" }) {
 }
 
 export const sendRecoveryMail = ({ to, token }) => sendMail({ to, token, type: "recovery" });
+
+export async function sendCreatorInvitation({ to, token }) {
+  const base = appOrigin();
+  if (!mailStatus().email_verification_available || !base) return { ok: false, error: "MAIL_NOT_CONFIGURED", status: 503 };
+  const link = `${base}/pages/creator-invitation.html#token=${encodeURIComponent(token)}`;
+  try {
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { authorization: `Bearer ${process.env.RESEND_API_KEY}`, "content-type": "application/json" },
+      body: JSON.stringify({ from: process.env.MAIL_FROM, to: [to],
+        subject: "CFS Zockt – persönliche Creator-Einladung",
+        html: `<p>Du wurdest zur eingeschränkten CFS Creator Suite eingeladen.</p><p><a href="${link}">Einladung annehmen</a></p><p>Der Link ist 24 Stunden gültig und einmal verwendbar.</p>` })
+    });
+    return response.ok ? { ok: true } : { ok: false, error: "MAIL_DELIVERY_FAILED", status: 502 };
+  } catch { return { ok: false, error: "MAIL_DELIVERY_UNAVAILABLE", status: 502 }; }
+}

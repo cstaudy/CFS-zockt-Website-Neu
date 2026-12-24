@@ -20,7 +20,7 @@ export const migrationFiles = [
   '035_admin_elevation.sql', '036_instagram_read_model.sql',
   '037_resumable_upload_sessions.sql',
   '042_upload_object_lifecycle.sql', '043_beta_test_sessions.sql', '044_youtube_oauth_transactions.sql',
-  '045_tiktok_review_connections.sql'
+  '045_tiktok_review_connections.sql', '046_creator_invitations.sql'
 ];
 
 export async function loadMigrationSql(file) {
