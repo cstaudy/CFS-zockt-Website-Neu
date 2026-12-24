@@ -12,6 +12,7 @@ const managementSql = await readFile(new URL("../migrations/047_creator_invitati
 assert.match(managementSql, /alter column cohort_id drop not null/);
 assert.match(managementSql, /create table if not exists creator_access_grants/);
 const adminHtml = await readFile(new URL("../pages/admin.html", import.meta.url), "utf8");
+const adminCreatorsHtml = await readFile(new URL("../pages/admin-creators.html", import.meta.url), "utf8");
 const adminUi = await readFile(new URL("../assets/js/creator-invitation-admin.js", import.meta.url), "utf8");
 const adminCss = await readFile(new URL("../assets/css/creator-invitation-admin.css", import.meta.url), "utf8");
 assert(adminHtml.indexOf('id="creator-invite-panel"') >= 0);
@@ -22,6 +23,13 @@ assert.match(adminHtml, /id="creator-invite-overview-title"/);
 assert.match(adminHtml, /id="creator-invite-filter"/);
 assert.match(adminHtml, /id="creator-invite-confirm"/);
 assert.match(adminHtml, /<th>Zugang<\/th>/);
+assert.match(adminCreatorsHtml, /href="\/pages\/admin\.html#creator-invite-panel"/,
+  "invitation management must be a first-screen admin shortcut");
+assert.doesNotMatch(adminCreatorsHtml, /id="adminControlCenterPanel" open|id="adminCreatorsPanel" open/,
+  "large admin workspaces must stay collapsed until requested");
+assert.match(adminCreatorsHtml, /<details class="admin-more-areas">[\s\S]*Weitere Admin-Bereiche/);
+assert.match(adminUi, /location\.hash === "#creator-invite-panel"/,
+  "invitation deep link scrolls after its admin-only panel is loaded");
 assert.match(adminCss, /\.cfs-invitation-admin\{[^}]*grid-column:1\/\-/);
 assert.match(adminCss, /\.cfs-invitation-admin\{[^}]*width:100%/);
 assert.match(adminCss, /\.cfs-invitation-admin \.cfs-form-required/);
