@@ -78,6 +78,7 @@
       for (const formId of ["creator-invite-admin-form", "creator-invite-bulk-form", "creator-invite-group-form"]) $(formId).querySelectorAll("button[type=submit]").forEach(button => { button.disabled = !elevated; });
       panel.querySelectorAll("[data-invitation-action], [data-cohort-id], [data-access-account]").forEach(button => { button.disabled = !elevated; });
       panel.hidden = false;
+      if (location.hash === "#creator-invite-panel") requestAnimationFrame(() => panel.scrollIntoView({ behavior: "auto", block: "start" }));
       renderCohorts(); renderInvitations(); renderGrants();
     } catch { panel.hidden = true; }
   }
