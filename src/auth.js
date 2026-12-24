@@ -10,9 +10,13 @@ import { deleteAccountAndOwnedMedia } from "./account-deletion.js";
 const scrypt = promisify(scryptCallback);
 const sessionDays = 30;
 const inviteAccess = `(not a.creator_invite_only or exists (
-  select 1 from beta_cohort_members m join beta_cohorts c on c.id=m.cohort_id
-  where m.account_id=a.id and m.status='active' and c.status='active'
-  and (c.starts_at is null or c.starts_at<=now()) and (c.ends_at is null or c.ends_at>now())
+  select 1 from (select 1) allow_invited_account
+  where not exists (select 1 from creator_access_grants blocked where blocked.account_id=a.id and blocked.status='suspended')
+  and (exists (select 1 from beta_cohort_members m join beta_cohorts c on c.id=m.cohort_id
+    where m.account_id=a.id and m.status='active' and c.status='active'
+    and (c.starts_at is null or c.starts_at<=now()) and (c.ends_at is null or c.ends_at>now()))
+  or exists (select 1 from creator_access_grants g where g.account_id=a.id and g.status='active'
+    and g.revoked_at is null and (g.expires_at is null or g.expires_at>now())))
 ))`;
 
 export function sessionCookieName(env = process.env) {

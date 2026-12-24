@@ -82,11 +82,11 @@ import { runLocalMultistreamTest } from "./src/local-multistream.js";
 import { listPlannerItems, createPlannerItem, updatePlannerItem, cancelPlannerItem } from "./src/creator-planner.js";
 import { getAnalyticsCenter } from "./src/analytics-center.js";
 import { getStreamPreflight } from "./src/stream-preflight.js";
-import { releaseOperations, adminBetaCenter, createReleaseCohort, saveCohortMember, saveReleaseAcceptance, saveReleaseDecision, creatorBetaFeedback, adminBetaFeedback, ownerBetaTesters, ownerBetaCandidates, ownerBetaGate, ownerBetaPreview, ownerBetaInvitations, ownerBetaCancel } from "./src/admin-beta.js";
+import { releaseOperations, adminBetaCenter, createReleaseCohort, updateReleaseCohort, saveCohortMember, saveReleaseAcceptance, saveReleaseDecision, creatorBetaFeedback, adminBetaFeedback, ownerBetaTesters, ownerBetaCandidates, ownerBetaGate, ownerBetaPreview, ownerBetaInvitations, ownerBetaCancel } from "./src/admin-beta.js";
 import { listBetaTestSessions, startBetaTestSession, getBetaTestSession, updateBetaTestSession, adminBetaTestSessions, adminBetaTestSessionDetail } from "./src/beta-test-sessions.js";
 import { listAdminCatalog, createAdminCatalogProduct, updateAdminCatalogProduct, duplicateAdminCatalogProduct, setAdminCatalogStatus, bumpAdminCatalogVersion } from "./src/admin-catalog.js";
 import { readAdminElevation, grantAdminElevation, revokeAdminElevation, requireAdminMutation } from "./src/admin-elevation.js";
-import { issueCreatorInvitation, acceptCreatorInvitation, cleanupCreatorInvitations } from "./src/creator-invitations.js";
+import { issueCreatorInvitation, issueCreatorInvitationsBulk, acceptCreatorInvitation, cleanupCreatorInvitations, listCreatorInvitationAdmin, resendCreatorInvitation, revokeCreatorInvitation, searchCreatorAccessAccounts, updateCreatorAccess } from "./src/creator-invitations.js";
 import { exportAdminAudit, adminIncidentState, listAdminReviews, moderateAdminReview, adminCspReports, adminConfigDoctor, adminBillingCenter, adminProductionEvidence, adminProductionReadiness, updateCreatorBeta } from "./src/admin-operations.js";
 import { listWebsitePages, getWebsitePage, createWebsitePage, saveWebsiteDraft, publishWebsitePage, listWebsiteVersions, restoreWebsiteVersion, getWebsiteStudioWorkspace, saveWebsiteStudioWorkspace, publishWebsiteStudioWorkspace, registerWebsiteMedia, saveWebsiteTemplate, saveWebsiteComponent, publicWebsiteContent } from "./src/website-studio.js";
 import { cleanupOrphanUploadObjects } from "./src/upload-object-lifecycle.js";
@@ -486,6 +486,29 @@ async function handle(req, res) {
     const result = await issueCreatorInvitation(req,await readJson(req));
     return json(res,result.error ? result.status : 201,result.error ? {error:result.error} : result);
   }
+  if (url.pathname === "/api/admin/creator-invitations" && method === "GET") {
+    const result = await listCreatorInvitationAdmin(req,url.searchParams.get("q")||"");
+    return json(res,result.error ? result.status : 200,result);
+  }
+  if (url.pathname === "/api/admin/creator-invitations/bulk" && method === "POST") {
+    const result = await issueCreatorInvitationsBulk(req,await readJson(req));
+    return json(res,result.error ? result.status : result.failed ? 207 : 201,result);
+  }
+  const creatorInvitationAction=url.pathname.match(/^\/api\/admin\/creator-invitations\/([^/]+)\/(resend|revoke)$/);
+  if (creatorInvitationAction && method === "POST") {
+    const id=decodeURIComponent(creatorInvitationAction[1]);
+    const result=creatorInvitationAction[2]==="resend"?await resendCreatorInvitation(req,id):await revokeCreatorInvitation(req,id);
+    return json(res,result.error?result.status:200,result.error?{error:result.error}:result);
+  }
+  if (url.pathname === "/api/admin/creator-access" && method === "GET") {
+    const result=await searchCreatorAccessAccounts(req,url.searchParams.get("q")||"");
+    return json(res,result.error?result.status:200,result);
+  }
+  const creatorAccessMatch=url.pathname.match(/^\/api\/admin\/creator-access\/([^/]+)$/);
+  if (creatorAccessMatch && method === "PUT") {
+    const result=await updateCreatorAccess(req,decodeURIComponent(creatorAccessMatch[1]),await readJson(req));
+    return json(res,result.error?result.status:200,result.error?{error:result.error}:result);
+  }
   if (url.pathname === "/api/integrations/status" && ["GET", "HEAD"].includes(method)) {
     const account = await currentAccount(req);
     if (!account) return json(res, 401, { error: "AUTHENTICATION_REQUIRED" });
@@ -872,6 +895,8 @@ async function handle(req, res) {
   if(url.pathname==="/api/admin/creator-suite/overview"&&method==="GET"){const result=await adminCreatorOverview(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/admin/creator-suite/release-operations"&&method==="GET"){const result=await releaseOperations(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/admin/creator-suite/release-cohorts"&&method==="POST"){const result=await createReleaseCohort(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,201,result);}
+  const cohortUpdate=url.pathname.match(/^\/api\/admin\/creator-suite\/release-cohorts\/([^/]+)$/);
+  if(cohortUpdate&&method==="PATCH"){const result=await updateReleaseCohort(req,decodeURIComponent(cohortUpdate[1]),await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   const cohortMember=url.pathname.match(/^\/api\/admin\/creator-suite\/release-cohorts\/([^/]+)\/members\/([^/]+)$/);
   if(cohortMember&&method==="PUT"){const result=await saveCohortMember(req,decodeURIComponent(cohortMember[1]),decodeURIComponent(cohortMember[2]),await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/admin/creator-suite/release-acceptance"&&method==="POST"){const result=await saveReleaseAcceptance(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,201,result);}

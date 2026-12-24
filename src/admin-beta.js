@@ -210,6 +210,22 @@ export async function createReleaseCohort(req, body) {
   }
 }
 
+export async function updateReleaseCohort(req, cohortId, body = {}) {
+  const auth = await adminWrite(req);
+  if (auth.account?.error) return auth.account;
+  if (!UUID.test(String(cohortId || ""))) return { error: "INVALID_BETA_COHORT", status: 400 };
+  const status = String(body.status || "");
+  const name = body.name === undefined ? null : String(body.name || "").trim();
+  if (!cohortStatuses.has(status) || (name !== null && (!name || name.length > 120))) return { error: "INVALID_BETA_COHORT", status: 400 };
+  try {
+    const row = (await auth.pool.query(`update beta_cohorts set status=$2,name=coalesce($3,name),updated_at=now()
+      where id=$1 returning id,name,status,created_at,updated_at`, [cohortId, status, name])).rows[0];
+    if (!row) return { error: "BETA_COHORT_NOT_FOUND", status: 404 };
+    await auth.pool.query("insert into audit_events(account_id,event_name,metadata) values($1,'beta_cohort_updated',$2::jsonb)", [auth.account.id, JSON.stringify({ cohort_id: row.id, status: row.status })]);
+    return { ok: true, cohort: row };
+  } catch (error) { return schemaError(error) || { error: "BETA_COHORT_UPDATE_FAILED", status: 503 }; }
+}
+
 export async function saveCohortMember(req, cohortId, accountId, body) {
   const auth = await adminWrite(req);
   if (auth.account?.error) return auth.account;
