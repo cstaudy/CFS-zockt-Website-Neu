@@ -4,13 +4,44 @@
   const cohort = document.getElementById("creator-invite-cohort");
   const email = document.getElementById("creator-invite-email");
   const status = document.getElementById("creator-invite-admin-status");
+  const panel = document.getElementById("creator-invite-panel");
+  const gate = document.getElementById("creator-invite-gate");
+  const gateStatus = document.getElementById("creator-invite-gate-status");
+  let gateOpen = false, elevated = false;
   async function request(url, options = {}) {
     const response = await fetch(url, { credentials: "same-origin", cache: "no-store", ...options,
-      headers: { "content-type": "application/json", ...(options.headers || {}) } });
+      headers: { "content-type": "application/json", ...(typeof CFS !== "undefined" && CFS.csrfToken?.() ? { "X-CSRF-Token": CFS.csrfToken() } : {}), ...(options.headers || {}) } });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "ERROR");
     return data;
   }
+  async function refreshGate() {
+    const data = await request("/api/admin/owner-beta/testers");
+    gateOpen = data.invitation_gate?.approved === true;
+    gate.textContent = gateOpen ? "Einladungsphase stoppen" : "Einladungsphase freigeben";
+    gate.disabled = !elevated;
+    gateStatus.textContent = (gateOpen ? "Persönliche Einladungen freigegeben." : "Persönliche Einladungen gesperrt.") +
+      (elevated ? "" : " Bitte zuerst den Admin-Schutz entsperren.");
+  }
+  (async () => {
+    try {
+      const elevation = await request("/api/admin/creator-suite/elevation");
+      if (!elevation.ok) return;
+      elevated = elevation.active === true;
+      await refreshGate();
+      panel.hidden = false;
+    } catch { /* Leave the panel hidden without verified admin access. */ }
+  })();
+  gate.addEventListener("click", async () => {
+    if (!elevated) return;
+    const phrase = gateOpen ? "BETA STOPPEN" : "BETA STARTEN";
+    if (prompt("Zur Bestätigung " + phrase + " eingeben.") !== phrase) return;
+    gate.disabled = true;
+    try {
+      await request("/api/admin/owner-beta/invitation-gate", { method: "PUT", body: JSON.stringify({ approved: !gateOpen, confirmation: phrase }) });
+      await refreshGate();
+    } catch { gateStatus.textContent = "Freigabe fehlgeschlagen. Admin-Schutz erneut prüfen."; gate.disabled = !elevated; }
+  });
   document.getElementById("creator-invite-load").addEventListener("click", async () => {
     try {
       const data = await request("/api/admin/creator-suite/release-operations");
