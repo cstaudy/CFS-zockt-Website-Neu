@@ -149,6 +149,22 @@
   </section>
   </details>
   <!-- Hidden by default. Display only after server confirms the configured owner. -->
+  <section id="creator-invite-panel" class="r15-owner-console" hidden aria-labelledby="creator-invite-title">
+    <article class="r15-owner-card">
+      <h2 id="creator-invite-title">Persönliche Creator-Einladung</h2>
+      <p>Nur für einzeln freigegebene Creator. Öffentliche Registrierung und Medienuploads bleiben geschlossen.</p>
+      <p id="creator-invite-gate-status" role="status" aria-live="polite"></p>
+      <p><a href="/pages/admin-creators.html#adminSecurity">Admin-Schutz entsperren</a></p>
+      <button type="button" id="creator-invite-gate">Einladungsphase umschalten</button>
+      <button type="button" id="creator-invite-load">Aktive Gruppen laden</button>
+      <form id="creator-invite-admin-form" class="r15-beta-form">
+        <label>Aktive Gruppe <select id="creator-invite-cohort" required><option value="">Gruppe laden</option></select></label>
+        <label>E-Mail <input id="creator-invite-email" type="email" required maxlength="254" autocomplete="off"></label>
+        <button type="submit">Persönliche Einladung senden</button>
+      </form>
+      <p id="creator-invite-admin-status" role="status" aria-live="polite"></p>
+    </article>
+  </section>
   <section id="r15-owner-console" class="r15-owner-console" hidden aria-labelledby="r15-title">
     <div class="r15-owner-head">
       <div><span class="r14-kicker">OWNER ONLY · NICHT ÖFFENTLICH</span><h2 id="r15-title">Privater Download & Beta-Verwaltung</h2>
@@ -174,17 +190,6 @@
         </form>
       </article>
     </div>
-    <article class="r15-owner-card">
-      <h3>Persönliche Creator-Einladung</h3>
-      <p>Nur für einzelne externe Creator. Aktive Gruppe auswählen und Einladung nach Freigabe versenden.</p>
-      <button type="button" id="creator-invite-load">Aktive Gruppen laden</button>
-      <form id="creator-invite-admin-form" class="r15-beta-form">
-        <label>Aktive Gruppe <select id="creator-invite-cohort" required><option value="">Gruppe laden</option></select></label>
-        <label>E-Mail <input id="creator-invite-email" type="email" required maxlength="254" autocomplete="off"></label>
-        <button type="submit">Persönliche Einladung senden</button>
-      </form>
-      <p id="creator-invite-admin-status" role="status" aria-live="polite"></p>
-    </article>
     <section class="r75-invitations" aria-labelledby="r75-invitations-title">
       <div class="r75-invite-heading">
         <div><span class="r14-kicker">R75 · NUR OWNER</span><h3 id="r75-invitations-title">Beta-Tester auswählen &amp; einladen</h3>
@@ -238,7 +243,7 @@
 <script src="/assets/js/page-admin-v197.js?v=admin-auth-fix-20261122"></script><script src="/assets/js/admin-playstation.js"></script>
 <link rel="stylesheet" href="/assets/css/cfs-r15-owner-console.css?v=R15">
 <script src="/assets/js/cfs-r15-owner-console.js?v=R15" defer></script>
-<script src="/assets/js/creator-invitation-admin.js" defer></script>
+<script src="/assets/js/creator-invitation-admin.js?v=2" defer></script>
 <link rel="stylesheet" href="/assets/css/cfs-r77-beta-feedback.css?v=R77">
 <script src="/assets/js/cfs-r77-beta-feedback.js?v=R139" defer></script>
 <link rel="stylesheet" href="/assets/css/cfs-r75-beta-invitations.css?v=R75">

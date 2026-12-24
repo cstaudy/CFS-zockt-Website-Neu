@@ -7,6 +7,13 @@ assert(migrationFiles.includes("046_creator_invitations.sql"));
 const sql = await readFile(new URL("../migrations/046_creator_invitations.sql", import.meta.url), "utf8");
 assert.match(sql, /token_hash text not null unique/);
 assert.match(sql, /creator_invite_only boolean not null default false/);
+const adminHtml = await readFile(new URL("../pages/admin.html", import.meta.url), "utf8");
+const adminUi = await readFile(new URL("../assets/js/creator-invitation-admin.js", import.meta.url), "utf8");
+assert(adminHtml.indexOf('id="creator-invite-panel"') >= 0);
+assert(adminHtml.indexOf('id="creator-invite-panel"') < adminHtml.indexOf('id="r15-owner-console"'),
+  "invitation controls must not depend on the unrelated desktop availability panel");
+assert.match(adminUi, /\/api\/admin\/creator-suite\/elevation/);
+assert.match(adminUi, /\/api\/admin\/owner-beta\/invitation-gate/);
 const target = process.env.CFS_INVITATION_TEST_DATABASE_URL;
 if (!target) {
   console.log("Creator invitation schema contract passed; PostgreSQL test requires an isolated opt-in database.");
