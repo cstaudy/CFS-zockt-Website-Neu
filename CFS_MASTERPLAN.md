@@ -157,6 +157,79 @@ and the diagnostic-output incident. TikTok review remains after YouTube acceptan
 - Launcher: 26 lokale Tests und 5 Syntax-/Renderer-Prüfungen bestanden. OBS-Port 4455 ist nicht erreichbar; die aktiven Firewall-Ausnahmen konnten mangels Leserechten nicht vollständig geprüft werden. Keine Firewall- oder OBS-Freigabe geändert. PlayStation-Import benötigt ein autorisiertes Geräte-Pairing.
 - Production, bestehende Verbindungen und Daten wurden nicht verändert. Öffentliche Registrierung und Medienuploads bleiben geschlossen. Der alte Neon-Zugang bleibt bis zur gesonderten Freigabe und vollständigen Verbraucherprüfung aktiv.
 
+## Verbindliche Qualitäts- und Betriebsanforderungen – 24.12.2026
+
+Dieser Abschnitt erweitert diesen Masterplan; er ersetzt keine vorhandenen Nachweise und legt keinen zweiten Plan an. Neuere Prüfungen aktualisieren ältere Statusangaben. Ein vorhandener Adapter, ein gespeicherter Schlüssel, ein Mock-Test oder eine offene PR ist für sich allein kein Nachweis einer funktionierenden Live-Verbindung.
+
+### P0 – Einladungszugang und TikTok
+
+- Einladungsverwaltung in Production nur nach passender Betreiberfreigabe abnehmen: einzelne, Sammel- und Gruppeneinladungen, optionale Gruppe, erneut senden, widerrufen, Ablauf, individuelle Berechtigungen und Sperre. Keine Einladung ohne ausdrücklich ausgewählte Empfänger senden. Öffentliche Registrierung, Medienuploads und Bezahlfunktionen bleiben geschlossen.
+- TikTok-Supportticket `95f4dd67b5de9051` und zulässigen Einreichungsweg berücksichtigen. Vorhandenes Review-Video und Nachweise erhalten. Antrag und tatsächliche Zielgruppe/Zugangsform wahrheitsgemäß darstellen. Endgültige Einreichung nur nach erfüllten TikTok-Voraussetzungen und persönlicher Endfreigabe.
+
+### P1 – Gemeinsames Designsystem
+
+- Bestehende Seiten und Tools auf gemeinsame Farb-/Typografievariablen, Abstände, Karten, Formulare, Buttons, Icons, Statusanzeigen, Tabellen, Dialoge, Header, Navigation, Lade-/Fehlerzustände und responsive Darstellung prüfen.
+- Layoutwechsel bei Ladezuständen, Statusänderungen, Navigation und dynamischen Inhalten vermeiden. Gemeinsame Komponenten/Variablen verwenden; keine parallelen CSS-Einzellösungen.
+- Desktop und schmale Smartphone-Ansichten praktisch prüfen; echte Screenshots und konkrete Darstellungsnachweise dokumentieren. Freigegebene Markenassets und Designreferenzen aus `codex_handover/` bleiben maßgeblich.
+
+### P2 – Navigation und Gesamtstruktur
+
+- Eine konsistente Navigation mit Dashboard, Integration Center, Design-, Media- und Stream Studio, Content Center, Analytics, Konto/Einstellungen und berechtigter Administration sicherstellen.
+- Aktiven Bereich deutlich markieren; doppelte Navigation und unübersichtliche Weiterleitungen bereinigen. Bestehende URLs, Projekte und wichtige Links erhalten.
+
+### P3 – Administration und Betreiberübersicht
+
+- Admin Control Center mit Benutzer/Rollen, Einladungen/Gruppen, Beta-Freigaben, Nutzeraktivität, datenschutzgerechter Besucherstatistik, belegtem Projekt-/Speicherverbrauch, Provider- und E-Mail-Status, Server-/Datenbankstatus, Sicherheitsereignissen, Support, Fehlermeldungen, Funktionsfreigaben und Notabschaltung konsolidieren.
+- Zahlen ausschließlich aus tatsächlichen Quellen anzeigen; unbekannt von null unterscheiden. Admin-Schutz, Sitzungen, MFA, CSRF, Kontentrennung und Audit erhalten. Individuelle Rechte serverseitig durchsetzen.
+
+### P4 – Anmeldung, Einladungen und E-Mail
+
+- Einladungs- und Nutzerabläufe praktisch abnehmen: Verifizierung, Registrierung über Einladung, Login/Logout, Recovery, Sitzungen, MFA, Sperren, Erneuerung/Widerruf, individuelle Berechtigungen, Export und Kontolöschung.
+- Resend mit ausdrücklich autorisierten Testempfängern prüfen: Zustellung, Fehler, Wiederholung, Kontingent und Missbrauchsschutz. Keine Produktionsmails an nicht ausgewählte Empfänger senden.
+
+### P5 – Plattformverbindungen
+
+- Jeden implementierten Adapter einzeln anhand offizieller Autorisierung, Scopes, realer Daten, Synchronisierung/Refresh, Wiederverbindung, Fehlerbehandlung, Kontentrennung, Trennung und Löschung abnehmen. Anbieterfreigaben und nicht verfügbare APIs als blockiert/ungetestet melden.
+- YouTube, Twitch, TikTok, Instagram, Discord, PlayStation, OBS und Launcher abdecken. Facebook bleibt unangetastet. Discord-OAuth-Login, Publishing, EventSub/Bot, Live-Rechte und weitere sensitive Scopes nicht stillschweigend aktivieren.
+
+### P6 – OBS und Stream Studio
+
+- OBS lokal authentifiziert und netzbegrenzt prüfen: Erkennung, Szenen/Quellen, Vorschau, Verbindungsstatus, Wiederverbindung und Fehler. OBS-Passwort bleibt lokal geschützt.
+- Eigenes Stream Studio mit Erstellen/Bearbeiten, Quellen, Einstellungen, Vorschau, Projektpersistenz, Wiederöffnung nach Reload/erneuter Anmeldung und lokaler OBS-/Launcher-Integration abnehmen. Keine öffentlichen Teststreams.
+
+### P7 – Werkzeugmatrix
+
+- Jedes vorhandene Werkzeug in einer zentralen Matrix mit Zweck, Umfang, Entwicklungsstand, praktisch bestandenen/fehlenden Funktionen, Bedienung, Speicherung, Export, Zusammenarbeit, Ressourcen und Sicherheit dokumentieren. Reifegrad: 0 nicht funktionsfähig, 1 Prototyp, 2 Grundfunktionen, 3 stabil nutzbar, 4 vollständig abgenommen.
+- Öffentlich angebotene Tools müssen vor Freigabe mindestens Reifegrad 3 erreichen; Kernfunktionen zielen auf 4. Überschneidungen durch Verbesserung bestehender Funktionen lösen; Projekte und Daten erhalten.
+
+### P8 – Kapazität und Infrastruktur
+
+- Tatsächliche Render-, Neon-, Speicher- und Resend-Konfiguration, Limits und Verbraucher feststellen: CPU/RAM, DB-Größe, Speicher, Traffic, Verbindungen, Mail-/Providerkontingente, Backups, Parallelität, Einladungen, Projekte und Medien.
+- Belastung nur kontrolliert und isoliert ausführen. Realistische Beta-Kontingente dokumentieren und aktuelle Messwerte samt Warnungen anzeigen. Keine kostenpflichtige Ressource ohne separate Freigabe.
+
+### P9 – PayPal/Finanzen
+
+- Vorhandene PayPal-Sandbox anhand sicherer Zuordnung, serverseitiger Bestätigung, verifizierter Webhooks, Idempotenz, Status, Gebühren, Rückerstattungen und Transaktionshistorie prüfen.
+- Keine Kreditkartendaten speichern. Livezahlungen, Abonnements und kostenpflichtige Funktionen bleiben bis zu gesonderter Rechts- und Betriebsfreigabe deaktiviert.
+
+### P10 – Sicherheit und Betrieb
+
+- Sicherheitsvorfälle gezielt abschließen; aktuelle Backups und isolierten Restore, minimale DB-Rechte, Secret-Schutz, Daten-/Projekttrennung, Lösch- und Aufbewahrungsregeln sowie Abgleich der Rechtstexte mit der echten Verarbeitung nachweisen.
+- Keine unbeabsichtigte öffentliche Registrierung, Uploads, Zahlungen oder Veröffentlichung aktivieren. Keine Schutzmechanismen umgehen.
+
+### P11 – Gesamtabnahme
+
+- Freigabe erst nach einheitlicher und stabiler Desktop-/Mobilbedienung, sicherer Navigation, praktischer Anmeldung/Einladung/E-Mail/Admin-Abnahme, nutzbaren angebotenen Tools, dauerhafter Speicherung/Wiederöffnung, OBS/Stream-Abnahme, bekannten Ressourcenlimits, bestandener PayPal-Sandbox-Prüfung, aktuellem Restore-Nachweis und ohne offene kritische Sicherheitsfehler.
+- Pro Nachweis immer Commit, Umgebung, Testdatenart und Ergebnis nennen. Bestehende bestandene Tests nur nach relevanter Änderung wiederholen; Testwerkzeugfehler und Produktfehler getrennt halten.
+
+### Arbeitsreihenfolge und Freigabegrenzen
+
+1. Zuerst P0-Einladungsabnahme und TikTok-Einreichungsweg; bis dahin keine übrigen Phasen als abgeschlossen ausweisen.
+2. Danach P1–P4 als gemeinsame Basis, anschließend P5–P9 in überschaubaren geprüften Änderungen; P10 querschnittlich und P11 als Schlussabnahme.
+3. Die Einladungskorrekturen liegen lokal auf `feat/invitation-management-20261224` (drei Commits vor `security/production-neon-tls-20261125`) und sind in dieser Phase-3–9-PR nicht enthalten. Sie benötigen eine eigene CI-/PR-Abnahme.
+4. Diese Fassung wird auf einem getrennten Review-Branch auf Basis des offenen Draft-PR #183 ergänzt. #183 bleibt Draft; dessen Tests oder Branchstatus sind nicht auf Einladungscode übertragbar.
+5. Keine Migration, Merge, Production-Änderung, Anbieter-Einreichung oder kostenpflichtige Nutzung ohne die jeweils erforderliche Zielprüfung und Freigabe. Alte Arbeitskopien, Rollbacks und Sicherungen bleiben erhalten.
+
 ## Phase 3–5 – Umsetzung 23.12.2026
 
 - Integration Center: Kontoname, bekannte erteilte Lese-Berechtigungen und bereinigte Fehler werden aus bestehenden geschützten Statusantworten ergänzt. Bestehende Verwaltungsaktionen bleiben verlinkt. Provider-Status bleibt bei Fehlern unbekannt.
