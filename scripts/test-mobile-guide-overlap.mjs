@@ -160,6 +160,50 @@ try {
       await context.close();
     }
   }
+  const guideContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const guidePage = await guideContext.newPage();
+  await guidePage.goto(`${baseUrl}/pages/support.html`, { waitUntil: "domcontentloaded", timeout: 20000 });
+  await guidePage.waitForSelector("#cfsGuideLauncher", { timeout: 5000 });
+  await guidePage.locator("#cfsGuideLauncher").click();
+  const guidePanel = guidePage.locator("#cfsGuidePanel");
+  await guidePanel.waitFor({ state: "visible", timeout: 5000 });
+  const beforeKeyboardMove = await guidePanel.boundingBox();
+  await guidePage.locator("#cfsGuideHead").focus();
+  await guidePage.keyboard.press("ArrowLeft");
+  const afterKeyboardMove = await guidePanel.boundingBox();
+  assert(afterKeyboardMove.x < beforeKeyboardMove.x, "Guide should move with the keyboard while its header is focused");
+  const dragStart = await guidePage.locator("#cfsGuideHead").boundingBox();
+  await guidePage.mouse.move(dragStart.x + 120, dragStart.y + 20);
+  await guidePage.mouse.down();
+  await guidePage.mouse.move(dragStart.x + 185, dragStart.y + 58, { steps: 4 });
+  await guidePage.mouse.up();
+  const afterDrag = await guidePanel.boundingBox();
+  assert(afterDrag.y > afterKeyboardMove.y + 20, "Guide header drag should move the panel and keep it within the viewport");
+  const persistedPosition = await guidePage.evaluate(() => JSON.parse(localStorage.getItem("cfs_guide_preferences_v1") || "{}").position);
+  assert.equal(Math.round(persistedPosition.x), Math.round(afterDrag.x), "Guide drag position should be stored for navigation");
+  await guidePage.locator("#cfsGuideMinimize").click();
+  assert(await guidePanel.evaluate(node => node.classList.contains("is-minimized")), "Guide should minimize to its header controls");
+  await guidePage.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  const minimizedX = (await guidePanel.boundingBox()).x;
+  await guidePage.goto(`${baseUrl}/pages/account.html`, { waitUntil: "domcontentloaded", timeout: 20000 });
+  await guidePage.waitForSelector("#cfsGuidePanel.is-minimized", { timeout: 5000 });
+  await guidePage.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  const restoredGuideRect = await guidePage.locator("#cfsGuidePanel").boundingBox();
+  assert.equal(Math.round(restoredGuideRect.x), Math.round(minimizedX), `Guide position and minimized state should survive page navigation (stored=${JSON.stringify(await guidePage.evaluate(() => JSON.parse(localStorage.getItem("cfs_guide_preferences_v1") || "{}")))}; rect=${JSON.stringify(restoredGuideRect)})`);
+  await guidePage.locator("#cfsGuideMinimize").click();
+  assert.equal(await guidePage.locator("#cfsGuidePanel").evaluate(node => node.classList.contains("is-minimized")), false, "Guide should reopen from its minimized state");
+  await guidePage.locator("#cfsGuideClose").click();
+  assert.equal(await guidePage.locator("#cfsGuidePanel").isVisible(), false, "Guide close should hide the panel without removing its reopen control");
+  await guidePage.locator("#cfsGuideLauncher").click();
+  assert.equal(await guidePage.locator("#cfsGuidePanel").isVisible(), true, "Guide launcher should reopen a closed panel");
+  await guidePage.locator("#cfsGuideResetPosition").click();
+  const resetPrefs = await guidePage.evaluate(() => JSON.parse(localStorage.getItem("cfs_guide_preferences_v1") || "{}"));
+  assert.equal(resetPrefs.position, null, "Guide position reset should clear only the stored coordinates");
+  await guidePage.setViewportSize({ width: 320, height: 620 });
+  const clampedGuide = await guidePage.locator("#cfsGuidePanel").evaluate(node => { const r = node.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: innerWidth, height: innerHeight }; });
+  assert(clampedGuide.left >= 0 && clampedGuide.right <= clampedGuide.width + 1 && clampedGuide.top >= 0 && clampedGuide.bottom <= clampedGuide.height + 1, `Guide must clamp to a narrow viewport after resize: ${JSON.stringify(clampedGuide)}`);
+  await guideContext.close();
+  cases += 7;
   const onboardingPage = await browser.newPage({ viewport: { width: 390, height: 900 } });
   await onboardingPage.setContent(`<!doctype html><html><head>
     <link rel="stylesheet" href="${baseUrl}/assets/css/styles.css">
@@ -200,7 +244,7 @@ try {
     cases += 1;
   }
   await onboardingPage.close();
-  console.log(JSON.stringify({ status: "PASS", cases, pages: paths, widths, onboardingWidths, checks: ["Guide text wrapping and clipping with long unbroken text", "guide launcher flow layout", "visible control overlap at mobile widths", "account password-toggle/Guide overlap", "mobile dock Guide access", "horizontal overflow", "open panel viewport bounds", "reduced keyboard viewport bounds", "dashboard onboarding internal overflow", "browser errors"] }, null, 2));
+  console.log(JSON.stringify({ status: "PASS", cases, pages: paths, widths, onboardingWidths, checks: ["Guide text wrapping and clipping with long unbroken text", "guide launcher flow layout", "visible control overlap at mobile widths", "account password-toggle/Guide overlap", "mobile dock Guide access", "horizontal overflow", "open panel viewport bounds", "reduced keyboard viewport bounds", "dashboard onboarding internal overflow", "drag and keyboard move", "minimize, navigation persistence and reopen", "close and launcher reopen", "viewport clamping", "browser errors"] }, null, 2));
 } finally {
   await browser?.close().catch(() => {});
   await terminateOwnedProcessTree(server).catch(() => {});
