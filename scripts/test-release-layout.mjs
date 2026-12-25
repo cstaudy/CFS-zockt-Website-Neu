@@ -48,7 +48,7 @@ try {
         if(selector==="#cfsMobileDock"){
           if(width>700)continue;
           const state=await node.evaluate(n=>[...n.children].map(c=>{const r=c.getBoundingClientRect();return {left:r.left,right:r.right,height:r.height};}));
-          assert.equal(state.length,5);
+          assert.equal(state.length,6);
           for(let j=0;j<state.length;j++){assert(state[j].height>=44);assert(state[j].left>=0&&state[j].right<=width);if(j)assert(state[j].left>=state[j-1].right);}
         } else {
           await node.evaluate(n=>n.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"}));
