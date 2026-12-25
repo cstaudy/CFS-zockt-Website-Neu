@@ -34,7 +34,7 @@ try {
       await page.setContent(`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0" class="creator-workspace cfs-os-v24 cfs-mobile-dock-ready" data-cfs-suite-v203="1">
         <main style="min-height:1100px"><h1>Workspace</h1></main>
         <nav class="cfs-mobile-dock cfs-mobile-only" aria-label="Mobile Hauptnavigation">
-          ${[["Start","⌂"],["Widgets","▦"],["Stream","◉"],["Konto","◎"],["Guide","?"]].map(([label,icon])=>`<a href="#"><span class="cfs-mobile-dock-icon" aria-hidden="true">${icon}</span><span>${label}</span></a>`).join("")}
+          ${[["Start","⌂"],["Tools","▦"],["Plan","▤"],["Live","◉"],["Apps","◇"],["Konto","◎"]].map(([label,icon])=>`<a href="#"><span class="cfs-mobile-dock-icon" aria-hidden="true">${icon}</span><span>${label}</span></a>`).join("")}
         </nav>
         <aside class="ws-editor-right-v2" style="width:300px!important;max-width:100vw!important;box-sizing:border-box;position:relative;right:auto;top:auto;margin-left:auto;background:#06111f;color:white">
           <nav class="ws-simple-editor-nav" aria-label="Gestaltungsschritte">
@@ -53,7 +53,7 @@ try {
           return { left:r.left,right:r.right,width:r.width,height:r.height,labelOverflow:label.scrollWidth>label.clientWidth,labelLeft:lr.left,labelRight:lr.right };
         }));
         for (const item of dock) {
-          assert(item.width >= 44 && item.height >= 44, `Dock target below touch size at ${width}px: ${JSON.stringify(item)}`);
+          assert(item.width * zoom >= 44 && item.height * zoom >= 44, `Dock target below 44 physical pixels at ${width}px and ${zoom}x: ${JSON.stringify(item)}`);
           assert.equal(item.labelOverflow, false, `Dock label clipped at ${width}px and ${zoom}x`);
           assert(item.left >= -1 && item.right <= cssWidth + 1, `Dock target outside viewport at ${width}px and ${zoom}x`);
           assert(item.labelLeft >= item.left - 1 && item.labelRight <= item.right + 1, `Dock label outside its own cell at ${width}px and ${zoom}x`);

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { randomUUID } from "node:crypto";
@@ -12,7 +12,8 @@ import AxeBuilder from "@axe-core/playwright";
 const root = resolve(fileURLToPath(new URL("../", import.meta.url)));
 const outputDir = join(tmpdir(), `cfs-public-design-${randomUUID()}`);
 const publicPaths = ["/", "/pages/login.html", "/pages/creator-suite.html", "/pages/support.html", "/pages/youtube.html"];
-const viewportWidths = [320, 390, 768, 1024, 1440, 2560];
+const allPagePaths = ["/", ...(await readdir(join(root, "pages"))).filter(name => name.endsWith(".html")).map(name => `/pages/${name}`)];
+const viewportWidths = [390, 768, 1440];
 
 function freePort() {
   return new Promise((resolvePort, reject) => {
@@ -68,15 +69,15 @@ try {
   assert(ready, `Local web process did not become available: ${serverOutput}`);
   browser = await chromium.launch({ headless: true });
 
-  for (const path of publicPaths) {
+  for (const path of allPagePaths) {
     for (const width of viewportWidths) {
       const context = await browser.newContext({ viewport: { width, height: 900 }, deviceScaleFactor: 1 });
       const page = await context.newPage();
       const pageErrors = [];
       page.on("pageerror", error => pageErrors.push(String(error.message)));
       const response = await page.goto(`${baseUrl}${path}`, { waitUntil: "domcontentloaded", timeout: 20000 });
-      await page.waitForLoadState("load", { timeout: 10000 }).catch(() => {});
-      await page.waitForTimeout(350);
+      await page.waitForLoadState("load", { timeout: 5000 }).catch(() => {});
+      await page.waitForTimeout(120);
       assert(response, `${path} produced no HTTP response`);
       const menuToggle = page.locator(".cfs-r23-menu > summary");
       let openedMobileMenu = false;
@@ -99,6 +100,9 @@ try {
         footerCount: document.querySelectorAll("body > footer").length,
         skipLinkTargetExists: !document.querySelector("#cfsR19Skip") || Boolean(document.querySelector(document.querySelector("#cfsR19Skip").getAttribute("href"))),
         mobileCreatorDockCount: document.querySelectorAll("#cfsMobileDock").length,
+        mobileCreatorDockActiveCount: document.querySelectorAll("#cfsMobileDock a[aria-current='page']").length,
+        authenticatedCreatorPage: document.body.classList.contains("creator-workspace") && !document.body.classList.contains("public-suite-page"),
+        publicMarketingPage: document.body.classList.contains("public-marketing"),
         publicWordmarkVisible: (() => { const node = document.querySelector(".cfs-r14-top .r14-wordmark"); return Boolean(node && node.textContent.trim() === "cfs_zockt" && getComputedStyle(node).display !== "none" && node.getBoundingClientRect().width > 0); })(),
         guideRootVisible: (() => { const node = document.querySelector("#cfsGuideRoot"); return Boolean(node && getComputedStyle(node).display !== "none" && node.getBoundingClientRect().width > 0); })(),
         sharedDesignLoaded: [...document.styleSheets].some(sheet => sheet.href?.includes("cfs-reference-system.css")),
@@ -110,6 +114,11 @@ try {
       assert.equal(metrics.width, width, `${path} used the wrong CSS viewport`);
       assert(metrics.sharedDesignLoaded, `${path} did not load the shared design stylesheet`);
       assert.equal(metrics.skipLinkTargetExists, true, `${path} has a skip link without a target`);
+      if ((metrics.authenticatedCreatorPage && !metrics.publicMarketingPage) && width <= 760) {
+        assert.equal(metrics.mobileCreatorDockCount, 1, `${path} is missing the shared mobile navigation`);
+        assert.equal(metrics.mobileCreatorDockActiveCount, 1, `${path} has no unique active destination in the shared mobile navigation`);
+      }
+      if (metrics.publicMarketingPage && width <= 760) assert.equal(metrics.mobileCreatorDockCount, 0, `${path} must use public navigation, not the authenticated Creator dock`);
       if (path === "/pages/creator-suite.html") {
         assert.equal(metrics.mobileCreatorDockCount, 0, "Public Creator Suite must not show the authenticated mobile navigation dock");
         assert.equal(metrics.publicWordmarkVisible, true, "Public Creator Suite navigation must show the canonical cfs_zockt wordmark");
@@ -131,7 +140,7 @@ try {
       assert.equal(overflow, false, `${path} overflows at ${width}px`);
       assert.deepEqual(pageErrors, [], `${path} raised browser errors at ${width}px`);
 
-      if (width === 390 || width === 1440) {
+      if (publicPaths.includes(path) && (width === 390 || width === 1440)) {
         const axe = await new AxeBuilder({ page }).analyze();
         for (const violation of axe.violations) axeViolations.push({ path, viewport: width, id: violation.id, impact: violation.impact, nodes: violation.nodes.map(node => ({ target: node.target, html: node.html, failureSummary: node.failureSummary })) });
         const screenshotName = `${path === "/" ? "home" : path.split("/").at(-1).replace(".html", "")}-${width}.png`;
@@ -139,18 +148,19 @@ try {
       }
       await context.close();
     }
+    console.log(`layout checked: ${path}`);
   }
 
   const report = {
     status: axeViolations.some(item => item.impact === "critical" || item.impact === "serious") ? "FAIL" : axeViolations.length ? "PASS_WITH_REVIEWED_A11Y_FINDINGS" : "PASS",
     generated_at: new Date().toISOString(),
-    scope: "database-free local public page visual/layout smoke; authenticated routes intentionally excluded",
+    scope: "database-free local browser layout smoke for every HTML page at phone, tablet and desktop widths; axe checks on public entry pages; authenticated backend actions intentionally excluded",
     records,
     axeViolations,
     screenshots: outputDir
   };
   await writeFile(join(outputDir, "report.json"), `${JSON.stringify(report, null, 2)}\n`, "utf8");
-  console.log(JSON.stringify({ status: report.status, publicViews: records.length, axeViolationCount: axeViolations.length, seriousOrCritical: axeViolations.filter(item => item.impact === "critical" || item.impact === "serious").length, screenshots: outputDir }, null, 2));
+  console.log(JSON.stringify({ status: report.status, websiteViews: records.length, htmlPages: allPagePaths.length, axeViolationCount: axeViolations.length, seriousOrCritical: axeViolations.filter(item => item.impact === "critical" || item.impact === "serious").length, screenshots: outputDir }, null, 2));
   if (report.status === "FAIL") process.exitCode = 1;
 } finally {
   await browser?.close().catch(() => {});

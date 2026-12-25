@@ -1592,6 +1592,9 @@
     "/pages/shop.html": { label:"Creator Shop", group:"Creator Suite", parent:"/pages/dashboard.html", parentLabel:"Dashboard" },
     "/pages/shop-product.html": { label:"Shop Produkt", group:"Creator Suite", parent:"/pages/shop.html", parentLabel:"Creator Shop" },
     "/pages/account.html": { label:"Account", group:"Creator Suite", parent:"/pages/dashboard.html", parentLabel:"Dashboard" },
+    "/pages/creator-planner.html": { label:"Creator Planner", group:"Planung & Status", parent:"/pages/dashboard.html", parentLabel:"Dashboard" },
+    "/pages/analytics.html": { label:"Analytics", group:"Planung & Status", parent:"/pages/dashboard.html", parentLabel:"Dashboard" },
+    "/pages/media-converter.html": { label:"Medien-Konverter", group:"Meine Tools", parent:"/pages/creator-suite.html", parentLabel:"Alle Werkzeuge" },
 
     "/pages/tiktok.html": { label:"TikTok", group:"Verbindungen", parent:"/pages/integrations.html", parentLabel:"Integrationen" },
     "/pages/integrations.html": { label:"Integrationen", group:"Verbindungen", parent:"/pages/dashboard.html", parentLabel:"Dashboard" },
@@ -1857,6 +1860,46 @@
     const byPath = pathname => links.find(link => pathOf(link) === pathname) || null;
     const mainLabel = aside.querySelector(".cfs-sidebar-label");
 
+    const toolRoutes = [
+      "/pages/creator-suite.html", "/pages/widget-studio.html", "/pages/scene-studio.html",
+      "/pages/universal-builder.html", "/pages/stream-maker.html", "/pages/cut-studio.html",
+      "/pages/audio-studio.html", "/pages/editor.html", "/pages/media-converter.html",
+      "/pages/games.html", "/pages/launcher.html", "/pages/shop.html"
+    ];
+    const connectionRoutes = [
+      "/pages/integrations.html", "/pages/tiktok.html", "/pages/youtube.html",
+      "/pages/instagram.html", "/pages/launcher-connect.html"
+    ];
+    const makeOrReuse = (href, label, glyph, activePaths = [href]) => {
+      let link = byPath(href);
+      if (!link) {
+        link = document.createElement("a");
+        link.href = href;
+      }
+      link.className = "cfs-sidebar-link";
+      link.replaceChildren();
+      const icon = document.createElement("span");
+      icon.className = "cfs-sidebar-icon";
+      icon.setAttribute("aria-hidden", "true");
+      icon.textContent = glyph;
+      const text = document.createElement("span");
+      text.textContent = label;
+      link.append(icon, text);
+      const active = activePaths.includes(path);
+      link.classList.toggle("active", active);
+      if (active) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+      return link;
+    };
+    const appendSection = (label, items, { secondary = false } = {}) => {
+      aside.appendChild(sidebarSection(label));
+      for (const [href, text, glyph, activePaths] of items) {
+        const link = makeOrReuse(href, text, glyph, activePaths);
+        link.classList.toggle("cfs-sidebar-secondary", secondary);
+        aside.appendChild(link);
+      }
+    };
+
     aside.replaceChildren();
     aside.dataset.cfsSidebarV8 = "1";
     aside.classList.add("cfs-sidebar-v8");
@@ -1866,45 +1909,33 @@
       aside.appendChild(mainLabel);
     }
 
-    aside.appendChild(sidebarSection("ARBEITEN"));
-    [
-      byPath("/pages/dashboard.html"),
-      byPath("/pages/widget-studio.html"),
-      byPath("/pages/universal-builder.html"),
-      byPath("/pages/stream-studio.html"),
-      byPath("/pages/shop.html"),
-      byPath("/pages/account.html")
-    ].filter(Boolean).forEach(link => aside.appendChild(link));
+    appendSection("START", [
+      ["/pages/dashboard.html", "Dashboard", "⌂"],
+      ["/pages/creator-suite.html", "Meine Tools", "▦", toolRoutes]
+    ]);
+    appendSection("PLANUNG & STATUS", [
+      ["/pages/creator-planner.html", "Creator Planner", "▤"],
+      ["/pages/analytics.html", "Analytics", "▥"]
+    ]);
+    appendSection("STREAM", [
+      ["/pages/stream-studio.html", "Stream Studio", "◫"]
+    ]);
+    appendSection("VERBINDUNGEN", [
+      ["/pages/integrations.html", "Plattformen & Geräte", "◇", connectionRoutes]
+    ], { secondary: true });
+    appendSection("KONTO & SYSTEM", [
+      ["/pages/account.html", "Account", "◎", ["/pages/account.html", "/pages/settings.html"]],
+      ["/pages/setup.html", "Grundsetup", "⚙"],
+      ["/pages/settings.html", "Einstellungen", "≡"]
+    ], { secondary: true });
 
-    aside.appendChild(sidebarSection("VERBINDUNGEN"));
-    [
-      byPath("/pages/tiktok.html"),
-      byPath("/pages/integrations.html"),
-      byPath("/pages/launcher.html")
-    ].filter(Boolean).forEach(link => {
-      link.classList.add("cfs-sidebar-secondary");
-      aside.appendChild(link);
-    });
-
-    aside.appendChild(sidebarSection("SYSTEM"));
-
-    // Setup was not part of the original v3 sidebar, so create it if needed.
-    let setup = byPath("/pages/setup.html");
-    if (!setup) {
-      setup = document.createElement("a");
-      setup.className = "cfs-sidebar-link cfs-sidebar-secondary";
-      setup.href = "/pages/setup.html";
-      setup.innerHTML = '<span class="cfs-sidebar-icon">⚙</span><span>Grundsetup</span>';
-      if (path === "/pages/setup.html") setup.classList.add("active");
+    // Admin remains an authenticated, server-injected link; never synthesize it here.
+    const admin = byPath("/pages/admin.html");
+    if (admin) {
+      admin.classList.add("cfs-sidebar-secondary");
+      aside.appendChild(sidebarSection("ADMIN"));
+      aside.appendChild(admin);
     }
-
-    const settings = byPath("/pages/settings.html");
-    const support = byPath("/pages/support.html");
-
-    [setup,settings,byPath("/pages/admin.html"),support].filter(Boolean).forEach(link => {
-      link.classList.add("cfs-sidebar-secondary");
-      aside.appendChild(link);
-    });
   }
 
   function creatorContext() {
@@ -1919,6 +1950,7 @@
       const groupHref =
         meta.group === "Verbindungen" ? "/pages/integrations.html" :
         meta.group === "System" ? "/pages/settings.html" :
+        meta.group === "Meine Tools" ? "/pages/creator-suite.html" :
         "/pages/dashboard.html";
       crumbs.push({label:meta.group,href:groupHref});
     }
@@ -2829,14 +2861,16 @@
   ]);
 
   function creatorPage() {
-    return document.body.classList.contains("creator-workspace") && !document.body.classList.contains("public-suite-page");
+    return document.body.classList.contains("creator-workspace") &&
+      !document.body.classList.contains("public-suite-page") &&
+      !document.body.classList.contains("public-marketing");
   }
 
-  function dockLink(href,label,icon) {
+  function dockLink(href,label,icon,activePaths = [href]) {
     const a = document.createElement("a");
     a.href = href;
     a.innerHTML = `<span class="cfs-mobile-dock-icon" aria-hidden="true">${icon}</span><span>${label}</span>`;
-    if (path === href) {
+    if (activePaths.includes(path)) {
       a.classList.add("active");
       a.setAttribute("aria-current","page");
     }
@@ -2853,20 +2887,26 @@
 
     dock.append(
       dockLink("/pages/dashboard.html","Start","\u2302"),
-      dockLink("/pages/widget-studio.html","Widgets","\u25a6"),
-      dockLink("/pages/stream-studio.html","Stream","\u25c9"),
-      dockLink("/pages/account.html","Konto","\u25ce")
+      dockLink("/pages/creator-suite.html","Tools","\u25a6",[
+        "/pages/creator-suite.html", "/pages/widget-studio.html", "/pages/scene-studio.html",
+        "/pages/universal-builder.html", "/pages/stream-maker.html", "/pages/cut-studio.html",
+        "/pages/audio-studio.html", "/pages/editor.html", "/pages/media-converter.html",
+        "/pages/games.html", "/pages/launcher.html", "/pages/launcher-download.html", "/pages/shop.html"
+      ]),
+      dockLink("/pages/creator-planner.html","Plan","\u25a4",[
+        "/pages/creator-planner.html", "/pages/analytics.html"
+      ]),
+      dockLink("/pages/stream-studio.html","Live","\u25c9"),
+      dockLink("/pages/integrations.html","Apps","\u25c7",[
+        "/pages/integrations.html", "/pages/tiktok.html", "/pages/youtube.html",
+        "/pages/instagram.html", "/pages/launcher-connect.html", "/pages/launcher-provider-connect.html",
+        "/pages/playstation.html", "/pages/beta-acceptance.html"
+      ]),
+      dockLink("/pages/account.html","Konto","\u25ce",[
+        "/pages/account.html", "/pages/settings.html", "/pages/setup.html", "/pages/system-check.html",
+        "/pages/plans.html", "/pages/admin.html", "/pages/admin-creators.html"
+      ])
     );
-
-    const guide = document.createElement("button");
-    guide.type = "button";
-    guide.innerHTML = '<span class="cfs-mobile-dock-icon" aria-hidden="true">?</span><span>Guide</span>';
-    guide.addEventListener("click",() => {
-      const launcher = document.getElementById("cfsGuideLauncher");
-      if (launcher) launcher.click();
-      else if (window.CFSHelpV6?.open) window.CFSHelpV6.open("start");
-    });
-    dock.appendChild(guide);
 
     document.body.appendChild(dock);
     document.body.classList.add("cfs-mobile-dock-ready");

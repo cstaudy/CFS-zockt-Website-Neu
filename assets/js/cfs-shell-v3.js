@@ -21,6 +21,9 @@
     "/pages/launcher-connect.html",
     "/pages/audio-studio.html",
     "/pages/games.html",
+    "/pages/creator-planner.html",
+    "/pages/analytics.html",
+    "/pages/media-converter.html",
     "/pages/shop.html",
   ]);
 
@@ -29,7 +32,8 @@
     "/pages/stream-studio.html",
     "/pages/editor.html",
     "/pages/scene-studio.html",
-    "/pages/cut-studio.html"
+    "/pages/cut-studio.html",
+    "/pages/playstation.html"
   ]);
 
   function brandContextLabel(creator = false) {
