@@ -62,6 +62,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     instagram: boundedStatus("/api/creator/instagram/status"),
     facebook: boundedStatus("/api/creator/facebook/status")
   };
+  // Observe each request immediately, including failures, before individual
+  // card handlers consume the promises. One provider cannot block another.
+  const accountStatuses = Promise.allSettled(
+    ["tiktok", "twitch", "youtube", "instagram"].map(async provider =>
+      [provider, await initialStatus[provider]])
+  );
 
   const twitchLink = value => {
     try {
@@ -215,6 +221,21 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
         card.append(featureNote, featureList);
       }
+      if (p.provider === "discord" && me.admin === true) {
+        const check = document.createElement("button");
+        check.type = "button"; check.className = "btn ghost"; check.textContent = "Bot-Zugriff prüfen";
+        const result = document.createElement("p"); result.setAttribute("role", "status");
+        check.addEventListener("click", async () => {
+          check.disabled = true;
+          try {
+            const data = await boundedStatus("/api/admin/discord/bot-status");
+            result.textContent = data.state === "verified" ? `${data.guild.name} · Mitglieder ca. ${data.guild.approximate_members ?? "unbekannt"} · Online ca. ${data.guild.approximate_online ?? "unbekannt"}`
+              : data.state === "not_configured" ? "Bot-Lesezugriff ist deaktiviert oder nicht konfiguriert." : "Bot-Zugriff nicht bestätigt. Bitte Serverzuordnung und Berechtigung prüfen.";
+          } catch { result.textContent = "Bot-Status derzeit nicht prüfbar."; }
+          finally { check.disabled = false; }
+        });
+        card.append(check, result);
+      }
       grid.append(card);
     }
     status.textContent = "Status aus gespeicherten Kontodaten; keine Live- oder Publishing-Freigabe bestätigt.";
@@ -247,6 +268,28 @@ document.addEventListener("DOMContentLoaded", async () => {
     try {
       const caps = await initialStatus.capabilities;
       renderPlatformCapabilities(caps);
+      const { integrationAccountSummary } = await import("/assets/js/integration-summary.js");
+      const targets = { tiktok: "/pages/tiktok.html", twitch: "#twitchIntegrationCard", youtube: "#youtubeIntegrationCard", instagram: "#instagramIntegrationCard" };
+      for (const result of await accountStatuses) {
+        if (result.status !== "fulfilled") continue;
+        const [provider, data] = result.value;
+        const card = document.querySelector(`#platformCapabilitiesGrid [data-provider="${provider}"]`);
+        if (!card || !Object.hasOwn(targets, provider)) continue;
+        const summary = integrationAccountSummary(provider, data);
+        const section = document.createElement("div");
+        section.className = "provider-capability-account";
+        const info = document.createElement("p");
+        info.textContent = summary
+          ? `Konto: ${summary.identity || "nicht bestätigt"} · Berechtigungen: ${summary.scopes.join(", ") || "nicht dokumentiert"}${summary.error ? ` · Fehler: ${summary.error}` : ""}`
+          : "Kontostatus derzeit nicht prüfbar.";
+        section.append(info);
+        const action = document.createElement("a");
+        action.className = "btn ghost";
+        action.href = targets[provider];
+        action.textContent = "Verbindung verwalten";
+        section.append(action);
+        card.append(section);
+      }
       const oauth = Array.isArray(caps?.integrations?.oauth) ? caps.integrations.oauth : [];
       const twitch = oauth.find(item => item.provider === "twitch");
       if (twitch && twitchIntegrationStatus && !twitchIntegrationStatus.dataset.liveStatus) {

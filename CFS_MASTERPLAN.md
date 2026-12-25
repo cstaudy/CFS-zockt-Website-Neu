@@ -1,4 +1,4 @@
-﻿# CFS_Zockt Creator Suite – Masterplan
+# CFS_Zockt Creator Suite – Masterplan
 
 Stand 20.12.2026 · Konsolidierte Übergabefassung für VS Code
 
@@ -175,3 +175,117 @@ and the diagnostic-output incident. TikTok review remains after YouTube acceptan
 - **Noch nicht abgenommen:** Browserläufe verwendeten einen lokalen Server mit leerer `DATABASE_URL`; Anmeldung, produktive Sitzungen, Admin-Berechtigungen, providerseitige Statusabfragen und Creator-Projekt-Speicherung/Wiederöffnung wurden nicht ausgeführt. Diese Funktionen sind damit weder als PASS noch als Fehler bewertet. Für sie ist eine ausdrücklich bestätigte isolierte lokale Datenbank und synthetischer Testzugang erforderlich; Production und Staging wurden nicht verwendet.
 - **Twitch-Sicherheit:** Render listet die Namen `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` und `TWITCH_REDIRECT_URI` sowohl für Production als auch Staging. Die Schnittstelle gibt keine Secret-Werte zurück; Anbieterrotation und anschließender echter Token-/Verbindungstest sind in dieser Arbeit nicht erfolgt. Kein Secret wurde verändert und kein Deployment ausgelöst.
 - **Betriebsgrenzen:** Einladungsphase bleibt zurückgestellt; keine Einladungen oder externen Creator wurden aktiviert. Öffentliche Registrierung, Medienuploads und Live-Zahlungen bleiben geschlossen. Es gab keine GitHub-Änderung, kein Merge und kein Deployment.
+
+## Fortschrittsnachtrag – Production-Navigation und Creator-Werkzeugabnahme, 25.12.2026
+
+- **Gemeinsame Navigation live:** PR #186 wurde nach bestandener Website-CI und Secret-Scan in `security/production-neon-tls-20261125` zusammengeführt. Merge-Commit `2ed9d54314f9f4173407b3fa58699dc8d73cc4c0`. Der bestehende Render-Dienst `srv-da5dhsmk1f9s738bf9a0` hatte Auto-Deploy aus; genau dieser Commit wurde manuell bereitgestellt und von Render als `live` bestätigt. Es gab keine Migrationen oder Umgebungsvariablenänderungen.
+- **Online-Smoke-Check:** `/api/health`, `/api/ready`, Startseite, Dashboard, Werkzeugverzeichnis, Creator Planner, Analytics, Stream Studio, Integration Center und PlayStation antworteten jeweils mit HTTP 200. Das bestätigt nur Erreichbarkeit und öffentliche HTML-Antworten, nicht die authentifizierten Aktionen.
+- **CI:** Website checks und Secret scanning auf dem PR-Head bestanden. Die Website-CI umfasste außerdem die isolierte PostgreSQL-18-Registrierungs-/Creator-End-to-End-Prüfung, Plattform-Browsermatrix und Lighthouse-Schritte. Der frühere Release-Layout-Testfehler war eine veraltete Erwartung von fünf statt sechs mobilen Zielen; der erwartete Wert wurde aktualisiert und die erneute vollständige CI bestand.
+- **Phase 4 / Projektverwaltung:** `test-creator-project-overview.mjs` und `test-dashboard-status-batch.mjs` bestanden lokal. Die vollständige CI-Registrierungs-/Creator-E2E-Prüfung bestätigte synthetisches Konto, Sitzung, Creator-CRUD und Eigentümergrenzen. Eine echte Eigentümer-/Admin-Sitzung auf Production sowie Neuladen und Wiederöffnung mit einem Betreiberkonto wurden nicht geprüft.
+- **Lokale Testumgebung:** Ein lokaler Testlauf erzeugte eine isolierte PostgreSQL-18-Instanz mit synthetischen Testdaten. Der interaktive Abschluss wurde unterbrochen; der Lauf wurde daher nicht als lokaler PASS gewertet. PostgreSQL und Website-Prozess sind beendet, die Bootstrap-Passwortdatei ist entfernt. Die automatische Approval-Prüfung blockierte die rekursive Löschung des exakt erzeugten Temp-Ordners; der inaktive Ordner enthält nur die lokale PostgreSQL-Datenbank, synthetische Uploads und PostgreSQL-Startlog. Er wurde nicht weiter verändert.
+- **Twitch:** Im Production-Dienst sind die Variablennamen für Client-ID, Secret und Callback vorhanden; Render liefert in dieser Ansicht keine Werte. Das Twitch-Secret wurde nicht rotiert und die echte Twitch-Verbindung ist nicht verifiziert. Für den Austausch muss das neue Secret ohne Offenlegung direkt in Render eingegeben werden; andernfalls bleibt die Rotation offen.
+- **Nächste Arbeit:** Vor einer geschützten Login-/Admin-Abnahme ist ein verfügbarer persönlicher Browser-Login erforderlich. Danach Phase 4 Projektverwaltung abschließen und die existierenden PR-Pakete #173/#174/#183 gegen den nun aktualisierten Production-Branch prüfen. Die Beta-Freigabe bleibt zurückgestellt; Registrierung, Einladungen, Uploads und Live-Zahlungen bleiben geschlossen.
+## Verbindliche Qualitäts- und Betriebsanforderungen – 24.12.2026
+
+Dieser Abschnitt erweitert diesen Masterplan; er ersetzt keine vorhandenen Nachweise und legt keinen zweiten Plan an. Neuere Prüfungen aktualisieren ältere Statusangaben. Ein vorhandener Adapter, ein gespeicherter Schlüssel, ein Mock-Test oder eine offene PR ist für sich allein kein Nachweis einer funktionierenden Live-Verbindung.
+
+### P0 – Einladungszugang und TikTok
+
+- Einladungsverwaltung in Production nur nach passender Betreiberfreigabe abnehmen: einzelne, Sammel- und Gruppeneinladungen, optionale Gruppe, erneut senden, widerrufen, Ablauf, individuelle Berechtigungen und Sperre. Keine Einladung ohne ausdrücklich ausgewählte Empfänger senden. Öffentliche Registrierung, Medienuploads und Bezahlfunktionen bleiben geschlossen.
+- TikTok-Supportticket `95f4dd67b5de9051` und zulässigen Einreichungsweg berücksichtigen. Vorhandenes Review-Video und Nachweise erhalten. Antrag und tatsächliche Zielgruppe/Zugangsform wahrheitsgemäß darstellen. Endgültige Einreichung nur nach erfüllten TikTok-Voraussetzungen und persönlicher Endfreigabe.
+
+### P1 – Gemeinsames Designsystem
+
+- Bestehende Seiten und Tools auf gemeinsame Farb-/Typografievariablen, Abstände, Karten, Formulare, Buttons, Icons, Statusanzeigen, Tabellen, Dialoge, Header, Navigation, Lade-/Fehlerzustände und responsive Darstellung prüfen.
+- Layoutwechsel bei Ladezuständen, Statusänderungen, Navigation und dynamischen Inhalten vermeiden. Gemeinsame Komponenten/Variablen verwenden; keine parallelen CSS-Einzellösungen.
+- Desktop und schmale Smartphone-Ansichten praktisch prüfen; echte Screenshots und konkrete Darstellungsnachweise dokumentieren. Freigegebene Markenassets und Designreferenzen aus `codex_handover/` bleiben maßgeblich.
+
+### P2 – Navigation und Gesamtstruktur
+
+- Eine konsistente Navigation mit Dashboard, Integration Center, Design-, Media- und Stream Studio, Content Center, Analytics, Konto/Einstellungen und berechtigter Administration sicherstellen.
+- Aktiven Bereich deutlich markieren; doppelte Navigation und unübersichtliche Weiterleitungen bereinigen. Bestehende URLs, Projekte und wichtige Links erhalten.
+
+### P3 – Administration und Betreiberübersicht
+
+- Admin Control Center mit Benutzer/Rollen, Einladungen/Gruppen, Beta-Freigaben, Nutzeraktivität, datenschutzgerechter Besucherstatistik, belegtem Projekt-/Speicherverbrauch, Provider- und E-Mail-Status, Server-/Datenbankstatus, Sicherheitsereignissen, Support, Fehlermeldungen, Funktionsfreigaben und Notabschaltung konsolidieren.
+- Zahlen ausschließlich aus tatsächlichen Quellen anzeigen; unbekannt von null unterscheiden. Admin-Schutz, Sitzungen, MFA, CSRF, Kontentrennung und Audit erhalten. Individuelle Rechte serverseitig durchsetzen.
+
+### P4 – Anmeldung, Einladungen und E-Mail
+
+- Einladungs- und Nutzerabläufe praktisch abnehmen: Verifizierung, Registrierung über Einladung, Login/Logout, Recovery, Sitzungen, MFA, Sperren, Erneuerung/Widerruf, individuelle Berechtigungen, Export und Kontolöschung.
+- Resend mit ausdrücklich autorisierten Testempfängern prüfen: Zustellung, Fehler, Wiederholung, Kontingent und Missbrauchsschutz. Keine Produktionsmails an nicht ausgewählte Empfänger senden.
+
+### P5 – Plattformverbindungen
+
+- Jeden implementierten Adapter einzeln anhand offizieller Autorisierung, Scopes, realer Daten, Synchronisierung/Refresh, Wiederverbindung, Fehlerbehandlung, Kontentrennung, Trennung und Löschung abnehmen. Anbieterfreigaben und nicht verfügbare APIs als blockiert/ungetestet melden.
+- YouTube, Twitch, TikTok, Instagram, Discord, PlayStation, OBS und Launcher abdecken. Facebook bleibt unangetastet. Discord-OAuth-Login, Publishing, EventSub/Bot, Live-Rechte und weitere sensitive Scopes nicht stillschweigend aktivieren.
+
+### P6 – OBS und Stream Studio
+
+- OBS lokal authentifiziert und netzbegrenzt prüfen: Erkennung, Szenen/Quellen, Vorschau, Verbindungsstatus, Wiederverbindung und Fehler. OBS-Passwort bleibt lokal geschützt.
+- Eigenes Stream Studio mit Erstellen/Bearbeiten, Quellen, Einstellungen, Vorschau, Projektpersistenz, Wiederöffnung nach Reload/erneuter Anmeldung und lokaler OBS-/Launcher-Integration abnehmen. Keine öffentlichen Teststreams.
+
+### P7 – Werkzeugmatrix
+
+- Jedes vorhandene Werkzeug in einer zentralen Matrix mit Zweck, Umfang, Entwicklungsstand, praktisch bestandenen/fehlenden Funktionen, Bedienung, Speicherung, Export, Zusammenarbeit, Ressourcen und Sicherheit dokumentieren. Reifegrad: 0 nicht funktionsfähig, 1 Prototyp, 2 Grundfunktionen, 3 stabil nutzbar, 4 vollständig abgenommen.
+- Öffentlich angebotene Tools müssen vor Freigabe mindestens Reifegrad 3 erreichen; Kernfunktionen zielen auf 4. Überschneidungen durch Verbesserung bestehender Funktionen lösen; Projekte und Daten erhalten.
+
+### P8 – Kapazität und Infrastruktur
+
+- Tatsächliche Render-, Neon-, Speicher- und Resend-Konfiguration, Limits und Verbraucher feststellen: CPU/RAM, DB-Größe, Speicher, Traffic, Verbindungen, Mail-/Providerkontingente, Backups, Parallelität, Einladungen, Projekte und Medien.
+- Belastung nur kontrolliert und isoliert ausführen. Realistische Beta-Kontingente dokumentieren und aktuelle Messwerte samt Warnungen anzeigen. Keine kostenpflichtige Ressource ohne separate Freigabe.
+
+### P9 – PayPal/Finanzen
+
+- Vorhandene PayPal-Sandbox anhand sicherer Zuordnung, serverseitiger Bestätigung, verifizierter Webhooks, Idempotenz, Status, Gebühren, Rückerstattungen und Transaktionshistorie prüfen.
+- Keine Kreditkartendaten speichern. Livezahlungen, Abonnements und kostenpflichtige Funktionen bleiben bis zu gesonderter Rechts- und Betriebsfreigabe deaktiviert.
+
+### P10 – Sicherheit und Betrieb
+
+- Sicherheitsvorfälle gezielt abschließen; aktuelle Backups und isolierten Restore, minimale DB-Rechte, Secret-Schutz, Daten-/Projekttrennung, Lösch- und Aufbewahrungsregeln sowie Abgleich der Rechtstexte mit der echten Verarbeitung nachweisen.
+- Keine unbeabsichtigte öffentliche Registrierung, Uploads, Zahlungen oder Veröffentlichung aktivieren. Keine Schutzmechanismen umgehen.
+
+### P11 – Gesamtabnahme
+
+- Freigabe erst nach einheitlicher und stabiler Desktop-/Mobilbedienung, sicherer Navigation, praktischer Anmeldung/Einladung/E-Mail/Admin-Abnahme, nutzbaren angebotenen Tools, dauerhafter Speicherung/Wiederöffnung, OBS/Stream-Abnahme, bekannten Ressourcenlimits, bestandener PayPal-Sandbox-Prüfung, aktuellem Restore-Nachweis und ohne offene kritische Sicherheitsfehler.
+- Pro Nachweis immer Commit, Umgebung, Testdatenart und Ergebnis nennen. Bestehende bestandene Tests nur nach relevanter Änderung wiederholen; Testwerkzeugfehler und Produktfehler getrennt halten.
+
+### Arbeitsreihenfolge und Freigabegrenzen
+
+1. Zuerst P0-Einladungsabnahme und TikTok-Einreichungsweg; bis dahin keine übrigen Phasen als abgeschlossen ausweisen.
+2. Danach P1–P4 als gemeinsame Basis, anschließend P5–P9 in überschaubaren geprüften Änderungen; P10 querschnittlich und P11 als Schlussabnahme.
+3. Die Einladungsverwaltung aus PR #182 ist am 24.12.2026 in `security/production-neon-tls-20261125` zusammengeführt worden (Merge-Commit `3e72ae4111e3599330743b4938c9f20cbbcbd1f3`). Website checks #978, Media storage integration #94 und Secret scanning #89 bestanden am PR-Head `990766227ca36f7536076208fa34e8033800df6e`. Der lokale Vollcheck bestand; sein gezielter PostgreSQL-Teil wurde mangels isolierter Opt-in-Datenbank übersprungen. Der Merge belegt keine Production-Bereitstellung oder echte Einladung.
+4. Offener Draft-PR #183 basiert auf Merge-Commit `3e72ae4` und integriert Phasen 3–9. Die Einladungskorrekturen sind damit in seiner Basis enthalten, nicht Teil seines Änderungsdiffs. Auf dem aktuellen PR-Head `c1132722b3d11e7d9e765592a38bf2bf432f7c84` bestanden Website checks #981, Media storage integration #97 und Secret scanning #92.
+5. Keine Migration, Merge, Production-Änderung, Anbieter-Einreichung oder kostenpflichtige Nutzung ohne die jeweils erforderliche Zielprüfung und Freigabe. Alte Arbeitskopien, Rollbacks und Sicherungen bleiben erhalten.
+
+### Praktischer P0-Status – 24.12.2026
+
+- Öffentliche Admin-Seite `cfs-zockt.de/pages/admin-creators.html`: Die Ansicht meldet den privilegierten Schutz als gesperrt; die sichtbare Creator-Statuskarte meldet TikTok als nicht verbunden. Es wurde keine Admin-Schreibaktion ausgelöst und keine Einladung versendet. Diese Browserbeobachtung ist kein Nachweis des Render- oder Neon-Live-Deployments.
+- Render-Read-only-Abfrage: `cfs-zockt-staging` ist auf `codex/platform-design-20261212` konfiguriert, Free, `autoDeploy=no`; der separate Dienst `CFS-TikTok-Backend` folgt `security/production-neon-tls-20261125`, ebenfalls Free und `autoDeploy=no`. In der abgefragten Render-Workspace-Liste war kein eigener Dienst für `cfs-zockt.de` sichtbar. Die tatsächliche Domainzuordnung und das Deployment von Migration 047 sind damit nicht bestätigt.
+- TikTok-Developer-Portal: Die Benachrichtigungsliste zeigt App-Review-Ereignisse mit Freigabe am 31.08.2026 sowie Ablehnungen am 28.08.2026 und 15.09.2026. Auf der Support-Seite war keine Ticket-Historie mit `95f4dd67b5de9051` sichtbar. Die gezielte Gmail-Suche nach dieser Kennung fand keine Nachricht. Der fachliche Supportstatus bleibt ungeklärt; es wurde keine Supportanfrage abgesendet.
+- Weiterarbeit: vor praktischer Einladungsabnahme die aktuelle Production-/Domainzuordnung und Migration 047 verifizieren; für Schreibaktionen muss der Betreiber den Admin-Schutz selbst im Browser entsperren. TikTok-Unterlagen erst anhand des tatsächlichen Ticket-/Reviewstatus fortführen. Keine Veröffentlichung, Migration oder Anbieter-Einreichung aus diesen Beobachtungen ableiten.
+
+## Phase 3–5 – Umsetzung 23.12.2026
+
+- Integration Center: Kontoname, bekannte erteilte Lese-Berechtigungen und bereinigte Fehler werden aus bestehenden geschützten Statusantworten ergänzt. Bestehende Verwaltungsaktionen bleiben verlinkt. Provider-Status bleibt bei Fehlern unbekannt.
+- Creator Dashboard: Projektübersicht lädt weitere Seiten. Widgets, Szenen und Universal-Bundles lassen sich über ihre kontogebundenen Editorpfade öffnen. Für andere Werkzeugtypen bleibt der Einstieg zum Werkzeug erhalten.
+- Design Studio: Der bestehende Universal Builder und eingebettete Widget-Editor bleiben erhalten. Kontogebundene Markenprofile speichern Farben und Schrift über die vorhandenen Creator-Einstellungen. Einzelne Eigenschaften lassen sich ausdrücklich auswählen; Änderungen an Bundles erfolgen erst beim Speichern. Versionskonflikte werden abgelehnt.
+- Neue Tests prüfen erlaubte Datenfelder, Profilvalidierung, Kontentrennung und Versionskonflikte mit einem synthetischen Speicheradapter. `npm run check` bestand im separaten Arbeitsbaum. Echte authentifizierte Browserabnahme und Deployment stehen aus.
+- Discord: Optionaler, standardmäßig gesperrter Bot-Leseweg für genau `DISCORD_GUILD_ID` ergänzt. `DISCORD_BOT_TOKEN` und `DISCORD_BOT_READ_ENABLED=yes` sind für eine spätere genehmigte Einrichtung erforderlich. Nur Admins können den Zugriff aktiv prüfen; der öffentliche Widget-Pfad bleibt unverändert. Keine Nachrichten, Mitgliederlisten oder Schreibrechte werden genutzt. Der echte Bot-Zugriff ist noch nicht bestätigt.
+
+## Praktische Abnahme 23.12.2026
+
+- Render Production wurde nach Freigabe mit `fbcc9dd` neu bereitgestellt. Health und Readiness liefern HTTP 200. Der Twitch-Start meldet `invalid client`. Die im Render-Dienst gespeicherte Client-ID weicht von der Production-App ab. Korrektur und erneutes Konfigurationsdeployment benötigen die geschützte Eingabe und eine gesonderte Deployment-Freigabe. Die Secret-Zuordnung bleibt bis zum Token-Austausch unbestätigt.
+- PR #171 und #172 haben bestandene Website-, Storage- und Secret-CI. PR #173 baut auf #171 auf und hat dieselben Prüfungen bestanden, einschließlich PostgreSQL-Profiltests. Authentifizierte Browserabnahme und separate Staging-/Production-Freigabe stehen aus.
+- Im Neon-Snapshot nutzten vier Production-Verbindungen die neue Laufzeitrolle. Der alte Eigentümer hatte in den abgefragten Branches keine sichtbare Client-Verbindung, besitzt aber weiterhin Objekte. Ein Momentbild belegt keine vollständige Verbraucherfreiheit. Vor einem Widerruf geplante Jobs, Backups und weitere Dienste einzeln bestätigen.
+- Im Staging-Branch wurden keine offenen YouTube-OAuth-Transaktionen gefunden. Die letzte gespeicherte Verbindungsänderung lag vor dem gemeldeten Browser-Inventurvorfall. Ohne Korrelationsnachweis lässt sich ein früherer Token-Austausch für genau diesen Vorgang nicht ausschließen.
+
+## Phase 6–9 – gezielte Korrekturen 23.12.2026
+
+- Medienkonverter: geschlossener Upload-Schutz gilt auch für konvertierte Ausgaben. Eigene vorhandene Audio- und Videodateien können als Quellen gewählt werden. Die Video-/Clipliste zeigt je Bereich die neuesten 100 Einträge. Native Ende-zu-Ende-Prüfung benötigt lokal PostgreSQL, FFmpeg und FFprobe.
+- Stream Studio: Server-Preflight zeigt die einzelnen Prüfungen der gespeicherten Konfiguration. Der Check startet keinen Stream und schreibt nicht in OBS.
+- Content Center: Planner zeigt eigene Publisher-Entwürfe mit Zielstatus und ermöglicht versionsgeprüfte Archivierung. Externe Veröffentlichung bleibt gesperrt.
+- Analytics: fehlende und unbestätigte Werte bleiben leer. Echte bestätigte Nullwerte bleiben sichtbar. Instagram-Aggregate erzeugen keine künstlichen Nullwerte oder doppelten Medienzahlen.
+- Twitch: öffentliche Client-ID für die Production-App in der Render-Konfiguration gespeichert, ohne Deployment. Die Zuordnung des gespeicherten Secrets muss beim echten Token-Austausch bestätigt werden. Der bisherige laufende Dienst verwendet die alte Konfiguration bis zum freigegebenen Deployment.
+- TikTok: Migration 045 und Rollback bleiben separat freigabepflichtig. Vorher aktuelles verschlüsseltes Backup prüfen. Migration erhält vorübergehend CREATE im Schema und REFERENCES auf accounts(id), die Laufzeitrolle ausschließlich SELECT/INSERT/UPDATE/DELETE auf der neuen Review-Tabelle. Temporäre Rechte anschließend entfernen.
+- Keine Production-Bereitstellung für Phase 4–9, keine öffentlichen Streams oder Posts. Instagram ohne Facebook beibehalten. Alte Neon-Rolle besitzt weiterhin Objekte; fehlende aktive Sitzungen belegen keine vollständige Verbraucherfreiheit. Google-Vorfall ohne eindeutige Transaktionskorrelation dokumentiert.
