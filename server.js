@@ -3,6 +3,7 @@ import { requestId } from "./src/request-id.js";
 import { requestOriginAllowed } from "./src/request-origin.js";
 import { applySecurityHeaders } from "./src/http-security-headers.js";
 import { readJson as readJsonBody } from "./src/request-json.js";
+import { readRaw } from "./src/request-raw.js";
 import { receiveRawToTemp, maxBufferedUploadBytes, cleanupStaleUploadTempDirs } from "./src/request-raw.js";
 import { loginThrottle } from "./src/login-throttle.js";
 import { createReadStream } from "node:fs";
@@ -66,7 +67,7 @@ import { convertMedia } from "./src/media-converter.js";
 import { listPresets, savePreset, deletePreset } from "./src/creator-presets.js";
 import { publicTwitchState, publicTwitchCommunity, publicTwitchMedia } from "./src/public-twitch.js";
 import { receiveTwitchEventSub, eventSubIngestionConfigured } from "./src/twitch-eventsub-ingestion.js";
-import { paypalStatus, createPayPalOrder, capturePayPalOrder } from "./src/paypal.js";
+import { paypalStatus, createPayPalOrder, capturePayPalOrder, receivePayPalWebhook, refundPayPalOrder, adminPayPalFinance } from "./src/paypal.js";
 import { publicLiveControl } from "./src/public-live.js";
 import { creatorSettings, creatorBrandProfiles } from "./src/creator-settings.js";
 import { uploadRoot, uploadStorage, persistentUploadsConfigured, mediaUploadsEnabled, storageProviderStatus } from "./src/upload-storage.js";
@@ -1017,6 +1018,7 @@ async function handle(req, res) {
   if(url.pathname==="/api/admin/creator-suite/config-doctor"&&method==="GET"){const result=await adminConfigDoctor(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/admin/creator-suite/runtime"&&method==="GET"){const admin=await requireAdmin(req);if(admin.error)return json(res,admin.status,{error:admin.error});return json(res,200,runtimeSnapshot());}
   if(url.pathname==="/api/admin/creator-suite/billing-center"&&method==="GET"){const result=await adminBillingCenter(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/admin/creator-suite/paypal-finance"&&method==="GET"){const result=await adminPayPalFinance(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/admin/creator-suite/production-readiness"&&method==="GET"){const result=await adminProductionReadiness(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/admin/creator-suite/production-evidence"&&(method==="GET"||method==="POST")){const result=await adminProductionEvidence(req,method==="POST"?await readJson(req):null);return result.error?json(res,result.status,{error:result.error}):json(res,method==="POST"?201:200,result);}
   const adminCreatorBeta=url.pathname.match(/^\/api\/admin\/creator-suite\/creators\/([^/]+)\/beta$/);
@@ -1036,6 +1038,12 @@ async function handle(req, res) {
   if(url.pathname==="/api/creator/shop/paypal/orders"&&method==="POST"){const result=await createPayPalOrder(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,201,result);}
   const paypalOrder=url.pathname.match(/^\/api\/creator\/shop\/paypal\/orders\/([^/]+)\/capture$/);
   if(paypalOrder&&method==="POST"){const result=await capturePayPalOrder(req,decodeURIComponent(paypalOrder[1]));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  const paypalRefund=url.pathname.match(/^\/api\/admin\/creator-suite\/paypal-orders\/([^/]+)\/refund$/);
+  if(paypalRefund&&method==="POST"){const result=await refundPayPalOrder(req,decodeURIComponent(paypalRefund[1]),await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(url.pathname==="/api/webhooks/paypal"&&method==="POST"){
+    let raw;try{raw=await readRaw(req,1024*1024);}catch(error){return json(res,error.status||400,{error:error.message==="PAYLOAD_TOO_LARGE"?"PAYPAL_WEBHOOK_TOO_LARGE":"PAYPAL_WEBHOOK_BODY_INVALID"});}
+    const result=await receivePayPalWebhook(raw,req.headers);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
+  }
 
   if(url.pathname==="/api/creator/stream-studio"&&method==="GET"){const result=await getStreamStudioState(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/creator/stream-studio"&&method==="PUT"){const result=await saveStreamStudioState(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
