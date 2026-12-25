@@ -87,10 +87,9 @@
   display:grid;
   grid-template-rows:auto minmax(0,1fr) auto;
   overflow:hidden;
-  border:1px solid rgba(35,120,181,.66);
+  border:1px solid var(--cfs-platform-line-strong,rgba(72,217,244,.45));
   border-radius:20px;
-  background:
-    linear-gradient(155deg,rgba(7,27,46,.985),rgba(2,10,18,.995));
+  background:linear-gradient(145deg,rgba(13,34,51,.98),rgba(7,20,33,.995));
   box-shadow:
     0 28px 80px rgba(0,0,0,.56),
     0 0 42px rgba(20,140,255,.12);
@@ -100,6 +99,7 @@
 }
 
 .cfs-guide-panel[hidden]{display:none!important}
+.cfs-guide-panel.is-positioned{animation:none!important;transform:none!important}
 
 @keyframes cfsGuideIn{
   from{opacity:0;transform:translateY(8px) scale(.985)}
@@ -112,9 +112,20 @@
   gap:11px;
   min-height:70px;
   padding:13px 14px;
-  border-bottom:1px solid #153b59;
-  background:linear-gradient(135deg,rgba(9,42,70,.92),rgba(4,20,34,.94));
+  border-bottom:1px solid var(--cfs-platform-line,rgba(156,211,231,.2));
+  background:linear-gradient(135deg,#102b3f,#0d2233);
+  cursor:grab;
+  touch-action:none;
 }
+.cfs-guide-head:active{cursor:grabbing}
+.cfs-guide-head:focus-visible{outline:2px solid var(--cfs-platform-cyan,#48d9f4);outline-offset:-3px}
+.cfs-guide-controls{display:flex;align-items:center;gap:5px;margin-left:auto;flex:0 0 auto}
+.cfs-guide-minimize,.cfs-guide-reset-position{min-width:34px;height:34px;display:grid;place-items:center;padding:0 7px;border:1px solid transparent;border-radius:9px;color:var(--cfs-platform-muted,#a6c2d2);background:transparent;font:inherit;font-size:13px;cursor:pointer}
+.cfs-guide-minimize:hover,.cfs-guide-reset-position:hover{color:var(--cfs-platform-text,#f3fbff);border-color:var(--cfs-platform-line-strong,rgba(72,217,244,.45));background:#0d2233}
+.cfs-guide-minimize:focus-visible,.cfs-guide-reset-position:focus-visible{outline:2px solid var(--cfs-platform-cyan,#48d9f4);outline-offset:2px}
+.cfs-guide-panel.is-minimized{grid-template-rows:auto;width:min(390px,calc(100vw - 20px));max-height:none}
+.cfs-guide-panel.is-minimized .cfs-guide-body,.cfs-guide-panel.is-minimized .cfs-guide-footer{display:none}
+.cfs-guide-panel.is-minimized .cfs-guide-head{min-height:54px;padding-block:8px}
 
 .cfs-guide-head-mark{
   width:42px;
@@ -179,8 +190,8 @@
 
 .cfs-guide-close:hover{
   color:#fff;
-  border-color:#205171;
-  background:#071a2a;
+  border-color:var(--cfs-platform-line-strong,rgba(72,217,244,.45));
+  background:#0d2233;
 }
 
 .cfs-guide-body{
@@ -441,17 +452,26 @@
   .cfs-guide-launcher-copy small{display:none}
 
   .cfs-guide-panel{
-    left:10px;
-    right:10px;
-    top:calc(var(--cfs-guide-visual-top,0px) + 10px);
+    position:relative;
+    inset:auto;
+    left:auto;
+    right:auto;
+    top:auto;
     bottom:auto;
-    width:auto;
-    max-height:calc(var(--cfs-guide-visual-height,100dvh) - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    width:min(390px,100%);
+    max-height:min(62dvh,520px);
+    margin:0 auto calc(16px + env(safe-area-inset-bottom));
     border-radius:18px;
-    transform-origin:top center;
+    transform-origin:center;
   }
 
+  .cfs-guide-panel.is-flow-positioned{margin-top:var(--cfs-guide-flow-offset,0px)}
+
+  body.cfs-guide-open #cfsGuideRoot{align-items:stretch}
+  body.cfs-guide-open .cfs-guide-launcher{display:none!important}
+  body.cfs-guide-open #cfsGuideRoot .cfs-guide-panel{position:relative!important;inset:auto!important;display:grid!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;width:min(390px,100%)!important;max-height:min(62dvh,520px)!important}
+  .cfs-guide-panel.is-minimized{margin-bottom:calc(16px + env(safe-area-inset-bottom))}
   body.cfs-mobile-dock-ready .cfs-guide-panel{
-    max-height:calc(var(--cfs-guide-visual-height,100dvh) - 96px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    max-height:min(62dvh,520px);
   }
 }

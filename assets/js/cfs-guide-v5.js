@@ -68,8 +68,11 @@
   function readPrefs() {
     try {
       const value = JSON.parse(localStorage.getItem(PREFS_KEY) || "{}");
-      return { disabled: value?.disabled === true };
-    } catch { return { disabled: false }; }
+      const x = Number(value?.position?.x); const y = Number(value?.position?.y);
+      const position = Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
+      const flowOffset = Number(value?.flowOffset);
+      return { disabled: value?.disabled === true, open: value?.open === true, minimized: value?.minimized === true, position, flowOffset: Number.isFinite(flowOffset) ? Math.max(0, Math.min(flowOffset, 320)) : 0 };
+    } catch { return { disabled: false, open: false, minimized: false, position: null, flowOffset: 0 }; }
   }
 
   function writePrefs(next) {
@@ -90,10 +93,14 @@
         <span class="cfs-guide-launcher-mark" aria-hidden="true"><img src="${MARK}" alt=""></span><span class="cfs-guide-question" aria-hidden="true">?</span>
       </button>
       <section class="cfs-guide-panel" id="cfsGuidePanel" role="dialog" aria-modal="false" aria-labelledby="cfsGuideTitle" hidden>
-        <header class="cfs-guide-head">
+        <header class="cfs-guide-head" id="cfsGuideHead" tabindex="0" aria-label="Guide-Fenster verschieben; Pfeiltasten bewegen das Fenster">
           <span class="cfs-guide-head-mark" aria-hidden="true"><img src="${MARK}" alt=""></span>
           <div class="cfs-guide-head-copy"><strong id="cfsGuideTitle">cfs_zockt Guide</strong><span>Lokale, regelbasierte Hilfe</span></div>
-          <button class="cfs-guide-close" id="cfsGuideClose" type="button" aria-label="cfs_zockt Guide schließen">×</button>
+          <div class="cfs-guide-controls">
+            <button class="cfs-guide-reset-position" id="cfsGuideResetPosition" type="button" aria-label="Guide-Position zurücksetzen" title="Position zurücksetzen">↗</button>
+            <button class="cfs-guide-minimize" id="cfsGuideMinimize" type="button" aria-label="Guide minimieren" aria-expanded="true" title="Minimieren">−</button>
+            <button class="cfs-guide-close" id="cfsGuideClose" type="button" aria-label="cfs_zockt Guide schließen" title="Schließen">×</button>
+          </div>
         </header>
         <div class="cfs-guide-body" id="cfsGuideBody">
           <div class="cfs-guide-context"><span>DU BIST HIER</span><strong id="cfsGuideContextTitle"></strong><p id="cfsGuideContextCopy"></p></div>
@@ -188,9 +195,122 @@
   function setOpen(open, { focus = true } = {}) {
     const panel = document.getElementById("cfsGuidePanel"); const launcher = document.getElementById("cfsGuideLauncher");
     if (!panel || !launcher) return;
+    if (open) setMinimized(false);
+    else panel.classList.remove("is-minimized");
     panel.hidden = !open; launcher.setAttribute("aria-expanded", String(open)); document.body.classList.toggle("cfs-guide-open", open);
+    writePrefs({ open: Boolean(open), minimized: false });
+    if (!open && focus) requestAnimationFrame(() => launcher.focus());
+    if (open) requestAnimationFrame(() => {
+      applyStoredPosition();
+      clampPanelPosition();
+      if (window.matchMedia("(max-width: 700px)").matches) panel.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
     if (open && !panel.dataset.welcomed) { panel.dataset.welcomed = "1"; welcome(); }
     if (open && focus) setTimeout(() => document.getElementById("cfsGuideInput")?.focus(), 30);
+  }
+
+  function setMinimized(minimized) {
+    const panel = document.getElementById("cfsGuidePanel"); const button = document.getElementById("cfsGuideMinimize");
+    if (!panel || !button) return;
+    const value = Boolean(minimized);
+    panel.classList.toggle("is-minimized", value);
+    button.setAttribute("aria-expanded", String(!value));
+    button.setAttribute("aria-label", value ? "Guide wieder öffnen" : "Guide minimieren");
+    button.title = value ? "Wieder öffnen" : "Minimieren";
+    button.textContent = value ? "□" : "−";
+    if (value) {
+      writePrefs({ open: true, minimized: true });
+      requestAnimationFrame(clampPanelPosition);
+    } else writePrefs({ minimized: false });
+  }
+
+  function applyStoredPosition() {
+    const panel = document.getElementById("cfsGuidePanel"); const saved = readPrefs().position;
+    if (!panel) return;
+    if (window.matchMedia("(max-width: 700px)").matches) {
+      const offset = readPrefs().flowOffset;
+      panel.classList.toggle("is-flow-positioned", offset > 0);
+      panel.style.setProperty("--cfs-guide-flow-offset", `${offset}px`);
+      panel.style.removeProperty("left"); panel.style.removeProperty("top"); panel.style.removeProperty("right"); panel.style.removeProperty("bottom"); panel.style.removeProperty("width");
+      return;
+    }
+    if (!saved) return;
+    panel.classList.add("is-positioned");
+    panel.style.right = "auto"; panel.style.bottom = "auto";
+    panel.style.width = `${Math.max(200, Math.min(390, window.innerWidth - 16))}px`;
+    panel.style.left = `${saved.x}px`; panel.style.top = `${saved.y}px`;
+  }
+
+  function setPanelPosition(x, y, { persist = true } = {}) {
+    const panel = document.getElementById("cfsGuidePanel");
+    if (!panel) return null;
+    if (window.matchMedia("(max-width: 700px)").matches) {
+      const root = document.getElementById("cfsGuideRoot");
+      const rootTop = root?.getBoundingClientRect().top || 0;
+      const flowOffset = Math.max(0, Math.min(320, Math.round(y - rootTop)));
+      panel.classList.toggle("is-flow-positioned", flowOffset > 0);
+      panel.style.setProperty("--cfs-guide-flow-offset", `${flowOffset}px`);
+      if (persist) writePrefs({ flowOffset });
+      return { x: 0, y: flowOffset };
+    }
+    panel.classList.add("is-positioned");
+    panel.style.right = "auto"; panel.style.bottom = "auto";
+    panel.style.width = `${Math.max(200, Math.min(390, window.innerWidth - 16))}px`;
+    const rect = panel.getBoundingClientRect();
+    const margin = 8;
+    const nextX = Math.max(margin, Math.min(Math.round(x), Math.max(margin, window.innerWidth - rect.width - margin)));
+    const viewportHeight = Math.round(window.visualViewport?.height || window.innerHeight);
+    const viewportTop = Math.round(window.visualViewport?.offsetTop || 0);
+    const nextY = Math.max(viewportTop + margin, Math.min(Math.round(y), Math.max(viewportTop + margin, viewportTop + viewportHeight - rect.height - margin)));
+    panel.style.left = `${nextX}px`; panel.style.top = `${nextY}px`;
+    if (persist) writePrefs({ position: { x: nextX, y: nextY } });
+    return { x: nextX, y: nextY };
+  }
+
+  function clampPanelPosition() {
+    const panel = document.getElementById("cfsGuidePanel");
+    if (!panel || panel.hidden || !readPrefs().position) return;
+    const rect = panel.getBoundingClientRect();
+    setPanelPosition(rect.left, rect.top);
+  }
+
+  function resetPanelPosition() {
+    const panel = document.getElementById("cfsGuidePanel");
+    if (!panel) return;
+    panel.classList.remove("is-positioned");
+    panel.style.removeProperty("left"); panel.style.removeProperty("top");
+    panel.style.removeProperty("right"); panel.style.removeProperty("bottom"); panel.style.removeProperty("width");
+    panel.style.removeProperty("--cfs-guide-flow-offset"); panel.classList.remove("is-flow-positioned");
+    writePrefs({ position: null, flowOffset: 0 });
+  }
+
+  function bindPanelMovement() {
+    const panel = document.getElementById("cfsGuidePanel"); const head = document.getElementById("cfsGuideHead");
+    if (!panel || !head || head.dataset.moveBound === "1") return;
+    head.dataset.moveBound = "1";
+    let drag = null;
+    head.addEventListener("pointerdown", event => {
+      if (event.button !== 0 || event.target.closest("button,a,input")) return;
+      panel.classList.add("is-positioned");
+      const rect = panel.getBoundingClientRect();
+      drag = { id: event.pointerId, startX: event.clientX, startY: event.clientY, x: rect.left, y: rect.top };
+      head.setPointerCapture?.(event.pointerId);
+      event.preventDefault();
+    });
+    head.addEventListener("pointermove", event => {
+      if (!drag || drag.id !== event.pointerId) return;
+      setPanelPosition(drag.x + event.clientX - drag.startX, drag.y + event.clientY - drag.startY);
+    });
+    const stop = event => { if (drag?.id === event.pointerId) { drag = null; clampPanelPosition(); } };
+    head.addEventListener("pointerup", stop); head.addEventListener("pointercancel", stop);
+    head.addEventListener("keydown", event => {
+      if (event.target !== head || !event.key.startsWith("Arrow")) return;
+      event.preventDefault();
+      const rect = panel.getBoundingClientRect(); const step = event.shiftKey ? 4 : 16;
+      const dx = event.key === "ArrowLeft" ? -step : event.key === "ArrowRight" ? step : 0;
+      const dy = event.key === "ArrowUp" ? -step : event.key === "ArrowDown" ? step : 0;
+      setPanelPosition(rect.left + dx, rect.top + dy);
+    });
   }
 
   function mountSettingsControl() {
@@ -221,13 +341,27 @@
     const panel = document.getElementById("cfsGuidePanel");
     if (launcher && launcher.dataset.cfsGuideClickBound !== "1") {
       launcher.dataset.cfsGuideClickBound = "1";
-      launcher.addEventListener("click", () => setOpen(Boolean(panel?.hidden)));
+      launcher.addEventListener("click", () => {
+        if (panel?.classList.contains("is-minimized")) setMinimized(false);
+        else setOpen(Boolean(panel?.hidden));
+      });
     }
     document.getElementById("cfsGuideClose")?.addEventListener("click", () => setOpen(false));
+    document.getElementById("cfsGuideMinimize")?.addEventListener("click", () => setMinimized(!panel?.classList.contains("is-minimized")));
+    document.getElementById("cfsGuideResetPosition")?.addEventListener("click", resetPanelPosition);
+    bindPanelMovement();
     document.getElementById("cfsGuideForm")?.addEventListener("submit", event => { event.preventDefault(); const input = document.getElementById("cfsGuideInput"); const value = input?.value || ""; if (!value.trim()) return; if (input) input.value = ""; respond(value); });
     document.getElementById("cfsGuidePreferencesToggle")?.addEventListener("click", event => { const button = event.currentTarget; const target = document.getElementById("cfsGuidePreferencesPanel"); const expanded = target.hidden; target.hidden = !expanded; button.setAttribute("aria-expanded", String(expanded)); });
-    document.getElementById("cfsGuideEnabled")?.addEventListener("change", event => { if (!event.currentTarget.checked) { writePrefs({ disabled: true }); setOpen(false); document.getElementById("cfsGuideRoot")?.remove(); } });
+    document.getElementById("cfsGuideEnabled")?.addEventListener("change", event => { if (!event.currentTarget.checked) { writePrefs({ disabled: true }); setOpen(false, { focus: false }); document.getElementById("cfsGuideRoot")?.remove(); } });
     document.addEventListener("keydown", event => { if (event.key === "Escape" && panel && !panel.hidden) setOpen(false); });
+    window.addEventListener("resize", clampPanelPosition, { passive: true });
+    window.visualViewport?.addEventListener("resize", clampPanelPosition, { passive: true });
+    const saved = readPrefs();
+    if (saved.open) {
+      setOpen(true, { focus: false });
+      if (saved.minimized) setMinimized(true);
+      applyStoredPosition();
+    }
   }
 
   window.CFSGuideV5 = Object.freeze({
