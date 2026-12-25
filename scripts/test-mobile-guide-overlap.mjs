@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { mkdir } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import net from "node:net";
 import { fileURLToPath } from "node:url";
@@ -10,6 +11,7 @@ import { terminateOwnedProcessTree } from "./lib/owned-process.mjs";
 const root = resolve(fileURLToPath(new URL("../", import.meta.url)));
 const paths = ["/pages/login.html", "/pages/support.html", "/pages/account.html"];
 const widths = [320, 360, 390, 430, 768, 1024, 1440];
+const screenshotDir = process.env.CFS_TEST_SCREENSHOT_DIR || "";
 
 function freePort() {
   return new Promise((resolvePort, reject) => {
@@ -38,6 +40,7 @@ let browser;
 let cases = 0;
 
 try {
+  if (screenshotDir) await mkdir(screenshotDir, { recursive: true });
   let ready = false;
   for (let attempt = 0; attempt < 120; attempt += 1) {
     if (server.exitCode !== null) throw new Error(`Local web process exited early: ${serverOutput}`);
@@ -138,21 +141,30 @@ try {
       assert(messageLayout.scrollHeight <= messageLayout.clientHeight + 1, `Long Guide text is clipped vertically at ${width}px: ${JSON.stringify(messageLayout)}`);
       assert(messageLayout.lastTextRect && messageLayout.lastTextRect.right <= messageLayout.boxRect.right + 1 && messageLayout.lastTextRect.bottom <= messageLayout.boxRect.bottom + 1,
         `Last Guide text line is outside its box at ${width}px: ${JSON.stringify(messageLayout)}`);
+      const contextCopy = await page.locator("#cfsGuideContextCopy").evaluate(node => ({ text: node.textContent, width: node.clientWidth, scrollWidth: node.scrollWidth, whiteSpace: getComputedStyle(node).whiteSpace, overflowWrap: getComputedStyle(node).overflowWrap }));
+      assert(contextCopy.scrollWidth <= contextCopy.width + 1, `Guide page-specific help copy must wrap inside its mobile card: ${JSON.stringify(contextCopy)}`);
       const fullViewportPanel = await panel.evaluate(node => {
         const r = node.getBoundingClientRect();
-        return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height, viewportHeight: innerHeight, viewportWidth: innerWidth };
+        return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height, viewportHeight: innerHeight, viewportWidth: innerWidth, position: getComputedStyle(node).position, rootBottom: document.querySelector("#cfsGuideRoot").getBoundingClientRect().bottom };
       });
-      assert(fullViewportPanel.top >= 0 && fullViewportPanel.bottom <= fullViewportPanel.viewportHeight + 1, `${path} guide panel exceeds full viewport at ${width}px: ${JSON.stringify(fullViewportPanel)}`);
+      if (width <= 700) {
+        assert.equal(fullViewportPanel.position, "relative", `${path} Guide must stay in document flow on mobile`);
+        assert(fullViewportPanel.rootBottom <= await page.evaluate(() => document.documentElement.scrollHeight) + 1, `${path} mobile Guide must reserve document space instead of covering page content`);
+      } else {
+        assert(fullViewportPanel.top >= 0 && fullViewportPanel.bottom <= fullViewportPanel.viewportHeight + 1, `${path} guide panel exceeds full viewport at ${width}px: ${JSON.stringify(fullViewportPanel)}`);
+      }
       assert(fullViewportPanel.left >= 0 && fullViewportPanel.right <= fullViewportPanel.viewportWidth + 1, `${path} guide panel exceeds horizontal viewport at ${width}px`);
 
       await page.locator("#cfsGuideInput").focus();
       await page.setViewportSize({ width, height: 340 });
+      if (width <= 700) await panel.scrollIntoViewIfNeeded();
       await page.waitForTimeout(100);
       const keyboardPanel = await panel.evaluate(node => {
         const r = node.getBoundingClientRect();
-        return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, maxHeight: getComputedStyle(node).maxHeight, viewportHeight: innerHeight, viewportWidth: innerWidth };
+        return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, maxHeight: getComputedStyle(node).maxHeight, position: getComputedStyle(node).position, viewportHeight: innerHeight, viewportWidth: innerWidth };
       });
-      assert(keyboardPanel.top >= 0 && keyboardPanel.bottom <= keyboardPanel.viewportHeight + 1, `${path} guide panel exceeds reduced keyboard viewport at ${width}px: ${JSON.stringify(keyboardPanel)}`);
+      if (width <= 700) assert.equal(keyboardPanel.position, "relative", `${path} guide must remain in document flow with the mobile keyboard`);
+      else assert(keyboardPanel.top >= 0 && keyboardPanel.bottom <= keyboardPanel.viewportHeight + 1, `${path} guide panel exceeds reduced keyboard viewport at ${width}px: ${JSON.stringify(keyboardPanel)}`);
       assert(keyboardPanel.left >= 0 && keyboardPanel.right <= keyboardPanel.viewportWidth + 1, `${path} guide panel exceeds horizontal keyboard viewport at ${width}px`);
       await page.locator("#cfsGuideClose").click();
       assert.deepEqual(errors, [], `${path} raised browser errors at ${width}px`);
@@ -200,10 +212,54 @@ try {
   const resetPrefs = await guidePage.evaluate(() => JSON.parse(localStorage.getItem("cfs_guide_preferences_v1") || "{}"));
   assert.equal(resetPrefs.position, null, "Guide position reset should clear only the stored coordinates");
   await guidePage.setViewportSize({ width: 320, height: 620 });
+  await guidePanel.scrollIntoViewIfNeeded();
   const clampedGuide = await guidePage.locator("#cfsGuidePanel").evaluate(node => { const r = node.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: innerWidth, height: innerHeight }; });
   assert(clampedGuide.left >= 0 && clampedGuide.right <= clampedGuide.width + 1 && clampedGuide.top >= 0 && clampedGuide.bottom <= clampedGuide.height + 1, `Guide must clamp to a narrow viewport after resize: ${JSON.stringify(clampedGuide)}`);
   await guideContext.close();
-  cases += 7;
+  const touchContext = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  const touchPage = await touchContext.newPage();
+  await touchPage.goto(`${baseUrl}/pages/support.html`, { waitUntil: "domcontentloaded", timeout: 20000 });
+  await touchPage.locator("#cfsGuideLauncher").click();
+  const touchPanel = touchPage.locator("#cfsGuidePanel");
+  await touchPanel.waitFor({ state: "visible", timeout: 5000 });
+  await touchPanel.scrollIntoViewIfNeeded();
+  const touchLayout = await touchPage.locator("#cfsGuidePanel").evaluate(node => [...node.querySelectorAll(".cfs-guide-panel,.cfs-guide-body,.cfs-guide-context,.cfs-guide-context p,.cfs-guide-messages,.cfs-guide-message,.cfs-guide-footer")].map(item => ({ selector: item.className, width: item.clientWidth, scrollWidth: item.scrollWidth, rect: { left:item.getBoundingClientRect().left, right:item.getBoundingClientRect().right }, whiteSpace:getComputedStyle(item).whiteSpace, overflowWrap:getComputedStyle(item).overflowWrap })));
+  assert(touchLayout.every(item => item.scrollWidth <= item.width + 1), `Mobile Guide must wrap all content without horizontal clipping: ${JSON.stringify(touchLayout)}`);
+  if (screenshotDir) await touchPage.screenshot({ path: resolve(screenshotDir, "guide-mobile-open.png") });
+  const touchHead = await touchPage.locator("#cfsGuideHead").boundingBox();
+  const beforeTouchDrag = await touchPanel.boundingBox();
+  const touchSession = await touchPage.context().newCDPSession(touchPage);
+  await touchSession.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: touchHead.x + 120, y: touchHead.y + 20, id: 1 }] });
+  await touchSession.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: touchHead.x + 120, y: touchHead.y + 58, id: 1 }] });
+  await touchSession.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  const afterTouchDrag = await touchPanel.boundingBox();
+  assert(afterTouchDrag.y > beforeTouchDrag.y + 20, `Mobile touch drag should move the in-flow Guide down without overlaying prior page content: ${JSON.stringify({ beforeTouchDrag, afterTouchDrag })}`);
+  assert.equal(await touchPanel.evaluate(node => getComputedStyle(node).position), "relative", "Touch-dragged Guide must remain in document flow on mobile");
+  const touchOverlap = await touchPage.evaluate(() => {
+    const guide = document.querySelector("#cfsGuidePanel").getBoundingClientRect();
+    return [...document.querySelectorAll("a,button,input,select,textarea,[tabindex]:not([tabindex='-1'])")]
+      .filter(node => !document.querySelector("#cfsGuideRoot").contains(node) && getComputedStyle(node).display !== "none" && getComputedStyle(node).visibility !== "hidden")
+      .filter(node => { const r=node.getBoundingClientRect(); return r.width>0 && r.height>0 && r.left<guide.right && r.right>guide.left && r.top<guide.bottom && r.bottom>guide.top; })
+      .map(node => node.getAttribute("aria-label") || node.textContent.trim().slice(0,60));
+  });
+  assert.deepEqual(touchOverlap, [], `Open mobile Guide overlaps an important page control: ${JSON.stringify(touchOverlap)}`);
+  await touchPage.locator("#cfsGuideMinimize").click();
+  if (screenshotDir) await touchPage.screenshot({ path: resolve(screenshotDir, "guide-mobile-minimized.png") });
+  await touchContext.close();
+  const homePage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await homePage.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded", timeout: 20000 });
+  await homePage.locator("[data-mobile-toggle]").click();
+  const homeNav = homePage.locator("#r104MainNav");
+  await homeNav.locator(".r104-nav-group > summary").click();
+  for (const label of ["Social & Community", "YouTube", "Instagram", "TikTok ↗"]) {
+    assert(await homeNav.getByRole("link", { name: label }).isVisible(), `Mobile Kanäle menu must expose ${label}`);
+  }
+  const navHeight = await homeNav.evaluate(node => ({ height: node.getBoundingClientRect().height, scrollHeight: node.scrollHeight, justifyContent: getComputedStyle(node).justifyContent, minHeight: getComputedStyle(node).minHeight, heightStyle: getComputedStyle(node).height, children: [...node.children].map(child => ({ tag: child.tagName, height: child.getBoundingClientRect().height, flex: getComputedStyle(child).flex, minHeight: getComputedStyle(child).minHeight })) }));
+  assert(navHeight.height < 500, `Mobile navigation should stay compact after grouping channel links: ${JSON.stringify(navHeight)}`);
+  if (screenshotDir) await homePage.screenshot({ path: resolve(screenshotDir, "home-mobile-navigation.png") });
+  assert.equal(await homeNav.locator(".r104-nav-group").evaluate(node => node.open), true, "Kanäle must expand inside the mobile navigation");
+  await homePage.close();
+  cases += 9;
   const onboardingPage = await browser.newPage({ viewport: { width: 390, height: 900 } });
   await onboardingPage.setContent(`<!doctype html><html><head>
     <link rel="stylesheet" href="${baseUrl}/assets/css/styles.css">
@@ -244,7 +300,7 @@ try {
     cases += 1;
   }
   await onboardingPage.close();
-  console.log(JSON.stringify({ status: "PASS", cases, pages: paths, widths, onboardingWidths, checks: ["Guide text wrapping and clipping with long unbroken text", "guide launcher flow layout", "visible control overlap at mobile widths", "account password-toggle/Guide overlap", "mobile dock Guide access", "horizontal overflow", "open panel viewport bounds", "reduced keyboard viewport bounds", "dashboard onboarding internal overflow", "drag and keyboard move", "minimize, navigation persistence and reopen", "close and launcher reopen", "viewport clamping", "browser errors"] }, null, 2));
+  console.log(JSON.stringify({ status: "PASS", cases, pages: paths, widths, onboardingWidths, checks: ["Guide text wrapping and clipping with long unbroken text", "guide launcher flow layout", "visible control overlap at mobile widths", "account password-toggle/Guide overlap", "mobile dock Guide access", "horizontal overflow", "in-flow Guide on mobile", "Guide touch dragging without covering page controls", "desktop drag and keyboard move", "minimize, navigation persistence and reopen", "close and launcher reopen", "responsive viewport clamping", "mobile Kanäle navigation", "browser errors"] }, null, 2));
 } finally {
   await browser?.close().catch(() => {});
   await terminateOwnedProcessTree(server).catch(() => {});

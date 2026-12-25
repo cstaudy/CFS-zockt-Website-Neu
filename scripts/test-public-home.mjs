@@ -13,6 +13,7 @@ assert.match(script, /VIDEO_REQUEST_TIMEOUT_MS = 5000/, 'TikTok homepage request
 const mainNav = html.match(/<nav\b[^>]*id="r104MainNav"[^>]*>[\s\S]*?<\/nav>/)?.[0];
 assert(mainNav, 'Main navigation must exist');
 assert.match(mainNav, /href="https:\/\/www\.tiktok\.com\/@cfs_zockt"/, 'TikTok profile must be reachable in main navigation');
+assert.match(mainNav, /<details class="r104-nav-group">[\s\S]*?<summary>Kanäle<\/summary>[\s\S]*?href="\/pages\/youtube\.html"[\s\S]*?href="\/pages\/instagram\.html"[\s\S]*?href="https:\/\/www\.tiktok\.com\/@cfs_zockt"/, 'Social and platform destinations must be grouped under the clear Kanäle navigation item');
 assert.match(html, /class="r104-discord" href="\/pages\/social\.html#discord-community"/, 'Discord community must be reachable from header');
 const socialPage = await readFile(new URL('pages/social.html', root), 'utf8');
 assert.match(socialPage, /id="discord-community"/, 'Discord header link must resolve to the community section');

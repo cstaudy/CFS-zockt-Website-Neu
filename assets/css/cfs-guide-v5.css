@@ -452,17 +452,26 @@
   .cfs-guide-launcher-copy small{display:none}
 
   .cfs-guide-panel{
-    left:10px;
-    right:10px;
-    top:calc(var(--cfs-guide-visual-top,0px) + 10px);
+    position:relative;
+    inset:auto;
+    left:auto;
+    right:auto;
+    top:auto;
     bottom:auto;
-    width:auto;
-    max-height:calc(var(--cfs-guide-visual-height,100dvh) - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    width:min(390px,100%);
+    max-height:min(62dvh,520px);
+    margin:0 auto calc(16px + env(safe-area-inset-bottom));
     border-radius:18px;
-    transform-origin:top center;
+    transform-origin:center;
   }
 
+  .cfs-guide-panel.is-flow-positioned{margin-top:var(--cfs-guide-flow-offset,0px)}
+
+  body.cfs-guide-open #cfsGuideRoot{align-items:stretch}
+  body.cfs-guide-open .cfs-guide-launcher{display:none!important}
+  body.cfs-guide-open #cfsGuideRoot .cfs-guide-panel{position:relative!important;inset:auto!important;display:grid!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;width:min(390px,100%)!important;max-height:min(62dvh,520px)!important}
+  .cfs-guide-panel.is-minimized{margin-bottom:calc(16px + env(safe-area-inset-bottom))}
   body.cfs-mobile-dock-ready .cfs-guide-panel{
-    max-height:calc(var(--cfs-guide-visual-height,100dvh) - 96px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    max-height:min(62dvh,520px);
   }
 }
