@@ -4,7 +4,7 @@ import { extname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { getPool } from "./db.js";
 import { requireAccount } from "./projects.js";
-import { uploadStorage } from "./upload-storage.js";
+import { mediaUploadsEnabled, uploadStorage } from "./upload-storage.js";
 import { storeUploadWithRecord } from "./upload-write.js";
 import { registerAssetWithinQuota } from "./asset-quota.js";
 import { registerMediaWithinQuota } from "./media-quota.js";
@@ -68,6 +68,7 @@ function ffprobePath() { return process.env.CFS_FFPROBE_PATH || null; }
 export async function convertMedia(req, body) {
   const account = await requireAccount(req);
   if (!account) return fail("AUTHENTICATION_REQUIRED", 401);
+  if (!mediaUploadsEnabled) return fail("MEDIA_UPLOADS_DISABLED", 503);
   const normalized = normalizeMediaConversion(body);
   if (normalized.error) return normalized;
   if (!ffmpegPath() || !ffprobePath()) return fail("FFMPEG_NOT_CONFIGURED", 503);

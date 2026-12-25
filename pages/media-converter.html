@@ -27,6 +27,7 @@
         <h2>Datei auswaehlen</h2>
         <p>Unterstuetzt werden Bilder, Video und Audio. Es gibt keine Provider-Aktion und keine automatische Veroeffentlichung.</p>
         <label class="converter-drop" for="converterFile"><strong id="converterFileLabel">Datei auswaehlen</strong><small>PNG, JPG, WebP, MP4, WebM, MP3, WAV, OGG</small><input id="converterFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/quicktime,audio/mpeg,audio/wav,audio/x-wav,audio/ogg,audio/webm,audio/mp4"></label>
+        <label>Oder vorhandene Audio-/Videodatei<select id="converterLibrary"><option value="">Lokale Datei verwenden</option></select></label>
         <div id="converterPreview" class="converter-preview" aria-live="polite"><span>Noch keine Datei ausgewaehlt.</span></div>
         <div class="cfs-center-form-row"><label>Ausgabe<select id="converterOutput"><option value="image_png">Bild als PNG</option><option value="image_webp">Bild als WebP</option><option value="video_landscape">Video 16:9 · 1920 x 1080</option><option value="video_vertical">Video 9:16 · 1080 x 1920</option><option value="audio_mp3">Audio als MP3</option><option value="audio_wav">Audio als WAV</option></select></label><label>Name<input id="converterName" maxlength="100" placeholder="CFS-Ausgabe"></label></div>
         <div class="converter-progress" aria-live="polite"><div><span id="converterProgressLabel">Bereit</span><strong id="converterProgressValue">0%</strong></div><progress id="converterProgress" value="0" max="100"></progress></div>
