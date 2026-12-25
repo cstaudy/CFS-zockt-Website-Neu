@@ -11,7 +11,8 @@ import { pipeline } from "node:stream";
 import { access, readFile, stat } from "node:fs/promises";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { closeDatabase, databaseCheck, getPool } from "./src/db.js";
+import { closeDatabase, databaseCheck, databasePoolOptions, getPool } from "./src/db.js";
+import { runRuntimeDatabaseIdentityDiagnostic } from "./src/runtime-db-identity-diagnostic.js";
 import { maintenanceEnabled, maintenanceBlocks, maintenancePayload, maintenanceReadyPayload } from "./src/maintenance-mode.js";
 import { oauthStateCleanupEnabled, startOAuthStateCleanup } from "./src/oauth-state-cleanup.js";
 import { currentAccount, login, logout, register, cookie, sessionCookieName, requestPasswordReset, resetPassword, updateProfile, changePassword, listSessions, logoutAll, exportAccount, deleteAccount } from "./src/auth.js";
@@ -1425,6 +1426,7 @@ async function runUploadObjectCleanup() {
 }
 
 server.listen(port, host, () => {
+  void runRuntimeDatabaseIdentityDiagnostic({ getPool, databasePoolOptions });
   const invitationCleanup = setInterval(() => { cleanupCreatorInvitations().catch(() => {}); }, 15 * 60 * 1000);
   invitationCleanup.unref();
   cleanupCreatorInvitations().catch(() => {});
