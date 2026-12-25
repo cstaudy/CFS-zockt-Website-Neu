@@ -69,18 +69,26 @@ export async function runRuntimeDatabaseIdentityDiagnostic({
 
   try {
     const pool = getPool();
-    if (!pool || typeof pool.query !== "function") throw Object.assign(new Error("pool unavailable"), { code: "POOL_UNAVAILABLE" });
-    const result = await pool.query(`
-      SELECT current_database() AS database_name,
-             current_user AS runtime_role,
-             (SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()) AS tls_active
-    `);
+    if (!pool || typeof pool.connect !== "function") throw Object.assign(new Error("pool unavailable"), { code: "POOL_UNAVAILABLE" });
+    const client = await pool.connect();
+    let result;
+    let tlsSocketEncrypted = false;
+    try {
+      tlsSocketEncrypted = client.connection?.stream?.encrypted === true;
+      result = await client.query(`
+        SELECT current_database() AS database_name,
+               current_user AS runtime_role
+      `);
+    } finally {
+      client.release();
+    }
     const row = result.rows?.[0] || {};
     const actual = {
       endpointId: configured.endpointId,
       database: typeof row.database_name === "string" && databasePattern.test(row.database_name) ? row.database_name : null,
       runtimeRole: typeof row.runtime_role === "string" && rolePattern.test(row.runtime_role) ? row.runtime_role : null,
-      tlsActive: row.tls_active === true,
+      tlsSocketEncrypted,
+      tlsVerified: tlsVerificationRequired && tlsSocketEncrypted,
       tlsVerificationRequired
     };
     const matches = configured.endpointId === expected.endpointId
@@ -88,7 +96,7 @@ export async function runRuntimeDatabaseIdentityDiagnostic({
       && configured.runtimeRole === expected.runtimeRole
       && actual.database === expected.database
       && actual.runtimeRole === expected.runtimeRole
-      && actual.tlsActive
+      && actual.tlsVerified
       && tlsVerificationRequired;
     const code = matches ? "DATABASE_IDENTITY_CONFIRMED" : "DATABASE_IDENTITY_MISMATCH";
     emit(logger, {
