@@ -189,9 +189,9 @@ and the diagnostic-output incident. TikTok review remains after YouTube acceptan
 
 Dieser Abschnitt erweitert diesen Masterplan; er ersetzt keine vorhandenen Nachweise und legt keinen zweiten Plan an. Neuere Prüfungen aktualisieren ältere Statusangaben. Ein vorhandener Adapter, ein gespeicherter Schlüssel, ein Mock-Test oder eine offene PR ist für sich allein kein Nachweis einer funktionierenden Live-Verbindung.
 
-### P0 – Einladungszugang und TikTok
+### P0 – Website/Werkzeuge, Sicherheit und Plattformverbindungen
 
-- Einladungsverwaltung in Production nur nach passender Betreiberfreigabe abnehmen: einzelne, Sammel- und Gruppeneinladungen, optionale Gruppe, erneut senden, widerrufen, Ablauf, individuelle Berechtigungen und Sperre. Keine Einladung ohne ausdrücklich ausgewählte Empfänger senden. Öffentliche Registrierung, Medienuploads und Bezahlfunktionen bleiben geschlossen.
+- Die Website und vorhandenen Creator-Werkzeuge zuerst praktisch fertigstellen: Anmeldung, Projekte, Speichern/Wiederöffnung, Vorschau/Export, Kontentrennung und Rechte in einer isolierten synthetischen Testumgebung abnehmen. Die Beta-Freigabe erfolgt erst nach der vollständigen Gesamtabnahme.
 - TikTok-Supportticket `95f4dd67b5de9051` und zulässigen Einreichungsweg berücksichtigen. Vorhandenes Review-Video und Nachweise erhalten. Antrag und tatsächliche Zielgruppe/Zugangsform wahrheitsgemäß darstellen. Endgültige Einreichung nur nach erfüllten TikTok-Voraussetzungen und persönlicher Endfreigabe.
 
 ### P1 – Gemeinsames Designsystem
@@ -252,13 +252,14 @@ Dieser Abschnitt erweitert diesen Masterplan; er ersetzt keine vorhandenen Nachw
 
 ### Arbeitsreihenfolge und Freigabegrenzen
 
-1. Zuerst P0-Einladungsabnahme und TikTok-Einreichungsweg; bis dahin keine übrigen Phasen als abgeschlossen ausweisen.
-2. Danach P1–P4 als gemeinsame Basis, anschließend P5–P9 in überschaubaren geprüften Änderungen; P10 querschnittlich und P11 als Schlussabnahme.
-3. Die Einladungsverwaltung aus PR #182 ist am 24.12.2026 in `security/production-neon-tls-20261125` zusammengeführt worden (Merge-Commit `3e72ae4111e3599330743b4938c9f20cbbcbd1f3`). Website checks #978, Media storage integration #94 und Secret scanning #89 bestanden am PR-Head `990766227ca36f7536076208fa34e8033800df6e`. Der lokale Vollcheck bestand; sein gezielter PostgreSQL-Teil wurde mangels isolierter Opt-in-Datenbank übersprungen. Der Merge belegt keine Production-Bereitstellung oder echte Einladung.
-4. Offener Draft-PR #183 basiert auf Merge-Commit `3e72ae4` und integriert Phasen 3–9. Die Einladungskorrekturen sind damit in seiner Basis enthalten, nicht Teil seines Änderungsdiffs. Auf dem aktuellen PR-Head `c1132722b3d11e7d9e765592a38bf2bf432f7c84` bestanden Website checks #981, Media storage integration #97 und Secret scanning #92.
-5. Keine Migration, Merge, Production-Änderung, Anbieter-Einreichung oder kostenpflichtige Nutzung ohne die jeweils erforderliche Zielprüfung und Freigabe. Alte Arbeitskopien, Rollbacks und Sicherungen bleiben erhalten.
+1. Website, Navigation, Creator-Werkzeuge und Admin-Grundfunktionen zuerst mit isolierten synthetischen Konten praktisch abnehmen.
+2. Sicherheitsarbeiten und Plattformverbindungen parallel abschließen; echte Provider-Aktionen nur mit gültigen Betreiberzugängen und den jeweils nötigen Freigaben.
+3. Danach Infrastruktur, Resend, PayPal-Sandbox, Kapazitätsgrenzen und Ressourcenübersicht vervollständigen.
+4. Beta samt Einladungen erst nach einer dokumentierten Gesamtabnahme erneut zur ausdrücklichen Betreiberfreigabe vorlegen. Öffentliche Registrierung, Medienuploads und Live-Zahlungen bleiben bis dahin geschlossen.
 
-### Praktischer P0-Status – 24.12.2026
+Historische Integrationsnachweise bleiben in den Abschnitten darunter dokumentiert. Keine Migration, Merge, Production-Änderung, Anbieter-Einreichung oder kostenpflichtige Nutzung ohne die jeweils erforderliche Zielprüfung und Freigabe. Alte Arbeitskopien, Rollbacks und Sicherungen bleiben erhalten.
+
+### Praktischer Status – 24.12.2026 (historisch; durch den aktuellen Stand unten ergänzt)
 
 - Öffentliche Admin-Seite `cfs-zockt.de/pages/admin-creators.html`: Die Ansicht meldet den privilegierten Schutz als gesperrt; die sichtbare Creator-Statuskarte meldet TikTok als nicht verbunden. Es wurde keine Admin-Schreibaktion ausgelöst und keine Einladung versendet. Diese Browserbeobachtung ist kein Nachweis des Render- oder Neon-Live-Deployments.
 - Render-Read-only-Abfrage: `cfs-zockt-staging` ist auf `codex/platform-design-20261212` konfiguriert, Free, `autoDeploy=no`; der separate Dienst `CFS-TikTok-Backend` folgt `security/production-neon-tls-20261125`, ebenfalls Free und `autoDeploy=no`. In der abgefragten Render-Workspace-Liste war kein eigener Dienst für `cfs-zockt.de` sichtbar. Die tatsächliche Domainzuordnung und das Deployment von Migration 047 sind damit nicht bestätigt.
@@ -289,3 +290,58 @@ Dieser Abschnitt erweitert diesen Masterplan; er ersetzt keine vorhandenen Nachw
 - Twitch: öffentliche Client-ID für die Production-App in der Render-Konfiguration gespeichert, ohne Deployment. Die Zuordnung des gespeicherten Secrets muss beim echten Token-Austausch bestätigt werden. Der bisherige laufende Dienst verwendet die alte Konfiguration bis zum freigegebenen Deployment.
 - TikTok: Migration 045 und Rollback bleiben separat freigabepflichtig. Vorher aktuelles verschlüsseltes Backup prüfen. Migration erhält vorübergehend CREATE im Schema und REFERENCES auf accounts(id), die Laufzeitrolle ausschließlich SELECT/INSERT/UPDATE/DELETE auf der neuen Review-Tabelle. Temporäre Rechte anschließend entfernen.
 - Keine Production-Bereitstellung für Phase 4–9, keine öffentlichen Streams oder Posts. Instagram ohne Facebook beibehalten. Alte Neon-Rolle besitzt weiterhin Objekte; fehlende aktive Sitzungen belegen keine vollständige Verbraucherfreiheit. Google-Vorfall ohne eindeutige Transaktionskorrelation dokumentiert.
+
+## Verbindlicher aktueller Stand – 25.12.2026
+
+### Priorität
+
+1. Website und Creator-Werkzeuge fertigstellen und praktisch abnehmen.
+2. Sicherheitsarbeit und Plattformverbindungen parallel abschließen.
+3. Administration, Resend, PayPal-Sandbox, Kapazität und Ressourcenübersicht vervollständigen.
+4. Eine Beta samt Einladungsphase erst nach vollständiger Gesamtabnahme gesondert freigeben lassen. Die frühere Freigabe zur Einladungsphase ist zurückgestellt; keine Einladungen versenden und keine externen Creator freischalten. Öffentliche Registrierung, Medienuploads und Live-Zahlungen bleiben geschlossen.
+
+### Production- und CI-Nachweis
+
+- PR #186 / Navigation: Merge-Commit `2ed9d54314f9f4173407b3fa58699dc8d73cc4c0` wurde auf dem vorhandenen Render-Free-Dienst `srv-da5dhsmk1f9s738bf9a0` live bereitgestellt.
+- PR #183 / Phasen 3–9: Head `5abf121c6e14447418f14ea00cbb6285b59b4f64`, zusammengeführt als `8a71a30e40394a3514c9f0aab90735c19248835f` und auf demselben Dienst live bereitgestellt. Das PR-Diff gegenüber `2ed9d54` änderte 29 Dateien, ohne Migrationen oder Umgebungsvariablen. Website checks #988, Secret scanning #97 und Media storage integration #99 bestanden.
+- Deployment-Smoke: Health, Readiness und öffentliche Tool-Seiten antworteten 200. Der anonyme Browserlauf prüfte Titel, Navigation und Browserfehler, nicht angemeldete Aktionen.
+- Der PR-CI-Persistenztest verwendete ein isoliertes PostgreSQL 18 mit synthetischen Daten. Der lokale Vollcheck bestand; lokaler Einladungstest benötigte ein ausdrücklich isoliertes Opt-in-Ziel, Bash/Docker-Refusal wurde unter Windows übersprungen.
+
+### Reifegrad – technische Evidenz, keine Live-Account-Freigabe
+
+Reifegrad 0–4 bleibt nach bestehender Definition. Der lokale authentifizierte Browserlauf mit synthetischen Creator- und Admin-Konten ist inzwischen bestanden. Für die in den Flows abgedeckten Werkzeuge gilt Reifegrad 3 für die isolierte praktische Funktionsabnahme; echte Production-Konten, Providerautorisierungen und Live-Betriebsfreigaben sind davon getrennt und nicht bestätigt.
+
+| Bereich | Reifegrad | Nachweis und offene Abnahme |
+| --- | ---: | --- |
+| Creator Dashboard / Projektverwaltung | 3 | Angemeldeter synthetischer Creator-Flow, Projektanlage, Rollen-/Eigentümergrenzen, Abmeldung/Neuanmeldung und Wiederöffnung im Browser bestanden. |
+| Design Studio / Universal Builder | 3 | Bundle-/Widget-Handoff und kontogebundene Markenprofil-/Bundle-Speicherung mit Wiederöffnung und Konfliktschutz praktisch geprüft. |
+| Widget Studio | 3 | Browserflow für Erstellen, Speichern, Publikationswert, Reload, Konflikt- und Kontentrennung bestanden; Providerdatenquelle bleibt absichtlich deaktiviert, wo nicht autorisiert. |
+| Audio Studio | 3 | Mixdown erstellt, in die synthetische Medienbibliothek gespeichert, heruntergeladen und an Cut Studio übergeben; native MP3-Ausgabe geprüft. |
+| Cut Studio | 3 | Authentifizierter Projekt-/Clip-Speicherflow, Bearbeitung während eines Save und explizites erneutes Speichern geprüft. |
+| Media Converter | 3 | Synthetisches Video lokal mit FFmpeg in H.264/AAC konvertiert und im isolierten Account persistiert; keine Production-Uploads verwendet. |
+| Stream Studio | 2 | Preflight, Revisionen und sichere Speicherung geprüft; authentifizierte Wiederöffnung und OBS-Verbindung offen. |
+| Scene Studio / Stream Maker | 3 | Browserflow für Duplizieren, Gruppieren/Ausrichten/Verschieben/Sperren, privates Speichern, Wiederöffnung und Bundle-Kopie bestanden. |
+| OBS / CFS Launcher | 1 | Sicherheits-/Renderer-Verträge bestanden; lokaler OBS-Port und echtes Geräte-Pairing nicht abgenommen. Keine öffentlichen Streams. |
+| Content Center / Creator Planner | 2 | Entwurfs-, Versions-, Archivierungs- und Zeitplanverträge geprüft; Konto-Wiederöffnung im Browser offen. |
+| Analytics / Integration Center | 2 | Konto-gebundene Projektionen, Status und synthetische Kennzahlen geprüft; echte Providerdaten und Synchronisierung offen. |
+| Admin / Rechte | 3 | Synthetischer Admin-Login, Adminroute und Session-Wiederanmeldung im isolierten Browser bestanden. Kein Production-Owner-Zugriff oder Admin-Schreibvorgang ausgeführt. |
+| Resend | 2 | Production meldet Verifizierungs-/Recovery-Mail verfügbar; tatsächliche Zustellung an autorisierten Testempfänger nicht geprüft. |
+| PayPal-Sandbox | 1 | Sicherheits-/Disabled-Billing-Verträge bestanden; echte Sandbox-Bestellung/Erfassung nicht durchgeführt. |
+
+### Betrieb und Sicherheit
+
+- Render blieb im Free-Tarif mit einer konfigurierten Instanz. Beobachtete Speicherwerte lagen in wenigen Samples etwa bei 51–97 MB; CPU-Limits waren 0,15 vCPU. HTTP-Latenz-/Requestmetriken und Instance-Count-Metrik waren leer. Diese dünne Stichprobe reicht nicht für belastbare Kontingente oder Lastfreigabe.
+- Production-Variablennamen für Resend, PayPal, Twitch, TikTok und Datenbankzugang sind vorhanden; das belegt weder gültige Werte noch erfolgreiche Providerautorisierung. Keine Variablen wurden bei PR #183 geändert.
+- Twitch-Secret-Rotation und echter Token-Refresh bleiben offen. Betreiber muss das neue Secret direkt in Render speichern; kein Wert in Chat/Logs. Deployment nach Speicherung nur mit gesonderter Freigabe.
+- Separate lokale Testinstanz: der loopback-only PostgreSQL-18.6-Cluster auf Port 63247 wurde für den nachfolgenden praktischen Testlauf bereitgestellt; Details und Status stehen im neuesten Abschnitt unten.
+
+### Praktische Werkzeugabnahme – isolierter Lauf 25.12.2026
+
+- Bereitgestellt wurde ein separater PostgreSQL-18.6-Cluster ausschließlich auf Loopback-Port `63247` mit der Wegwerfdatenbank `cfs_ci`. Die registrierte Migrationstabelle enthält 43 Einträge bis zur im Arbeitsstand registrierten Migration 047. Keine Staging- oder Production-Datenbank wurde angesprochen.
+- `scripts/test-authenticated-browser.mjs` bestand mit synthetischen Creator- und Admin-Konten: 58 Website-Seiten, vier Viewports (Desktop, Laptop, Tablet, Smartphone), 464 Browserchecks. Login, CSRF-/Passwortablehnung, Rollen, Logout/Neuanmeldung, Website-Studio-Entwurf und Wiederöffnung, Audio→Cut-Handoff, Cut-Speicher-Rennen, Widget-Werte, Szenengruppen/Duplikate, Stream-Maker-Bundles, Universal Builder, private Entwürfe/Kontentrennung und geschlossene Checkout-/Einladungsaktionen waren enthalten. Keine Shop-/Creator-Veröffentlichung, Zahlung oder Einladung wurde ausgelöst.
+- Die ersten Browserlauf-Startversuche stoppten kontrolliert wegen fehlender Website-Studio-Zusatzschema-Tabellen. Die drei bereits vorhandenen Draft-SQL-Dateien wurden danach nur in `cfs_ci` angewendet; der unveränderte Browsertest lief anschließend durch. Das war ein Testumgebungs-Vorbedingungsfehler, kein Produktfehler.
+- Native synthetische Exportläufe bestanden: Audio als MP3; Clip-Export zweimal mit H.264/AAC, 1080×1920; Timeline-Ausgabe mit Video, Audio und Overlay-Prüfung; erneuter Export überschreibt bestehende Dateien nicht und Abbruch/fehlende Quelle werden behandelt. Der Medienkonverter erzeugte ein synthetisches Quellvideo, konvertierte es lokal und speicherte das Ergebnis in der isolierten Testbibliothek. Uploadpfad war lokal und getrennt.
+- In der Produktionsarbeitskopie liegen noch 12 kleine Dateien aus einem früheren synthetischen Cleanup-Test unter `assets/uploads/`, alle mit derselben synthetischen Account-ID. Ein genau begrenzter Löschversuch für diese 12 Dateien wurde durch die automatische Sicherheitsprüfung blockiert. Keine andere Datei wurde entfernt; diese Artefakte sind untracked und müssen vor einem Commit manuell geprüft/bereinigt werden.
+- OBS/Launcher-Hardware-Pairing, echter Twitch-Token-Refresh, Resend-Zustellung an einen ausdrücklich freigegebenen Testempfänger, PayPal-Sandbox-Transaktion sowie belastbare Last-/Kapazitätsgrenzen sind weiterhin offen. Für den lokalen OBS-Port wird keine Firewalländerung vorgenommen. Keine echten Provideraktionen oder Production-Schreibvorgänge erfolgten.
+- Die lokale Testdatenbank und der PostgreSQL-Prozess sind noch vorhanden, um die Prüfung reproduzierbar zu halten. Sie enthalten ausschließlich synthetische Daten und müssen kontrolliert beendet und bereinigt werden, wenn keine weiteren Tests anstehen.
+- Lokale No-DB-Lastprobe bestand bei 1/10/25/50 parallelen synthetischen Nutzern; keine HTTP-Fehler, erwartete 401-Antworten auf geschützte Integrationsdaten. Bei 50 Nutzern lag der p95 der öffentlichen Seitenantworten bei ca. 196 ms. Eine separate 60-Sekunden-Stabilitätsprobe bestand mit 228 Requests, 57 Samples, null Fehlern, 82.7 MB maximalem Prozess-RSS und ohne Zunahme von Handles. Das ist eine lokale No-DB-Baseline, keine Kapazitätszusage für Production oder datenbankgestützte Creatoraktionen.
