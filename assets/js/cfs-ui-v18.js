@@ -2861,7 +2861,9 @@
   ]);
 
   function creatorPage() {
-    return document.body.classList.contains("creator-workspace") && !document.body.classList.contains("public-suite-page");
+    return document.body.classList.contains("creator-workspace") &&
+      !document.body.classList.contains("public-suite-page") &&
+      !document.body.classList.contains("public-marketing");
   }
 
   function dockLink(href,label,icon,activePaths = [href]) {
@@ -2889,7 +2891,7 @@
         "/pages/creator-suite.html", "/pages/widget-studio.html", "/pages/scene-studio.html",
         "/pages/universal-builder.html", "/pages/stream-maker.html", "/pages/cut-studio.html",
         "/pages/audio-studio.html", "/pages/editor.html", "/pages/media-converter.html",
-        "/pages/games.html", "/pages/launcher.html", "/pages/shop.html"
+        "/pages/games.html", "/pages/launcher.html", "/pages/launcher-download.html", "/pages/shop.html"
       ]),
       dockLink("/pages/creator-planner.html","Plan","\u25a4",[
         "/pages/creator-planner.html", "/pages/analytics.html"
@@ -2897,9 +2899,13 @@
       dockLink("/pages/stream-studio.html","Live","\u25c9"),
       dockLink("/pages/integrations.html","Apps","\u25c7",[
         "/pages/integrations.html", "/pages/tiktok.html", "/pages/youtube.html",
-        "/pages/instagram.html", "/pages/launcher-connect.html"
+        "/pages/instagram.html", "/pages/launcher-connect.html", "/pages/launcher-provider-connect.html",
+        "/pages/playstation.html", "/pages/beta-acceptance.html"
       ]),
-      dockLink("/pages/account.html","Konto","\u25ce")
+      dockLink("/pages/account.html","Konto","\u25ce",[
+        "/pages/account.html", "/pages/settings.html", "/pages/setup.html", "/pages/system-check.html",
+        "/pages/plans.html", "/pages/admin.html", "/pages/admin-creators.html"
+      ])
     );
 
     document.body.appendChild(dock);

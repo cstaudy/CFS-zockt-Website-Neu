@@ -10,13 +10,18 @@ const htmlPages = [
   ...(await readdir(pagesDir)).filter(name => name.endsWith(".html")).map(name => join(pagesDir, name))
 ];
 const missingSharedStylesheet = [];
+const creatorWorkspacePagesWithoutShell = [];
 for (const path of htmlPages) {
   const html = await readFile(path, "utf8");
   if (!html.includes("cfs-reference-system.css")) missingSharedStylesheet.push(path.slice(root.length));
+  if (html.includes("creator-workspace") && (html.match(/cfs-shell-v3\.js/g) || []).length !== 1) {
+    creatorWorkspacePagesWithoutShell.push(path.slice(root.length));
+  }
   const refs = [...html.matchAll(/cfs-reference-system\.css\?v=([^"'\s>]+)/g)].map(match => match[1]);
   assert.equal(refs.length, 1, `${path.slice(root.length)} must load the shared design stylesheet exactly once with an explicit cache version.`);
 }
 assert.deepEqual(missingSharedStylesheet, [], "Pages missing shared design layer: " + missingSharedStylesheet.join(", "));
+assert.deepEqual(creatorWorkspacePagesWithoutShell, [], "Creator workspace pages missing exactly one shared navigation shell: " + creatorWorkspacePagesWithoutShell.join(", "));
 
 const css = await readFile(join(root, "assets", "css", "cfs-reference-system.css"), "utf8");
 const shellPages = [

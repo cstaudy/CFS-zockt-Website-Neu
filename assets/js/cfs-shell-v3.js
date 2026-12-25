@@ -32,7 +32,8 @@
     "/pages/stream-studio.html",
     "/pages/editor.html",
     "/pages/scene-studio.html",
-    "/pages/cut-studio.html"
+    "/pages/cut-studio.html",
+    "/pages/playstation.html"
   ]);
 
   function brandContextLabel(creator = false) {

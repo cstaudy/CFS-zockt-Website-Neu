@@ -22,10 +22,11 @@ try {
       <main style="min-height:1100px"><h1>Dashboard</h1></main>
       <nav class="cfs-mobile-dock cfs-mobile-only" aria-label="Mobile Hauptnavigation">
         <a href="#dashboard"><span class="cfs-mobile-dock-icon" aria-hidden="true">⌂</span><span>Start</span></a>
-        <a href="#widgets"><span class="cfs-mobile-dock-icon" aria-hidden="true">▦</span><span>Widgets</span></a>
-        <a href="#stream"><span class="cfs-mobile-dock-icon" aria-hidden="true">◉</span><span>Stream</span></a>
+        <a href="#tools"><span class="cfs-mobile-dock-icon" aria-hidden="true">▦</span><span>Tools</span></a>
+        <a href="#plan"><span class="cfs-mobile-dock-icon" aria-hidden="true">▤</span><span>Plan</span></a>
+        <a href="#live"><span class="cfs-mobile-dock-icon" aria-hidden="true">◉</span><span>Live</span></a>
+        <a href="#apps"><span class="cfs-mobile-dock-icon" aria-hidden="true">◇</span><span>Apps</span></a>
         <a href="#account"><span class="cfs-mobile-dock-icon" aria-hidden="true">◎</span><span>Konto</span></a>
-        <button type="button"><span class="cfs-mobile-dock-icon" aria-hidden="true">?</span><span>Guide</span></button>
       </nav></body>`);
     await page.addStyleTag({ content: uiCss });
     if (width <= 760) {
@@ -38,7 +39,7 @@ try {
           iconCenter: icon.left + icon.width / 2, labelCenter: label.left + label.width / 2,
           labelOverflow: labelNode.scrollWidth > labelNode.clientWidth };
       }));
-      assert.equal(measurements.length, 5);
+      assert.equal(measurements.length, 6);
       for (const item of measurements) {
         assert(item.left >= -0.5 && item.right <= width + 0.5, `Dock target exceeds ${width}px viewport`);
         assert(item.width >= 44 && item.height >= 44, `Dock target misses touch size at ${width}px: ${JSON.stringify(item)}`);
