@@ -14,6 +14,11 @@ const creatorWorkspacePagesWithoutShell = [];
 for (const path of htmlPages) {
   const html = await readFile(path, "utf8");
   if (!html.includes("cfs-reference-system.css")) missingSharedStylesheet.push(path.slice(root.length));
+  if (html.includes("cfs-guide-v5.js")) {
+    const activeHtml = html.replace(/<noscript\b[\s\S]*?<\/noscript>/gi, "");
+    const guideStylesheets = [...activeHtml.matchAll(/cfs-guide-v5\.css\?v=([^"'\s>]+)/g)];
+    assert.equal(guideStylesheets.length, 1, `${path.slice(root.length)} must load the canonical Guide stylesheet exactly once with an explicit cache version.`);
+  }
   if (html.includes("creator-workspace") && (html.match(/cfs-shell-v3\.js/g) || []).length !== 1) {
     creatorWorkspacePagesWithoutShell.push(path.slice(root.length));
   }
@@ -24,6 +29,8 @@ assert.deepEqual(missingSharedStylesheet, [], "Pages missing shared design layer
 assert.deepEqual(creatorWorkspacePagesWithoutShell, [], "Creator workspace pages missing exactly one shared navigation shell: " + creatorWorkspacePagesWithoutShell.join(", "));
 
 const css = await readFile(join(root, "assets", "css", "cfs-reference-system.css"), "utf8");
+assert.match(css, /--cfs-platform-navy:#071421;--cfs-platform-navy-deep:#06111b;--cfs-platform-surface:#0d2233;--cfs-platform-surface-2:#102b3f/, "Shared CFS surfaces must match the verified Launcher dark-navy panel palette.");
+assert.match(css, /--cfs-platform-cyan:#48d9f4;--cfs-platform-blue:#13738e;--cfs-platform-text:#f3fbff;--cfs-platform-muted:#a6c2d2/, "Shared CFS controls must use the Launcher cyan, blue, white and muted palette.");
 const shellPages = [
   "dashboard.html", "creator-suite.html", "creator-planner.html", "analytics.html", "media-converter.html"
 ];

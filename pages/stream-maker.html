@@ -1,5 +1,5 @@
 <!doctype html><html lang="de" data-cfs-r51-design><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Stream Maker · CFS Zockt</title><link rel="icon" href="/assets/img/favicon.ico"><link rel="stylesheet" href="/assets/css/stream-maker.css"><link rel="stylesheet" href="/assets/css/cfs-r40-output.css?v=R40"><script src="/assets/js/stream-maker-core.js" defer></script><script src="/assets/js/stream-maker-drop.js" defer></script><script src="/assets/js/creator-handoff-v32061.js?v=3.20.61" defer></script><script src="/assets/js/cfs-r39-stream-precision.js?v=R39" defer></script><script src="/assets/js/cfs-r40-png-export.js?v=R40" defer></script><script src="/assets/js/cfs-r50-editor-history.js?v=R50" defer></script><script src="/assets/js/cfs-r53-design-properties.js?v=R53" defer></script><script src="/assets/js/cfs-r54-safe-layout.js?v=R54" defer></script><script src="/assets/js/stream-maker.js?v=STREAM-COPY-1" defer></script><link rel="stylesheet" href="/assets/css/cfs-workspace-v205.css">
-<link rel="stylesheet" href="/assets/css/cfs-guide-v5.css">
+<link rel="stylesheet" href="/assets/css/cfs-guide-v5.css?v=6">
 <link rel="stylesheet" href="/assets/css/cfs-help-v6.css">
   <link rel="stylesheet" href="/assets/css/cfs-neon-redesign-v32071.css" data-cfs-neon-redesign>
   <link rel="stylesheet" href="/assets/css/cfs-surface-v32073.css" data-cfs-surface="v32073">
@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="/assets/css/cfs-r33-studio-focus.css?v=R33">
 <link rel="stylesheet" href="/assets/css/cfs-r39-tool-quality.css?v=R39">
 <link rel="stylesheet" href="/assets/css/cfs-r50-editor-history.css?v=R50">
-  <link rel="stylesheet" href="/assets/css/cfs-r51-design-system.css?v=R51" data-cfs-r51-design>
+  <link rel="stylesheet" href="/assets/css/cfs-r51-design-system.css?v=R51-LAUNCHER" data-cfs-r51-design>
 <link rel="stylesheet" href="/assets/css/cfs-r52-studio-flow.css?v=R52" data-cfs-r52-style><link rel="stylesheet" href="/assets/css/cfs-r53-design-properties.css?v=R53"><link rel="stylesheet" href="/assets/css/cfs-r54-safe-layout.css?v=R54">
   <script src="/assets/js/cfs-shell-v3.js" defer></script>
 <link rel="stylesheet" href="/assets/css/cfs-r106-compact.css?v=R106" data-cfs-r106>
@@ -29,7 +29,7 @@
   <link rel="stylesheet" href="/assets/css/cfs-r114-editor-focus.css?v=R114" data-cfs-r114>
   <link rel="stylesheet" href="/assets/css/cfs-r168-product.css?v=R168" data-cfs-product-brand="R168">
 <link rel="stylesheet" href="/assets/css/cfs-brand-v198.css?v=global"><link rel="stylesheet" href="/assets/css/cfs-core-product-v1.css?v=final">
-  <link rel="stylesheet" href="/assets/css/cfs-reference-system.css?v=5">
+  <link rel="stylesheet" href="/assets/css/cfs-reference-system.css?v=6">
   <link rel="stylesheet" href="/assets/css/cfs-studio-workbench.css?v=3">
 <link rel="stylesheet" href="/assets/css/media-upload-status.css?v=rc2"><script src="/assets/js/media-upload-status.js?v=rc2" defer></script></head>
 <body data-cfs-r113-studio="1" data-cfs-r108-view="stream-maker" class="cfs-r6-ui cfs-r7-ui sm-app cfs-r111-atmosphere"><header class="sm-header"><a class="sm-brand" href="/pages/dashboard.html"><span class="cfs-r7-sm-logo"><img src="/assets/img/brand/cfs-zockt-mark-clean.png" alt="cfs_zockt" width="112" height="24"></span><span>CREATOR SUITE<small>Dein Stream. Dein Design.</small></span></a><nav aria-label="Hauptnavigation"><a class="selected" href="/pages/stream-maker.html">Stream Maker</a><a href="/pages/stream-maker.html?view=templates">Eigene Vorlagen</a><a href="/pages/dashboard.html">Dashboard ↗</a><a href="/pages/obs-setup.html">OBS einrichten ↗</a></nav><span class="sm-badge">CREATOR TOOLS</span></header>
@@ -64,7 +64,7 @@
 </aside></section>
 <section id="templatesView" class="sm-discover" hidden><div class="sm-section-heading"><div><p class="sm-eyebrow">EIGENE VORLAGEN FÜR DEINEN NÄCHSTEN STREAM</p><h2>Dein Look wartet schon.</h2><p>Lade ein eigenes Bild hoch, bearbeite Farben und Elemente und speichere deine persönliche Vorlage. Vorgefertigte Streamdesignpakete sind nicht Bestandteil des aktuellen Umfangs.</p></div><span class="sm-badge">EIGENE DESIGNS</span></div><div id="templates" class="sm-template-grid"></div><div class="sm-section-heading"><div><h2>Aus dem Creator Shop</h2><p>Veröffentlichte eigene Maker-Bundles als persönliche Kopie übernehmen.</p></div><a class="sm-link" href="/pages/shop.html">Zum gesamten Shop ↗</a></div><div id="shopTemplates" class="sm-template-grid"></div></section>
 <section id="bundlesView" class="sm-discover" hidden><div class="sm-section-heading"><div><p class="sm-eyebrow">DEINE SAMMLUNG</p><h2>Ein Zuhause für deine Designs.</h2><p>Gespeicherte Bundles öffnen, als Vorlage veröffentlichen und weiterentwickeln.</p></div><button id="newBundle" class="sm-btn sm-primary">＋ Neues Bundle</button></div><div id="savedBundles" class="sm-template-grid"></div><div id="publishPanel" class="sm-publish" hidden><h3>Vorlage für den Shop</h3><p>Veröffentlicht wird eine Kopie des gespeicherten Bundles. Spätere Änderungen werden erst mit einer erneuten Veröffentlichung sichtbar. Diese Maker-Vorlagen sind kostenlos; der bestehende Bezahl-Shop bleibt separat.</p><label><input id="rights" type="checkbox"> Ich darf die enthaltenen Bilder und Designs als Vorlage anbieten.</label><button id="publish" class="sm-btn sm-primary">Aktuelles Bundle veröffentlichen</button></div></section>
-</main><footer class="sm-footer"><span>cfs_zockt · STREAM MAKER</span><span>Aus deiner Idee wird dein Stream.</span></footer><script src="/assets/js/cfs-help-v6.js" defer></script><script src="/assets/js/cfs-guide-v5.js" defer></script><script src="/assets/js/cfs-guide-journeys.js" defer></script><script src="/assets/js/cfs-workspace-v205.js" defer></script>
+</main><footer class="sm-footer"><span>cfs_zockt · STREAM MAKER</span><span>Aus deiner Idee wird dein Stream.</span></footer><script src="/assets/js/cfs-help-v6.js" defer></script><script src="/assets/js/cfs-guide-v5.js?v=6" defer></script><script src="/assets/js/cfs-guide-journeys.js" defer></script><script src="/assets/js/cfs-workspace-v205.js" defer></script>
   <script src="/assets/js/cfs-r33-studio-focus.js?v=R33" defer></script>
 <script src="/assets/js/cfs-r52-studio-flow.js?v=R52" defer></script>
 </body></html>

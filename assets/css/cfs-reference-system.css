@@ -1,9 +1,9 @@
 /* Shared visual foundation from the six approved reference views. */
-:root{--cfs-navy:#03101c;--cfs-panel:#071b2b;--cfs-cyan:#19d8f2;--cfs-ink:#f5f9fc;--cfs-muted:#bdd1dd;--cfs-outline:#1b7693}
+:root{--cfs-navy:#071421;--cfs-panel:#0d2233;--cfs-cyan:#48d9f4;--cfs-ink:#f3fbff;--cfs-muted:#a6c2d2;--cfs-outline:rgba(156,211,231,.2)}
 html{scroll-behavior:smooth}
 body{background-color:var(--cfs-navy);color:var(--cfs-ink)}
 :where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:3px solid var(--cfs-cyan)!important;outline-offset:3px!important}
-html body :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid var(--cfs-color-accent)!important;outline-offset:3px!important;box-shadow:0 0 0 5px rgba(40,216,238,.18)!important}
+html body :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid var(--cfs-color-accent)!important;outline-offset:3px!important;box-shadow:0 0 0 5px rgba(72,217,244,.18)!important}
 ::selection{background:var(--cfs-cyan);color:#02121d}
 body.public-home .gaming-hero{background-image:linear-gradient(90deg,rgba(2,12,22,.91),rgba(2,12,22,.36))!important;background-size:cover!important;background-position:center!important}
 body.public-home .r104-hero-mark{opacity:.9!important;filter:drop-shadow(0 0 24px rgba(0,200,255,.25))!important;right:6%!important;top:-62px!important;width:min(38vw,460px)!important}
@@ -65,8 +65,8 @@ html body.public-auth-page .auth-entry-shell .cfs-auth-tabs button[aria-selected
 }
 
 /* cfs_zockt platform unification v1: shared final surface for every workspace. */
-:root{--cfs-platform-navy:#061322;--cfs-platform-navy-deep:#030b15;--cfs-platform-surface:#0a1e31;--cfs-platform-surface-2:#0e2940;--cfs-platform-line:rgba(62,157,205,.28);--cfs-platform-line-strong:rgba(44,211,242,.58);--cfs-platform-cyan:#28d8ee;--cfs-platform-blue:#138ee8;--cfs-platform-text:#f2f8fc;--cfs-platform-muted:#a8c4d4;--cfs-platform-radius:14px;--cfs-platform-shadow:0 18px 48px rgba(0,0,0,.24)}
-:where(body.cfs-r6-ui,body.creator-workspace,body.cfs-shop-admin,body.sm-app,body.cfs-website-studio){background:radial-gradient(circle at 8% -10%,rgba(24,128,184,.16),transparent 34rem),linear-gradient(180deg,var(--cfs-platform-navy),var(--cfs-platform-navy-deep));color:var(--cfs-platform-text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+:root{--cfs-platform-navy:#071421;--cfs-platform-navy-deep:#06111b;--cfs-platform-surface:#0d2233;--cfs-platform-surface-2:#102b3f;--cfs-platform-line:rgba(156,211,231,.2);--cfs-platform-line-strong:rgba(72,217,244,.45);--cfs-platform-cyan:#48d9f4;--cfs-platform-blue:#13738e;--cfs-platform-text:#f3fbff;--cfs-platform-muted:#a6c2d2;--cfs-platform-radius:14px;--cfs-platform-shadow:0 14px 40px rgba(0,0,0,.18)}
+:where(body.cfs-r6-ui,body.creator-workspace,body.cfs-shop-admin,body.sm-app,body.cfs-website-studio){background:radial-gradient(circle at 8% -10%,rgba(24,128,184,.16),transparent 34rem),linear-gradient(180deg,var(--cfs-platform-navy),var(--cfs-platform-navy-deep));color:var(--cfs-platform-text);font-family:'Segoe UI',system-ui,-apple-system,sans-serif}
 :where(body.cfs-r6-ui,body.creator-workspace,body.cfs-shop-admin,body.sm-app,body.cfs-website-studio) :where(.site-header,.creator-site-header,.public-site-header,.sm-header){background:rgba(3,13,26,.94)!important;border-bottom:1px solid var(--cfs-platform-line)!important;box-shadow:0 10px 32px rgba(0,0,0,.18)!important;backdrop-filter:blur(16px)}
 :where(body.cfs-r6-ui,body.creator-workspace,body.cfs-shop-admin,body.sm-app,body.cfs-website-studio) :where(.creator-brand,.cfs-public-brand,.brand,.sm-brand){color:var(--cfs-platform-text)!important;align-items:center;min-width:0}
 :where(body.cfs-r6-ui,body.creator-workspace,body.cfs-shop-admin,body.sm-app,body.cfs-website-studio) :where(.creator-brand,.cfs-public-brand,.brand,.sm-brand)::after{content:"cfs_zockt";color:var(--cfs-platform-cyan);font-size:clamp(11px,1vw,14px);font-weight:850;letter-spacing:.08em;white-space:nowrap}
@@ -104,7 +104,7 @@ body.cfs-website-studio .studio-brand-wordmark{display:inline!important;color:va
   --cfs-color-success:#7dd9a8;
   --cfs-color-warning:#f2ca73;
   --cfs-color-danger:#ee8697;
-  --cfs-font-family-ui:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --cfs-font-family-ui:'Segoe UI',system-ui,-apple-system,sans-serif;
   --cfs-font-size-xs:.75rem;
   --cfs-font-size-sm:.875rem;
   --cfs-font-size-md:1rem;
