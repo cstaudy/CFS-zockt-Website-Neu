@@ -24,8 +24,8 @@ export async function sendOwnerResendTest(req, deps = {}) {
     await client.query("begin");
     await client.query("select pg_advisory_xact_lock($1,$2)", [1464020070, 1]);
     const prior = await client.query(
-      "select id from audit_events where account_id=$1 and event_name=$2 limit 1",
-      [admin.id, AUDIT_EVENT]
+      "select id from audit_events where event_name=$1 limit 1",
+      [AUDIT_EVENT]
     );
     if (prior.rows?.length) {
       await client.query("rollback");
@@ -45,7 +45,7 @@ export async function sendOwnerResendTest(req, deps = {}) {
     client?.release();
   }
 
-  let delivery = { status: "failed" };
+  let delivery = { status: "unknown" };
   try {
     const response = await (deps.fetch || fetch)("https://api.resend.com/emails", {
       method: "POST",
@@ -64,9 +64,9 @@ export async function sendOwnerResendTest(req, deps = {}) {
     const body = await response.json().catch(() => ({}));
     delivery = response.ok
       ? { status: "accepted", provider_message_id: /^[A-Za-z0-9_-]{1,128}$/.test(String(body?.id || "")) ? String(body.id) : null }
-      : { status: "failed" };
+      : { status: response.status >= 500 ? "unknown" : "rejected" };
   } catch {
-    delivery = { status: "failed" };
+    delivery = { status: "unknown" };
   }
 
   try {
@@ -80,5 +80,5 @@ export async function sendOwnerResendTest(req, deps = {}) {
   }
   return delivery.status === "accepted"
     ? { ok: true, delivery_status: "accepted" }
-    : { error: "MAIL_DELIVERY_FAILED", status: 502 };
+    : { error: delivery.status === "unknown" ? "MAIL_DELIVERY_STATUS_UNKNOWN" : "MAIL_DELIVERY_REJECTED", status: 502 };
 }

@@ -12,7 +12,8 @@ function auditPool() {
       if (sql === "begin" || sql === "commit" || sql === "rollback") return { rows: [] };
       if (sql.startsWith("select pg_advisory_xact_lock")) return { rows: [] };
       if (sql.startsWith("select id from audit_events")) {
-        return { rows: events.filter(event => event.accountId === values[0] && event.name === values[1]).map(event => ({ id: event.id })) };
+        assert.equal(values[0], "admin_resend_operator_test");
+        return { rows: events.filter(event => event.name === values[0]).map(event => ({ id: event.id })) };
       }
       if (sql.startsWith("insert into audit_events")) {
         const event = { id: String(events.length + 1), accountId: values[0], name: values[1], metadata: JSON.parse(values[2]) };
@@ -87,9 +88,9 @@ try {
   assert.equal(pool.events[0].metadata.status, "accepted");
   assert.equal(pool.events[0].metadata.provider_message_id, "synthetic-provider-id");
 
-  const duplicate = await sendOwnerResendTest({}, { requireAdminMutation: async () => admin, pool, fetch });
+  const duplicate = await sendOwnerResendTest({}, { requireAdminMutation: async () => ({ ...admin, id: "second-admin" }), pool, fetch });
   assert.equal(duplicate.status, 409);
-  assert.equal(fetchCalls, 1, "A second call must not send another email");
+  assert.equal(fetchCalls, 1, "A second admin must not cause another provider request");
 
   const failedPool = auditPool();
   const failed = await sendOwnerResendTest({}, {
@@ -98,7 +99,22 @@ try {
     fetch: async () => ({ ok: false, json: async () => ({}) })
   });
   assert.equal(failed.status, 502);
-  assert.equal(failedPool.events[0].metadata.status, "failed");
+  assert.equal(failedPool.events[0].metadata.status, "rejected");
+
+  const unknownPool = auditPool();
+  const unknown = await sendOwnerResendTest({}, {
+    requireAdminMutation: async () => ({ ...admin, id: "owner-unknown" }),
+    pool: unknownPool,
+    fetch: async () => { throw new Error("connection closed after request write"); }
+  });
+  assert.equal(unknown.error, "MAIL_DELIVERY_STATUS_UNKNOWN");
+  assert.equal(unknownPool.events[0].metadata.status, "unknown");
+  const unknownDuplicate = await sendOwnerResendTest({}, {
+    requireAdminMutation: async () => ({ ...admin, id: "second-admin" }),
+    pool: unknownPool,
+    fetch: async () => { throw new Error("must never retry"); }
+  });
+  assert.equal(unknownDuplicate.status, 409);
 
   console.log("Admin Resend one-shot safety: owner binding, elevation, audit, provider acceptance and duplicate suppression passed.");
 } finally {
