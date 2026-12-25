@@ -19,6 +19,25 @@ for (const path of htmlPages) {
 assert.deepEqual(missingSharedStylesheet, [], "Pages missing shared design layer: " + missingSharedStylesheet.join(", "));
 
 const css = await readFile(join(root, "assets", "css", "cfs-reference-system.css"), "utf8");
+const shellPages = [
+  "dashboard.html", "creator-suite.html", "creator-planner.html", "analytics.html", "media-converter.html"
+];
+for (const name of shellPages) {
+  const html = await readFile(join(pagesDir, name), "utf8");
+  assert.equal((html.match(/cfs-shell-v3\.js/g) || []).length, 1, `${name} must load the shared creator navigation exactly once.`);
+}
+const shellJs = await readFile(join(root, "assets", "js", "cfs-shell-v3.js"), "utf8");
+for (const route of ["/pages/creator-planner.html", "/pages/analytics.html", "/pages/media-converter.html"]) {
+  assert.ok(shellJs.includes(`"${route}"`), `Shared creator shell must recognize ${route}.`);
+}
+const uiJs = await readFile(join(root, "assets", "js", "cfs-ui-v18.js"), "utf8");
+for (const route of ["/pages/creator-suite.html", "/pages/creator-planner.html", "/pages/analytics.html", "/pages/integrations.html"]) {
+  assert.ok(uiJs.includes(`"${route}"`), `Unified creator navigation must expose ${route}.`);
+}
+assert.match(uiJs, /dockLink\("\/pages\/creator-suite\.html","Tools"/, "Mobile navigation must expose the full tools directory.");
+const uiCss = await readFile(join(root, "assets", "css", "cfs-ui-v18.css"), "utf8");
+assert.match(uiCss, /body\.cfs-os-v24 \.cfs-mobile-dock\.cfs-mobile-only\{display:grid!important;grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/, "Six primary mobile destinations must remain on one navigation row.");
+
 const requiredTokens = [
   "--cfs-color-canvas", "--cfs-color-surface", "--cfs-color-border", "--cfs-color-accent",
   "--cfs-color-text", "--cfs-color-muted", "--cfs-font-family-ui", "--cfs-font-size-md",

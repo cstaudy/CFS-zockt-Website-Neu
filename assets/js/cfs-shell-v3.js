@@ -21,6 +21,9 @@
     "/pages/launcher-connect.html",
     "/pages/audio-studio.html",
     "/pages/games.html",
+    "/pages/creator-planner.html",
+    "/pages/analytics.html",
+    "/pages/media-converter.html",
     "/pages/shop.html",
   ]);
 
