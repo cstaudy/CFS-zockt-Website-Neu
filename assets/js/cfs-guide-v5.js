@@ -70,8 +70,9 @@
       const value = JSON.parse(localStorage.getItem(PREFS_KEY) || "{}");
       const x = Number(value?.position?.x); const y = Number(value?.position?.y);
       const position = Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
-      return { disabled: value?.disabled === true, open: value?.open === true, minimized: value?.minimized === true, position };
-    } catch { return { disabled: false, open: false, minimized: false, position: null }; }
+      const flowOffset = Number(value?.flowOffset);
+      return { disabled: value?.disabled === true, open: value?.open === true, minimized: value?.minimized === true, position, flowOffset: Number.isFinite(flowOffset) ? Math.max(0, Math.min(flowOffset, 320)) : 0 };
+    } catch { return { disabled: false, open: false, minimized: false, position: null, flowOffset: 0 }; }
   }
 
   function writePrefs(next) {
@@ -199,7 +200,11 @@
     panel.hidden = !open; launcher.setAttribute("aria-expanded", String(open)); document.body.classList.toggle("cfs-guide-open", open);
     writePrefs({ open: Boolean(open), minimized: false });
     if (!open && focus) requestAnimationFrame(() => launcher.focus());
-    if (open) requestAnimationFrame(() => { applyStoredPosition(); clampPanelPosition(); });
+    if (open) requestAnimationFrame(() => {
+      applyStoredPosition();
+      clampPanelPosition();
+      if (window.matchMedia("(max-width: 700px)").matches) panel.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
     if (open && !panel.dataset.welcomed) { panel.dataset.welcomed = "1"; welcome(); }
     if (open && focus) setTimeout(() => document.getElementById("cfsGuideInput")?.focus(), 30);
   }
@@ -221,7 +226,15 @@
 
   function applyStoredPosition() {
     const panel = document.getElementById("cfsGuidePanel"); const saved = readPrefs().position;
-    if (!panel || !saved) return;
+    if (!panel) return;
+    if (window.matchMedia("(max-width: 700px)").matches) {
+      const offset = readPrefs().flowOffset;
+      panel.classList.toggle("is-flow-positioned", offset > 0);
+      panel.style.setProperty("--cfs-guide-flow-offset", `${offset}px`);
+      panel.style.removeProperty("left"); panel.style.removeProperty("top"); panel.style.removeProperty("right"); panel.style.removeProperty("bottom"); panel.style.removeProperty("width");
+      return;
+    }
+    if (!saved) return;
     panel.classList.add("is-positioned");
     panel.style.right = "auto"; panel.style.bottom = "auto";
     panel.style.width = `${Math.max(200, Math.min(390, window.innerWidth - 16))}px`;
@@ -231,6 +244,15 @@
   function setPanelPosition(x, y, { persist = true } = {}) {
     const panel = document.getElementById("cfsGuidePanel");
     if (!panel) return null;
+    if (window.matchMedia("(max-width: 700px)").matches) {
+      const root = document.getElementById("cfsGuideRoot");
+      const rootTop = root?.getBoundingClientRect().top || 0;
+      const flowOffset = Math.max(0, Math.min(320, Math.round(y - rootTop)));
+      panel.classList.toggle("is-flow-positioned", flowOffset > 0);
+      panel.style.setProperty("--cfs-guide-flow-offset", `${flowOffset}px`);
+      if (persist) writePrefs({ flowOffset });
+      return { x: 0, y: flowOffset };
+    }
     panel.classList.add("is-positioned");
     panel.style.right = "auto"; panel.style.bottom = "auto";
     panel.style.width = `${Math.max(200, Math.min(390, window.innerWidth - 16))}px`;
@@ -258,7 +280,8 @@
     panel.classList.remove("is-positioned");
     panel.style.removeProperty("left"); panel.style.removeProperty("top");
     panel.style.removeProperty("right"); panel.style.removeProperty("bottom"); panel.style.removeProperty("width");
-    writePrefs({ position: null });
+    panel.style.removeProperty("--cfs-guide-flow-offset"); panel.classList.remove("is-flow-positioned");
+    writePrefs({ position: null, flowOffset: 0 });
   }
 
   function bindPanelMovement() {
