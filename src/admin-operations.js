@@ -97,8 +97,10 @@ function configChecks() {
     ["DATABASE_URL", Boolean(process.env.DATABASE_URL)],
     ["SESSION_SECRET", Boolean(process.env.SESSION_SECRET)],
     ["PROVIDER_TOKEN_KEY", Boolean(process.env.PROVIDER_TOKEN_KEY)],
+    ["RESEND_API_KEY", Boolean(process.env.RESEND_API_KEY)],
+    ["MAIL_FROM", Boolean(process.env.MAIL_FROM)],
     ["PAYPAL_CLIENT_ID", Boolean(process.env.PAYPAL_CLIENT_ID)],
-    ["LAUNCHER_SIGNING_SECRET", Boolean(process.env.LAUNCHER_SIGNING_SECRET)]
+    ["LAUNCHER_DEVICE_SIGNING_SECRET", Boolean(process.env.LAUNCHER_DEVICE_SIGNING_SECRET)]
   ].map(([name, configured]) => ({ name, status: configured ? "configured" : "missing" }));
   return { checks, passed: checks.filter(check => check.status === "configured").length, total: checks.length, ready: checks.every(check => check.status === "configured") };
 }
