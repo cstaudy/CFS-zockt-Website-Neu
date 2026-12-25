@@ -11,13 +11,18 @@ const expected = {
 const env = { CFS_DATABASE_IDENTITY_DIAGNOSTIC: "once", DATABASE_URL: databaseUrl, DATABASE_SSL: "true" };
 const calls = [];
 const logs = [];
+let released = false;
 const result = await runRuntimeDatabaseIdentityDiagnostic({
   env,
   expected,
-  getPool: () => ({ query: async sql => {
-    calls.push(sql);
-    return { rows: [{ database_name: expected.database, runtime_role: expected.runtimeRole, tls_active: true }] };
-  } }),
+  getPool: () => ({ connect: async () => ({
+    connection: { stream: { encrypted: true } },
+    query: async sql => {
+      calls.push(sql);
+      return { rows: [{ database_name: expected.database, runtime_role: expected.runtimeRole }] };
+    },
+    release: () => { released = true; }
+  }) }),
   databasePoolOptions: input => ({ connectionString: input.DATABASE_URL, ssl: { rejectUnauthorized: true } }),
   logger: (...args) => logs.push(args)
 });
@@ -25,10 +30,11 @@ const result = await runRuntimeDatabaseIdentityDiagnostic({
 assert.equal(result.ok, true);
 assert.equal(result.code, "DATABASE_IDENTITY_CONFIRMED");
 assert.equal(env.CFS_DATABASE_IDENTITY_DIAGNOSTIC, "off", "the process-local opt-in is consumed before the query");
-assert.equal(calls.length, 1, "the diagnostic performs one read-only identity query through the injected application pool");
+assert.equal(calls.length, 1, "the diagnostic performs one read-only identity query through a client from the application pool");
+assert.equal(released, true, "the borrowed application-pool client is released");
 assert.match(calls[0], /current_database\(\)/);
 assert.match(calls[0], /current_user/);
-assert.match(calls[0], /pg_stat_ssl/);
+assert.doesNotMatch(calls[0], /pg_stat_ssl/, "TLS is inspected at the application client, not the database backend");
 assert.equal(logs.length, 1);
 assert.equal(logs[0][0], "database_identity_diagnostic");
 assert(!JSON.stringify(logs).includes("fixture-not-a-credential"), "database credentials must not be logged");
@@ -38,7 +44,7 @@ const disabled = { CFS_DATABASE_IDENTITY_DIAGNOSTIC: "off", DATABASE_URL: databa
 let queriedWhenDisabled = false;
 const skipped = await runRuntimeDatabaseIdentityDiagnostic({
   env: disabled,
-  getPool: () => ({ query: async () => { queriedWhenDisabled = true; return { rows: [] }; } }),
+  getPool: () => ({ connect: async () => { queriedWhenDisabled = true; return {}; } }),
   databasePoolOptions: () => ({ ssl: { rejectUnauthorized: true } }),
   logger: () => assert.fail("disabled diagnostics must not write logs")
 });
@@ -49,7 +55,11 @@ const mismatchEnv = { CFS_DATABASE_IDENTITY_DIAGNOSTIC: "once", DATABASE_URL: da
 const mismatch = await runRuntimeDatabaseIdentityDiagnostic({
   env: mismatchEnv,
   expected,
-  getPool: () => ({ query: async () => ({ rows: [{ database_name: expected.database, runtime_role: "other_role", tls_active: true }] }) }),
+  getPool: () => ({ connect: async () => ({
+    connection: { stream: { encrypted: true } },
+    query: async () => ({ rows: [{ database_name: expected.database, runtime_role: "other_role" }] }),
+    release: () => {}
+  }) }),
   databasePoolOptions: () => ({ ssl: { rejectUnauthorized: true } }),
   logger: () => {}
 });
@@ -65,6 +75,20 @@ const unsafeTls = await runRuntimeDatabaseIdentityDiagnostic({
   logger: () => {}
 });
 assert.equal(unsafeTls.code, "DATABASE_TLS_VERIFICATION_NOT_REQUIRED");
+
+const unencryptedEnv = { CFS_DATABASE_IDENTITY_DIAGNOSTIC: "once", DATABASE_URL: databaseUrl, DATABASE_SSL: "true" };
+const unencrypted = await runRuntimeDatabaseIdentityDiagnostic({
+  env: unencryptedEnv,
+  expected,
+  getPool: () => ({ connect: async () => ({
+    connection: { stream: { encrypted: false } },
+    query: async () => ({ rows: [{ database_name: expected.database, runtime_role: expected.runtimeRole }] }),
+    release: () => {}
+  }) }),
+  databasePoolOptions: () => ({ ssl: { rejectUnauthorized: true } }),
+  logger: () => {}
+});
+assert.equal(unencrypted.code, "DATABASE_IDENTITY_MISMATCH", "a successful query without an encrypted client stream is not accepted");
 
 const serverSource = await readFile(new URL("../server.js", import.meta.url), "utf8");
 assert.match(serverSource, /runRuntimeDatabaseIdentityDiagnostic\(\{\s*getPool,\s*databasePoolOptions\s*\}\)/,
