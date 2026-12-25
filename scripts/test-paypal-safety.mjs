@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 
 const names = [
   "PAYPAL_ENV",
+  "PAYPAL_MODE",
   "PAYPAL_CLIENT_ID",
   "PAYPAL_CLIENT_SECRET",
   "PAYPAL_CATALOG_JSON",
@@ -12,6 +13,7 @@ const saved = new Map(names.map((name) => [name, process.env[name]]));
 
 try {
   process.env.PAYPAL_ENV = "sandbox";
+  process.env.PAYPAL_MODE = "sandbox";
   process.env.PAYPAL_CLIENT_ID = "test-client";
   process.env.PAYPAL_CLIENT_SECRET = "test-secret";
   process.env.PAYPAL_CATALOG_JSON = JSON.stringify({
@@ -32,7 +34,14 @@ try {
   assert.equal(status.live_blocked, false);
   assert.equal(status.catalog_products, 1);
 
+  delete process.env.PAYPAL_ENV;
+  status = paypalStatus();
+  assert.equal(status.configured, true, "PAYPAL_MODE alone must select the configured sandbox");
+  assert.equal(status.environment, "sandbox");
+  process.env.PAYPAL_ENV = "sandbox";
+
   process.env.PAYPAL_ENV = "live";
+  process.env.PAYPAL_MODE = "live";
   status = paypalStatus();
   assert.equal(status.configured, false);
   assert.equal(status.live_blocked, true);
@@ -41,6 +50,26 @@ try {
   status = paypalStatus();
   assert.equal(status.configured, true);
   assert.equal(status.live_blocked, false);
+
+  process.env.PAYPAL_ENV = "sandbox";
+  process.env.PAYPAL_MODE = "live";
+  status = paypalStatus();
+  assert.equal(status.configured, false);
+  assert.equal(status.configuration_valid, false);
+  assert.equal(status.configuration_error, "PAYPAL_ENVIRONMENT_CONFLICT");
+
+  delete process.env.PAYPAL_ENV;
+  process.env.PAYPAL_MODE = "disabled";
+  status = paypalStatus();
+  assert.equal(status.configured, false);
+  assert.equal(status.environment, "disabled");
+  assert.equal(status.configuration_valid, true);
+
+  process.env.PAYPAL_MODE = "unexpected";
+  status = paypalStatus();
+  assert.equal(status.configured, false);
+  assert.equal(status.configuration_valid, false);
+  assert.equal(status.configuration_error, "PAYPAL_ENVIRONMENT_INVALID");
   console.log("PayPal safety contract passed");
 } finally {
   for (const [name, value] of saved) {

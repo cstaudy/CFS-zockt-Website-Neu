@@ -17,6 +17,7 @@ import { oauthStateCleanupEnabled, startOAuthStateCleanup } from "./src/oauth-st
 import { currentAccount, login, logout, register, cookie, sessionCookieName, requestPasswordReset, resetPassword, updateProfile, changePassword, listSessions, logoutAll, exportAccount, deleteAccount } from "./src/auth.js";
 import { accountAccessView } from "./src/admin-access.js";
 import { mailStatus } from "./src/mail.js";
+import { sendOwnerResendTest } from "./src/admin-test-mail.js";
 import { requestEmailVerification as requestVerifiedEmail, verifyEmail as verifyVerifiedEmail } from "./src/email-verification.js";
 import { registrationPolicy, publicRegistrationRequiresVerifiedEmail } from "./src/registration-policy.js";
 import { registrationThrottle } from "./src/registration-throttle.js";
@@ -482,6 +483,11 @@ async function handle(req, res) {
     }
     const result = await acceptCreatorInvitation(await readJson(req));
     return json(res,result.error ? result.status : 201,result.error ? {error:result.error} : result);
+  }
+  if (url.pathname === "/api/admin/mail/test" && method === "POST") {
+    if (!req.headers.origin || !requestOriginAllowed(req)) return json(res,403,{error:"CSRF_ORIGIN_REQUIRED"});
+    const result = await sendOwnerResendTest(req);
+    return result.error ? json(res,result.status,{error:result.error}) : json(res,200,result);
   }
   if (url.pathname === "/api/admin/creator-invitations" && method === "POST") {
     const result = await issueCreatorInvitation(req,await readJson(req));

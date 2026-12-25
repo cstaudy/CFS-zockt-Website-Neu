@@ -23,6 +23,7 @@
      if(!admin?.ok)throw new Error('Kein bestätigter Adminstatus');
      put('adminDisplayName', admin.account?.display_name || 'Administrator');
      put('adminEmail', admin.account?.email || '–');
+     const mailButton=by('r14-mail-test-send');if(mailButton)mailButton.disabled=false;
      put('r14-creators',accounts.total ?? accounts.accounts?.length ?? '–');
      renderAccounts(accounts.accounts || []);
      put('r14-ops-state','Berechtigt · '+(accounts.total ?? accounts.accounts?.length ?? 0)+' Accounts geladen');
@@ -37,5 +38,6 @@
    }catch(error){put('r14-ops-state',error.code===403?'Kein Admin-Zugriff. Zugang nur mit berechtigtem Account.':'Adminübersicht nicht erreichbar: '+error.message);}
    finally{if(button)button.disabled=false;}
  }
- document.addEventListener('DOMContentLoaded',()=>{if(!by('r14-ops'))return;by('r14-finance-month').value=new Date().toLocaleDateString('sv-SE').slice(0,7);by('r14-refresh').addEventListener('click',load);by('r14-finance-month').addEventListener('change',loadFinance);load();},{once:true});
+ async function sendMailTest(){const button=by('r14-mail-test-send');if(!button||button.disabled)return;button.disabled=true;put('r14-mail-test-state','Admin-Schutz und einmaligen Versand werden geprüft …');try{const response=await fetch('/api/admin/mail/test',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});const data=await response.json().catch(()=>({}));if(response.ok&&data.ok){put('r14-mail-test-state','Resend hat den Einzelversand angenommen. Bitte Posteingang und Spam-Ordner prüfen.');return}if(response.status===428)put('r14-mail-test-state','Admin-Schutz benötigt eine frische Sicherheitsfreigabe.');else if(data.error==='OWNER_TEST_MAIL_ALREADY_ATTEMPTED')put('r14-mail-test-state','Der einmalige Test wurde bereits versucht; es wird nichts erneut versendet.');else if(data.error==='MAIL_NOT_CONFIGURED')put('r14-mail-test-state','Resend oder die Absenderdomain ist nicht versandbereit. Es wurde keine Mail gesendet.');else put('r14-mail-test-state','Testmail nicht gesendet ('+String(data.error||'Versandfehler')+').');}catch{put('r14-mail-test-state','Testmail nicht gesendet (Verbindungsfehler).');}}
+ document.addEventListener('DOMContentLoaded',()=>{if(!by('r14-ops'))return;by('r14-finance-month').value=new Date().toLocaleDateString('sv-SE').slice(0,7);by('r14-refresh').addEventListener('click',load);by('r14-finance-month').addEventListener('change',loadFinance);by('r14-mail-test-send')?.addEventListener('click',sendMailTest);load();},{once:true});
 })();
