@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#020711">
   <title>Admin Control Center | cfs_zockt</title>
   <link rel="stylesheet" href="/assets/css/styles.css">
-  <link rel="stylesheet" href="/assets/css/admin-creators.css?v=14.17.3">
+  <link rel="stylesheet" href="/assets/css/admin-creators.css?v=14.17.4">
 <link rel="stylesheet" href="/assets/css/admin-finance-v32071.css">
   <link rel="stylesheet" href="/assets/css/admin-control-center-v181.css">
   <link rel="stylesheet" href="/assets/css/admin-beta-handbook-v154.css">
@@ -104,55 +104,37 @@
       <p>Öffne nur den Bereich, den du gerade brauchst. Technische Details bleiben sonst eingeklappt.</p>
     </div>
     <div class="admin-start-grid">
-      <button class="admin-start-card" type="button" data-admin-open="adminAiDesignPanel" hidden>
-        <span class="admin-start-icon">AI</span><strong>CFS AI Designs</strong>
-        <small>Entwürfe, Freigaben, Export und lokale KI steuern</small>
-      </button>
-      <button class="admin-start-card" type="button" data-admin-open="adminControlCenterPanel">
-        <span class="admin-start-icon">00</span>
-        <strong>Website & Produkte</strong>
-        <small>Dein privater Arbeitsbereich für Website, Games, Bundles, Einzelstücke & Releases</small>
-      </button>
-      <button class="admin-start-card active" type="button" data-admin-open="adminCreatorsPanel">
+      <a class="admin-start-card admin-start-link" href="/pages/admin.html#creator-invite-panel">
+        <span class="admin-start-icon">+</span><strong>Einladungen verwalten</strong>
+        <small>Personen einladen und Zugänge verwalten</small>
+      </a>
+      <button class="admin-start-card" type="button" data-admin-open="adminCreatorsPanel">
         <span class="admin-start-icon">01</span>
-        <strong>Creator verwalten</strong>
-        <small>Accounts, TikTok, Launcher, Widgets, Scenes & Beta</small>
-      </button>
-      <button class="admin-start-card" type="button" data-admin-open="adminReviewsPanel">
-        <span class="admin-start-icon">02</span>
-        <strong>Rezensionen moderieren</strong>
-        <small>Pending prüfen, Texte freigeben oder ablehnen</small>
+        <strong>Creator & Konten</strong>
+        <small>Accounts, Plattformen und Creator-Zugänge</small>
       </button>
       <button class="admin-start-card" type="button" data-admin-open="adminSupportPanel">
-        <span class="admin-start-icon">03</span>
+        <span class="admin-start-icon">02</span>
         <strong>Support & Sicherheit</strong>
-        <small>Private Meldungen prüfen und bearbeiten</small>
+        <small>Neue Meldungen und Sicherheitsfälle prüfen</small>
       </button>
-      <button class="admin-start-card" type="button" data-admin-open="adminBetaPanel">
-        <span class="admin-start-icon">04</span>
-        <strong>Beta prüfen</strong>
-        <small>Feedback, Test-Sessions & RC-Readiness</small>
-      </button>
-      <button class="admin-start-card" type="button" data-admin-open="adminFinancePanel">
-        <span class="admin-start-icon">€</span><strong>Finanzen & Einnahmen</strong>
-        <small>Stripe-Zahlungen, Abo-Umsätze und Paketverkauf-Status</small>
-      </button>
-      <button class="admin-start-card" type="button" data-admin-open="adminProductionPanel">
-        <span class="admin-start-icon">05</span>
-        <strong>Production prüfen</strong>
-        <small>Config Doctor, Billing & Release Evidence</small>
-      </button>
-      <button class="admin-start-card" type="button" data-admin-open="adminReleasePanel">
-        <span class="admin-start-icon">06</span>
-        <strong>Release entscheiden</strong>
-        <small>Acceptance, Cohorts & GO / NO-GO</small>
-      </button>
-      <button class="admin-start-card" type="button" data-admin-open="adminIncidentPanel">
-        <span class="admin-start-icon">07</span>
-        <strong>Incident steuern</strong>
-        <small>Status, Wartung & Security Lockdown</small>
+      <button class="admin-start-card" type="button" data-admin-open="adminControlCenterPanel">
+        <span class="admin-start-icon">03</span>
+        <strong>Website bearbeiten</strong>
+        <small>Entwürfe und öffentliche Inhalte verwalten</small>
       </button>
     </div>
+    <details class="admin-more-areas">
+      <summary>Weitere Admin-Bereiche <span>Moderation, Beta, Finanzen und Betrieb</span></summary>
+      <div class="admin-start-grid admin-secondary-grid">
+        <button class="admin-start-card" type="button" data-admin-open="adminReviewsPanel"><span class="admin-start-icon">04</span><strong>Rezensionen</strong><small>Texte prüfen und moderieren</small></button>
+        <button class="admin-start-card" type="button" data-admin-open="adminBetaPanel"><span class="admin-start-icon">05</span><strong>Beta prüfen</strong><small>Feedback und Test-Sessions</small></button>
+        <button class="admin-start-card" type="button" data-admin-open="adminFinancePanel"><span class="admin-start-icon">€</span><strong>Finanzen</strong><small>Zahlungen und Verkäufe</small></button>
+        <button class="admin-start-card" type="button" data-admin-open="adminProductionPanel"><span class="admin-start-icon">06</span><strong>Production</strong><small>Konfiguration und Nachweise</small></button>
+        <button class="admin-start-card" type="button" data-admin-open="adminReleasePanel"><span class="admin-start-icon">07</span><strong>Releases</strong><small>Abnahme und Freigaben</small></button>
+        <button class="admin-start-card" type="button" data-admin-open="adminIncidentPanel"><span class="admin-start-icon">08</span><strong>Incidents</strong><small>Wartung und Sicherheitsstatus</small></button>
+      </div>
+    </details>
   </section>
 
   <section class="admin-overview">
@@ -166,15 +148,21 @@
     <div class="admin-kpis">
       <article><span>CREATOR</span><strong id="kCreators">–</strong></article>
       <article><span>TIKTOK VERBUNDEN</span><strong id="kTikTok">–</strong></article>
-      <article><span>SYNC FRISCH</span><strong id="kSync">–</strong></article>
       <article><span>LAUNCHER ONLINE</span><strong id="kLauncher">–</strong></article>
       <article><span>BETA WARTEND</span><strong id="kBetaPending">–</strong></article>
+    </div>
+    <details class="admin-more-areas admin-metrics-more">
+      <summary>Weitere Statuswerte <span>Sync, aktive Beta und Live-Status</span></summary>
+      <div class="admin-kpis">
+      <article><span>SYNC FRISCH</span><strong id="kSync">–</strong></article>
       <article><span>BETA AKTIV</span><strong id="kBeta">–</strong></article>
       <article><span>LIVE JETZT</span><strong id="kLive">–</strong></article>
-    </div>
+      </div>
+    </details>
   </section>
 
-  <section class="admin-focus" aria-label="Heute wichtig">
+  <details class="admin-more-areas admin-focus-more">
+    <summary>Offene Aufgaben ansehen <span>Creator, Plattformen, Beta und Moderation</span></summary>
     <div class="admin-section-heading compact">
       <div><span class="admin-step">HEUTE WICHTIG</span><h2>Was braucht deine Aufmerksamkeit?</h2></div>
       <p>Nur Auffälligkeiten und offene Aufgaben – keine technischen Detailwände.</p>
@@ -187,7 +175,7 @@
       <button type="button" data-admin-open="adminReviewsPanel"><strong id="focusReviews">–</strong><span>Rezensionen</span><small>wartet auf Moderation</small></button>
       <button type="button" data-admin-open="adminSupportPanel"><strong id="focusSupportReports">–</strong><span>Support / Security</span><small>neu oder kritisch</small></button>
     </div>
-  </section>
+  </details>
 
 
   <details class="admin-workspace cfs-admin-ai" id="adminAiDesignPanel" hidden>
@@ -229,7 +217,7 @@
     </div>
   </details>
 
-  <details class="admin-workspace admin-control-center-v181" id="adminControlCenterPanel" open>
+  <details class="admin-workspace admin-control-center-v181" id="adminControlCenterPanel">
     <summary class="admin-workspace-summary">
       <span class="admin-workspace-number">00</span>
       <span class="admin-workspace-copy"><strong>Privates Admin Dashboard</strong><small>Website bearbeiten, Entwürfe prüfen und Produktionsbereiche steuern – nur für cfs_zockt Admin.</small></span>
@@ -282,7 +270,7 @@
     </div>
   </details>
 
-  <details class="admin-workspace admin-creators-workspace" id="adminCreatorsPanel" open>
+  <details class="admin-workspace admin-creators-workspace" id="adminCreatorsPanel">
     <summary class="admin-workspace-summary">
       <span class="admin-workspace-number">01</span>
       <span class="admin-workspace-copy"><strong>Creator verwalten</strong><small>Der wichtigste Bereich für den täglichen Admin-Alltag.</small></span>
