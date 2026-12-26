@@ -19,6 +19,7 @@ changes.
 ## Restore and migration rehearsal
 
 - Input: the current encrypted Production backup, verified locally by SHA-256 before restore.
+- Backup SHA-256: `d6665e04cd544cff1e7e3014938b5fd2091df3ddab548b32ca2df5b3908e283e` (created 2026-12-26).
 - Restored baseline: 53 public tables and 43 existing migration-ledger rows.
 - Rehearsal copies: one copy for PayPal 048, one for Website Studio 049, and one for the combined 048 then 049 sequence.
 - Both SQL files applied twice on their respective copies. Repeated application completed without changing the resulting schema.
