@@ -295,7 +295,7 @@
 
     if (!document.querySelector('script[data-cfs-ui-v18]')) {
       const script = document.createElement("script");
-      script.src = "/assets/js/cfs-ui-v18.js?v=CFS-AI-20261226-KB2";
+      script.src = "/assets/js/cfs-ui-v18.js?v=CFS-AI-20261226-KB3";
       script.defer = true;
       script.dataset.cfsUiV18 = "1";
       document.head.appendChild(script);

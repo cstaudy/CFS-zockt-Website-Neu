@@ -9,6 +9,12 @@ const cases = [
   ["CFS AI, öffne mein Audio Studio", { type: "navigate", target: { label: "Audio Studio", href: "/pages/audio-studio.html" } }],
   ["open dashboard", { type: "navigate", target: { label: "Dashboard", href: "/pages/dashboard.html" } }],
   ["Öffne Stream Studio", { type: "navigate", target: { label: "Stream Studio", href: "/pages/stream-studio.html" } }],
+  ["CFS AI, öffne mein Grundsetup", { type: "navigate", target: { label: "Grundsetup", href: "/pages/setup.html" } }],
+  ["open settings", { type: "navigate", target: { label: "Einstellungen", href: "/pages/settings.html" } }],
+  ["zeige mir Sicherheit", { type: "navigate", target: { label: "Sicherheit", href: "/pages/security.html" } }],
+  ["öffne Account-Sicherheit", { type: "navigate", target: { label: "Account-Sicherheit", href: "/pages/account.html#account-security" } }],
+  ["öffne Games", { type: "navigate", target: { label: "Games", href: "/pages/games.html" } }],
+  ["öffne OBS Setup", { type: "navigate", target: { label: "OBS Setup", href: "/pages/obs-setup.html" } }],
   ["gehe zu Support", { type: "navigate", target: { label: "Support", href: "/pages/support.html" } }],
   ["Status", { type: "status", action: "read_public_status" }],
   ["CFS AI, prüfe den Systemstatus", { type: "status", action: "read_public_status" }],
@@ -45,6 +51,8 @@ const knowledgeCases = [
   ["Account dauerhaft löschen", "delete-account"],
   ["Gerätecode eingeben", "device-link"],
   ["Grundsetup ändern", "creator-setup"],
+  ["Wie verbinde ich externe Dienste?", "integration-workflow"],
+  ["Account absichern", "account-security"],
   ["Welche Weltraumrakete ist neu?", null]
 ];
 for (const [query, expectedId] of knowledgeCases) {
@@ -101,18 +109,18 @@ const [activeGuide, guideFallback, shell, pageHelp] = await Promise.all([
   readFile(new URL("../assets/js/cfs-help-v6.js", import.meta.url), "utf8")
 ]);
 for (const [name, source] of [["active CFS UI", activeGuide], ["Guide V5", guideFallback]]) {
-  assert.match(source, /import\("\/assets\/js\/cfs-ai-command-engine\.js\?v=20261226"\)/,
+  assert.match(source, /import\("\/assets\/js\/cfs-ai-command-engine\.js\?v=20261226-CMD3"\)/,
     `${name} must load the fixed command engine`);
   assert.match(source, /interpretCommand\(raw\)/, `${name} must pass user text to the command engine`);
   assert.match(source, /command\?\.type === "status"/, `${name} must handle public status requests`);
   assert.match(source, /safeJson\("\/api\/public\/status"\)/, `${name} must read the public status endpoint`);
-  assert.match(source, /cfs-guide-knowledge\.js\?v=20261226-KB2/, `${name} must load the shared knowledge catalog`);
+  assert.match(source, /cfs-guide-knowledge\.js\?v=20261226-KB3/, `${name} must load the shared knowledge catalog`);
   assert.match(source, /findKnowledge\?\.\(raw\)/, `${name} must query the shared knowledge catalog`);
   assert.doesNotMatch(source, /\/api\/admin\/creator-suite\/support-reports/u,
     `${name} must not fetch admin support data`);
 }
 assert.match(pageHelp, /getTopic\(key\)/, "Page help must expose its existing topic text to the shared Guide catalog");
-assert.match(shell, /cfs-ui-v18\.js\?v=CFS-AI-20261226-KB2/,
+assert.match(shell, /cfs-ui-v18\.js\?v=CFS-AI-20261226-KB3/,
   "Shared shell must refresh the active CFS UI script");
 
 console.log(`CFS AI + website knowledge: ${cases.length} command cases and ${knowledgeCases.length} knowledge queries passed.`);

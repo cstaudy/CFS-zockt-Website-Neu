@@ -64,6 +64,14 @@ const CFS_GUIDE_KNOWLEDGE = Object.freeze([
     actions: [["Dashboard öffnen", "/pages/dashboard.html", "primary"], ["Grundsetup", "/pages/setup.html", ""]]
   },
   {
+    id: "account-security",
+    helpTopic: "passkey",
+    keys: ["account absichern", "account sicherheit", "sicherheitseinstellungen", "konto schützen"],
+    answer: "Öffne die Account-Sicherheit, prüfe Passkeys und 2FA und widerrufe unbekannte Sitzungen. Gib Passwörter oder Recovery-Codes nicht im Guide oder Support ein.",
+    source: "/pages/account.html",
+    actions: [["Account-Sicherheit öffnen", "/pages/account.html#account-security", "primary"], ["Sitzungen prüfen", "/pages/account.html#account-sessions", ""]]
+  },
+  {
     id: "passkeys",
     helpTopic: "passkey",
     keys: ["passkey", "webauthn", "windows hello", "sicherheitsschlüssel"],
@@ -86,6 +94,14 @@ const CFS_GUIDE_KNOWLEDGE = Object.freeze([
     answer: "Für ein erstes Widget brauchst du TikTok nicht. Erstelle im Widget Studio ein einfaches Widget und prüfe zuerst die Vorschau.",
     source: "/pages/widget-studio.html",
     actions: [["Widget Studio", "/pages/widget-studio.html", "primary"]]
+  },
+  {
+    id: "integration-workflow",
+    helpTopic: "integrations",
+    keys: ["integrationen", "integration verbinden", "anbieter verbinden", "externe dienste", "oauth verbindung"],
+    answer: "Verbinde nur die Dienste, die du verwendest. Prüfe Status und Berechtigungen, teste die Verbindung und trenne nicht mehr benötigte Dienste wieder.",
+    source: "/pages/integrations.html",
+    actions: [["Integrationen öffnen", "/pages/integrations.html", "primary"]]
   },
   {
     id: "tiktok-optional",

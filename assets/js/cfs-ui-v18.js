@@ -18,10 +18,10 @@
   const MAX_MESSAGES = 20;
 
   const path = location.pathname.toLowerCase();
-  const commandEnginePromise = import("/assets/js/cfs-ai-command-engine.js?v=20261226")
+  const commandEnginePromise = import("/assets/js/cfs-ai-command-engine.js?v=20261226-CMD3")
     .then(module => module.interpretCfsAiCommand)
     .catch(() => null);
-  const knowledgePromise = import("/assets/js/cfs-guide-knowledge.js?v=20261226-KB2")
+  const knowledgePromise = import("/assets/js/cfs-guide-knowledge.js?v=20261226-KB3")
     .then(module => module.findCfsGuideKnowledge)
     .catch(() => null);
 
