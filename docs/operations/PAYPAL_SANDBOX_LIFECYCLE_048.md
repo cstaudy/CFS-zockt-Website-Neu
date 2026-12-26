@@ -3,7 +3,7 @@
 ## Current state
 
 - The application code supports server-side order creation and capture, capture-ID and fee recording, PayPal-verified webhooks, event deduplication scoped by environment, sandbox-only elevated refunds, and a protected admin finance read view.
-- `048_paypal_sandbox_lifecycle_draft.sql` is kept under operations docs and intentionally **not registered** in `src/migrations.js`; deployments cannot apply it until target identity, role grants, backup/restore and rollback are reviewed.
+- Migration `048_paypal_sandbox_lifecycle.sql` is registered after migration 047. Registration only makes it part of the manual migration manifest; it has **not** been applied to any Production database. Production still requires the separate target, role, backup/restore, rollback and operator release checks documented below.
 - Historical rows receive `environment = NULL`. They remain explicitly unclassified and cannot be captured/refunded by the new environment-bound routes. Do not silently label old rows Sandbox or Live.
 - This change does not enable checkout or live payments. A real Sandbox run still needs verified sandbox credentials, `PAYPAL_MODE=sandbox`, `CFS_PAYPAL_SANDBOX_ACCEPTANCE=yes`, and `PAYPAL_SANDBOX_WEBHOOK_ID` for the same Sandbox app.
 

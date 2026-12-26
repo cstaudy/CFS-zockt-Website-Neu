@@ -47,9 +47,9 @@ try{
   const secondRefund=await refundPayPalOrder({},order.id,{}, {adminMutation,api:refundApi});assert.equal(secondRefund.ok,true);assert.equal(secondRefund.refund.status,"COMPLETED");
   assert.equal(apiCalls,2);assert.equal(providerRequestIds[0],providerRequestIds[1],"uncertain retries must reuse PayPal's idempotency request ID");assert.equal(order.refunded_cents,199);assert.equal(order.status,"refunded");
 
-  const migration=await readFile(new URL("../docs/operations/048_paypal_sandbox_lifecycle_draft.sql",import.meta.url),"utf8");
+  const migration=await readFile(new URL("../migrations/048_paypal_sandbox_lifecycle.sql",import.meta.url),"utf8");
   const source=await readFile(new URL("../src/paypal.js",import.meta.url),"utf8");
-  assert.ok(!migrationFiles.includes("048_paypal_sandbox_lifecycle.sql"),"PayPal 048 must remain an unregistered draft until DB target, role grants and rollback are reviewed");
+  assert.equal(migrationFiles.at(-1),"048_paypal_sandbox_lifecycle.sql","PayPal 048 must be registered after the existing 047 migration");
   assert.match(migration,/provider_capture_id text/);assert.match(migration,/request_id text not null unique/);assert.match(migration,/primary key\(environment,event_id\)/);
   assert.match(source,/PAYPAL_SANDBOX_ONLY/);assert.match(source,/PAYPAL_REFUND_STATUS_UNCERTAIN_REUSE_SAME_REQUEST/);assert.match(source,/requireAdminMutation/);
   console.log("PayPal sandbox lifecycle: raw signature verification, environment-specific webhook ID, event idempotency, capture/fee reconciliation and protected refund contract passed.");

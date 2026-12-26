@@ -33,7 +33,8 @@ assert.deepEqual(activeAdditiveMigrations, [
   "044_youtube_oauth_transactions.sql",
   "045_tiktok_review_connections.sql",
   "046_creator_invitations.sql",
-  "047_creator_invitation_management.sql"
+  "047_creator_invitation_management.sql",
+  "048_paypal_sandbox_lifecycle.sql"
 ], "Only reviewed additive migration files may be active");
 const uploadSessionsMigration = await readFile(new URL("../migrations/037_resumable_upload_sessions.sql", import.meta.url), "utf8");
 assert.match(uploadSessionsMigration, /create table if not exists creator_upload_sessions/);
@@ -48,6 +49,10 @@ assert.doesNotMatch(sharedRateLimitDraft, /access_token\s+text\s+not null|refres
 const registeredMigrations = await readFile(new URL("../src/migrations.js", import.meta.url), "utf8");
 assert.doesNotMatch(registeredMigrations, /041_shared_rate_limit_store\.sql/,
   "shared rate-limit migration must remain unregistered until separately approved");
+assert.match(registeredMigrations, /'048_paypal_sandbox_lifecycle\.sql'/,
+  "PayPal lifecycle 048 must be registered after the current 047 prefix in this PR");
+assert.ok(registeredMigrations.indexOf("'048_paypal_sandbox_lifecycle.sql'") > registeredMigrations.indexOf("'047_creator_invitation_management.sql'"),
+  "PayPal 048 must remain after 047");
 assert.equal(migrationFiles.some(name => /household|haushalt|family|budget/i.test(name)), false,
   "Household migration topics must not appear as active filenames");
 for (const name of migrationFiles.filter(name => Number(name.slice(0, 3)) >= 28)) {
@@ -56,4 +61,4 @@ for (const name of migrationFiles.filter(name => Number(name.slice(0, 3)) >= 28)
     `${name} must not introduce raw token columns`);
 }
 await access(new URL("../docs/operations/ADDITIVE_MIGRATIONS_FREIGABEPAKET.md", import.meta.url));
-console.log("Additive migration package: reviewed migrations 028-037 and sparse 042-043 registration; drafts 038-041 remain excluded; token boundary and project boundary passed.");
+console.log("Additive migration package: reviewed sparse migrations through 048; drafts 038-041 remain excluded; token boundary and project boundary passed.");

@@ -6,7 +6,7 @@ import pg from "pg";
 if(process.env.CFS_PAYPAL_SCHEMA_PG_TEST!=="yes"||!process.env.PAYPAL_SCHEMA_TEST_DATABASE_URL)throw new Error("PAYPAL_SCHEMA_TEST_OPT_IN_REQUIRED");
 const pool=new pg.Pool({connectionString:process.env.PAYPAL_SCHEMA_TEST_DATABASE_URL,ssl:process.env.DATABASE_SSL==="false"?false:{rejectUnauthorized:true},max:1});
 const client=await pool.connect();const schema=`paypal_schema_test_${process.pid}_${randomUUID().replaceAll("-","").slice(0,8)}`;
-const draft=await readFile(new URL("../docs/operations/048_paypal_sandbox_lifecycle_draft.sql",import.meta.url),"utf8");
+const draft=await readFile(new URL("../migrations/048_paypal_sandbox_lifecycle.sql",import.meta.url),"utf8");
 try{
   await client.query("begin");await client.query(`create schema "${schema}"`);await client.query(`set local search_path to "${schema}",public`);
   await client.query(`create table commerce_orders(id uuid primary key,provider text not null,provider_order_id text,product_key text not null,amount_cents integer not null,currency text not null,status text not null constraint commerce_orders_status_check check(status in ('created','approved','captured','failed','canceled')),provider_payload jsonb not null default '{}'::jsonb,created_at timestamptz not null default now(),updated_at timestamptz not null default now())`);
