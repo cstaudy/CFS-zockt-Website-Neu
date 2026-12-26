@@ -40,11 +40,25 @@ const knowledgeCases = [
   ["Wie verbinde ich OBS?", "obs-browser-source"],
   ["Passkey einrichten", "passkeys"],
   ["Support kontaktieren", "support-troubleshooting"],
+  ["Aktive Sitzungen prüfen", "active-sessions"],
+  ["Datenexport", "data-export"],
+  ["Account dauerhaft löschen", "delete-account"],
+  ["Gerätecode eingeben", "device-link"],
+  ["Grundsetup ändern", "creator-setup"],
   ["Welche Weltraumrakete ist neu?", null]
 ];
 for (const [query, expectedId] of knowledgeCases) {
   assert.equal(findCfsGuideKnowledge(query)?.id ?? null, expectedId, `Unexpected knowledge match for ${query}`);
 }
+const originalHelp = globalThis.CFSHelpV6;
+globalThis.CFSHelpV6 = { getTopic: key => key === "sessions"
+  ? { text:"Live-Hilfe", steps:["Schritt eins."], actions:[["Sitzungen", "/pages/account.html#account-sessions", "primary"]] }
+  : null };
+const connectedHelp = findCfsGuideKnowledge("Aktive Sitzungen prüfen");
+assert.equal(connectedHelp.answer, "Live-Hilfe Schritt eins.", "Guide should reuse the existing detailed help topic when available");
+assert.deepEqual(connectedHelp.actions, [["Sitzungen", "/pages/account.html#account-sessions", "primary"]]);
+if (originalHelp === undefined) delete globalThis.CFSHelpV6;
+else globalThis.CFSHelpV6 = originalHelp;
 assert.equal(new Set(cfsGuideKnowledgeCatalog.map(entry => entry.id)).size, cfsGuideKnowledgeCatalog.length,
   "Knowledge entry IDs must be unique");
 for (const entry of cfsGuideKnowledgeCatalog) {
@@ -80,10 +94,11 @@ for (const action of Object.values((await import("../assets/js/cfs-ai-command-en
   }
 }
 
-const [activeGuide, guideFallback, shell] = await Promise.all([
+const [activeGuide, guideFallback, shell, pageHelp] = await Promise.all([
   readFile(new URL("../assets/js/cfs-ui-v18.js", import.meta.url), "utf8"),
   readFile(new URL("../assets/js/cfs-guide-v5.js", import.meta.url), "utf8"),
-  readFile(new URL("../assets/js/cfs-shell-v3.js", import.meta.url), "utf8")
+  readFile(new URL("../assets/js/cfs-shell-v3.js", import.meta.url), "utf8"),
+  readFile(new URL("../assets/js/cfs-help-v6.js", import.meta.url), "utf8")
 ]);
 for (const [name, source] of [["active CFS UI", activeGuide], ["Guide V5", guideFallback]]) {
   assert.match(source, /import\("\/assets\/js\/cfs-ai-command-engine\.js\?v=20261226"\)/,
@@ -91,12 +106,13 @@ for (const [name, source] of [["active CFS UI", activeGuide], ["Guide V5", guide
   assert.match(source, /interpretCommand\(raw\)/, `${name} must pass user text to the command engine`);
   assert.match(source, /command\?\.type === "status"/, `${name} must handle public status requests`);
   assert.match(source, /safeJson\("\/api\/public\/status"\)/, `${name} must read the public status endpoint`);
-  assert.match(source, /cfs-guide-knowledge\.js\?v=20261226-KB1/, `${name} must load the shared knowledge catalog`);
+  assert.match(source, /cfs-guide-knowledge\.js\?v=20261226-KB2/, `${name} must load the shared knowledge catalog`);
   assert.match(source, /findKnowledge\?\.\(raw\)/, `${name} must query the shared knowledge catalog`);
   assert.doesNotMatch(source, /\/api\/admin\/creator-suite\/support-reports/u,
     `${name} must not fetch admin support data`);
 }
-assert.match(shell, /cfs-ui-v18\.js\?v=CFS-AI-20261226-KB1/,
+assert.match(pageHelp, /getTopic\(key\)/, "Page help must expose its existing topic text to the shared Guide catalog");
+assert.match(shell, /cfs-ui-v18\.js\?v=CFS-AI-20261226-KB2/,
   "Shared shell must refresh the active CFS UI script");
 
 console.log(`CFS AI + website knowledge: ${cases.length} command cases and ${knowledgeCases.length} knowledge queries passed.`);

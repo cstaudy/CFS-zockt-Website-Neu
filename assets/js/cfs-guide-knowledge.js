@@ -57,6 +57,7 @@ const CFS_GUIDE_KNOWLEDGE = Object.freeze([
   },
   {
     id: "getting-started",
+    helpTopic: "start",
     keys: ["start", "anfang", "beginnen", "loslegen", "erste schritte", "neu anfangen", "bin neu hier"],
     answer: "Für den Start: E-Mail bestätigen, Account mit Passkey oder 2FA absichern, Grundsetup speichern und ein erstes Widget anlegen.",
     source: "/pages/setup.html",
@@ -64,6 +65,7 @@ const CFS_GUIDE_KNOWLEDGE = Object.freeze([
   },
   {
     id: "passkeys",
+    helpTopic: "passkey",
     keys: ["passkey", "webauthn", "windows hello", "sicherheitsschlüssel"],
     answer: "Öffne Account → Sicherheit → Passkeys und füge dort einen Passkey hinzu. Das Konto verlangt beim Hinzufügen eine erneute Anmeldung.",
     source: "/pages/account.html",
@@ -71,6 +73,7 @@ const CFS_GUIDE_KNOWLEDGE = Object.freeze([
   },
   {
     id: "two-factor-authentication",
+    helpTopic: "mfa",
     keys: ["2fa", "totp", "authenticator", "recovery code", "recovery-code"],
     answer: "Unter Account → Sicherheit kannst du eine Authenticator-App einrichten. Recovery-Codes sind Einmalcodes und sollten sicher außerhalb des Browsers gespeichert werden.",
     source: "/pages/account.html",
@@ -78,6 +81,7 @@ const CFS_GUIDE_KNOWLEDGE = Object.freeze([
   },
   {
     id: "first-widget",
+    helpTopic: "widgets",
     keys: ["widget", "follower goal", "overlay"],
     answer: "Für ein erstes Widget brauchst du TikTok nicht. Erstelle im Widget Studio ein einfaches Widget und prüfe zuerst die Vorschau.",
     source: "/pages/widget-studio.html",
@@ -85,6 +89,7 @@ const CFS_GUIDE_KNOWLEDGE = Object.freeze([
   },
   {
     id: "tiktok-optional",
+    helpTopic: "tiktok",
     keys: ["tiktok", "oauth", "live"],
     answer: "TikTok ist optional für den Grundstart. Verbinde es erst, wenn Account, Sicherheit und dein erstes Widget eingerichtet sind.",
     source: "/pages/tiktok.html",
@@ -92,6 +97,7 @@ const CFS_GUIDE_KNOWLEDGE = Object.freeze([
   },
   {
     id: "launcher-purpose",
+    helpTopic: "launcher",
     keys: ["launcher", "desktop", "gerät", "device"],
     answer: "Der CFS Launcher verbindet Desktop-Funktionen mit deinem Account. Für normale Website- und Widget-Funktionen musst du ihn nicht sofort installieren.",
     source: "/pages/launcher.html",
@@ -99,6 +105,7 @@ const CFS_GUIDE_KNOWLEDGE = Object.freeze([
   },
   {
     id: "stream-workflow",
+    helpTopic: "stream",
     keys: ["stream", "szene", "scene"],
     answer: "Baue zuerst Widgets und Szenen. Danach kannst du im Stream Studio Quellen und Ausgabe für deinen Workflow zusammenführen.",
     source: "/pages/stream-studio.html",
@@ -106,6 +113,7 @@ const CFS_GUIDE_KNOWLEDGE = Object.freeze([
   },
   {
     id: "plans",
+    helpTopic: "plans",
     keys: ["plan", "free", "creator", "pro", "preis", "kosten"],
     answer: "Du kannst mit FREE starten. CREATOR und PRO schalten zusätzliche Module frei. Prüfe auf der Planseite, welche Funktionen enthalten sind, bevor du wechselst.",
     source: "/pages/plans.html",
@@ -113,6 +121,7 @@ const CFS_GUIDE_KNOWLEDGE = Object.freeze([
   },
   {
     id: "email-verification",
+    helpTopic: "email",
     keys: ["email", "e-mail", "bestätigen", "verifizierung", "verification"],
     answer: "Fordere auf der Bestätigungsseite einen Link an, prüfe auch Spam/Junk und öffne den neuesten Link. Nach erfolgreicher Bestätigung kannst du dich anmelden.",
     source: "/pages/verify-email.html",
@@ -120,10 +129,51 @@ const CFS_GUIDE_KNOWLEDGE = Object.freeze([
   },
   {
     id: "password-recovery",
+    helpTopic: "password",
     keys: ["passwort", "password", "vergessen", "recovery"],
     answer: "Nutze für ein vergessenes Passwort ausschließlich den offiziellen Recovery-Ablauf. Recovery-Links laufen ab und sollten nicht weitergegeben werden.",
     source: "/pages/forgot-password.html",
     actions: [["Passwort-Recovery", "/pages/forgot-password.html", "primary"]]
+  },
+  {
+    id: "active-sessions",
+    helpTopic: "sessions",
+    keys: ["aktive sitzungen", "sitzungen", "sessions", "unbekannte sitzung"],
+    answer: "Prüfe deine aktiven Login-Sitzungen im Account. Widerrufe unbekannte oder alte Sitzungen; ändere bei Verdacht zusätzlich dein Passwort und prüfe Passkey oder 2FA.",
+    source: "/pages/account.html",
+    actions: [["Sitzungen öffnen", "/pages/account.html#account-sessions", "primary"]]
+  },
+  {
+    id: "data-export",
+    helpTopic: "export",
+    keys: ["datenexport", "daten exportieren", "meine daten herunterladen"],
+    answer: "Der Account-Export enthält accountbezogene Daten, aber keine Passwörter, Passwort-Hashes oder geheimen Schlüssel. Speichere die Exportdatei lokal sicher.",
+    source: "/pages/account.html",
+    actions: [["Datenexport öffnen", "/pages/account.html#account-advanced", "primary"]]
+  },
+  {
+    id: "delete-account",
+    helpTopic: "delete",
+    keys: ["konto löschen", "account löschen", "konto dauerhaft löschen", "account dauerhaft löschen"],
+    answer: "Die Kontolöschung ist endgültig. Prüfe verbundene Dienste und erstelle bei Bedarf vorher einen Datenexport. Der Guide führt die Löschung nicht selbst aus.",
+    source: "/pages/account.html",
+    actions: [["Account-Verwaltung öffnen", "/pages/account.html#account-advanced", "primary"]]
+  },
+  {
+    id: "device-link",
+    helpTopic: "device",
+    keys: ["gerät verbinden", "geraet verbinden", "device code", "gerätecode", "launcher code"],
+    answer: "Der Gerätecode gilt nur für die aktuelle Verbindung. Teile ihn nicht öffentlich und prüfe Gerätename sowie Account, bevor du bestätigst.",
+    source: "/pages/launcher-connect.html",
+    actions: [["Gerät verbinden", "/pages/launcher-connect.html", "primary"]]
+  },
+  {
+    id: "creator-setup",
+    helpTopic: "setup",
+    keys: ["grundsetup", "creator setup", "theme einstellen", "start workflow"],
+    answer: "Im Grundsetup legst du Theme, bevorzugte Widgets und deinen Start-Workflow fest. Feintuning kannst du später vornehmen.",
+    source: "/pages/setup.html",
+    actions: [["Grundsetup öffnen", "/pages/setup.html", "primary"], ["Dashboard", "/pages/dashboard.html", ""]]
   },
   {
     id: "help-center",
@@ -165,11 +215,12 @@ export function findCfsGuideKnowledge(query) {
     item.keys.some(includesPhrase)
   );
   if (!entry) return null;
+  const topic = entry.helpTopic ? globalThis.CFSHelpV6?.getTopic?.(entry.helpTopic) : null;
   return {
     id: entry.id,
-    answer: entry.answer,
+    answer: topic ? [topic.text, ...topic.steps].join(" ") : entry.answer,
     source: entry.source,
-    actions: entry.actions.map(action => [...action])
+    actions: (topic?.actions?.length ? topic.actions : entry.actions).map(action => [...action])
   };
 }
 

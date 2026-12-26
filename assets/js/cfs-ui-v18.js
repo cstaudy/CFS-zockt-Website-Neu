@@ -21,7 +21,7 @@
   const commandEnginePromise = import("/assets/js/cfs-ai-command-engine.js?v=20261226")
     .then(module => module.interpretCfsAiCommand)
     .catch(() => null);
-  const knowledgePromise = import("/assets/js/cfs-guide-knowledge.js?v=20261226-KB1")
+  const knowledgePromise = import("/assets/js/cfs-guide-knowledge.js?v=20261226-KB2")
     .then(module => module.findCfsGuideKnowledge)
     .catch(() => null);
 
