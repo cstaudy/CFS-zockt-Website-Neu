@@ -13,6 +13,8 @@ const registry=[{key:"follower_goal",label:"Follower Goal",description:"Follower
 const MAX_BUNDLE_BYTES=512*1024,MAX_ELEMENTS=24,UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const object=value=>value!==null&&typeof value==="object"&&!Array.isArray(value);
 const designKeys=new Set(designs.map(row=>row.key)),platformKeys=new Set(platforms.map(row=>row.key));
+const cfsLibraryDesignIds=new Set(["abendstudio","blitze","eiskristall","futuristisch","mecha","nachtgarten","pixelhafen","sternenatlas","tuschefluss","flutlichtliga","nebelrevier","chromgasse","drachenhort","orbitkommando","sandkrone","sonnenwinkel","tiefenrausch","frostsignal","klingenhain","nachtkurve","rasterrausch","staubmond","wurzellicht","fliedernacht","perlglanz","salbeiruhe","silberkante","aprikosenglas","graphitgold","kirschseide","mintwelle"]);
+const cfsLibraryColorIds=new Set(["blau","bordeaux","dunkelblau","dunkelgruen","gelb","gold","gruen","kupfer","lavendel","lila","orange","pink","rot","silber","tuerkis","weiss"]);
 function view(row){const data=row.data||{},config=data.config||{};return{id:row.id,name:row.name,design_key:config.design_key||"blitze",platforms:Array.isArray(config.platforms)?config.platforms:["obs"],elements:Array.isArray(config.elements)?config.elements:[],widget_refs:Array.isArray(config.widget_refs)?config.widget_refs:[],settings:config.settings||{},version:row.version||1,created_at:row.created_at,updated_at:row.updated_at};}
 async function account(req){return requireAccount(req);}
 export function validateUniversalBundleConfig(value){
@@ -21,7 +23,11 @@ export function validateUniversalBundleConfig(value){
     new Set(value.platforms).size!==value.platforms.length||value.platforms.some(key=>typeof key!=="string"||!platformKeys.has(key))||
     !Array.isArray(value.elements)||value.elements.length<1||value.elements.length>MAX_ELEMENTS||
     value.widget_refs!==undefined&&(!Array.isArray(value.widget_refs)||value.widget_refs.length>12||new Set(value.widget_refs).size!==value.widget_refs.length||value.widget_refs.some(id=>typeof id!=="string"||!UUID.test(id)))||
-    !object(value.settings)||Buffer.byteLength(JSON.stringify(value),"utf8")>MAX_BUNDLE_BYTES)return null;
+    !object(value.settings)||
+    Boolean(value.settings.cfs_design_id)!==Boolean(value.settings.cfs_design_color)||
+    value.settings.cfs_design_id!==undefined&&value.settings.cfs_design_id!==""&&(typeof value.settings.cfs_design_id!=="string"||!cfsLibraryDesignIds.has(value.settings.cfs_design_id))||
+    value.settings.cfs_design_color!==undefined&&value.settings.cfs_design_color!==""&&(typeof value.settings.cfs_design_color!=="string"||!cfsLibraryColorIds.has(value.settings.cfs_design_color))||
+    Buffer.byteLength(JSON.stringify(value),"utf8")>MAX_BUNDLE_BYTES)return null;
   const ids=new Set();
   for(const element of value.elements){
     if(!object(element)||typeof element.id!=="string"||!/^[A-Za-z0-9_-]{1,100}$/.test(element.id)||ids.has(element.id)||

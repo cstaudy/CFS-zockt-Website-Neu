@@ -74,7 +74,9 @@ try {
       const context = await browser.newContext({ viewport: { width, height: 900 }, deviceScaleFactor: 1 });
       const page = await context.newPage();
       const pageErrors = [];
+      const frameNavigations = [];
       page.on("pageerror", error => pageErrors.push(String(error.message)));
+      page.on("framenavigated", frame => { if (frame === page.mainFrame()) frameNavigations.push(new URL(frame.url()).pathname); });
       const response = await page.goto(`${baseUrl}${path}`, { waitUntil: "domcontentloaded", timeout: 20000 });
       await page.waitForLoadState("load", { timeout: 5000 }).catch(() => {});
       await page.waitForTimeout(120);
@@ -85,7 +87,9 @@ try {
         await menuToggle.click();
         openedMobileMenu = true;
       }
-      const navTargetHeights = await page.locator(".cfs-r23-top .cfs-r14-links a:visible").evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().height));
+      let navTargetHeights;
+      try { navTargetHeights = await page.locator(".cfs-r23-top .cfs-r14-links a:visible").evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().height)); }
+      catch (error) { throw new Error(`${path} at ${width}px navigated during nav-target inspection (${frameNavigations.join(" -> ") || page.url()}): ${error.message}`); }
       if (navTargetHeights.length) {
         assert(navTargetHeights.every(height => height >= 44), `${path} has a public navigation target shorter than 44 CSS pixels at ${width}px: ${navTargetHeights.join(",")}`);
       }

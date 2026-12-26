@@ -1,0 +1,3266 @@
+{
+  "schema": 1,
+  "kind": "cfs-design-library",
+  "source": "Local CFS streaming design collection; 31 designs x 16 provided color variants",
+  "counts": {
+    "designs": 31,
+    "variants": 496
+  },
+  "designs_list": [
+    {
+      "id": "abendstudio",
+      "name": "Abendstudio",
+      "collection": "01-Kollektion",
+      "background": "/assets/img/cfs-design-library/backgrounds/abendstudio.webp",
+      "default_color": "blau",
+      "variants": [
+        {
+          "id": "blau",
+          "name": "Blau",
+          "accent": "#28b7ff",
+          "preview": "/assets/img/cfs-design-library/previews/abendstudio/blau.jpg"
+        },
+        {
+          "id": "bordeaux",
+          "name": "Bordeaux",
+          "accent": "#bc607a",
+          "preview": "/assets/img/cfs-design-library/previews/abendstudio/bordeaux.jpg"
+        },
+        {
+          "id": "dunkelblau",
+          "name": "Dunkelblau",
+          "accent": "#6484d9",
+          "preview": "/assets/img/cfs-design-library/previews/abendstudio/dunkelblau.jpg"
+        },
+        {
+          "id": "dunkelgruen",
+          "name": "Dunkelgruen",
+          "accent": "#4b9b78",
+          "preview": "/assets/img/cfs-design-library/previews/abendstudio/dunkelgruen.jpg"
+        },
+        {
+          "id": "gelb",
+          "name": "Gelb",
+          "accent": "#f5d94f",
+          "preview": "/assets/img/cfs-design-library/previews/abendstudio/gelb.jpg"
+        },
+        {
+          "id": "gold",
+          "name": "Gold",
+          "accent": "#d9b44a",
+          "preview": "/assets/img/cfs-design-library/previews/abendstudio/gold.jpg"
+        },
+        {
+          "id": "gruen",
+          "name": "Gruen",
+          "accent": "#46e68b",
+          "preview": "/assets/img/cfs-design-library/previews/abendstudio/gruen.jpg"
+        },
+        {
+          "id": "kupfer",
+          "name": "Kupfer",
+          "accent": "#d58b60",
+          "preview": "/assets/img/cfs-design-library/previews/abendstudio/kupfer.jpg"
+        },
+        {
+          "id": "lavendel",
+          "name": "Lavendel",
+          "accent": "#c6b5f2",
+          "preview": "/assets/img/cfs-design-library/previews/abendstudio/lavendel.jpg"
+        },
+        {
+          "id": "lila",
+          "name": "Lila",
+          "accent": "#b881ff",
+          "preview": "/assets/img/cfs-design-library/previews/abendstudio/lila.jpg"
+        },
+        {
+          "id": "orange",
+          "name": "Orange",
+          "accent": "#ff9a3c",
+          "preview": "/assets/img/cfs-design-library/previews/abendstudio/orange.jpg"
+        },
+        {
+          "id": "pink",
+          "name": "Pink",
+          "accent": "#ff71ba",
+          "preview": "/assets/img/cfs-design-library/previews/abendstudio/pink.jpg"
+        },
+        {
+          "id": "rot",
+          "name": "Rot",
+          "accent": "#ff4658",
+          "preview": "/assets/img/cfs-design-library/previews/abendstudio/rot.jpg"
+        },
+        {
+          "id": "silber",
+          "name": "Silber",
+          "accent": "#b8c2cc",
+          "preview": "/assets/img/cfs-design-library/previews/abendstudio/silber.jpg"
+        },
+        {
+          "id": "tuerkis",
+          "name": "Tuerkis",
+          "accent": "#37e0d0",
+          "preview": "/assets/img/cfs-design-library/previews/abendstudio/tuerkis.jpg"
+        },
+        {
+          "id": "weiss",
+          "name": "Weiss",
+          "accent": "#f5f7fa",
+          "preview": "/assets/img/cfs-design-library/previews/abendstudio/weiss.jpg"
+        }
+      ]
+    },
+    {
+      "id": "blitze",
+      "name": "Blitze",
+      "collection": "01-Kollektion",
+      "background": "/assets/img/cfs-design-library/backgrounds/blitze.webp",
+      "default_color": "blau",
+      "variants": [
+        {
+          "id": "blau",
+          "name": "Blau",
+          "accent": "#28b7ff",
+          "preview": "/assets/img/cfs-design-library/previews/blitze/blau.jpg"
+        },
+        {
+          "id": "bordeaux",
+          "name": "Bordeaux",
+          "accent": "#bc607a",
+          "preview": "/assets/img/cfs-design-library/previews/blitze/bordeaux.jpg"
+        },
+        {
+          "id": "dunkelblau",
+          "name": "Dunkelblau",
+          "accent": "#6484d9",
+          "preview": "/assets/img/cfs-design-library/previews/blitze/dunkelblau.jpg"
+        },
+        {
+          "id": "dunkelgruen",
+          "name": "Dunkelgruen",
+          "accent": "#4b9b78",
+          "preview": "/assets/img/cfs-design-library/previews/blitze/dunkelgruen.jpg"
+        },
+        {
+          "id": "gelb",
+          "name": "Gelb",
+          "accent": "#f5d94f",
+          "preview": "/assets/img/cfs-design-library/previews/blitze/gelb.jpg"
+        },
+        {
+          "id": "gold",
+          "name": "Gold",
+          "accent": "#d9b44a",
+          "preview": "/assets/img/cfs-design-library/previews/blitze/gold.jpg"
+        },
+        {
+          "id": "gruen",
+          "name": "Gruen",
+          "accent": "#46e68b",
+          "preview": "/assets/img/cfs-design-library/previews/blitze/gruen.jpg"
+        },
+        {
+          "id": "kupfer",
+          "name": "Kupfer",
+          "accent": "#d58b60",
+          "preview": "/assets/img/cfs-design-library/previews/blitze/kupfer.jpg"
+        },
+        {
+          "id": "lavendel",
+          "name": "Lavendel",
+          "accent": "#c6b5f2",
+          "preview": "/assets/img/cfs-design-library/previews/blitze/lavendel.jpg"
+        },
+        {
+          "id": "lila",
+          "name": "Lila",
+          "accent": "#b881ff",
+          "preview": "/assets/img/cfs-design-library/previews/blitze/lila.jpg"
+        },
+        {
+          "id": "orange",
+          "name": "Orange",
+          "accent": "#ff9a3c",
+          "preview": "/assets/img/cfs-design-library/previews/blitze/orange.jpg"
+        },
+        {
+          "id": "pink",
+          "name": "Pink",
+          "accent": "#ff71ba",
+          "preview": "/assets/img/cfs-design-library/previews/blitze/pink.jpg"
+        },
+        {
+          "id": "rot",
+          "name": "Rot",
+          "accent": "#ff4658",
+          "preview": "/assets/img/cfs-design-library/previews/blitze/rot.jpg"
+        },
+        {
+          "id": "silber",
+          "name": "Silber",
+          "accent": "#b8c2cc",
+          "preview": "/assets/img/cfs-design-library/previews/blitze/silber.jpg"
+        },
+        {
+          "id": "tuerkis",
+          "name": "Tuerkis",
+          "accent": "#37e0d0",
+          "preview": "/assets/img/cfs-design-library/previews/blitze/tuerkis.jpg"
+        },
+        {
+          "id": "weiss",
+          "name": "Weiss",
+          "accent": "#f5f7fa",
+          "preview": "/assets/img/cfs-design-library/previews/blitze/weiss.jpg"
+        }
+      ]
+    },
+    {
+      "id": "eiskristall",
+      "name": "Eiskristall",
+      "collection": "01-Kollektion",
+      "background": "/assets/img/cfs-design-library/backgrounds/eiskristall.webp",
+      "default_color": "blau",
+      "variants": [
+        {
+          "id": "blau",
+          "name": "Blau",
+          "accent": "#28b7ff",
+          "preview": "/assets/img/cfs-design-library/previews/eiskristall/blau.jpg"
+        },
+        {
+          "id": "bordeaux",
+          "name": "Bordeaux",
+          "accent": "#bc607a",
+          "preview": "/assets/img/cfs-design-library/previews/eiskristall/bordeaux.jpg"
+        },
+        {
+          "id": "dunkelblau",
+          "name": "Dunkelblau",
+          "accent": "#6484d9",
+          "preview": "/assets/img/cfs-design-library/previews/eiskristall/dunkelblau.jpg"
+        },
+        {
+          "id": "dunkelgruen",
+          "name": "Dunkelgruen",
+          "accent": "#4b9b78",
+          "preview": "/assets/img/cfs-design-library/previews/eiskristall/dunkelgruen.jpg"
+        },
+        {
+          "id": "gelb",
+          "name": "Gelb",
+          "accent": "#f5d94f",
+          "preview": "/assets/img/cfs-design-library/previews/eiskristall/gelb.jpg"
+        },
+        {
+          "id": "gold",
+          "name": "Gold",
+          "accent": "#d9b44a",
+          "preview": "/assets/img/cfs-design-library/previews/eiskristall/gold.jpg"
+        },
+        {
+          "id": "gruen",
+          "name": "Gruen",
+          "accent": "#46e68b",
+          "preview": "/assets/img/cfs-design-library/previews/eiskristall/gruen.jpg"
+        },
+        {
+          "id": "kupfer",
+          "name": "Kupfer",
+          "accent": "#d58b60",
+          "preview": "/assets/img/cfs-design-library/previews/eiskristall/kupfer.jpg"
+        },
+        {
+          "id": "lavendel",
+          "name": "Lavendel",
+          "accent": "#c6b5f2",
+          "preview": "/assets/img/cfs-design-library/previews/eiskristall/lavendel.jpg"
+        },
+        {
+          "id": "lila",
+          "name": "Lila",
+          "accent": "#b881ff",
+          "preview": "/assets/img/cfs-design-library/previews/eiskristall/lila.jpg"
+        },
+        {
+          "id": "orange",
+          "name": "Orange",
+          "accent": "#ff9a3c",
+          "preview": "/assets/img/cfs-design-library/previews/eiskristall/orange.jpg"
+        },
+        {
+          "id": "pink",
+          "name": "Pink",
+          "accent": "#ff71ba",
+          "preview": "/assets/img/cfs-design-library/previews/eiskristall/pink.jpg"
+        },
+        {
+          "id": "rot",
+          "name": "Rot",
+          "accent": "#ff4658",
+          "preview": "/assets/img/cfs-design-library/previews/eiskristall/rot.jpg"
+        },
+        {
+          "id": "silber",
+          "name": "Silber",
+          "accent": "#b8c2cc",
+          "preview": "/assets/img/cfs-design-library/previews/eiskristall/silber.jpg"
+        },
+        {
+          "id": "tuerkis",
+          "name": "Tuerkis",
+          "accent": "#37e0d0",
+          "preview": "/assets/img/cfs-design-library/previews/eiskristall/tuerkis.jpg"
+        },
+        {
+          "id": "weiss",
+          "name": "Weiss",
+          "accent": "#f5f7fa",
+          "preview": "/assets/img/cfs-design-library/previews/eiskristall/weiss.jpg"
+        }
+      ]
+    },
+    {
+      "id": "futuristisch",
+      "name": "Futuristisch",
+      "collection": "01-Kollektion",
+      "background": "/assets/img/cfs-design-library/backgrounds/futuristisch.webp",
+      "default_color": "blau",
+      "variants": [
+        {
+          "id": "blau",
+          "name": "Blau",
+          "accent": "#28b7ff",
+          "preview": "/assets/img/cfs-design-library/previews/futuristisch/blau.jpg"
+        },
+        {
+          "id": "bordeaux",
+          "name": "Bordeaux",
+          "accent": "#bc607a",
+          "preview": "/assets/img/cfs-design-library/previews/futuristisch/bordeaux.jpg"
+        },
+        {
+          "id": "dunkelblau",
+          "name": "Dunkelblau",
+          "accent": "#6484d9",
+          "preview": "/assets/img/cfs-design-library/previews/futuristisch/dunkelblau.jpg"
+        },
+        {
+          "id": "dunkelgruen",
+          "name": "Dunkelgruen",
+          "accent": "#4b9b78",
+          "preview": "/assets/img/cfs-design-library/previews/futuristisch/dunkelgruen.jpg"
+        },
+        {
+          "id": "gelb",
+          "name": "Gelb",
+          "accent": "#f5d94f",
+          "preview": "/assets/img/cfs-design-library/previews/futuristisch/gelb.jpg"
+        },
+        {
+          "id": "gold",
+          "name": "Gold",
+          "accent": "#d9b44a",
+          "preview": "/assets/img/cfs-design-library/previews/futuristisch/gold.jpg"
+        },
+        {
+          "id": "gruen",
+          "name": "Gruen",
+          "accent": "#46e68b",
+          "preview": "/assets/img/cfs-design-library/previews/futuristisch/gruen.jpg"
+        },
+        {
+          "id": "kupfer",
+          "name": "Kupfer",
+          "accent": "#d58b60",
+          "preview": "/assets/img/cfs-design-library/previews/futuristisch/kupfer.jpg"
+        },
+        {
+          "id": "lavendel",
+          "name": "Lavendel",
+          "accent": "#c6b5f2",
+          "preview": "/assets/img/cfs-design-library/previews/futuristisch/lavendel.jpg"
+        },
+        {
+          "id": "lila",
+          "name": "Lila",
+          "accent": "#b881ff",
+          "preview": "/assets/img/cfs-design-library/previews/futuristisch/lila.jpg"
+        },
+        {
+          "id": "orange",
+          "name": "Orange",
+          "accent": "#ff9a3c",
+          "preview": "/assets/img/cfs-design-library/previews/futuristisch/orange.jpg"
+        },
+        {
+          "id": "pink",
+          "name": "Pink",
+          "accent": "#ff71ba",
+          "preview": "/assets/img/cfs-design-library/previews/futuristisch/pink.jpg"
+        },
+        {
+          "id": "rot",
+          "name": "Rot",
+          "accent": "#ff4658",
+          "preview": "/assets/img/cfs-design-library/previews/futuristisch/rot.jpg"
+        },
+        {
+          "id": "silber",
+          "name": "Silber",
+          "accent": "#b8c2cc",
+          "preview": "/assets/img/cfs-design-library/previews/futuristisch/silber.jpg"
+        },
+        {
+          "id": "tuerkis",
+          "name": "Tuerkis",
+          "accent": "#37e0d0",
+          "preview": "/assets/img/cfs-design-library/previews/futuristisch/tuerkis.jpg"
+        },
+        {
+          "id": "weiss",
+          "name": "Weiss",
+          "accent": "#f5f7fa",
+          "preview": "/assets/img/cfs-design-library/previews/futuristisch/weiss.jpg"
+        }
+      ]
+    },
+    {
+      "id": "mecha",
+      "name": "Mecha",
+      "collection": "01-Kollektion",
+      "background": "/assets/img/cfs-design-library/backgrounds/mecha.webp",
+      "default_color": "blau",
+      "variants": [
+        {
+          "id": "blau",
+          "name": "Blau",
+          "accent": "#28b7ff",
+          "preview": "/assets/img/cfs-design-library/previews/mecha/blau.jpg"
+        },
+        {
+          "id": "bordeaux",
+          "name": "Bordeaux",
+          "accent": "#bc607a",
+          "preview": "/assets/img/cfs-design-library/previews/mecha/bordeaux.jpg"
+        },
+        {
+          "id": "dunkelblau",
+          "name": "Dunkelblau",
+          "accent": "#6484d9",
+          "preview": "/assets/img/cfs-design-library/previews/mecha/dunkelblau.jpg"
+        },
+        {
+          "id": "dunkelgruen",
+          "name": "Dunkelgruen",
+          "accent": "#4b9b78",
+          "preview": "/assets/img/cfs-design-library/previews/mecha/dunkelgruen.jpg"
+        },
+        {
+          "id": "gelb",
+          "name": "Gelb",
+          "accent": "#f5d94f",
+          "preview": "/assets/img/cfs-design-library/previews/mecha/gelb.jpg"
+        },
+        {
+          "id": "gold",
+          "name": "Gold",
+          "accent": "#d9b44a",
+          "preview": "/assets/img/cfs-design-library/previews/mecha/gold.jpg"
+        },
+        {
+          "id": "gruen",
+          "name": "Gruen",
+          "accent": "#46e68b",
+          "preview": "/assets/img/cfs-design-library/previews/mecha/gruen.jpg"
+        },
+        {
+          "id": "kupfer",
+          "name": "Kupfer",
+          "accent": "#d58b60",
+          "preview": "/assets/img/cfs-design-library/previews/mecha/kupfer.jpg"
+        },
+        {
+          "id": "lavendel",
+          "name": "Lavendel",
+          "accent": "#c6b5f2",
+          "preview": "/assets/img/cfs-design-library/previews/mecha/lavendel.jpg"
+        },
+        {
+          "id": "lila",
+          "name": "Lila",
+          "accent": "#b881ff",
+          "preview": "/assets/img/cfs-design-library/previews/mecha/lila.jpg"
+        },
+        {
+          "id": "orange",
+          "name": "Orange",
+          "accent": "#ff9a3c",
+          "preview": "/assets/img/cfs-design-library/previews/mecha/orange.jpg"
+        },
+        {
+          "id": "pink",
+          "name": "Pink",
+          "accent": "#ff71ba",
+          "preview": "/assets/img/cfs-design-library/previews/mecha/pink.jpg"
+        },
+        {
+          "id": "rot",
+          "name": "Rot",
+          "accent": "#ff4658",
+          "preview": "/assets/img/cfs-design-library/previews/mecha/rot.jpg"
+        },
+        {
+          "id": "silber",
+          "name": "Silber",
+          "accent": "#b8c2cc",
+          "preview": "/assets/img/cfs-design-library/previews/mecha/silber.jpg"
+        },
+        {
+          "id": "tuerkis",
+          "name": "Tuerkis",
+          "accent": "#37e0d0",
+          "preview": "/assets/img/cfs-design-library/previews/mecha/tuerkis.jpg"
+        },
+        {
+          "id": "weiss",
+          "name": "Weiss",
+          "accent": "#f5f7fa",
+          "preview": "/assets/img/cfs-design-library/previews/mecha/weiss.jpg"
+        }
+      ]
+    },
+    {
+      "id": "nachtgarten",
+      "name": "Nachtgarten",
+      "collection": "01-Kollektion",
+      "background": "/assets/img/cfs-design-library/backgrounds/nachtgarten.webp",
+      "default_color": "blau",
+      "variants": [
+        {
+          "id": "blau",
+          "name": "Blau",
+          "accent": "#28b7ff",
+          "preview": "/assets/img/cfs-design-library/previews/nachtgarten/blau.jpg"
+        },
+        {
+          "id": "bordeaux",
+          "name": "Bordeaux",
+          "accent": "#bc607a",
+          "preview": "/assets/img/cfs-design-library/previews/nachtgarten/bordeaux.jpg"
+        },
+        {
+          "id": "dunkelblau",
+          "name": "Dunkelblau",
+          "accent": "#6484d9",
+          "preview": "/assets/img/cfs-design-library/previews/nachtgarten/dunkelblau.jpg"
+        },
+        {
+          "id": "dunkelgruen",
+          "name": "Dunkelgruen",
+          "accent": "#4b9b78",
+          "preview": "/assets/img/cfs-design-library/previews/nachtgarten/dunkelgruen.jpg"
+        },
+        {
+          "id": "gelb",
+          "name": "Gelb",
+          "accent": "#f5d94f",
+          "preview": "/assets/img/cfs-design-library/previews/nachtgarten/gelb.jpg"
+        },
+        {
+          "id": "gold",
+          "name": "Gold",
+          "accent": "#d9b44a",
+          "preview": "/assets/img/cfs-design-library/previews/nachtgarten/gold.jpg"
+        },
+        {
+          "id": "gruen",
+          "name": "Gruen",
+          "accent": "#46e68b",
+          "preview": "/assets/img/cfs-design-library/previews/nachtgarten/gruen.jpg"
+        },
+        {
+          "id": "kupfer",
+          "name": "Kupfer",
+          "accent": "#d58b60",
+          "preview": "/assets/img/cfs-design-library/previews/nachtgarten/kupfer.jpg"
+        },
+        {
+          "id": "lavendel",
+          "name": "Lavendel",
+          "accent": "#c6b5f2",
+          "preview": "/assets/img/cfs-design-library/previews/nachtgarten/lavendel.jpg"
+        },
+        {
+          "id": "lila",
+          "name": "Lila",
+          "accent": "#b881ff",
+          "preview": "/assets/img/cfs-design-library/previews/nachtgarten/lila.jpg"
+        },
+        {
+          "id": "orange",
+          "name": "Orange",
+          "accent": "#ff9a3c",
+          "preview": "/assets/img/cfs-design-library/previews/nachtgarten/orange.jpg"
+        },
+        {
+          "id": "pink",
+          "name": "Pink",
+          "accent": "#ff71ba",
+          "preview": "/assets/img/cfs-design-library/previews/nachtgarten/pink.jpg"
+        },
+        {
+          "id": "rot",
+          "name": "Rot",
+          "accent": "#ff4658",
+          "preview": "/assets/img/cfs-design-library/previews/nachtgarten/rot.jpg"
+        },
+        {
+          "id": "silber",
+          "name": "Silber",
+          "accent": "#b8c2cc",
+          "preview": "/assets/img/cfs-design-library/previews/nachtgarten/silber.jpg"
+        },
+        {
+          "id": "tuerkis",
+          "name": "Tuerkis",
+          "accent": "#37e0d0",
+          "preview": "/assets/img/cfs-design-library/previews/nachtgarten/tuerkis.jpg"
+        },
+        {
+          "id": "weiss",
+          "name": "Weiss",
+          "accent": "#f5f7fa",
+          "preview": "/assets/img/cfs-design-library/previews/nachtgarten/weiss.jpg"
+        }
+      ]
+    },
+    {
+      "id": "pixelhafen",
+      "name": "Pixelhafen",
+      "collection": "01-Kollektion",
+      "background": "/assets/img/cfs-design-library/backgrounds/pixelhafen.webp",
+      "default_color": "blau",
+      "variants": [
+        {
+          "id": "blau",
+          "name": "Blau",
+          "accent": "#28b7ff",
+          "preview": "/assets/img/cfs-design-library/previews/pixelhafen/blau.jpg"
+        },
+        {
+          "id": "bordeaux",
+          "name": "Bordeaux",
+          "accent": "#bc607a",
+          "preview": "/assets/img/cfs-design-library/previews/pixelhafen/bordeaux.jpg"
+        },
+        {
+          "id": "dunkelblau",
+          "name": "Dunkelblau",
+          "accent": "#6484d9",
+          "preview": "/assets/img/cfs-design-library/previews/pixelhafen/dunkelblau.jpg"
+        },
+        {
+          "id": "dunkelgruen",
+          "name": "Dunkelgruen",
+          "accent": "#4b9b78",
+          "preview": "/assets/img/cfs-design-library/previews/pixelhafen/dunkelgruen.jpg"
+        },
+        {
+          "id": "gelb",
+          "name": "Gelb",
+          "accent": "#f5d94f",
+          "preview": "/assets/img/cfs-design-library/previews/pixelhafen/gelb.jpg"
+        },
+        {
+          "id": "gold",
+          "name": "Gold",
+          "accent": "#d9b44a",
+          "preview": "/assets/img/cfs-design-library/previews/pixelhafen/gold.jpg"
+        },
+        {
+          "id": "gruen",
+          "name": "Gruen",
+          "accent": "#46e68b",
+          "preview": "/assets/img/cfs-design-library/previews/pixelhafen/gruen.jpg"
+        },
+        {
+          "id": "kupfer",
+          "name": "Kupfer",
+          "accent": "#d58b60",
+          "preview": "/assets/img/cfs-design-library/previews/pixelhafen/kupfer.jpg"
+        },
+        {
+          "id": "lavendel",
+          "name": "Lavendel",
+          "accent": "#c6b5f2",
+          "preview": "/assets/img/cfs-design-library/previews/pixelhafen/lavendel.jpg"
+        },
+        {
+          "id": "lila",
+          "name": "Lila",
+          "accent": "#b881ff",
+          "preview": "/assets/img/cfs-design-library/previews/pixelhafen/lila.jpg"
+        },
+        {
+          "id": "orange",
+          "name": "Orange",
+          "accent": "#ff9a3c",
+          "preview": "/assets/img/cfs-design-library/previews/pixelhafen/orange.jpg"
+        },
+        {
+          "id": "pink",
+          "name": "Pink",
+          "accent": "#ff71ba",
+          "preview": "/assets/img/cfs-design-library/previews/pixelhafen/pink.jpg"
+        },
+        {
+          "id": "rot",
+          "name": "Rot",
+          "accent": "#ff4658",
+          "preview": "/assets/img/cfs-design-library/previews/pixelhafen/rot.jpg"
+        },
+        {
+          "id": "silber",
+          "name": "Silber",
+          "accent": "#b8c2cc",
+          "preview": "/assets/img/cfs-design-library/previews/pixelhafen/silber.jpg"
+        },
+        {
+          "id": "tuerkis",
+          "name": "Tuerkis",
+          "accent": "#37e0d0",
+          "preview": "/assets/img/cfs-design-library/previews/pixelhafen/tuerkis.jpg"
+        },
+        {
+          "id": "weiss",
+          "name": "Weiss",
+          "accent": "#f5f7fa",
+          "preview": "/assets/img/cfs-design-library/previews/pixelhafen/weiss.jpg"
+        }
+      ]
+    },
+    {
+      "id": "sternenatlas",
+      "name": "Sternenatlas",
+      "collection": "01-Kollektion",
+      "background": "/assets/img/cfs-design-library/backgrounds/sternenatlas.webp",
+      "default_color": "blau",
+      "variants": [
+        {
+          "id": "blau",
+          "name": "Blau",
+          "accent": "#28b7ff",
+          "preview": "/assets/img/cfs-design-library/previews/sternenatlas/blau.jpg"
+        },
+        {
+          "id": "bordeaux",
+          "name": "Bordeaux",
+          "accent": "#bc607a",
+          "preview": "/assets/img/cfs-design-library/previews/sternenatlas/bordeaux.jpg"
+        },
+        {
+          "id": "dunkelblau",
+          "name": "Dunkelblau",
+          "accent": "#6484d9",
+          "preview": "/assets/img/cfs-design-library/previews/sternenatlas/dunkelblau.jpg"
+        },
+        {
+          "id": "dunkelgruen",
+          "name": "Dunkelgruen",
+          "accent": "#4b9b78",
+          "preview": "/assets/img/cfs-design-library/previews/sternenatlas/dunkelgruen.jpg"
+        },
+        {
+          "id": "gelb",
+          "name": "Gelb",
+          "accent": "#f5d94f",
+          "preview": "/assets/img/cfs-design-library/previews/sternenatlas/gelb.jpg"
+        },
+        {
+          "id": "gold",
+          "name": "Gold",
+          "accent": "#d9b44a",
+          "preview": "/assets/img/cfs-design-library/previews/sternenatlas/gold.jpg"
+        },
+        {
+          "id": "gruen",
+          "name": "Gruen",
+          "accent": "#46e68b",
+          "preview": "/assets/img/cfs-design-library/previews/sternenatlas/gruen.jpg"
+        },
+        {
+          "id": "kupfer",
+          "name": "Kupfer",
+          "accent": "#d58b60",
+          "preview": "/assets/img/cfs-design-library/previews/sternenatlas/kupfer.jpg"
+        },
+        {
+          "id": "lavendel",
+          "name": "Lavendel",
+          "accent": "#c6b5f2",
+          "preview": "/assets/img/cfs-design-library/previews/sternenatlas/lavendel.jpg"
+        },
+        {
+          "id": "lila",
+          "name": "Lila",
+          "accent": "#b881ff",
+          "preview": "/assets/img/cfs-design-library/previews/sternenatlas/lila.jpg"
+        },
+        {
+          "id": "orange",
+          "name": "Orange",
+          "accent": "#ff9a3c",
+          "preview": "/assets/img/cfs-design-library/previews/sternenatlas/orange.jpg"
+        },
+        {
+          "id": "pink",
+          "name": "Pink",
+          "accent": "#ff71ba",
+          "preview": "/assets/img/cfs-design-library/previews/sternenatlas/pink.jpg"
+        },
+        {
+          "id": "rot",
+          "name": "Rot",
+          "accent": "#ff4658",
+          "preview": "/assets/img/cfs-design-library/previews/sternenatlas/rot.jpg"
+        },
+        {
+          "id": "silber",
+          "name": "Silber",
+          "accent": "#b8c2cc",
+          "preview": "/assets/img/cfs-design-library/previews/sternenatlas/silber.jpg"
+        },
+        {
+          "id": "tuerkis",
+          "name": "Tuerkis",
+          "accent": "#37e0d0",
+          "preview": "/assets/img/cfs-design-library/previews/sternenatlas/tuerkis.jpg"
+        },
+        {
+          "id": "weiss",
+          "name": "Weiss",
+          "accent": "#f5f7fa",
+          "preview": "/assets/img/cfs-design-library/previews/sternenatlas/weiss.jpg"
+        }
+      ]
+    },
+    {
+      "id": "tuschefluss",
+      "name": "Tuschefluss",
+      "collection": "01-Kollektion",
+      "background": "/assets/img/cfs-design-library/backgrounds/tuschefluss.webp",
+      "default_color": "blau",
+      "variants": [
+        {
+          "id": "blau",
+          "name": "Blau",
+          "accent": "#28b7ff",
+          "preview": "/assets/img/cfs-design-library/previews/tuschefluss/blau.jpg"
+        },
+        {
+          "id": "bordeaux",
+          "name": "Bordeaux",
+          "accent": "#bc607a",
+          "preview": "/assets/img/cfs-design-library/previews/tuschefluss/bordeaux.jpg"
+        },
+        {
+          "id": "dunkelblau",
+          "name": "Dunkelblau",
+          "accent": "#6484d9",
+          "preview": "/assets/img/cfs-design-library/previews/tuschefluss/dunkelblau.jpg"
+        },
+        {
+          "id": "dunkelgruen",
+          "name": "Dunkelgruen",
+          "accent": "#4b9b78",
+          "preview": "/assets/img/cfs-design-library/previews/tuschefluss/dunkelgruen.jpg"
+        },
+        {
+          "id": "gelb",
+          "name": "Gelb",
+          "accent": "#f5d94f",
+          "preview": "/assets/img/cfs-design-library/previews/tuschefluss/gelb.jpg"
+        },
+        {
+          "id": "gold",
+          "name": "Gold",
+          "accent": "#d9b44a",
+          "preview": "/assets/img/cfs-design-library/previews/tuschefluss/gold.jpg"
+        },
+        {
+          "id": "gruen",
+          "name": "Gruen",
+          "accent": "#46e68b",
+          "preview": "/assets/img/cfs-design-library/previews/tuschefluss/gruen.jpg"
+        },
+        {
+          "id": "kupfer",
+          "name": "Kupfer",
+          "accent": "#d58b60",
+          "preview": "/assets/img/cfs-design-library/previews/tuschefluss/kupfer.jpg"
+        },
+        {
+          "id": "lavendel",
+          "name": "Lavendel",
+          "accent": "#c6b5f2",
+          "preview": "/assets/img/cfs-design-library/previews/tuschefluss/lavendel.jpg"
+        },
+        {
+          "id": "lila",
+          "name": "Lila",
+          "accent": "#b881ff",
+          "preview": "/assets/img/cfs-design-library/previews/tuschefluss/lila.jpg"
+        },
+        {
+          "id": "orange",
+          "name": "Orange",
+          "accent": "#ff9a3c",
+          "preview": "/assets/img/cfs-design-library/previews/tuschefluss/orange.jpg"
+        },
+        {
+          "id": "pink",
+          "name": "Pink",
+          "accent": "#ff71ba",
+          "preview": "/assets/img/cfs-design-library/previews/tuschefluss/pink.jpg"
+        },
+        {
+          "id": "rot",
+          "name": "Rot",
+          "accent": "#ff4658",
+          "preview": "/assets/img/cfs-design-library/previews/tuschefluss/rot.jpg"
+        },
+        {
+          "id": "silber",
+          "name": "Silber",
+          "accent": "#b8c2cc",
+          "preview": "/assets/img/cfs-design-library/previews/tuschefluss/silber.jpg"
+        },
+        {
+          "id": "tuerkis",
+          "name": "Tuerkis",
+          "accent": "#37e0d0",
+          "preview": "/assets/img/cfs-design-library/previews/tuschefluss/tuerkis.jpg"
+        },
+        {
+          "id": "weiss",
+          "name": "Weiss",
+          "accent": "#f5f7fa",
+          "preview": "/assets/img/cfs-design-library/previews/tuschefluss/weiss.jpg"
+        }
+      ]
+    },
+    {
+      "id": "flutlichtliga",
+      "name": "Flutlichtliga",
+      "collection": "02-Sport-Horror",
+      "background": "/assets/img/cfs-design-library/backgrounds/flutlichtliga.webp",
+      "default_color": "blau",
+      "variants": [
+        {
+          "id": "blau",
+          "name": "Blau",
+          "accent": "#28b7ff",
+          "preview": "/assets/img/cfs-design-library/previews/flutlichtliga/blau.jpg"
+        },
+        {
+          "id": "bordeaux",
+          "name": "Bordeaux",
+          "accent": "#bc607a",
+          "preview": "/assets/img/cfs-design-library/previews/flutlichtliga/bordeaux.jpg"
+        },
+        {
+          "id": "dunkelblau",
+          "name": "Dunkelblau",
+          "accent": "#6484d9",
+          "preview": "/assets/img/cfs-design-library/previews/flutlichtliga/dunkelblau.jpg"
+        },
+        {
+          "id": "dunkelgruen",
+          "name": "Dunkelgruen",
+          "accent": "#4b9b78",
+          "preview": "/assets/img/cfs-design-library/previews/flutlichtliga/dunkelgruen.jpg"
+        },
+        {
+          "id": "gelb",
+          "name": "Gelb",
+          "accent": "#f5d94f",
+          "preview": "/assets/img/cfs-design-library/previews/flutlichtliga/gelb.jpg"
+        },
+        {
+          "id": "gold",
+          "name": "Gold",
+          "accent": "#d9b44a",
+          "preview": "/assets/img/cfs-design-library/previews/flutlichtliga/gold.jpg"
+        },
+        {
+          "id": "gruen",
+          "name": "Gruen",
+          "accent": "#46e68b",
+          "preview": "/assets/img/cfs-design-library/previews/flutlichtliga/gruen.jpg"
+        },
+        {
+          "id": "kupfer",
+          "name": "Kupfer",
+          "accent": "#d58b60",
+          "preview": "/assets/img/cfs-design-library/previews/flutlichtliga/kupfer.jpg"
+        },
+        {
+          "id": "lavendel",
+          "name": "Lavendel",
+          "accent": "#c6b5f2",
+          "preview": "/assets/img/cfs-design-library/previews/flutlichtliga/lavendel.jpg"
+        },
+        {
+          "id": "lila",
+          "name": "Lila",
+          "accent": "#b881ff",
+          "preview": "/assets/img/cfs-design-library/previews/flutlichtliga/lila.jpg"
+        },
+        {
+          "id": "orange",
+          "name": "Orange",
+          "accent": "#ff9a3c",
+          "preview": "/assets/img/cfs-design-library/previews/flutlichtliga/orange.jpg"
+        },
+        {
+          "id": "pink",
+          "name": "Pink",
+          "accent": "#ff71ba",
+          "preview": "/assets/img/cfs-design-library/previews/flutlichtliga/pink.jpg"
+        },
+        {
+          "id": "rot",
+          "name": "Rot",
+          "accent": "#ff4658",
+          "preview": "/assets/img/cfs-design-library/previews/flutlichtliga/rot.jpg"
+        },
+        {
+          "id": "silber",
+          "name": "Silber",
+          "accent": "#b8c2cc",
+          "preview": "/assets/img/cfs-design-library/previews/flutlichtliga/silber.jpg"
+        },
+        {
+          "id": "tuerkis",
+          "name": "Tuerkis",
+          "accent": "#37e0d0",
+          "preview": "/assets/img/cfs-design-library/previews/flutlichtliga/tuerkis.jpg"
+        },
+        {
+          "id": "weiss",
+          "name": "Weiss",
+          "accent": "#f5f7fa",
+          "preview": "/assets/img/cfs-design-library/previews/flutlichtliga/weiss.jpg"
+        }
+      ]
+    },
+    {
+      "id": "nebelrevier",
+      "name": "Nebelrevier",
+      "collection": "02-Sport-Horror",
+      "background": "/assets/img/cfs-design-library/backgrounds/nebelrevier.webp",
+      "default_color": "blau",
+      "variants": [
+        {
+          "id": "blau",
+          "name": "Blau",
+          "accent": "#28b7ff",
+          "preview": "/assets/img/cfs-design-library/previews/nebelrevier/blau.jpg"
+        },
+        {
+          "id": "bordeaux",
+          "name": "Bordeaux",
+          "accent": "#bc607a",
+          "preview": "/assets/img/cfs-design-library/previews/nebelrevier/bordeaux.jpg"
+        },
+        {
+          "id": "dunkelblau",
+          "name": "Dunkelblau",
+          "accent": "#6484d9",
+          "preview": "/assets/img/cfs-design-library/previews/nebelrevier/dunkelblau.jpg"
+        },
+        {
+          "id": "dunkelgruen",
+          "name": "Dunkelgruen",
+          "accent": "#4b9b78",
+          "preview": "/assets/img/cfs-design-library/previews/nebelrevier/dunkelgruen.jpg"
+        },
+        {
+          "id": "gelb",
+          "name": "Gelb",
+          "accent": "#f5d94f",
+          "preview": "/assets/img/cfs-design-library/previews/nebelrevier/gelb.jpg"
+        },
+        {
+          "id": "gold",
+          "name": "Gold",
+          "accent": "#d9b44a",
+          "preview": "/assets/img/cfs-design-library/previews/nebelrevier/gold.jpg"
+        },
+        {
+          "id": "gruen",
+          "name": "Gruen",
+          "accent": "#46e68b",
+          "preview": "/assets/img/cfs-design-library/previews/nebelrevier/gruen.jpg"
+        },
+        {
+          "id": "kupfer",
+          "name": "Kupfer",
+          "accent": "#d58b60",
+          "preview": "/assets/img/cfs-design-library/previews/nebelrevier/kupfer.jpg"
+        },
+        {
+          "id": "lavendel",
+          "name": "Lavendel",
+          "accent": "#c6b5f2",
+          "preview": "/assets/img/cfs-design-library/previews/nebelrevier/lavendel.jpg"
+        },
+        {
+          "id": "lila",
+          "name": "Lila",
+          "accent": "#b881ff",
+          "preview": "/assets/img/cfs-design-library/previews/nebelrevier/lila.jpg"
+        },
+        {
+          "id": "orange",
+          "name": "Orange",
+          "accent": "#ff9a3c",
+          "preview": "/assets/img/cfs-design-library/previews/nebelrevier/orange.jpg"
+        },
+        {
+          "id": "pink",
+          "name": "Pink",
+          "accent": "#ff71ba",
+          "preview": "/assets/img/cfs-design-library/previews/nebelrevier/pink.jpg"
+        },
+        {
+          "id": "rot",
+          "name": "Rot",
+          "accent": "#ff4658",
+          "preview": "/assets/img/cfs-design-library/previews/nebelrevier/rot.jpg"
+        },
+        {
+          "id": "silber",
+          "name": "Silber",
+          "accent": "#b8c2cc",
+          "preview": "/assets/img/cfs-design-library/previews/nebelrevier/silber.jpg"
+        },
+        {
+          "id": "tuerkis",
+          "name": "Tuerkis",
+          "accent": "#37e0d0",
+          "preview": "/assets/img/cfs-design-library/previews/nebelrevier/tuerkis.jpg"
+        },
+        {
+          "id": "weiss",
+          "name": "Weiss",
+          "accent": "#f5f7fa",
+          "preview": "/assets/img/cfs-design-library/previews/nebelrevier/weiss.jpg"
+        }
+      ]
+    },
+    {
+      "id": "chromgasse",
+      "name": "Chromgasse",
+      "collection": "03-Spielwelten-I",
+      "background": "/assets/img/cfs-design-library/backgrounds/chromgasse.webp",
+      "default_color": "blau",
+      "variants": [
+        {
+          "id": "blau",
+          "name": "Blau",
+          "accent": "#28b7ff",
+          "preview": "/assets/img/cfs-design-library/previews/chromgasse/blau.jpg"
+        },
+        {
+          "id": "bordeaux",
+          "name": "Bordeaux",
+          "accent": "#bc607a",
+          "preview": "/assets/img/cfs-design-library/previews/chromgasse/bordeaux.jpg"
+        },
+        {
+          "id": "dunkelblau",
+          "name": "Dunkelblau",
+          "accent": "#6484d9",
+          "preview": "/assets/img/cfs-design-library/previews/chromgasse/dunkelblau.jpg"
+        },
+        {
+          "id": "dunkelgruen",
+          "name": "Dunkelgruen",
+          "accent": "#4b9b78",
+          "preview": "/assets/img/cfs-design-library/previews/chromgasse/dunkelgruen.jpg"
+        },
+        {
+          "id": "gelb",
+          "name": "Gelb",
+          "accent": "#f5d94f",
+          "preview": "/assets/img/cfs-design-library/previews/chromgasse/gelb.jpg"
+        },
+        {
+          "id": "gold",
+          "name": "Gold",
+          "accent": "#d9b44a",
+          "preview": "/assets/img/cfs-design-library/previews/chromgasse/gold.jpg"
+        },
+        {
+          "id": "gruen",
+          "name": "Gruen",
+          "accent": "#46e68b",
+          "preview": "/assets/img/cfs-design-library/previews/chromgasse/gruen.jpg"
+        },
+        {
+          "id": "kupfer",
+          "name": "Kupfer",
+          "accent": "#d58b60",
+          "preview": "/assets/img/cfs-design-library/previews/chromgasse/kupfer.jpg"
+        },
+        {
+          "id": "lavendel",
+          "name": "Lavendel",
+          "accent": "#c6b5f2",
+          "preview": "/assets/img/cfs-design-library/previews/chromgasse/lavendel.jpg"
+        },
+        {
+          "id": "lila",
+          "name": "Lila",
+          "accent": "#b881ff",
+          "preview": "/assets/img/cfs-design-library/previews/chromgasse/lila.jpg"
+        },
+        {
+          "id": "orange",
+          "name": "Orange",
+          "accent": "#ff9a3c",
+          "preview": "/assets/img/cfs-design-library/previews/chromgasse/orange.jpg"
+        },
+        {
+          "id": "pink",
+          "name": "Pink",
+          "accent": "#ff71ba",
+          "preview": "/assets/img/cfs-design-library/previews/chromgasse/pink.jpg"
+        },
+        {
+          "id": "rot",
+          "name": "Rot",
+          "accent": "#ff4658",
+          "preview": "/assets/img/cfs-design-library/previews/chromgasse/rot.jpg"
+        },
+        {
+          "id": "silber",
+          "name": "Silber",
+          "accent": "#b8c2cc",
+          "preview": "/assets/img/cfs-design-library/previews/chromgasse/silber.jpg"
+        },
+        {
+          "id": "tuerkis",
+          "name": "Tuerkis",
+          "accent": "#37e0d0",
+          "preview": "/assets/img/cfs-design-library/previews/chromgasse/tuerkis.jpg"
+        },
+        {
+          "id": "weiss",
+          "name": "Weiss",
+          "accent": "#f5f7fa",
+          "preview": "/assets/img/cfs-design-library/previews/chromgasse/weiss.jpg"
+        }
+      ]
+    },
+    {
+      "id": "drachenhort",
+      "name": "Drachenhort",
+      "collection": "03-Spielwelten-I",
+      "background": "/assets/img/cfs-design-library/backgrounds/drachenhort.webp",
+      "default_color": "blau",
+      "variants": [
+        {
+          "id": "blau",
+          "name": "Blau",
+          "accent": "#28b7ff",
+          "preview": "/assets/img/cfs-design-library/previews/drachenhort/blau.jpg"
+        },
+        {
+          "id": "bordeaux",
+          "name": "Bordeaux",
+          "accent": "#bc607a",
+          "preview": "/assets/img/cfs-design-library/previews/drachenhort/bordeaux.jpg"
+        },
+        {
+          "id": "dunkelblau",
+          "name": "Dunkelblau",
+          "accent": "#6484d9",
+          "preview": "/assets/img/cfs-design-library/previews/drachenhort/dunkelblau.jpg"
+        },
+        {
+          "id": "dunkelgruen",
+          "name": "Dunkelgruen",
+          "accent": "#4b9b78",
+          "preview": "/assets/img/cfs-design-library/previews/drachenhort/dunkelgruen.jpg"
+        },
+        {
+          "id": "gelb",
+          "name": "Gelb",
+          "accent": "#f5d94f",
+          "preview": "/assets/img/cfs-design-library/previews/drachenhort/gelb.jpg"
+        },
+        {
+          "id": "gold",
+          "name": "Gold",
+          "accent": "#d9b44a",
+          "preview": "/assets/img/cfs-design-library/previews/drachenhort/gold.jpg"
+        },
+        {
+          "id": "gruen",
+          "name": "Gruen",
+          "accent": "#46e68b",
+          "preview": "/assets/img/cfs-design-library/previews/drachenhort/gruen.jpg"
+        },
+        {
+          "id": "kupfer",
+          "name": "Kupfer",
+          "accent": "#d58b60",
+          "preview": "/assets/img/cfs-design-library/previews/drachenhort/kupfer.jpg"
+        },
+        {
+          "id": "lavendel",
+          "name": "Lavendel",
+          "accent": "#c6b5f2",
+          "preview": "/assets/img/cfs-design-library/previews/drachenhort/lavendel.jpg"
+        },
+        {
+          "id": "lila",
+          "name": "Lila",
+          "accent": "#b881ff",
+          "preview": "/assets/img/cfs-design-library/previews/drachenhort/lila.jpg"
+        },
+        {
+          "id": "orange",
+          "name": "Orange",
+          "accent": "#ff9a3c",
+          "preview": "/assets/img/cfs-design-library/previews/drachenhort/orange.jpg"
+        },
+        {
+          "id": "pink",
+          "name": "Pink",
+          "accent": "#ff71ba",
+          "preview": "/assets/img/cfs-design-library/previews/drachenhort/pink.jpg"
+        },
+        {
+          "id": "rot",
+          "name": "Rot",
+          "accent": "#ff4658",
+          "preview": "/assets/img/cfs-design-library/previews/drachenhort/rot.jpg"
+        },
+        {
+          "id": "silber",
+          "name": "Silber",
+          "accent": "#b8c2cc",
+          "preview": "/assets/img/cfs-design-library/previews/drachenhort/silber.jpg"
+        },
+        {
+          "id": "tuerkis",
+          "name": "Tuerkis",
+          "accent": "#37e0d0",
+          "preview": "/assets/img/cfs-design-library/previews/drachenhort/tuerkis.jpg"
+        },
+        {
+          "id": "weiss",
+          "name": "Weiss",
+          "accent": "#f5f7fa",
+          "preview": "/assets/img/cfs-design-library/previews/drachenhort/weiss.jpg"
+        }
+      ]
+    },
+    {
+      "id": "orbitkommando",
+      "name": "Orbitkommando",
+      "collection": "03-Spielwelten-I",
+      "background": "/assets/img/cfs-design-library/backgrounds/orbitkommando.webp",
+      "default_color": "blau",
+      "variants": [
+        {
+          "id": "blau",
+          "name": "Blau",
+          "accent": "#28b7ff",
+          "preview": "/assets/img/cfs-design-library/previews/orbitkommando/blau.jpg"
+        },
+        {
+          "id": "bordeaux",
+          "name": "Bordeaux",
+          "accent": "#bc607a",
+          "preview": "/assets/img/cfs-design-library/previews/orbitkommando/bordeaux.jpg"
+        },
+        {
+          "id": "dunkelblau",
+          "name": "Dunkelblau",
+          "accent": "#6484d9",
+          "preview": "/assets/img/cfs-design-library/previews/orbitkommando/dunkelblau.jpg"
+        },
+        {
+          "id": "dunkelgruen",
+          "name": "Dunkelgruen",
+          "accent": "#4b9b78",
+          "preview": "/assets/img/cfs-design-library/previews/orbitkommando/dunkelgruen.jpg"
+        },
+        {
+          "id": "gelb",
+          "name": "Gelb",
+          "accent": "#f5d94f",
+          "preview": "/assets/img/cfs-design-library/previews/orbitkommando/gelb.jpg"
+        },
+        {
+          "id": "gold",
+          "name": "Gold",
+          "accent": "#d9b44a",
+          "preview": "/assets/img/cfs-design-library/previews/orbitkommando/gold.jpg"
+        },
+        {
+          "id": "gruen",
+          "name": "Gruen",
+          "accent": "#46e68b",
+          "preview": "/assets/img/cfs-design-library/previews/orbitkommando/gruen.jpg"
+        },
+        {
+          "id": "kupfer",
+          "name": "Kupfer",
+          "accent": "#d58b60",
+          "preview": "/assets/img/cfs-design-library/previews/orbitkommando/kupfer.jpg"
+        },
+        {
+          "id": "lavendel",
+          "name": "Lavendel",
+          "accent": "#c6b5f2",
+          "preview": "/assets/img/cfs-design-library/previews/orbitkommando/lavendel.jpg"
+        },
+        {
+          "id": "lila",
+          "name": "Lila",
+          "accent": "#b881ff",
+          "preview": "/assets/img/cfs-design-library/previews/orbitkommando/lila.jpg"
+        },
+        {
+          "id": "orange",
+          "name": "Orange",
+          "accent": "#ff9a3c",
+          "preview": "/assets/img/cfs-design-library/previews/orbitkommando/orange.jpg"
+        },
+        {
+          "id": "pink",
+          "name": "Pink",
+          "accent": "#ff71ba",
+          "preview": "/assets/img/cfs-design-library/previews/orbitkommando/pink.jpg"
+        },
+        {
+          "id": "rot",
+          "name": "Rot",
+          "accent": "#ff4658",
+          "preview": "/assets/img/cfs-design-library/previews/orbitkommando/rot.jpg"
+        },
+        {
+          "id": "silber",
+          "name": "Silber",
+          "accent": "#b8c2cc",
+          "preview": "/assets/img/cfs-design-library/previews/orbitkommando/silber.jpg"
+        },
+        {
+          "id": "tuerkis",
+          "name": "Tuerkis",
+          "accent": "#37e0d0",
+          "preview": "/assets/img/cfs-design-library/previews/orbitkommando/tuerkis.jpg"
+        },
+        {
+          "id": "weiss",
+          "name": "Weiss",
+          "accent": "#f5f7fa",
+          "preview": "/assets/img/cfs-design-library/previews/orbitkommando/weiss.jpg"
+        }
+      ]
+    },
+    {
+      "id": "sandkrone",
+      "name": "Sandkrone",
+      "collection": "03-Spielwelten-I",
+      "background": "/assets/img/cfs-design-library/backgrounds/sandkrone.webp",
+      "default_color": "blau",
+      "variants": [
+        {
+          "id": "blau",
+          "name": "Blau",
+          "accent": "#28b7ff",
+          "preview": "/assets/img/cfs-design-library/previews/sandkrone/blau.jpg"
+        },
+        {
+          "id": "bordeaux",
+          "name": "Bordeaux",
+          "accent": "#bc607a",
+          "preview": "/assets/img/cfs-design-library/previews/sandkrone/bordeaux.jpg"
+        },
+        {
+          "id": "dunkelblau",
+          "name": "Dunkelblau",
+          "accent": "#6484d9",
+          "preview": "/assets/img/cfs-design-library/previews/sandkrone/dunkelblau.jpg"
+        },
+        {
+          "id": "dunkelgruen",
+          "name": "Dunkelgruen",
+          "accent": "#4b9b78",
+          "preview": "/assets/img/cfs-design-library/previews/sandkrone/dunkelgruen.jpg"
+        },
+        {
+          "id": "gelb",
+          "name": "Gelb",
+          "accent": "#f5d94f",
+          "preview": "/assets/img/cfs-design-library/previews/sandkrone/gelb.jpg"
+        },
+        {
+          "id": "gold",
+          "name": "Gold",
+          "accent": "#d9b44a",
+          "preview": "/assets/img/cfs-design-library/previews/sandkrone/gold.jpg"
+        },
+        {
+          "id": "gruen",
+          "name": "Gruen",
+          "accent": "#46e68b",
+          "preview": "/assets/img/cfs-design-library/previews/sandkrone/gruen.jpg"
+        },
+        {
+          "id": "kupfer",
+          "name": "Kupfer",
+          "accent": "#d58b60",
+          "preview": "/assets/img/cfs-design-library/previews/sandkrone/kupfer.jpg"
+        },
+        {
+          "id": "lavendel",
+          "name": "Lavendel",
+          "accent": "#c6b5f2",
+          "preview": "/assets/img/cfs-design-library/previews/sandkrone/lavendel.jpg"
+        },
+        {
+          "id": "lila",
+          "name": "Lila",
+          "accent": "#b881ff",
+          "preview": "/assets/img/cfs-design-library/previews/sandkrone/lila.jpg"
+        },
+        {
+          "id": "orange",
+          "name": "Orange",
+          "accent": "#ff9a3c",
+          "preview": "/assets/img/cfs-design-library/previews/sandkrone/orange.jpg"
+        },
+        {
+          "id": "pink",
+          "name": "Pink",
+          "accent": "#ff71ba",
+          "preview": "/assets/img/cfs-design-library/previews/sandkrone/pink.jpg"
+        },
+        {
+          "id": "rot",
+          "name": "Rot",
+          "accent": "#ff4658",
+          "preview": "/assets/img/cfs-design-library/previews/sandkrone/rot.jpg"
+        },
+        {
+          "id": "silber",
+          "name": "Silber",
+          "accent": "#b8c2cc",
+          "preview": "/assets/img/cfs-design-library/previews/sandkrone/silber.jpg"
+        },
+        {
+          "id": "tuerkis",
+          "name": "Tuerkis",
+          "accent": "#37e0d0",
+          "preview": "/assets/img/cfs-design-library/previews/sandkrone/tuerkis.jpg"
+        },
+        {
+          "id": "weiss",
+          "name": "Weiss",
+          "accent": "#f5f7fa",
+          "preview": "/assets/img/cfs-design-library/previews/sandkrone/weiss.jpg"
+        }
+      ]
+    },
+    {
+      "id": "sonnenwinkel",
+      "name": "Sonnenwinkel",
+      "collection": "03-Spielwelten-I",
+      "background": "/assets/img/cfs-design-library/backgrounds/sonnenwinkel.webp",
+      "default_color": "blau",
+      "variants": [
+        {
+          "id": "blau",
+          "name": "Blau",
+          "accent": "#28b7ff",
+          "preview": "/assets/img/cfs-design-library/previews/sonnenwinkel/blau.jpg"
+        },
+        {
+          "id": "bordeaux",
+          "name": "Bordeaux",
+          "accent": "#bc607a",
+          "preview": "/assets/img/cfs-design-library/previews/sonnenwinkel/bordeaux.jpg"
+        },
+        {
+          "id": "dunkelblau",
+          "name": "Dunkelblau",
+          "accent": "#6484d9",
+          "preview": "/assets/img/cfs-design-library/previews/sonnenwinkel/dunkelblau.jpg"
+        },
+        {
+          "id": "dunkelgruen",
+          "name": "Dunkelgruen",
+          "accent": "#4b9b78",
+          "preview": "/assets/img/cfs-design-library/previews/sonnenwinkel/dunkelgruen.jpg"
+        },
+        {
+          "id": "gelb",
+          "name": "Gelb",
+          "accent": "#f5d94f",
+          "preview": "/assets/img/cfs-design-library/previews/sonnenwinkel/gelb.jpg"
+        },
+        {
+          "id": "gold",
+          "name": "Gold",
+          "accent": "#d9b44a",
+          "preview": "/assets/img/cfs-design-library/previews/sonnenwinkel/gold.jpg"
+        },
+        {
+          "id": "gruen",
+          "name": "Gruen",
+          "accent": "#46e68b",
+          "preview": "/assets/img/cfs-design-library/previews/sonnenwinkel/gruen.jpg"
+        },
+        {
+          "id": "kupfer",
+          "name": "Kupfer",
+          "accent": "#d58b60",
+          "preview": "/assets/img/cfs-design-library/previews/sonnenwinkel/kupfer.jpg"
+        },
+        {
+          "id": "lavendel",
+          "name": "Lavendel",
+          "accent": "#c6b5f2",
+          "preview": "/assets/img/cfs-design-library/previews/sonnenwinkel/lavendel.jpg"
+        },
+        {
+          "id": "lila",
+          "name": "Lila",
+          "accent": "#b881ff",
+          "preview": "/assets/img/cfs-design-library/previews/sonnenwinkel/lila.jpg"
+        },
+        {
+          "id": "orange",
+          "name": "Orange",
+          "accent": "#ff9a3c",
+          "preview": "/assets/img/cfs-design-library/previews/sonnenwinkel/orange.jpg"
+        },
+        {
+          "id": "pink",
+          "name": "Pink",
+          "accent": "#ff71ba",
+          "preview": "/assets/img/cfs-design-library/previews/sonnenwinkel/pink.jpg"
+        },
+        {
+          "id": "rot",
+          "name": "Rot",
+          "accent": "#ff4658",
+          "preview": "/assets/img/cfs-design-library/previews/sonnenwinkel/rot.jpg"
+        },
+        {
+          "id": "silber",
+          "name": "Silber",
+          "accent": "#b8c2cc",
+          "preview": "/assets/img/cfs-design-library/previews/sonnenwinkel/silber.jpg"
+        },
+        {
+          "id": "tuerkis",
+          "name": "Tuerkis",
+          "accent": "#37e0d0",
+          "preview": "/assets/img/cfs-design-library/previews/sonnenwinkel/tuerkis.jpg"
+        },
+        {
+          "id": "weiss",
+          "name": "Weiss",
+          "accent": "#f5f7fa",
+          "preview": "/assets/img/cfs-design-library/previews/sonnenwinkel/weiss.jpg"
+        }
+      ]
+    },
+    {
+      "id": "tiefenrausch",
+      "name": "Tiefenrausch",
+      "collection": "03-Spielwelten-I",
+      "background": "/assets/img/cfs-design-library/backgrounds/tiefenrausch.webp",
+      "default_color": "blau",
+      "variants": [
+        {
+          "id": "blau",
+          "name": "Blau",
+          "accent": "#28b7ff",
+          "preview": "/assets/img/cfs-design-library/previews/tiefenrausch/blau.jpg"
+        },
+        {
+          "id": "bordeaux",
+          "name": "Bordeaux",
+          "accent": "#bc607a",
+          "preview": "/assets/img/cfs-design-library/previews/tiefenrausch/bordeaux.jpg"
+        },
+        {
+          "id": "dunkelblau",
+          "name": "Dunkelblau",
+          "accent": "#6484d9",
+          "preview": "/assets/img/cfs-design-library/previews/tiefenrausch/dunkelblau.jpg"
+        },
+        {
+          "id": "dunkelgruen",
+          "name": "Dunkelgruen",
+          "accent": "#4b9b78",
+          "preview": "/assets/img/cfs-design-library/previews/tiefenrausch/dunkelgruen.jpg"
+        },
+        {
+          "id": "gelb",
+          "name": "Gelb",
+          "accent": "#f5d94f",
+          "preview": "/assets/img/cfs-design-library/previews/tiefenrausch/gelb.jpg"
+        },
+        {
+          "id": "gold",
+          "name": "Gold",
+          "accent": "#d9b44a",
+          "preview": "/assets/img/cfs-design-library/previews/tiefenrausch/gold.jpg"
+        },
+        {
+          "id": "gruen",
+          "name": "Gruen",
+          "accent": "#46e68b",
+          "preview": "/assets/img/cfs-design-library/previews/tiefenrausch/gruen.jpg"
+        },
+        {
+          "id": "kupfer",
+          "name": "Kupfer",
+          "accent": "#d58b60",
+          "preview": "/assets/img/cfs-design-library/previews/tiefenrausch/kupfer.jpg"
+        },
+        {
+          "id": "lavendel",
+          "name": "Lavendel",
+          "accent": "#c6b5f2",
+          "preview": "/assets/img/cfs-design-library/previews/tiefenrausch/lavendel.jpg"
+        },
+        {
+          "id": "lila",
+          "name": "Lila",
+          "accent": "#b881ff",
+          "preview": "/assets/img/cfs-design-library/previews/tiefenrausch/lila.jpg"
+        },
+        {
+          "id": "orange",
+          "name": "Orange",
+          "accent": "#ff9a3c",
+          "preview": "/assets/img/cfs-design-library/previews/tiefenrausch/orange.jpg"
+        },
+        {
+          "id": "pink",
+          "name": "Pink",
+          "accent": "#ff71ba",
+          "preview": "/assets/img/cfs-design-library/previews/tiefenrausch/pink.jpg"
+        },
+        {
+          "id": "rot",
+          "name": "Rot",
+          "accent": "#ff4658",
+          "preview": "/assets/img/cfs-design-library/previews/tiefenrausch/rot.jpg"
+        },
+        {
+          "id": "silber",
+          "name": "Silber",
+          "accent": "#b8c2cc",
+          "preview": "/assets/img/cfs-design-library/previews/tiefenrausch/silber.jpg"
+        },
+        {
+          "id": "tuerkis",
+          "name": "Tuerkis",
+          "accent": "#37e0d0",
+          "preview": "/assets/img/cfs-design-library/previews/tiefenrausch/tuerkis.jpg"
+        },
+        {
+          "id": "weiss",
+          "name": "Weiss",
+          "accent": "#f5f7fa",
+          "preview": "/assets/img/cfs-design-library/previews/tiefenrausch/weiss.jpg"
+        }
+      ]
+    },
+    {
+      "id": "frostsignal",
+      "name": "Frostsignal",
+      "collection": "04-Spielwelten-II",
+      "background": "/assets/img/cfs-design-library/backgrounds/frostsignal.webp",
+      "default_color": "blau",
+      "variants": [
+        {
+          "id": "blau",
+          "name": "Blau",
+          "accent": "#28b7ff",
+          "preview": "/assets/img/cfs-design-library/previews/frostsignal/blau.jpg"
+        },
+        {
+          "id": "bordeaux",
+          "name": "Bordeaux",
+          "accent": "#bc607a",
+          "preview": "/assets/img/cfs-design-library/previews/frostsignal/bordeaux.jpg"
+        },
+        {
+          "id": "dunkelblau",
+          "name": "Dunkelblau",
+          "accent": "#6484d9",
+          "preview": "/assets/img/cfs-design-library/previews/frostsignal/dunkelblau.jpg"
+        },
+        {
+          "id": "dunkelgruen",
+          "name": "Dunkelgruen",
+          "accent": "#4b9b78",
+          "preview": "/assets/img/cfs-design-library/previews/frostsignal/dunkelgruen.jpg"
+        },
+        {
+          "id": "gelb",
+          "name": "Gelb",
+          "accent": "#f5d94f",
+          "preview": "/assets/img/cfs-design-library/previews/frostsignal/gelb.jpg"
+        },
+        {
+          "id": "gold",
+          "name": "Gold",
+          "accent": "#d9b44a",
+          "preview": "/assets/img/cfs-design-library/previews/frostsignal/gold.jpg"
+        },
+        {
+          "id": "gruen",
+          "name": "Gruen",
+          "accent": "#46e68b",
+          "preview": "/assets/img/cfs-design-library/previews/frostsignal/gruen.jpg"
+        },
+        {
+          "id": "kupfer",
+          "name": "Kupfer",
+          "accent": "#d58b60",
+          "preview": "/assets/img/cfs-design-library/previews/frostsignal/kupfer.jpg"
+        },
+        {
+          "id": "lavendel",
+          "name": "Lavendel",
+          "accent": "#c6b5f2",
+          "preview": "/assets/img/cfs-design-library/previews/frostsignal/lavendel.jpg"
+        },
+        {
+          "id": "lila",
+          "name": "Lila",
+          "accent": "#b881ff",
+          "preview": "/assets/img/cfs-design-library/previews/frostsignal/lila.jpg"
+        },
+        {
+          "id": "orange",
+          "name": "Orange",
+          "accent": "#ff9a3c",
+          "preview": "/assets/img/cfs-design-library/previews/frostsignal/orange.jpg"
+        },
+        {
+          "id": "pink",
+          "name": "Pink",
+          "accent": "#ff71ba",
+          "preview": "/assets/img/cfs-design-library/previews/frostsignal/pink.jpg"
+        },
+        {
+          "id": "rot",
+          "name": "Rot",
+          "accent": "#ff4658",
+          "preview": "/assets/img/cfs-design-library/previews/frostsignal/rot.jpg"
+        },
+        {
+          "id": "silber",
+          "name": "Silber",
+          "accent": "#b8c2cc",
+          "preview": "/assets/img/cfs-design-library/previews/frostsignal/silber.jpg"
+        },
+        {
+          "id": "tuerkis",
+          "name": "Tuerkis",
+          "accent": "#37e0d0",
+          "preview": "/assets/img/cfs-design-library/previews/frostsignal/tuerkis.jpg"
+        },
+        {
+          "id": "weiss",
+          "name": "Weiss",
+          "accent": "#f5f7fa",
+          "preview": "/assets/img/cfs-design-library/previews/frostsignal/weiss.jpg"
+        }
+      ]
+    },
+    {
+      "id": "klingenhain",
+      "name": "Klingenhain",
+      "collection": "04-Spielwelten-II",
+      "background": "/assets/img/cfs-design-library/backgrounds/klingenhain.webp",
+      "default_color": "blau",
+      "variants": [
+        {
+          "id": "blau",
+          "name": "Blau",
+          "accent": "#28b7ff",
+          "preview": "/assets/img/cfs-design-library/previews/klingenhain/blau.jpg"
+        },
+        {
+          "id": "bordeaux",
+          "name": "Bordeaux",
+          "accent": "#bc607a",
+          "preview": "/assets/img/cfs-design-library/previews/klingenhain/bordeaux.jpg"
+        },
+        {
+          "id": "dunkelblau",
+          "name": "Dunkelblau",
+          "accent": "#6484d9",
+          "preview": "/assets/img/cfs-design-library/previews/klingenhain/dunkelblau.jpg"
+        },
+        {
+          "id": "dunkelgruen",
+          "name": "Dunkelgruen",
+          "accent": "#4b9b78",
+          "preview": "/assets/img/cfs-design-library/previews/klingenhain/dunkelgruen.jpg"
+        },
+        {
+          "id": "gelb",
+          "name": "Gelb",
+          "accent": "#f5d94f",
+          "preview": "/assets/img/cfs-design-library/previews/klingenhain/gelb.jpg"
+        },
+        {
+          "id": "gold",
+          "name": "Gold",
+          "accent": "#d9b44a",
+          "preview": "/assets/img/cfs-design-library/previews/klingenhain/gold.jpg"
+        },
+        {
+          "id": "gruen",
+          "name": "Gruen",
+          "accent": "#46e68b",
+          "preview": "/assets/img/cfs-design-library/previews/klingenhain/gruen.jpg"
+        },
+        {
+          "id": "kupfer",
+          "name": "Kupfer",
+          "accent": "#d58b60",
+          "preview": "/assets/img/cfs-design-library/previews/klingenhain/kupfer.jpg"
+        },
+        {
+          "id": "lavendel",
+          "name": "Lavendel",
+          "accent": "#c6b5f2",
+          "preview": "/assets/img/cfs-design-library/previews/klingenhain/lavendel.jpg"
+        },
+        {
+          "id": "lila",
+          "name": "Lila",
+          "accent": "#b881ff",
+          "preview": "/assets/img/cfs-design-library/previews/klingenhain/lila.jpg"
+        },
+        {
+          "id": "orange",
+          "name": "Orange",
+          "accent": "#ff9a3c",
+          "preview": "/assets/img/cfs-design-library/previews/klingenhain/orange.jpg"
+        },
+        {
+          "id": "pink",
+          "name": "Pink",
+          "accent": "#ff71ba",
+          "preview": "/assets/img/cfs-design-library/previews/klingenhain/pink.jpg"
+        },
+        {
+          "id": "rot",
+          "name": "Rot",
+          "accent": "#ff4658",
+          "preview": "/assets/img/cfs-design-library/previews/klingenhain/rot.jpg"
+        },
+        {
+          "id": "silber",
+          "name": "Silber",
+          "accent": "#b8c2cc",
+          "preview": "/assets/img/cfs-design-library/previews/klingenhain/silber.jpg"
+        },
+        {
+          "id": "tuerkis",
+          "name": "Tuerkis",
+          "accent": "#37e0d0",
+          "preview": "/assets/img/cfs-design-library/previews/klingenhain/tuerkis.jpg"
+        },
+        {
+          "id": "weiss",
+          "name": "Weiss",
+          "accent": "#f5f7fa",
+          "preview": "/assets/img/cfs-design-library/previews/klingenhain/weiss.jpg"
+        }
+      ]
+    },
+    {
+      "id": "nachtkurve",
+      "name": "Nachtkurve",
+      "collection": "04-Spielwelten-II",
+      "background": "/assets/img/cfs-design-library/backgrounds/nachtkurve.webp",
+      "default_color": "blau",
+      "variants": [
+        {
+          "id": "blau",
+          "name": "Blau",
+          "accent": "#28b7ff",
+          "preview": "/assets/img/cfs-design-library/previews/nachtkurve/blau.jpg"
+        },
+        {
+          "id": "bordeaux",
+          "name": "Bordeaux",
+          "accent": "#bc607a",
+          "preview": "/assets/img/cfs-design-library/previews/nachtkurve/bordeaux.jpg"
+        },
+        {
+          "id": "dunkelblau",
+          "name": "Dunkelblau",
+          "accent": "#6484d9",
+          "preview": "/assets/img/cfs-design-library/previews/nachtkurve/dunkelblau.jpg"
+        },
+        {
+          "id": "dunkelgruen",
+          "name": "Dunkelgruen",
+          "accent": "#4b9b78",
+          "preview": "/assets/img/cfs-design-library/previews/nachtkurve/dunkelgruen.jpg"
+        },
+        {
+          "id": "gelb",
+          "name": "Gelb",
+          "accent": "#f5d94f",
+          "preview": "/assets/img/cfs-design-library/previews/nachtkurve/gelb.jpg"
+        },
+        {
+          "id": "gold",
+          "name": "Gold",
+          "accent": "#d9b44a",
+          "preview": "/assets/img/cfs-design-library/previews/nachtkurve/gold.jpg"
+        },
+        {
+          "id": "gruen",
+          "name": "Gruen",
+          "accent": "#46e68b",
+          "preview": "/assets/img/cfs-design-library/previews/nachtkurve/gruen.jpg"
+        },
+        {
+          "id": "kupfer",
+          "name": "Kupfer",
+          "accent": "#d58b60",
+          "preview": "/assets/img/cfs-design-library/previews/nachtkurve/kupfer.jpg"
+        },
+        {
+          "id": "lavendel",
+          "name": "Lavendel",
+          "accent": "#c6b5f2",
+          "preview": "/assets/img/cfs-design-library/previews/nachtkurve/lavendel.jpg"
+        },
+        {
+          "id": "lila",
+          "name": "Lila",
+          "accent": "#b881ff",
+          "preview": "/assets/img/cfs-design-library/previews/nachtkurve/lila.jpg"
+        },
+        {
+          "id": "orange",
+          "name": "Orange",
+          "accent": "#ff9a3c",
+          "preview": "/assets/img/cfs-design-library/previews/nachtkurve/orange.jpg"
+        },
+        {
+          "id": "pink",
+          "name": "Pink",
+          "accent": "#ff71ba",
+          "preview": "/assets/img/cfs-design-library/previews/nachtkurve/pink.jpg"
+        },
+        {
+          "id": "rot",
+          "name": "Rot",
+          "accent": "#ff4658",
+          "preview": "/assets/img/cfs-design-library/previews/nachtkurve/rot.jpg"
+        },
+        {
+          "id": "silber",
+          "name": "Silber",
+          "accent": "#b8c2cc",
+          "preview": "/assets/img/cfs-design-library/previews/nachtkurve/silber.jpg"
+        },
+        {
+          "id": "tuerkis",
+          "name": "Tuerkis",
+          "accent": "#37e0d0",
+          "preview": "/assets/img/cfs-design-library/previews/nachtkurve/tuerkis.jpg"
+        },
+        {
+          "id": "weiss",
+          "name": "Weiss",
+          "accent": "#f5f7fa",
+          "preview": "/assets/img/cfs-design-library/previews/nachtkurve/weiss.jpg"
+        }
+      ]
+    },
+    {
+      "id": "rasterrausch",
+      "name": "Rasterrausch",
+      "collection": "04-Spielwelten-II",
+      "background": "/assets/img/cfs-design-library/backgrounds/rasterrausch.webp",
+      "default_color": "blau",
+      "variants": [
+        {
+          "id": "blau",
+          "name": "Blau",
+          "accent": "#28b7ff",
+          "preview": "/assets/img/cfs-design-library/previews/rasterrausch/blau.jpg"
+        },
+        {
+          "id": "bordeaux",
+          "name": "Bordeaux",
+          "accent": "#bc607a",
+          "preview": "/assets/img/cfs-design-library/previews/rasterrausch/bordeaux.jpg"
+        },
+        {
+          "id": "dunkelblau",
+          "name": "Dunkelblau",
+          "accent": "#6484d9",
+          "preview": "/assets/img/cfs-design-library/previews/rasterrausch/dunkelblau.jpg"
+        },
+        {
+          "id": "dunkelgruen",
+          "name": "Dunkelgruen",
+          "accent": "#4b9b78",
+          "preview": "/assets/img/cfs-design-library/previews/rasterrausch/dunkelgruen.jpg"
+        },
+        {
+          "id": "gelb",
+          "name": "Gelb",
+          "accent": "#f5d94f",
+          "preview": "/assets/img/cfs-design-library/previews/rasterrausch/gelb.jpg"
+        },
+        {
+          "id": "gold",
+          "name": "Gold",
+          "accent": "#d9b44a",
+          "preview": "/assets/img/cfs-design-library/previews/rasterrausch/gold.jpg"
+        },
+        {
+          "id": "gruen",
+          "name": "Gruen",
+          "accent": "#46e68b",
+          "preview": "/assets/img/cfs-design-library/previews/rasterrausch/gruen.jpg"
+        },
+        {
+          "id": "kupfer",
+          "name": "Kupfer",
+          "accent": "#d58b60",
+          "preview": "/assets/img/cfs-design-library/previews/rasterrausch/kupfer.jpg"
+        },
+        {
+          "id": "lavendel",
+          "name": "Lavendel",
+          "accent": "#c6b5f2",
+          "preview": "/assets/img/cfs-design-library/previews/rasterrausch/lavendel.jpg"
+        },
+        {
+          "id": "lila",
+          "name": "Lila",
+          "accent": "#b881ff",
+          "preview": "/assets/img/cfs-design-library/previews/rasterrausch/lila.jpg"
+        },
+        {
+          "id": "orange",
+          "name": "Orange",
+          "accent": "#ff9a3c",
+          "preview": "/assets/img/cfs-design-library/previews/rasterrausch/orange.jpg"
+        },
+        {
+          "id": "pink",
+          "name": "Pink",
+          "accent": "#ff71ba",
+          "preview": "/assets/img/cfs-design-library/previews/rasterrausch/pink.jpg"
+        },
+        {
+          "id": "rot",
+          "name": "Rot",
+          "accent": "#ff4658",
+          "preview": "/assets/img/cfs-design-library/previews/rasterrausch/rot.jpg"
+        },
+        {
+          "id": "silber",
+          "name": "Silber",
+          "accent": "#b8c2cc",
+          "preview": "/assets/img/cfs-design-library/previews/rasterrausch/silber.jpg"
+        },
+        {
+          "id": "tuerkis",
+          "name": "Tuerkis",
+          "accent": "#37e0d0",
+          "preview": "/assets/img/cfs-design-library/previews/rasterrausch/tuerkis.jpg"
+        },
+        {
+          "id": "weiss",
+          "name": "Weiss",
+          "accent": "#f5f7fa",
+          "preview": "/assets/img/cfs-design-library/previews/rasterrausch/weiss.jpg"
+        }
+      ]
+    },
+    {
+      "id": "staubmond",
+      "name": "Staubmond",
+      "collection": "04-Spielwelten-II",
+      "background": "/assets/img/cfs-design-library/backgrounds/staubmond.webp",
+      "default_color": "blau",
+      "variants": [
+        {
+          "id": "blau",
+          "name": "Blau",
+          "accent": "#28b7ff",
+          "preview": "/assets/img/cfs-design-library/previews/staubmond/blau.jpg"
+        },
+        {
+          "id": "bordeaux",
+          "name": "Bordeaux",
+          "accent": "#bc607a",
+          "preview": "/assets/img/cfs-design-library/previews/staubmond/bordeaux.jpg"
+        },
+        {
+          "id": "dunkelblau",
+          "name": "Dunkelblau",
+          "accent": "#6484d9",
+          "preview": "/assets/img/cfs-design-library/previews/staubmond/dunkelblau.jpg"
+        },
+        {
+          "id": "dunkelgruen",
+          "name": "Dunkelgruen",
+          "accent": "#4b9b78",
+          "preview": "/assets/img/cfs-design-library/previews/staubmond/dunkelgruen.jpg"
+        },
+        {
+          "id": "gelb",
+          "name": "Gelb",
+          "accent": "#f5d94f",
+          "preview": "/assets/img/cfs-design-library/previews/staubmond/gelb.jpg"
+        },
+        {
+          "id": "gold",
+          "name": "Gold",
+          "accent": "#d9b44a",
+          "preview": "/assets/img/cfs-design-library/previews/staubmond/gold.jpg"
+        },
+        {
+          "id": "gruen",
+          "name": "Gruen",
+          "accent": "#46e68b",
+          "preview": "/assets/img/cfs-design-library/previews/staubmond/gruen.jpg"
+        },
+        {
+          "id": "kupfer",
+          "name": "Kupfer",
+          "accent": "#d58b60",
+          "preview": "/assets/img/cfs-design-library/previews/staubmond/kupfer.jpg"
+        },
+        {
+          "id": "lavendel",
+          "name": "Lavendel",
+          "accent": "#c6b5f2",
+          "preview": "/assets/img/cfs-design-library/previews/staubmond/lavendel.jpg"
+        },
+        {
+          "id": "lila",
+          "name": "Lila",
+          "accent": "#b881ff",
+          "preview": "/assets/img/cfs-design-library/previews/staubmond/lila.jpg"
+        },
+        {
+          "id": "orange",
+          "name": "Orange",
+          "accent": "#ff9a3c",
+          "preview": "/assets/img/cfs-design-library/previews/staubmond/orange.jpg"
+        },
+        {
+          "id": "pink",
+          "name": "Pink",
+          "accent": "#ff71ba",
+          "preview": "/assets/img/cfs-design-library/previews/staubmond/pink.jpg"
+        },
+        {
+          "id": "rot",
+          "name": "Rot",
+          "accent": "#ff4658",
+          "preview": "/assets/img/cfs-design-library/previews/staubmond/rot.jpg"
+        },
+        {
+          "id": "silber",
+          "name": "Silber",
+          "accent": "#b8c2cc",
+          "preview": "/assets/img/cfs-design-library/previews/staubmond/silber.jpg"
+        },
+        {
+          "id": "tuerkis",
+          "name": "Tuerkis",
+          "accent": "#37e0d0",
+          "preview": "/assets/img/cfs-design-library/previews/staubmond/tuerkis.jpg"
+        },
+        {
+          "id": "weiss",
+          "name": "Weiss",
+          "accent": "#f5f7fa",
+          "preview": "/assets/img/cfs-design-library/previews/staubmond/weiss.jpg"
+        }
+      ]
+    },
+    {
+      "id": "wurzellicht",
+      "name": "Wurzellicht",
+      "collection": "04-Spielwelten-II",
+      "background": "/assets/img/cfs-design-library/backgrounds/wurzellicht.webp",
+      "default_color": "blau",
+      "variants": [
+        {
+          "id": "blau",
+          "name": "Blau",
+          "accent": "#28b7ff",
+          "preview": "/assets/img/cfs-design-library/previews/wurzellicht/blau.jpg"
+        },
+        {
+          "id": "bordeaux",
+          "name": "Bordeaux",
+          "accent": "#bc607a",
+          "preview": "/assets/img/cfs-design-library/previews/wurzellicht/bordeaux.jpg"
+        },
+        {
+          "id": "dunkelblau",
+          "name": "Dunkelblau",
+          "accent": "#6484d9",
+          "preview": "/assets/img/cfs-design-library/previews/wurzellicht/dunkelblau.jpg"
+        },
+        {
+          "id": "dunkelgruen",
+          "name": "Dunkelgruen",
+          "accent": "#4b9b78",
+          "preview": "/assets/img/cfs-design-library/previews/wurzellicht/dunkelgruen.jpg"
+        },
+        {
+          "id": "gelb",
+          "name": "Gelb",
+          "accent": "#f5d94f",
+          "preview": "/assets/img/cfs-design-library/previews/wurzellicht/gelb.jpg"
+        },
+        {
+          "id": "gold",
+          "name": "Gold",
+          "accent": "#d9b44a",
+          "preview": "/assets/img/cfs-design-library/previews/wurzellicht/gold.jpg"
+        },
+        {
+          "id": "gruen",
+          "name": "Gruen",
+          "accent": "#46e68b",
+          "preview": "/assets/img/cfs-design-library/previews/wurzellicht/gruen.jpg"
+        },
+        {
+          "id": "kupfer",
+          "name": "Kupfer",
+          "accent": "#d58b60",
+          "preview": "/assets/img/cfs-design-library/previews/wurzellicht/kupfer.jpg"
+        },
+        {
+          "id": "lavendel",
+          "name": "Lavendel",
+          "accent": "#c6b5f2",
+          "preview": "/assets/img/cfs-design-library/previews/wurzellicht/lavendel.jpg"
+        },
+        {
+          "id": "lila",
+          "name": "Lila",
+          "accent": "#b881ff",
+          "preview": "/assets/img/cfs-design-library/previews/wurzellicht/lila.jpg"
+        },
+        {
+          "id": "orange",
+          "name": "Orange",
+          "accent": "#ff9a3c",
+          "preview": "/assets/img/cfs-design-library/previews/wurzellicht/orange.jpg"
+        },
+        {
+          "id": "pink",
+          "name": "Pink",
+          "accent": "#ff71ba",
+          "preview": "/assets/img/cfs-design-library/previews/wurzellicht/pink.jpg"
+        },
+        {
+          "id": "rot",
+          "name": "Rot",
+          "accent": "#ff4658",
+          "preview": "/assets/img/cfs-design-library/previews/wurzellicht/rot.jpg"
+        },
+        {
+          "id": "silber",
+          "name": "Silber",
+          "accent": "#b8c2cc",
+          "preview": "/assets/img/cfs-design-library/previews/wurzellicht/silber.jpg"
+        },
+        {
+          "id": "tuerkis",
+          "name": "Tuerkis",
+          "accent": "#37e0d0",
+          "preview": "/assets/img/cfs-design-library/previews/wurzellicht/tuerkis.jpg"
+        },
+        {
+          "id": "weiss",
+          "name": "Weiss",
+          "accent": "#f5f7fa",
+          "preview": "/assets/img/cfs-design-library/previews/wurzellicht/weiss.jpg"
+        }
+      ]
+    },
+    {
+      "id": "fliedernacht",
+      "name": "Fliedernacht",
+      "collection": "05-Clean-Studio",
+      "background": "/assets/img/cfs-design-library/backgrounds/fliedernacht.webp",
+      "default_color": "blau",
+      "variants": [
+        {
+          "id": "blau",
+          "name": "Blau",
+          "accent": "#28b7ff",
+          "preview": "/assets/img/cfs-design-library/previews/fliedernacht/blau.jpg"
+        },
+        {
+          "id": "bordeaux",
+          "name": "Bordeaux",
+          "accent": "#bc607a",
+          "preview": "/assets/img/cfs-design-library/previews/fliedernacht/bordeaux.jpg"
+        },
+        {
+          "id": "dunkelblau",
+          "name": "Dunkelblau",
+          "accent": "#6484d9",
+          "preview": "/assets/img/cfs-design-library/previews/fliedernacht/dunkelblau.jpg"
+        },
+        {
+          "id": "dunkelgruen",
+          "name": "Dunkelgruen",
+          "accent": "#4b9b78",
+          "preview": "/assets/img/cfs-design-library/previews/fliedernacht/dunkelgruen.jpg"
+        },
+        {
+          "id": "gelb",
+          "name": "Gelb",
+          "accent": "#f5d94f",
+          "preview": "/assets/img/cfs-design-library/previews/fliedernacht/gelb.jpg"
+        },
+        {
+          "id": "gold",
+          "name": "Gold",
+          "accent": "#d9b44a",
+          "preview": "/assets/img/cfs-design-library/previews/fliedernacht/gold.jpg"
+        },
+        {
+          "id": "gruen",
+          "name": "Gruen",
+          "accent": "#46e68b",
+          "preview": "/assets/img/cfs-design-library/previews/fliedernacht/gruen.jpg"
+        },
+        {
+          "id": "kupfer",
+          "name": "Kupfer",
+          "accent": "#d58b60",
+          "preview": "/assets/img/cfs-design-library/previews/fliedernacht/kupfer.jpg"
+        },
+        {
+          "id": "lavendel",
+          "name": "Lavendel",
+          "accent": "#c6b5f2",
+          "preview": "/assets/img/cfs-design-library/previews/fliedernacht/lavendel.jpg"
+        },
+        {
+          "id": "lila",
+          "name": "Lila",
+          "accent": "#b881ff",
+          "preview": "/assets/img/cfs-design-library/previews/fliedernacht/lila.jpg"
+        },
+        {
+          "id": "orange",
+          "name": "Orange",
+          "accent": "#ff9a3c",
+          "preview": "/assets/img/cfs-design-library/previews/fliedernacht/orange.jpg"
+        },
+        {
+          "id": "pink",
+          "name": "Pink",
+          "accent": "#ff71ba",
+          "preview": "/assets/img/cfs-design-library/previews/fliedernacht/pink.jpg"
+        },
+        {
+          "id": "rot",
+          "name": "Rot",
+          "accent": "#ff4658",
+          "preview": "/assets/img/cfs-design-library/previews/fliedernacht/rot.jpg"
+        },
+        {
+          "id": "silber",
+          "name": "Silber",
+          "accent": "#b8c2cc",
+          "preview": "/assets/img/cfs-design-library/previews/fliedernacht/silber.jpg"
+        },
+        {
+          "id": "tuerkis",
+          "name": "Tuerkis",
+          "accent": "#37e0d0",
+          "preview": "/assets/img/cfs-design-library/previews/fliedernacht/tuerkis.jpg"
+        },
+        {
+          "id": "weiss",
+          "name": "Weiss",
+          "accent": "#f5f7fa",
+          "preview": "/assets/img/cfs-design-library/previews/fliedernacht/weiss.jpg"
+        }
+      ]
+    },
+    {
+      "id": "perlglanz",
+      "name": "Perlglanz",
+      "collection": "05-Clean-Studio",
+      "background": "/assets/img/cfs-design-library/backgrounds/perlglanz.webp",
+      "default_color": "blau",
+      "variants": [
+        {
+          "id": "blau",
+          "name": "Blau",
+          "accent": "#28b7ff",
+          "preview": "/assets/img/cfs-design-library/previews/perlglanz/blau.jpg"
+        },
+        {
+          "id": "bordeaux",
+          "name": "Bordeaux",
+          "accent": "#bc607a",
+          "preview": "/assets/img/cfs-design-library/previews/perlglanz/bordeaux.jpg"
+        },
+        {
+          "id": "dunkelblau",
+          "name": "Dunkelblau",
+          "accent": "#6484d9",
+          "preview": "/assets/img/cfs-design-library/previews/perlglanz/dunkelblau.jpg"
+        },
+        {
+          "id": "dunkelgruen",
+          "name": "Dunkelgruen",
+          "accent": "#4b9b78",
+          "preview": "/assets/img/cfs-design-library/previews/perlglanz/dunkelgruen.jpg"
+        },
+        {
+          "id": "gelb",
+          "name": "Gelb",
+          "accent": "#f5d94f",
+          "preview": "/assets/img/cfs-design-library/previews/perlglanz/gelb.jpg"
+        },
+        {
+          "id": "gold",
+          "name": "Gold",
+          "accent": "#d9b44a",
+          "preview": "/assets/img/cfs-design-library/previews/perlglanz/gold.jpg"
+        },
+        {
+          "id": "gruen",
+          "name": "Gruen",
+          "accent": "#46e68b",
+          "preview": "/assets/img/cfs-design-library/previews/perlglanz/gruen.jpg"
+        },
+        {
+          "id": "kupfer",
+          "name": "Kupfer",
+          "accent": "#d58b60",
+          "preview": "/assets/img/cfs-design-library/previews/perlglanz/kupfer.jpg"
+        },
+        {
+          "id": "lavendel",
+          "name": "Lavendel",
+          "accent": "#c6b5f2",
+          "preview": "/assets/img/cfs-design-library/previews/perlglanz/lavendel.jpg"
+        },
+        {
+          "id": "lila",
+          "name": "Lila",
+          "accent": "#b881ff",
+          "preview": "/assets/img/cfs-design-library/previews/perlglanz/lila.jpg"
+        },
+        {
+          "id": "orange",
+          "name": "Orange",
+          "accent": "#ff9a3c",
+          "preview": "/assets/img/cfs-design-library/previews/perlglanz/orange.jpg"
+        },
+        {
+          "id": "pink",
+          "name": "Pink",
+          "accent": "#ff71ba",
+          "preview": "/assets/img/cfs-design-library/previews/perlglanz/pink.jpg"
+        },
+        {
+          "id": "rot",
+          "name": "Rot",
+          "accent": "#ff4658",
+          "preview": "/assets/img/cfs-design-library/previews/perlglanz/rot.jpg"
+        },
+        {
+          "id": "silber",
+          "name": "Silber",
+          "accent": "#b8c2cc",
+          "preview": "/assets/img/cfs-design-library/previews/perlglanz/silber.jpg"
+        },
+        {
+          "id": "tuerkis",
+          "name": "Tuerkis",
+          "accent": "#37e0d0",
+          "preview": "/assets/img/cfs-design-library/previews/perlglanz/tuerkis.jpg"
+        },
+        {
+          "id": "weiss",
+          "name": "Weiss",
+          "accent": "#f5f7fa",
+          "preview": "/assets/img/cfs-design-library/previews/perlglanz/weiss.jpg"
+        }
+      ]
+    },
+    {
+      "id": "salbeiruhe",
+      "name": "Salbeiruhe",
+      "collection": "05-Clean-Studio",
+      "background": "/assets/img/cfs-design-library/backgrounds/salbeiruhe.webp",
+      "default_color": "blau",
+      "variants": [
+        {
+          "id": "blau",
+          "name": "Blau",
+          "accent": "#28b7ff",
+          "preview": "/assets/img/cfs-design-library/previews/salbeiruhe/blau.jpg"
+        },
+        {
+          "id": "bordeaux",
+          "name": "Bordeaux",
+          "accent": "#bc607a",
+          "preview": "/assets/img/cfs-design-library/previews/salbeiruhe/bordeaux.jpg"
+        },
+        {
+          "id": "dunkelblau",
+          "name": "Dunkelblau",
+          "accent": "#6484d9",
+          "preview": "/assets/img/cfs-design-library/previews/salbeiruhe/dunkelblau.jpg"
+        },
+        {
+          "id": "dunkelgruen",
+          "name": "Dunkelgruen",
+          "accent": "#4b9b78",
+          "preview": "/assets/img/cfs-design-library/previews/salbeiruhe/dunkelgruen.jpg"
+        },
+        {
+          "id": "gelb",
+          "name": "Gelb",
+          "accent": "#f5d94f",
+          "preview": "/assets/img/cfs-design-library/previews/salbeiruhe/gelb.jpg"
+        },
+        {
+          "id": "gold",
+          "name": "Gold",
+          "accent": "#d9b44a",
+          "preview": "/assets/img/cfs-design-library/previews/salbeiruhe/gold.jpg"
+        },
+        {
+          "id": "gruen",
+          "name": "Gruen",
+          "accent": "#46e68b",
+          "preview": "/assets/img/cfs-design-library/previews/salbeiruhe/gruen.jpg"
+        },
+        {
+          "id": "kupfer",
+          "name": "Kupfer",
+          "accent": "#d58b60",
+          "preview": "/assets/img/cfs-design-library/previews/salbeiruhe/kupfer.jpg"
+        },
+        {
+          "id": "lavendel",
+          "name": "Lavendel",
+          "accent": "#c6b5f2",
+          "preview": "/assets/img/cfs-design-library/previews/salbeiruhe/lavendel.jpg"
+        },
+        {
+          "id": "lila",
+          "name": "Lila",
+          "accent": "#b881ff",
+          "preview": "/assets/img/cfs-design-library/previews/salbeiruhe/lila.jpg"
+        },
+        {
+          "id": "orange",
+          "name": "Orange",
+          "accent": "#ff9a3c",
+          "preview": "/assets/img/cfs-design-library/previews/salbeiruhe/orange.jpg"
+        },
+        {
+          "id": "pink",
+          "name": "Pink",
+          "accent": "#ff71ba",
+          "preview": "/assets/img/cfs-design-library/previews/salbeiruhe/pink.jpg"
+        },
+        {
+          "id": "rot",
+          "name": "Rot",
+          "accent": "#ff4658",
+          "preview": "/assets/img/cfs-design-library/previews/salbeiruhe/rot.jpg"
+        },
+        {
+          "id": "silber",
+          "name": "Silber",
+          "accent": "#b8c2cc",
+          "preview": "/assets/img/cfs-design-library/previews/salbeiruhe/silber.jpg"
+        },
+        {
+          "id": "tuerkis",
+          "name": "Tuerkis",
+          "accent": "#37e0d0",
+          "preview": "/assets/img/cfs-design-library/previews/salbeiruhe/tuerkis.jpg"
+        },
+        {
+          "id": "weiss",
+          "name": "Weiss",
+          "accent": "#f5f7fa",
+          "preview": "/assets/img/cfs-design-library/previews/salbeiruhe/weiss.jpg"
+        }
+      ]
+    },
+    {
+      "id": "silberkante",
+      "name": "Silberkante",
+      "collection": "05-Clean-Studio",
+      "background": "/assets/img/cfs-design-library/backgrounds/silberkante.webp",
+      "default_color": "blau",
+      "variants": [
+        {
+          "id": "blau",
+          "name": "Blau",
+          "accent": "#28b7ff",
+          "preview": "/assets/img/cfs-design-library/previews/silberkante/blau.jpg"
+        },
+        {
+          "id": "bordeaux",
+          "name": "Bordeaux",
+          "accent": "#bc607a",
+          "preview": "/assets/img/cfs-design-library/previews/silberkante/bordeaux.jpg"
+        },
+        {
+          "id": "dunkelblau",
+          "name": "Dunkelblau",
+          "accent": "#6484d9",
+          "preview": "/assets/img/cfs-design-library/previews/silberkante/dunkelblau.jpg"
+        },
+        {
+          "id": "dunkelgruen",
+          "name": "Dunkelgruen",
+          "accent": "#4b9b78",
+          "preview": "/assets/img/cfs-design-library/previews/silberkante/dunkelgruen.jpg"
+        },
+        {
+          "id": "gelb",
+          "name": "Gelb",
+          "accent": "#f5d94f",
+          "preview": "/assets/img/cfs-design-library/previews/silberkante/gelb.jpg"
+        },
+        {
+          "id": "gold",
+          "name": "Gold",
+          "accent": "#d9b44a",
+          "preview": "/assets/img/cfs-design-library/previews/silberkante/gold.jpg"
+        },
+        {
+          "id": "gruen",
+          "name": "Gruen",
+          "accent": "#46e68b",
+          "preview": "/assets/img/cfs-design-library/previews/silberkante/gruen.jpg"
+        },
+        {
+          "id": "kupfer",
+          "name": "Kupfer",
+          "accent": "#d58b60",
+          "preview": "/assets/img/cfs-design-library/previews/silberkante/kupfer.jpg"
+        },
+        {
+          "id": "lavendel",
+          "name": "Lavendel",
+          "accent": "#c6b5f2",
+          "preview": "/assets/img/cfs-design-library/previews/silberkante/lavendel.jpg"
+        },
+        {
+          "id": "lila",
+          "name": "Lila",
+          "accent": "#b881ff",
+          "preview": "/assets/img/cfs-design-library/previews/silberkante/lila.jpg"
+        },
+        {
+          "id": "orange",
+          "name": "Orange",
+          "accent": "#ff9a3c",
+          "preview": "/assets/img/cfs-design-library/previews/silberkante/orange.jpg"
+        },
+        {
+          "id": "pink",
+          "name": "Pink",
+          "accent": "#ff71ba",
+          "preview": "/assets/img/cfs-design-library/previews/silberkante/pink.jpg"
+        },
+        {
+          "id": "rot",
+          "name": "Rot",
+          "accent": "#ff4658",
+          "preview": "/assets/img/cfs-design-library/previews/silberkante/rot.jpg"
+        },
+        {
+          "id": "silber",
+          "name": "Silber",
+          "accent": "#b8c2cc",
+          "preview": "/assets/img/cfs-design-library/previews/silberkante/silber.jpg"
+        },
+        {
+          "id": "tuerkis",
+          "name": "Tuerkis",
+          "accent": "#37e0d0",
+          "preview": "/assets/img/cfs-design-library/previews/silberkante/tuerkis.jpg"
+        },
+        {
+          "id": "weiss",
+          "name": "Weiss",
+          "accent": "#f5f7fa",
+          "preview": "/assets/img/cfs-design-library/previews/silberkante/weiss.jpg"
+        }
+      ]
+    },
+    {
+      "id": "aprikosenglas",
+      "name": "Aprikosenglas",
+      "collection": "06-Clean-Studio-II",
+      "background": "/assets/img/cfs-design-library/backgrounds/aprikosenglas.webp",
+      "default_color": "blau",
+      "variants": [
+        {
+          "id": "blau",
+          "name": "Blau",
+          "accent": "#28b7ff",
+          "preview": "/assets/img/cfs-design-library/previews/aprikosenglas/blau.jpg"
+        },
+        {
+          "id": "bordeaux",
+          "name": "Bordeaux",
+          "accent": "#bc607a",
+          "preview": "/assets/img/cfs-design-library/previews/aprikosenglas/bordeaux.jpg"
+        },
+        {
+          "id": "dunkelblau",
+          "name": "Dunkelblau",
+          "accent": "#6484d9",
+          "preview": "/assets/img/cfs-design-library/previews/aprikosenglas/dunkelblau.jpg"
+        },
+        {
+          "id": "dunkelgruen",
+          "name": "Dunkelgruen",
+          "accent": "#4b9b78",
+          "preview": "/assets/img/cfs-design-library/previews/aprikosenglas/dunkelgruen.jpg"
+        },
+        {
+          "id": "gelb",
+          "name": "Gelb",
+          "accent": "#f5d94f",
+          "preview": "/assets/img/cfs-design-library/previews/aprikosenglas/gelb.jpg"
+        },
+        {
+          "id": "gold",
+          "name": "Gold",
+          "accent": "#d9b44a",
+          "preview": "/assets/img/cfs-design-library/previews/aprikosenglas/gold.jpg"
+        },
+        {
+          "id": "gruen",
+          "name": "Gruen",
+          "accent": "#46e68b",
+          "preview": "/assets/img/cfs-design-library/previews/aprikosenglas/gruen.jpg"
+        },
+        {
+          "id": "kupfer",
+          "name": "Kupfer",
+          "accent": "#d58b60",
+          "preview": "/assets/img/cfs-design-library/previews/aprikosenglas/kupfer.jpg"
+        },
+        {
+          "id": "lavendel",
+          "name": "Lavendel",
+          "accent": "#c6b5f2",
+          "preview": "/assets/img/cfs-design-library/previews/aprikosenglas/lavendel.jpg"
+        },
+        {
+          "id": "lila",
+          "name": "Lila",
+          "accent": "#b881ff",
+          "preview": "/assets/img/cfs-design-library/previews/aprikosenglas/lila.jpg"
+        },
+        {
+          "id": "orange",
+          "name": "Orange",
+          "accent": "#ff9a3c",
+          "preview": "/assets/img/cfs-design-library/previews/aprikosenglas/orange.jpg"
+        },
+        {
+          "id": "pink",
+          "name": "Pink",
+          "accent": "#ff71ba",
+          "preview": "/assets/img/cfs-design-library/previews/aprikosenglas/pink.jpg"
+        },
+        {
+          "id": "rot",
+          "name": "Rot",
+          "accent": "#ff4658",
+          "preview": "/assets/img/cfs-design-library/previews/aprikosenglas/rot.jpg"
+        },
+        {
+          "id": "silber",
+          "name": "Silber",
+          "accent": "#b8c2cc",
+          "preview": "/assets/img/cfs-design-library/previews/aprikosenglas/silber.jpg"
+        },
+        {
+          "id": "tuerkis",
+          "name": "Tuerkis",
+          "accent": "#37e0d0",
+          "preview": "/assets/img/cfs-design-library/previews/aprikosenglas/tuerkis.jpg"
+        },
+        {
+          "id": "weiss",
+          "name": "Weiss",
+          "accent": "#f5f7fa",
+          "preview": "/assets/img/cfs-design-library/previews/aprikosenglas/weiss.jpg"
+        }
+      ]
+    },
+    {
+      "id": "graphitgold",
+      "name": "Graphitgold",
+      "collection": "06-Clean-Studio-II",
+      "background": "/assets/img/cfs-design-library/backgrounds/graphitgold.webp",
+      "default_color": "blau",
+      "variants": [
+        {
+          "id": "blau",
+          "name": "Blau",
+          "accent": "#28b7ff",
+          "preview": "/assets/img/cfs-design-library/previews/graphitgold/blau.jpg"
+        },
+        {
+          "id": "bordeaux",
+          "name": "Bordeaux",
+          "accent": "#bc607a",
+          "preview": "/assets/img/cfs-design-library/previews/graphitgold/bordeaux.jpg"
+        },
+        {
+          "id": "dunkelblau",
+          "name": "Dunkelblau",
+          "accent": "#6484d9",
+          "preview": "/assets/img/cfs-design-library/previews/graphitgold/dunkelblau.jpg"
+        },
+        {
+          "id": "dunkelgruen",
+          "name": "Dunkelgruen",
+          "accent": "#4b9b78",
+          "preview": "/assets/img/cfs-design-library/previews/graphitgold/dunkelgruen.jpg"
+        },
+        {
+          "id": "gelb",
+          "name": "Gelb",
+          "accent": "#f5d94f",
+          "preview": "/assets/img/cfs-design-library/previews/graphitgold/gelb.jpg"
+        },
+        {
+          "id": "gold",
+          "name": "Gold",
+          "accent": "#d9b44a",
+          "preview": "/assets/img/cfs-design-library/previews/graphitgold/gold.jpg"
+        },
+        {
+          "id": "gruen",
+          "name": "Gruen",
+          "accent": "#46e68b",
+          "preview": "/assets/img/cfs-design-library/previews/graphitgold/gruen.jpg"
+        },
+        {
+          "id": "kupfer",
+          "name": "Kupfer",
+          "accent": "#d58b60",
+          "preview": "/assets/img/cfs-design-library/previews/graphitgold/kupfer.jpg"
+        },
+        {
+          "id": "lavendel",
+          "name": "Lavendel",
+          "accent": "#c6b5f2",
+          "preview": "/assets/img/cfs-design-library/previews/graphitgold/lavendel.jpg"
+        },
+        {
+          "id": "lila",
+          "name": "Lila",
+          "accent": "#b881ff",
+          "preview": "/assets/img/cfs-design-library/previews/graphitgold/lila.jpg"
+        },
+        {
+          "id": "orange",
+          "name": "Orange",
+          "accent": "#ff9a3c",
+          "preview": "/assets/img/cfs-design-library/previews/graphitgold/orange.jpg"
+        },
+        {
+          "id": "pink",
+          "name": "Pink",
+          "accent": "#ff71ba",
+          "preview": "/assets/img/cfs-design-library/previews/graphitgold/pink.jpg"
+        },
+        {
+          "id": "rot",
+          "name": "Rot",
+          "accent": "#ff4658",
+          "preview": "/assets/img/cfs-design-library/previews/graphitgold/rot.jpg"
+        },
+        {
+          "id": "silber",
+          "name": "Silber",
+          "accent": "#b8c2cc",
+          "preview": "/assets/img/cfs-design-library/previews/graphitgold/silber.jpg"
+        },
+        {
+          "id": "tuerkis",
+          "name": "Tuerkis",
+          "accent": "#37e0d0",
+          "preview": "/assets/img/cfs-design-library/previews/graphitgold/tuerkis.jpg"
+        },
+        {
+          "id": "weiss",
+          "name": "Weiss",
+          "accent": "#f5f7fa",
+          "preview": "/assets/img/cfs-design-library/previews/graphitgold/weiss.jpg"
+        }
+      ]
+    },
+    {
+      "id": "kirschseide",
+      "name": "Kirschseide",
+      "collection": "06-Clean-Studio-II",
+      "background": "/assets/img/cfs-design-library/backgrounds/kirschseide.webp",
+      "default_color": "blau",
+      "variants": [
+        {
+          "id": "blau",
+          "name": "Blau",
+          "accent": "#28b7ff",
+          "preview": "/assets/img/cfs-design-library/previews/kirschseide/blau.jpg"
+        },
+        {
+          "id": "bordeaux",
+          "name": "Bordeaux",
+          "accent": "#bc607a",
+          "preview": "/assets/img/cfs-design-library/previews/kirschseide/bordeaux.jpg"
+        },
+        {
+          "id": "dunkelblau",
+          "name": "Dunkelblau",
+          "accent": "#6484d9",
+          "preview": "/assets/img/cfs-design-library/previews/kirschseide/dunkelblau.jpg"
+        },
+        {
+          "id": "dunkelgruen",
+          "name": "Dunkelgruen",
+          "accent": "#4b9b78",
+          "preview": "/assets/img/cfs-design-library/previews/kirschseide/dunkelgruen.jpg"
+        },
+        {
+          "id": "gelb",
+          "name": "Gelb",
+          "accent": "#f5d94f",
+          "preview": "/assets/img/cfs-design-library/previews/kirschseide/gelb.jpg"
+        },
+        {
+          "id": "gold",
+          "name": "Gold",
+          "accent": "#d9b44a",
+          "preview": "/assets/img/cfs-design-library/previews/kirschseide/gold.jpg"
+        },
+        {
+          "id": "gruen",
+          "name": "Gruen",
+          "accent": "#46e68b",
+          "preview": "/assets/img/cfs-design-library/previews/kirschseide/gruen.jpg"
+        },
+        {
+          "id": "kupfer",
+          "name": "Kupfer",
+          "accent": "#d58b60",
+          "preview": "/assets/img/cfs-design-library/previews/kirschseide/kupfer.jpg"
+        },
+        {
+          "id": "lavendel",
+          "name": "Lavendel",
+          "accent": "#c6b5f2",
+          "preview": "/assets/img/cfs-design-library/previews/kirschseide/lavendel.jpg"
+        },
+        {
+          "id": "lila",
+          "name": "Lila",
+          "accent": "#b881ff",
+          "preview": "/assets/img/cfs-design-library/previews/kirschseide/lila.jpg"
+        },
+        {
+          "id": "orange",
+          "name": "Orange",
+          "accent": "#ff9a3c",
+          "preview": "/assets/img/cfs-design-library/previews/kirschseide/orange.jpg"
+        },
+        {
+          "id": "pink",
+          "name": "Pink",
+          "accent": "#ff71ba",
+          "preview": "/assets/img/cfs-design-library/previews/kirschseide/pink.jpg"
+        },
+        {
+          "id": "rot",
+          "name": "Rot",
+          "accent": "#ff4658",
+          "preview": "/assets/img/cfs-design-library/previews/kirschseide/rot.jpg"
+        },
+        {
+          "id": "silber",
+          "name": "Silber",
+          "accent": "#b8c2cc",
+          "preview": "/assets/img/cfs-design-library/previews/kirschseide/silber.jpg"
+        },
+        {
+          "id": "tuerkis",
+          "name": "Tuerkis",
+          "accent": "#37e0d0",
+          "preview": "/assets/img/cfs-design-library/previews/kirschseide/tuerkis.jpg"
+        },
+        {
+          "id": "weiss",
+          "name": "Weiss",
+          "accent": "#f5f7fa",
+          "preview": "/assets/img/cfs-design-library/previews/kirschseide/weiss.jpg"
+        }
+      ]
+    },
+    {
+      "id": "mintwelle",
+      "name": "Mintwelle",
+      "collection": "06-Clean-Studio-II",
+      "background": "/assets/img/cfs-design-library/backgrounds/mintwelle.webp",
+      "default_color": "blau",
+      "variants": [
+        {
+          "id": "blau",
+          "name": "Blau",
+          "accent": "#28b7ff",
+          "preview": "/assets/img/cfs-design-library/previews/mintwelle/blau.jpg"
+        },
+        {
+          "id": "bordeaux",
+          "name": "Bordeaux",
+          "accent": "#bc607a",
+          "preview": "/assets/img/cfs-design-library/previews/mintwelle/bordeaux.jpg"
+        },
+        {
+          "id": "dunkelblau",
+          "name": "Dunkelblau",
+          "accent": "#6484d9",
+          "preview": "/assets/img/cfs-design-library/previews/mintwelle/dunkelblau.jpg"
+        },
+        {
+          "id": "dunkelgruen",
+          "name": "Dunkelgruen",
+          "accent": "#4b9b78",
+          "preview": "/assets/img/cfs-design-library/previews/mintwelle/dunkelgruen.jpg"
+        },
+        {
+          "id": "gelb",
+          "name": "Gelb",
+          "accent": "#f5d94f",
+          "preview": "/assets/img/cfs-design-library/previews/mintwelle/gelb.jpg"
+        },
+        {
+          "id": "gold",
+          "name": "Gold",
+          "accent": "#d9b44a",
+          "preview": "/assets/img/cfs-design-library/previews/mintwelle/gold.jpg"
+        },
+        {
+          "id": "gruen",
+          "name": "Gruen",
+          "accent": "#46e68b",
+          "preview": "/assets/img/cfs-design-library/previews/mintwelle/gruen.jpg"
+        },
+        {
+          "id": "kupfer",
+          "name": "Kupfer",
+          "accent": "#d58b60",
+          "preview": "/assets/img/cfs-design-library/previews/mintwelle/kupfer.jpg"
+        },
+        {
+          "id": "lavendel",
+          "name": "Lavendel",
+          "accent": "#c6b5f2",
+          "preview": "/assets/img/cfs-design-library/previews/mintwelle/lavendel.jpg"
+        },
+        {
+          "id": "lila",
+          "name": "Lila",
+          "accent": "#b881ff",
+          "preview": "/assets/img/cfs-design-library/previews/mintwelle/lila.jpg"
+        },
+        {
+          "id": "orange",
+          "name": "Orange",
+          "accent": "#ff9a3c",
+          "preview": "/assets/img/cfs-design-library/previews/mintwelle/orange.jpg"
+        },
+        {
+          "id": "pink",
+          "name": "Pink",
+          "accent": "#ff71ba",
+          "preview": "/assets/img/cfs-design-library/previews/mintwelle/pink.jpg"
+        },
+        {
+          "id": "rot",
+          "name": "Rot",
+          "accent": "#ff4658",
+          "preview": "/assets/img/cfs-design-library/previews/mintwelle/rot.jpg"
+        },
+        {
+          "id": "silber",
+          "name": "Silber",
+          "accent": "#b8c2cc",
+          "preview": "/assets/img/cfs-design-library/previews/mintwelle/silber.jpg"
+        },
+        {
+          "id": "tuerkis",
+          "name": "Tuerkis",
+          "accent": "#37e0d0",
+          "preview": "/assets/img/cfs-design-library/previews/mintwelle/tuerkis.jpg"
+        },
+        {
+          "id": "weiss",
+          "name": "Weiss",
+          "accent": "#f5f7fa",
+          "preview": "/assets/img/cfs-design-library/previews/mintwelle/weiss.jpg"
+        }
+      ]
+    }
+  ]
+}

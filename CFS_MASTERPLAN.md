@@ -1,6 +1,6 @@
 # CFS_Zockt Creator Suite – Masterplan
 
-Stand 20.12.2026 · Konsolidierte Übergabefassung für VS Code
+Stand 27.12.2026 · Konsolidierter Arbeitsstand; neueste datierte Nachträge sind maßgeblich
 
 ## Ziel und Grenzen
 
@@ -50,10 +50,10 @@ Eigenes Videoportal, soziales Netzwerk, Cloud-Streaming, professionelle Schnitt-
 
 ## Aktueller kompakter Plan für Phase 1
 
-1. **B** bestätigt bestehende Sicherheits- und Rechtsnachweise mit dem Betreiber und hält den RC geschützt. Keine erneute Storage-Abnahme ohne Änderung.
-2. **A** übernimmt diesen Plan in den zentralen Projektstand, klärt den YouTube-State-Fehler mit gezieltem Regressionstest und benennt den exakten Zielcommit samt Rückfallstand. Keine Cookie- oder Tokenwerte protokollieren.
-3. **Betreiber** entscheidet über konkretes Staging-Deployment und dessen Konfiguration. Production und öffentliche Medien bleiben gesperrt.
-4. **B** prüft nach Freigabe die Zielversion, Seiten, Anmeldung, Kontentrennung, Kernflüsse und den YouTube-Callback mit einem autorisierten Testkonto. Erst danach weitere Phasen priorisieren.
+1. **Website/Werkzeuge zuerst:** die freigegebene gemeinsame Designsammlung, Navigation und vorhandene Studios verwenden; bestehende Funktionen und Eigentümergrenzen erhalten. Der neue Library-Branch ist lokal, noch nicht live.
+2. **Migrationen getrennt halten:** PayPal 048 in PR #189 und Website Studio 049 in Draft PR #194; beide Additive einzeln und zusammen auf isoliertem PostgreSQL 18.7 geprüft. Keine Production-Änderung ohne frisches zielbezogenes Backup, Live-Rechteprüfung und separate Migrationsfreigabe.
+3. **Sicherheit/Provider parallel:** OAuth- und Schlüsselaufgaben gezielt abschließen, ohne ungeprüfte Rotation; Live-Zahlungen, öffentliche Registrierung, Einladungen und Production-Medienuploads bleiben geschlossen.
+4. **Beta erst nach Gesamtfreigabe:** authentifizierte Werkzeug-, Speichern/Wiederöffnen-, Export-, Rechte- und Mobilabnahme; fehlende Features nicht als fertig ausweisen. Keine kostenpflichtigen Ressourcen.
 
 ## Übergabe des YouTube-Befunds
 
@@ -372,3 +372,13 @@ Reifegrad 0–4 bleibt nach bestehender Definition. Der lokale authentifizierte 
 - Bestehende Guide-Cache-Versionen wurden auf v7 angehoben. Geänderte Bereiche: `assets/css/cfs-guide-v5.css`, `assets/js/cfs-guide-v5.js`, `assets/css/cfs-r104-home.css`, `index.html`, betroffene Seitenreferenzen und die Regressionstests.
 - Nachweis: `scripts/test-mobile-guide-overlap.mjs` PASS (37 Fälle, Login/Support/Account bei 320/360/390/430/768/1024/1440 px, Guide-Touchdrag ohne Überdeckung, Desktopdrag/Tastatur, Minimize/Close/Reset/Wiederöffnung und Navigation, Mobile-Menü). Zusätzlich `test-public-home`, `test-cfs-design-system`, `test-html-integrity` und `test-responsive-contract` PASS. Lokale Vorher-/Nachherbilder liegen außerhalb des Repositories im Temp-Ordner; anonyme Tests enthalten keine privaten Kontodaten.
 - Status: Folgearbeit ist lokal geprüft, noch nicht gepusht oder bereitgestellt. Einziger geöffneter Scope ist diese UX-Korrektur; Dashboard- und Admin-Produktionsscreenshots benötigen eine autorisierte Sitzung und wurden in diesem anonymen Lauf nicht erzeugt. Beta, Einladungen, öffentliche Registrierung, Medienuploads und Live-Zahlungen bleiben geschlossen.
+
+### CFS-Designbibliothek und getrennte Migrationsrehearsals – 27.12.2026
+
+- Lokale Originalsammlung ist unverändert erhalten. Übernommen wurden ausschließlich 31 bereitgestellte Designfamilien, je 16 vorhandene Farbvarianten, 496 Vorschauen und 31 optimierte Hintergrundbilder. Die Webassets liegen unter `assets/data/cfs-design-library.json` und `assets/img/cfs-design-library/`; die erzeugten Assets umfassen rund 9.9 MB statt der deutlich größeren Quellpakete.
+- Gemeinsame Auswahl mit Vorschau, Design-/Farbwahl, Projektanwendung, lokaler persönlicher Standardwahl und Zurücksetzen ist in Stream Maker sowie im Universal Builder/Design-Studio-Arbeitsbereich eingebunden. Stream-Maker-Bundles und Universal-Builder-Einstellungen behalten ihre projektspezifische Auswahl; der Universal-Builder-OBS-Export bettet den gewählten Hintergrund ein. Der persönliche Standard ist derzeit browser-/gerätegebunden, nicht kontenübergreifend synchronisiert.
+- Servervalidierung akzeptiert für Universal-Bundles nur die 31 bekannten Designkennungen und 16 bekannten Farbkennungen und weist unbekannte/unsaubere Kombinationen zurück. Im Test werden alle 527 Bilddateien auf Existenz und das 31×16-Inventar geprüft.
+- `npm ci --ignore-scripts` installierte ausschließlich die Lockfile-Abhängigkeiten; 0 gemeldete Schwachstellen. `node --check` auf geänderten JS-Dateien, `scripts/test-creator-studios.mjs`, der neue mobile Chromium-Flow `scripts/test-cfs-design-library-browser.mjs` und `git diff --check` bestanden. Der neue Browserflow prüft Vorschau, Design/Farbwahl, Projektanwendung, gerätegebundenen Standard, projektspezifisches Wiederöffnen und Reset. Nach einem transienten Chromium-Navigationsabbruch beim ersten Versuch bestand die vollständige `npm run check`-Kette erneut: 174 Ansichten auf 58 Seiten, 0 Axe-Verstöße und ohne Browserfehler; der lokale Bash-/Docker-Restore-Refusal-Test ist plattformbedingt als SKIPPED markiert und bleibt CI-pflichtig. Live-Website/Production wurden nicht geändert; angemeldete Online-Abnahme steht aus.
+- Migration 048 ist im getrennten PayPal-PR-Arbeitszweig nach 047 im Manifest registriert; der SQL-Inhalt ist bytegleich mit dem zuvor isoliert geprüften Draft. Das bestehende Evidence-Dokument zu PR #194 bestätigt getrennte sowie gemeinsame PostgreSQL-18.7-Rehearsals für 048 und 049, wiederholte Ausführung, Rollbacks und Erhaltung des 53-Tabellen-/43-Ledger-Baselinebestands. Der korrigierte LF-normalisierte 048-Checksum ist `7f64347829975623e6b1b1e016656fd5d0da0cad2326eff469e17e93fa21bf08`; der genaue gemeinsame 45-Einträge-Manifest-Digest ist `7a527fb07f7e4729da320b3ddd8d75f3e7d6c624d79211bfe6de8bc91c7183d4`. Das veröffentlichte Evidence-Dokument wurde wegen eines vorherigen Zeilenendungs-/Digestfehlers korrigiert.
+- 048 bleibt im getrennten PayPal-PR #189; 049 bleibt im Website-Studio-Draft-PR #194. Die beiden PRs sind weiterhin nicht gemergt. Der gemeinsame Schema-Rehearsalnachweis ist lokal auf Basis des am 26.12.2026 geprüften verschlüsselten Backups; vor einem Production-Lauf ist ein frisches zielbezogenes Backup weiterhin erforderlich. Keine Production-Migration, Rechteänderung oder Bereitstellung erfolgte.
+- Keine Production-Migration, Rechteänderung, Zahlung, Einladung, Bereitstellung oder zusätzliche Cloud-Ressource vorgenommen. Die bestehende geschlossene Beta-/Registrierungs-/Upload-/Live-Zahlungspolitik bleibt bestehen. Vor jeder Production-Migration sind das getrennte Backup-/Restore-, Rollen-/Rechte- und Rollback-Freigabepaket weiterhin erforderlich.

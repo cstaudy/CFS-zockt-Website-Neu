@@ -213,7 +213,7 @@ function stageStyle(settings,design){
  const motion=["none","soft","pulse","glow","slide","pop"].includes(s.animation)?s.animation:"none";
  const font=["Inter","system-ui","Arial","Verdana","Trebuchet MS"].includes(s.font_family)?s.font_family:"Inter";
  const speed=Math.max(.25,Math.min(3,Number(s.animation_speed)||1));
- return {format:fmt,motion,font,speed,accent:toColor(s.accent,d.accent||"#20c7ff"),second:toColor(d.second,"#8be9ff"),text:toColor(s.text_color,"#f4f8ff"),background:Number(s.transparency)===1?"transparent":toColor(s.background,d.surface||"#071827")};
+ const base=Number(s.transparency)===1?"transparent":toColor(s.background,d.surface||"#071827");const libraryId=/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(String(s.cfs_design_id||""))?String(s.cfs_design_id):"";const libraryBackground=libraryId?`linear-gradient(rgba(5,12,22,.20),rgba(5,12,22,.28)),url("/assets/img/cfs-design-library/backgrounds/${libraryId}.webp") center / cover no-repeat`:"";return {format:fmt,motion,font,speed,accent:toColor(s.accent,d.accent||"#20c7ff"),second:toColor(d.second,"#8be9ff"),text:toColor(s.text_color,"#f4f8ff"),background:libraryBackground||base,libraryId};
 }
 function applyStageStyle(stage,model){const v=stageStyle(model.settings,model.design);stage.className=`ub-stage cfs-r67-stage ${isR69Layout(model)?"cfs-r69-layout ":""}${v.format}`;stage.dataset.motion=v.motion;stage.dataset.canvas=isR69Layout(model)&&Number(model.settings.transparency)===1?"overlay":"screen";stage.style.cssText=`--motion-speed:${v.speed};--accent:${v.accent};--second:${v.second};--text:${v.text};--stage-font:${v.font};background:${v.background}`;}
 
@@ -277,6 +277,8 @@ async function exportBundle(){
   // R73: An offline ZIP must not silently load additional/remote CSS resources.
   if(/@import\b|url\s*\(/i.test(cssText))throw Error("Vorschau-Stylesheet enthält externe oder zusätzliche Ressourcen. Kein Offline-ZIP erstellt.");
   const files=[{name:"assets/cfs-r67-stage.css",body:cssBytes}],sourcePaths=new Map();let aggregate=0;
+  let libraryBackgroundPath="";
+  if(v.libraryId){const response=await fetch(`/assets/img/cfs-design-library/backgrounds/${v.libraryId}.webp`,{credentials:"same-origin"});if(!response.ok)throw Error("CFS-Designhintergrund nicht verfügbar. Kein ZIP erstellt.");const bytes=new Uint8Array(await response.arrayBuffer());if(!bytes.length||bytes.length>12*1024*1024)throw Error("CFS-Designhintergrund leer oder zu groß. Kein ZIP erstellt.");const bitmap=await createImageBitmap(new Blob([bytes],{type:"image/webp"})).catch(()=>{throw Error("CFS-Designhintergrund ist beschädigt. Kein ZIP erstellt.")});if(!bitmap.width||!bitmap.height){bitmap.close();throw Error("CFS-Designhintergrund hat keine gültigen Abmessungen.")}bitmap.close();aggregate+=bytes.length;libraryBackgroundPath=`assets/cfs-design-${v.libraryId}.webp`;files.push({name:libraryBackgroundPath,body:bytes});}
   const sources=[...new Set(model.elements.map(x=>x.source_url).filter(Boolean))];
   if(model.elements.some(x=>x.type==="video"&&x.source_url))throw Error("Video kann nicht als statische Offline-Datei exportiert werden. Bitte stattdessen ein Bild verwenden. Kein ZIP erstellt.");
   for(const src of sources){
@@ -300,11 +302,12 @@ async function exportBundle(){
   }
   // Portable export: signed/private media URLs must not leak into the shared manifest.
   m.elements=m.elements.map(x=>({...x,source_url:sourcePaths.get(x.source_url)||""}));
-  m.settings={channel_name:String(s.channel_name||"").slice(0,80),accent:toColor(s.accent,model.design.accent),text_color:toColor(s.text_color,"#f4f8ff"),background:toColor(s.background,model.design.surface),font_family:["Inter","system-ui","Arial","Verdana","Trebuchet MS"].includes(s.font_family)?s.font_family:"Inter",animation:["none","soft","pulse","glow","slide","pop"].includes(s.animation)?s.animation:"none",animation_speed:Math.max(.25,Math.min(3,Number(s.animation_speed)||1)),format};
+  m.settings={channel_name:String(s.channel_name||"").slice(0,80),accent:toColor(s.accent,model.design.accent),text_color:toColor(s.text_color,"#f4f8ff"),background:toColor(s.background,model.design.surface),font_family:["Inter","system-ui","Arial","Verdana","Trebuchet MS"].includes(s.font_family)?s.font_family:"Inter",animation:["none","soft","pulse","glow","slide","pop"].includes(s.animation)?s.animation:"none",animation_speed:Math.max(.25,Math.min(3,Number(s.animation_speed)||1)),format,cfs_design_id:/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(String(s.cfs_design_id||""))?String(s.cfs_design_id):"",cfs_design_color:/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(String(s.cfs_design_color||""))?String(s.cfs_design_color):""};
   const htmlBody=stageMarkup(model,src=>sourcePaths.has(src)?`../${sourcePaths.get(src)}`:"");
-  const html=`<!doctype html><html lang="de" class="cfs-r67-offline"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(m.name)} · statische Vorschau</title><link rel="stylesheet" href="../assets/cfs-r67-stage.css"></head><body><main class="ub-stage cfs-r67-stage cfs-r67-offline ${isR69Layout(model)?"cfs-r69-layout ":""}${format}" data-motion="${v.motion}" data-canvas="${isR69Layout(model)&&Number(model.settings.transparency)===1?"overlay":"screen"}" style="--motion-speed:${v.speed};--accent:${v.accent};--second:${v.second};--text:${v.text};--stage-font:${v.font};background:${v.background};">${htmlBody}</main></body></html>`;
+  const exportedBackground=libraryBackgroundPath?v.background.replace(`url("/assets/img/cfs-design-library/backgrounds/${v.libraryId}.webp")`,`url("../${libraryBackgroundPath}")`):v.background;
+  const html=`<!doctype html><html lang="de" class="cfs-r67-offline"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(m.name)} · statische Vorschau</title><link rel="stylesheet" href="../assets/cfs-r67-stage.css"></head><body><main class="ub-stage cfs-r67-stage cfs-r67-offline ${isR69Layout(model)?"cfs-r69-layout ":""}${format}" data-motion="${v.motion}" data-canvas="${isR69Layout(model)&&Number(model.settings.transparency)===1?"overlay":"screen"}" style="--motion-speed:${v.speed};--accent:${v.accent};--second:${v.second};--text:${v.text};--stage-font:${v.font};background:${exportedBackground};">${htmlBody}</main></body></html>`;
   const live=state.elements.some(x=>x.platform!=="obs"||x.widget_type);
-  const readme=`CFS ZOCKT · Statisches OBS/HTML-Bundle\n\nOBS: obs/index.html als lokale Browserquelle öffnen.\nWICHTIG: Dies ist eine statische Momentaufnahme ohne Live-Events.\nFür echte Follower, Chats und Goals eine authentifizierte OBS-Live-Widget-URL verwenden.\nFormat: ${format} (OBS-Browserquelle: ${format==="vertical"?"1080 x 1920":format==="square"?"1080 x 1080":"1920 x 1080"} Pixel). Enthaltene Elemente: ${state.elements.length}.\nBilddateien und das identische R67-Vorschau-Stylesheet im Unterordner assets sind lokal eingebettet und geprüft.\n\n${live?"LIVE-Widgets wurden nur mit Beispieltext exportiert, nicht mit Live-Daten.\n":""}`;
+  const readme=`CFS ZOCKT · Statisches OBS/HTML-Bundle\n\nOBS: obs/index.html als lokale Browserquelle öffnen.\nWICHTIG: Dies ist eine statische Momentaufnahme ohne Live-Events.\nFür echte Follower, Chats und Goals eine authentifizierte OBS-Live-Widget-URL verwenden.\nFormat: ${format} (OBS-Browserquelle: ${format==="vertical"?"1080 x 1920":format==="square"?"1080 x 1080":"1920 x 1080"} Pixel). Enthaltene Elemente: ${state.elements.length}.\nBilddateien, ausgewählter CFS-Designhintergrund und das identische R67-Vorschau-Stylesheet im Unterordner assets sind lokal eingebettet und geprüft.\n\n${live?"LIVE-Widgets wurden nur mit Beispieltext exportiert, nicht mit Live-Daten.\n":""}`;
   const blob=zip([{name:"manifest.json",body:JSON.stringify(m,null,2)},{name:"README.txt",body:readme},{name:"obs/index.html",body:html},...files]);
   const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=(m.name.replace(/[^a-z0-9_-]+/gi,"-").toLowerCase()||"cfs-bundle")+".zip";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1200);
   message("Statisches OBS/HTML-Bundle mit gültiger ZIP-Prüfsumme exportiert. Für Live-Daten die authentifizierte Live-Widget-Quelle verwenden.","ok");
@@ -394,12 +397,14 @@ window.CFSUniversalBuilder = Object.freeze({
  exportManifest(){return downloadText('cfs-bundle-manifest.json',JSON.stringify(manifest(),null,2));},
  settings(patch){
   if(!state.data||!patch||typeof patch!=="object")return false;
-  const allowed=new Set(["channel_name","subtitle","accent","text_color","background","font_family","animation","animation_speed","format"]);
+  const allowed=new Set(["channel_name","subtitle","accent","text_color","background","font_family","animation","animation_speed","format","cfs_design_id","cfs_design_color"]);
   for(const [key,value] of Object.entries(patch))if(allowed.has(key)){
    if(["accent","text_color","background"].includes(key)){if(/^#[0-9a-f]{6}$/i.test(String(value)))state.data.settings[key]=value;}
    else if(key==="animation_speed")state.data.settings[key]=Math.max(.25,Math.min(3,Number(value)||1));
    else if(key==="format"){if(["landscape","vertical","square"].includes(value))state.data.settings[key]=value;}
    else if(key==="animation"){if(["none","soft","pulse","glow","slide","pop"].includes(value))state.data.settings[key]=value;}
+   else if(key==="cfs_design_id")state.data.settings[key]=/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(String(value||""))?String(value):"";
+   else if(key==="cfs_design_color")state.data.settings[key]=/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(String(value||""))?String(value):"";
    else state.data.settings[key]=String(value).slice(0,key==="channel_name"?80:120);
   }
   renderContent();renderPreview();notifyChange("settings");return true;
