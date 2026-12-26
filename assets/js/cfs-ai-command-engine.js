@@ -20,7 +20,12 @@ const CFS_AI_NAVIGATION_ACTIONS = Object.freeze({
   hilfecenter: { label: "Hilfe-Center", href: "/pages/support.html" },
   "help center": { label: "Hilfe-Center", href: "/pages/support.html" },
   "system status": { label: "Systemstatus", href: "/pages/technical-status.html" },
-  systemstatus: { label: "Systemstatus", href: "/pages/technical-status.html" }
+  systemstatus: { label: "Systemstatus", href: "/pages/technical-status.html" },
+  tickets: { label: "Supporttickets (Admin)", href: "/pages/admin-creators.html#adminSupportPanel" },
+  "support tickets": { label: "Supporttickets (Admin)", href: "/pages/admin-creators.html#adminSupportPanel" },
+  supporttickets: { label: "Supporttickets (Admin)", href: "/pages/admin-creators.html#adminSupportPanel" },
+  "offene tickets": { label: "Supporttickets (Admin)", href: "/pages/admin-creators.html#adminSupportPanel" },
+  "support inbox": { label: "Supporttickets (Admin)", href: "/pages/admin-creators.html#adminSupportPanel" }
 });
 
 const CFS_AI_MUSIC_COMMANDS = Object.freeze([
@@ -54,6 +59,10 @@ export function interpretCfsAiCommand(input) {
   const command = normalizeCfsAiCommand(input)
     .replace(/^cfs\s+ai\s*[, ]\s*/u, "");
   if (!command || command.length > 240) return null;
+
+  if (/^(?:status|systemstatus|system\s+status|website\s+status|(?:pruefe|check)\s+(?:den\s+)?(?:system\s+|system)?status|status\s+pruefen)$/u.test(command)) {
+    return { type: "status", action: "read_public_status" };
+  }
 
   const directPage = CFS_AI_NAVIGATION_ACTIONS[command];
   if (directPage) return { type: "navigate", target: { ...directPage } };

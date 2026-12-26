@@ -338,6 +338,16 @@
           actions:[[`${command.target.label} öffnen`,command.target.href,"primary"]]
         };
       }
+      if (command?.type === "status") {
+        const status = await safeJson("/api/public/status");
+        if (status?.status === "online" || status?.status === "degraded") {
+          return {
+            text:`Öffentlicher Systemstatus: ${status.status === "online" ? "online" : "eingeschränkt"}. ${typeof status.message === "string" ? status.message : ""}`.trim(),
+            actions:[["Systemstatus öffnen","/pages/technical-status.html","primary"]]
+          };
+        }
+        return { text:"Der öffentliche Systemstatus ist gerade nicht verfügbar.", actions:[["Systemstatus öffnen","/pages/technical-status.html","primary"]] };
+      }
       if (command?.type === "invalid" && command.reason === "volume_out_of_range") {
         return { text:"Die Lautstärke muss zwischen 0 und 100 Prozent liegen. Der Website-Musikplayer ist noch nicht verfügbar.", actions:[["Audio Studio öffnen","/pages/audio-studio.html","primary"]] };
       }
