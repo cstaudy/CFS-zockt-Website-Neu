@@ -21,6 +21,9 @@
   const commandEnginePromise = import("/assets/js/cfs-ai-command-engine.js?v=20261226")
     .then(module => module.interpretCfsAiCommand)
     .catch(() => null);
+  const knowledgePromise = import("/assets/js/cfs-guide-knowledge.js?v=20261226-KB1")
+    .then(module => module.findCfsGuideKnowledge)
+    .catch(() => null);
 
   const pageContext = {
     "/": ["Willkommen bei cfs_zockt", "Hier findest du Gaming, LIVE-Streams, aktuelle Games und meine Community. Der Creator-Bereich ist ein separates Produkt nach Login."],
@@ -50,68 +53,7 @@
     "/pages/creator-suite.html": ["Creator Suite", "Ich zeige dir, welche Module für deinen Workflow relevant sind."]
   };
 
-  const faq = [
-    {
-      keys:["start","anfang","beginnen","loslegen","erste schritte","neu"],
-      answer:"Für einen sauberen Start reichen vier Dinge: E-Mail bestätigen, Account mit Passkey oder 2FA absichern, Grundsetup speichern und ein erstes Widget anlegen.",
-      actions:[["Dashboard öffnen","/pages/dashboard.html","primary"],["Grundsetup","/pages/setup.html",""]]
-    },
-    {
-      keys:["passkey","webauthn","windows hello","sicherheitsschlüssel"],
-      answer:"Ein Passkey ist die einfachste starke Anmeldung. Öffne Account → Sicherheit → Passkeys und füge dort deinen Browser, Windows Hello oder einen Sicherheitsschlüssel hinzu.",
-      actions:[["Passkeys öffnen","/pages/account.html#account-security","primary"]]
-    },
-    {
-      keys:["2fa","totp","authenticator","recovery code","recovery-code"],
-      answer:"Unter Account → Sicherheit kannst du eine Authenticator-App einrichten. Recovery-Codes sind Einmalcodes und sollten sicher außerhalb des Browsers gespeichert werden.",
-      actions:[["2FA öffnen","/pages/account.html#account-security","primary"]]
-    },
-    {
-      keys:["widget","follower goal","overlay"],
-      answer:"Für den Einstieg brauchst du TikTok noch nicht. Öffne das Widget Studio, erstelle ein einfaches Widget und teste zuerst die Vorschau.",
-      actions:[["Widget Studio","/pages/widget-studio.html","primary"]]
-    },
-    {
-      keys:["tiktok","oauth","live"],
-      answer:"TikTok ist optional für den Grundstart. Verbinde es erst, wenn Account, Sicherheit und dein erstes Widget sauber eingerichtet sind.",
-      actions:[["TikTok öffnen","/pages/tiktok.html","primary"],["Integrationen","/pages/integrations.html",""]]
-    },
-    {
-      keys:["launcher","desktop","gerät","device"],
-      answer:"Der CFS Launcher verbindet Desktop-Funktionen mit deinem Account. Für normale Website- und Widget-Funktionen musst du ihn nicht sofort installieren.",
-      actions:[["Launcher öffnen","/pages/launcher.html","primary"]]
-    },
-    {
-      keys:["stream","obs","szene","scene"],
-      answer:"Für deinen Stream-Workflow baust du zuerst Widgets und Szenen. Danach öffnest du das Stream Studio, um Quellen und Ausgabe zusammenzuführen.",
-      actions:[["Stream Studio","/pages/stream-studio.html","primary"],["Scene Studio","/pages/scene-studio.html",""]]
-    },
-    {
-      keys:["plan","free","creator","pro","preis","kosten"],
-      answer:"Du kannst mit FREE starten. CREATOR und PRO schalten zusätzliche Module frei. Einen Planwechsel solltest du nur vornehmen, wenn du die zusätzlichen Funktionen wirklich brauchst.",
-      actions:[["Pläne ansehen","/pages/plans.html","primary"]]
-    },
-    {
-      keys:["email","e-mail","bestätigen","verifizierung","verification"],
-      answer:"Fordere auf der Bestätigungsseite einen Link an, prüfe auch Spam/Junk und öffne immer nur den neuesten Link. Nach erfolgreicher Bestätigung kannst du dich direkt anmelden.",
-      actions:[["E-Mail bestätigen","/pages/verify-email.html","primary"]]
-    },
-    {
-      keys:["passwort","password","vergessen","recovery"],
-      answer:"Nutze für verlorene Passwörter ausschließlich den offiziellen Recovery-Ablauf. Recovery-Links laufen ab und sollten nicht weitergegeben werden.",
-      actions:[["Passwort-Recovery","/pages/forgot-password.html","primary"]]
-    },
-    {
-      keys:["hilfe-center","hilfecenter","hilfe center","warum"],
-      answer:"Im Hilfe-Center findest du kurze Erklärungen zu den wichtigsten Funktionen und jeweils sichere nächste Schritte. Es ist direkt in die Website integriert.",
-      actions:[["Hilfe-Center öffnen","help:start","primary"],["Support","/pages/support.html",""]]
-    },
-    {
-      keys:["support","hilfe","problem","fehler","funktioniert nicht"],
-      answer:"Wenn ein Schritt nicht funktioniert, prüfe zuerst die sichtbare Fehlermeldung und den Status der betroffenen Funktion. Für technische Probleme kannst du anschließend den Support-Bereich öffnen.",
-      actions:[["Support öffnen","/pages/support.html","primary"],["Systemstatus","/api/public/status",""]]
-    }
-  ];
+
 
   function esc(value) {
     return String(value ?? "")
@@ -363,11 +305,9 @@
       };
     }
 
-    for (const item of faq) {
-      if (item.keys.some(key => query.includes(normalize(key)))) {
-        return { text:item.answer, actions:item.actions };
-      }
-    }
+    const findKnowledge = await knowledgePromise;
+    const knowledge = findKnowledge?.(raw);
+    if (knowledge) return { text:knowledge.answer, actions:knowledge.actions };
 
     if (query.includes("wo bin") || query.includes("diese seite") || query.includes("hier machen")) {
       const [title,copy] = currentContext();

@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { interpretCfsAiCommand } from "../assets/js/cfs-ai-command-engine.js";
+import { cfsGuideKnowledgeCatalog, findCfsGuideKnowledge } from "../assets/js/cfs-guide-knowledge.js";
 
 const cases = [
   ["CFS AI, öffne mein Audio Studio", { type: "navigate", target: { label: "Audio Studio", href: "/pages/audio-studio.html" } }],
@@ -31,6 +32,40 @@ for (const [input, expected] of cases) {
   assert.deepEqual(interpretCfsAiCommand(input), expected, `Unexpected command result for ${String(input).slice(0, 60)}`);
 }
 
+const knowledgeCases = [
+  ["Wie mache ich ein erstes Widget?", "first-widget"],
+  ["Mein Widget erscheint nicht", "maker-troubleshoot"],
+  ["Wie exportiere ich einen Clip?", "cut-workflow"],
+  ["Ist Soundboard schon verfügbar?", "audio-status"],
+  ["Wie verbinde ich OBS?", "obs-browser-source"],
+  ["Passkey einrichten", "passkeys"],
+  ["Support kontaktieren", "support-troubleshooting"],
+  ["Welche Weltraumrakete ist neu?", null]
+];
+for (const [query, expectedId] of knowledgeCases) {
+  assert.equal(findCfsGuideKnowledge(query)?.id ?? null, expectedId, `Unexpected knowledge match for ${query}`);
+}
+assert.equal(new Set(cfsGuideKnowledgeCatalog.map(entry => entry.id)).size, cfsGuideKnowledgeCatalog.length,
+  "Knowledge entry IDs must be unique");
+for (const entry of cfsGuideKnowledgeCatalog) {
+  assert.match(entry.source, /^\/pages\/[a-z0-9-]+\.html$/u, `Unsafe source route for ${entry.id}`);
+  assert.ok(existsSync(fileURLToPath(new URL(`..${entry.source}`, import.meta.url))), `Missing source page for ${entry.id}`);
+  assert.ok(entry.answer.length > 30 && entry.keys.length > 0, `Incomplete knowledge entry: ${entry.id}`);
+  for (const [, href] of entry.actions) {
+    assert.match(href, /^(?:\/pages\/[a-z0-9-]+\.html(?:\?guide=[a-z-]+)?(?:#[A-Za-z0-9-]+)?|\/api\/public\/status|help:start)$/u,
+      `Unsafe action for ${entry.id}: ${href}`);
+    if (href.startsWith("/pages/")) {
+      const [pathname, fragment] = href.split(/[?#]/u);
+      const targetFile = fileURLToPath(new URL(`..${pathname}`, import.meta.url));
+      assert.ok(existsSync(targetFile), `Missing action page for ${entry.id}: ${href}`);
+      if (fragment && href.includes("#")) {
+        const targetHtml = await readFile(targetFile, "utf8");
+        assert.match(targetHtml, new RegExp(`\\bid=["']${fragment}["']`, "u"), `Missing action fragment for ${entry.id}: ${href}`);
+      }
+    }
+  }
+}
+
 for (const action of Object.values((await import("../assets/js/cfs-ai-command-engine.js")).cfsAiNavigationCatalog)) {
   assert.match(action.href, /^(?:\/|\/pages\/[a-z0-9-]+\.html)(?:#[A-Za-z0-9-]+)?$/u,
     `Unsafe navigation target: ${action.href}`);
@@ -56,10 +91,12 @@ for (const [name, source] of [["active CFS UI", activeGuide], ["Guide V5", guide
   assert.match(source, /interpretCommand\(raw\)/, `${name} must pass user text to the command engine`);
   assert.match(source, /command\?\.type === "status"/, `${name} must handle public status requests`);
   assert.match(source, /safeJson\("\/api\/public\/status"\)/, `${name} must read the public status endpoint`);
+  assert.match(source, /cfs-guide-knowledge\.js\?v=20261226-KB1/, `${name} must load the shared knowledge catalog`);
+  assert.match(source, /findKnowledge\?\.\(raw\)/, `${name} must query the shared knowledge catalog`);
   assert.doesNotMatch(source, /\/api\/admin\/creator-suite\/support-reports/u,
     `${name} must not fetch admin support data`);
 }
-assert.match(shell, /cfs-ui-v18\.js\?v=CFS-AI-20261226/,
+assert.match(shell, /cfs-ui-v18\.js\?v=CFS-AI-20261226-KB1/,
   "Shared shell must refresh the active CFS UI script");
 
-console.log(`CFS AI command engine: ${cases.length} fixed-command, bounds and injection cases passed.`);
+console.log(`CFS AI + website knowledge: ${cases.length} command cases and ${knowledgeCases.length} knowledge queries passed.`);

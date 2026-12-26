@@ -34,7 +34,7 @@ Diese Ergänzung betrifft ausschließlich CFS-zockt-Website-Neu und unmittelbar 
 | 5. Support und Administration | TEILWEISE | Supportticket-Befehl öffnet den Supportbereich der bestehenden Adminoberfläche. Ticketlisten werden nicht vom Guide geladen; der vorhandene Admin-API-Zugriff bleibt serverseitig geschützt. Keine Ticketanalyse oder Schreibaktion im Guide. PR #168 bleibt separat zu berücksichtigen. |
 | 6. Sprache | OPTIONAL | Push-to-talk nach Text-Engine; sichtbarer Mikrofonstatus, aktivierbar/deaktivierbar, keine Daueraufnahme. Browser- oder lokale Spracherkennung erst nach Datenschutz- und Browserprüfung. |
 | 7. Lokale KI | OPTIONAL | CFS Compute nur als strukturierter Vorschlagsanbieter. Bei Timeout/Offline funktionieren deterministische Befehle weiterhin. Keine Providerkosten oder Cloud-API. |
-| 8. Oberfläche | GEPLANT | CFS Guide erweitern und mobil/barrierearm halten. Kein Overlay, das Inhalte verdeckt. Schnellaktionen, Chat und Status klar ausweisen; Audio erst nach freigegebener Quelle. |
+| 8. Oberfläche | TEILWEISE | Der Guide nutzt jetzt einen gemeinsamen lokalen Wissenskatalog mit Seitenquellen statt doppelter FAQ-Listen. Antworten verweisen auf bestehende Website-Abläufe. Mobile/Accessibility-Abnahme und dynamische Wissensaktualisierung bleiben offen. |
 
 ## Abhängigkeiten und Sicherheitsgrenzen
 
@@ -70,8 +70,9 @@ Diese Stufe enthält Dokumentation, eine lokale Guide-Erweiterung und Tests auf 
 - `assets/js/cfs-ui-v18.js` und `assets/js/cfs-guide-v5.js`: beide vorhandenen Guide-Einstiege nutzen den Parser. Seitenbefehle zeigen sichere Linkaktionen. Musikbefehle nennen den fehlenden Player, statt Wiedergabe zu simulieren.
 - Öffentlicher Status: „Status“ und passende Prüfvarianten fragen `/api/public/status` ab und zeigen ausschließlich `status` und `message`; interne Felder werden nicht ausgegeben. Ein Fehler führt zu einer neutralen Nichtverfügbarkeitsmeldung.
 - Supportnavigation: „Supporttickets“ öffnet `admin-creators.html#adminSupportPanel`. Der Guide ruft die Admin-Ticket-API nicht auf. Die statischen Tests prüfen Zielseite und Fragment.
+- Wissensbasis: 20 kuratierte Einträge liegen in `assets/js/cfs-guide-knowledge.js`, jeweils mit Aliasbegriffen, Antwort, lokaler Quellseite und sicheren Folgeaktionen. Aktiver Guide und V5-Fallback greifen auf denselben Katalog zu. Der Matcher arbeitet lokal und deterministisch; es gibt keine Cloud-Abfrage oder frei generierte Fakten.
 - `assets/js/cfs-shell-v3.js` und 47 HTML-Seiten: Cacheversion für den gemeinsamen UI-Shell aktualisiert, damit die aktive Guide-Fassung geladen wird.
-- `scripts/test-cfs-ai-command-engine.mjs`: 20 Kommandofälle inklusive Statusabfrage, Admin-Supportziel, Parametergrenze, unbekanntem Ziel, SQL-/Shell-Text, vorhandenen Zielseiten/Fragmenten und UI-Einbindung.
+- `scripts/test-cfs-ai-command-engine.mjs`: 20 Kommandofälle sowie 8 Wissensabfragen inkl. unbekannter Frage, eindeutigen IDs, vorhandenen Quellseiten und sicheren Aktionszielen.
 - `package.json`: Parservertrag sowie Syntaxchecks für beide Guide-Skripte und den Shell-Loader zur lokalen `npm run check`-Kette hinzugefügt.
 - `scripts/test-operator-release-gates.mjs`: CRLF-Normalisierung im bestehenden Markdown-Sicherheitstest, damit der Baseline-Test unter Windows dieselben 27 Tabellenzeilen prüft.
-- Audio-Abnahme und Mobile-Browserprüfung: OFFEN. Eine echte Bibliothek/Trackdatei ist nicht vorhanden. Desktopbrowser-Interaktion mit Navigation, Musikmeldung, öffentlichem Status (degraded ohne lokale Datenbank) und Supportlink wurde lokal bestätigt; keine Audio-Wiedergabe oder Admin-Ticketdaten wurden aufgerufen.
+- Desktopbrowser-Interaktion mit Navigation, Musikmeldung, öffentlichem Status (degraded ohne lokale Datenbank), Supportlink und erster Guide-Antwort aus dem Wissenskatalog wurde lokal bestätigt. Audio-Abnahme, Mobile-/Accessibility-Prüfung und Überprüfung jedes Wissenseintrags gegen Produktänderungen bleiben offen; keine Audio-Wiedergabe oder Admin-Ticketdaten wurden aufgerufen.
