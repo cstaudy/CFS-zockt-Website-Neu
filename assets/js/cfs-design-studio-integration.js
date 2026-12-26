@@ -28,23 +28,23 @@
     const host = panel.querySelector("[data-cfs-design-library]");
     if (!host) return;
     const current = snapshot();
-    const initial = current?.settings?.cfs_design_id ? { design_id: current.settings.cfs_design_id, color_id: current.settings.cfs_design_color } : undefined;
+    const initial = current?.settings?.cfs_design_id ? { design_id: current.settings.cfs_design_id, color_id: current.settings.cfs_design_color, background_settings: { scale: current.settings.cfs_background_scale, x: current.settings.cfs_background_x, y: current.settings.cfs_background_y, locked: current.settings.cfs_background_locked } } : undefined;
     try {
       const picker = await window.CFSDesignLibrary.mount(host, {
         initial,
         onApply(choice) {
-          window.CFSUniversalBuilder.settings({ accent: choice.variant.accent, cfs_design_id: choice.design_id, cfs_design_color: choice.color_id });
+          window.CFSUniversalBuilder.settings({ accent: choice.variant.accent, cfs_design_id: choice.design_id, cfs_design_color: choice.color_id, cfs_background_scale: choice.background_settings.scale, cfs_background_x: choice.background_settings.x, cfs_background_y: choice.background_settings.y, cfs_background_locked: choice.background_settings.locked });
         },
         onDefault(choice) {
-          window.CFSUniversalBuilder.settings({ accent: choice.variant.accent, cfs_design_id: choice.design_id, cfs_design_color: choice.color_id });
+          window.CFSUniversalBuilder.settings({ accent: choice.variant.accent, cfs_design_id: choice.design_id, cfs_design_color: choice.color_id, cfs_background_scale: choice.background_settings.scale, cfs_background_x: choice.background_settings.x, cfs_background_y: choice.background_settings.y, cfs_background_locked: choice.background_settings.locked });
         },
-        onReset() { window.CFSUniversalBuilder.settings({ cfs_design_id: "", cfs_design_color: "" }); }
+        onReset() { window.CFSUniversalBuilder.settings({ cfs_design_id: "", cfs_design_color: "", cfs_background_scale: 100, cfs_background_x: 50, cfs_background_y: 50, cfs_background_locked: false }); }
       });
       const saved = picker.getDefault();
       if (!current?.bundleId && saved) {
         const design = picker.data.designs_list.find(row => row.id === saved.design_id);
         const variant = design?.variants.find(row => row.id === saved.color_id);
-        if (design && variant) window.CFSUniversalBuilder.settings({ accent: variant.accent, cfs_design_id: design.id, cfs_design_color: variant.id });
+        if (design && variant) window.CFSUniversalBuilder.settings({ accent: variant.accent, cfs_design_id: design.id, cfs_design_color: variant.id, cfs_background_scale: saved.background_settings?.scale ?? 100, cfs_background_x: saved.background_settings?.x ?? 50, cfs_background_y: saved.background_settings?.y ?? 50, cfs_background_locked: saved.background_settings?.locked === true });
       }
       designLibraryMounted = true;
     } catch (error) {

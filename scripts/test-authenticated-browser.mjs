@@ -906,9 +906,12 @@ try {
     "A reopened Stream Maker bundle persists subsequent edits");
   functionalFlows.stream_maker_first_save = { create: true, saved_server_side: true, reload_reopen: true, edit_and_resave: true };
 
-  const makerConfig = { name: `Browser Maker ${randomUUID().slice(0, 8)}`, design: "aurora", elements: [{ id: "browser-countdown", template: "countdown", label: "Browser Countdown", text: "Browser Countdown", subtitle: "Isolierter Test", width: 960, height: 320, box: { x: 10, y: 28, w: 80, h: 48 }, cutout: { x: 3, y: 4, w: 94, h: 87 }, runtime: { running: false, anchor: 0, elapsed: 0, alertUntil: 0 } }] };
+  const makerConfig = { name: `Browser Maker ${randomUUID().slice(0, 8)}`, design: "aurora", library_design: "blitze", library_color: "gold", theme: { libraryScale: 125, libraryX: 38, libraryY: 62, libraryLocked: true }, elements: [{ id: "browser-countdown", template: "countdown", label: "Browser Countdown", text: "Browser Countdown", subtitle: "Isolierter Test", width: 960, height: 320, box: { x: 10, y: 28, w: 80, h: 48 }, cutout: { x: 3, y: 4, w: 94, h: 87 }, runtime: { running: false, anchor: 0, elapsed: 0, alertUntil: 0 } }] };
   const makerSaved = await request("POST", "/api/creator/stream-maker", { cookie: accounts.creator.cookie, body: { config: makerConfig } });
   assert.equal(makerSaved.status, 201, JSON.stringify(makerSaved.data));
+  assert.equal(makerSaved.data.bundle.config.library_design, "blitze");
+  assert.equal(makerSaved.data.bundle.config.library_color, "gold");
+  assert.deepEqual(makerSaved.data.bundle.config.theme, makerConfig.theme, "the selected CFS variant and crop/lock settings persist");
   const makerToken = makerSaved.data.bundle.public_token;
   const publicMaker = await request("GET", `/api/public/stream-maker/${encodeURIComponent(makerToken)}`);
   assert.equal(publicMaker.status, 200);
@@ -925,6 +928,8 @@ try {
   assert.notEqual(makerCopy.id, makerSaved.data.bundle.id, "Copy receives a new bundle identity");
   assert.equal(makerCopy.published, false, "Saved copy remains private");
   assert.deepEqual(makerCopy.config.elements, makerSaved.data.bundle.config.elements, "Copy preserves the original design elements");
+  assert.equal(makerCopy.config.library_color, "gold", "copy retains the selected CFS color variant");
+  assert.deepEqual(makerCopy.config.theme, makerConfig.theme, "copy retains CFS background crop/lock settings");
   const originalMakerAfterCopy = await request("GET", "/api/public/stream-maker/" + encodeURIComponent(makerToken));
   assert.deepEqual(originalMakerAfterCopy.data, publicMaker.data, "Copying leaves original public bundle output unchanged");
   await browserNavigate("/pages/stream-maker.html");
@@ -933,9 +938,13 @@ try {
   await browserWait("document.querySelector('#name')?.value === " + JSON.stringify(makerCopy.config.name), "saved Stream Maker copy reopens");
   functionalFlows.stream_maker_copy = { ui_copy: true, persistent_private_bundle: true, elements_preserved: true, reopen_after_reload: true, original_public_output_unchanged: true };
 
-  const builderConfig = { design_key: "blitze", platforms: ["obs"], elements: [{ id: "browser-text", type: "text", platform: "obs", position: { x: 0, y: 0 }, size: { width: 320, height: 80 }, source_url: "/assets/img/brand/cfs-zockt-mark-clean.png" }], settings: {} };
+  const builderConfig = { design_key: "blitze", platforms: ["obs"], elements: [{ id: "browser-text", type: "text", platform: "obs", position: { x: 0, y: 0 }, size: { width: 320, height: 80 }, source_url: "/assets/img/brand/cfs-zockt-mark-clean.png" }], settings: { cfs_design_id: "blitze", cfs_design_color: "gold", cfs_background_scale: 125, cfs_background_x: 38, cfs_background_y: 62, cfs_background_locked: true } };
   const bundleSaved = await request("POST", "/api/creator/universal-builder/bundles", { cookie: accounts.creator.cookie, body: { name: `Browser Bundle ${randomUUID().slice(0, 8)}`, config: builderConfig } });
   assert.equal(bundleSaved.status, 201, JSON.stringify(bundleSaved.data));
+  assert.deepEqual(bundleSaved.data.bundle.settings, builderConfig.settings, "Universal Builder persists selected variant and crop/lock settings");
+  const builderReload = await request("GET", "/api/creator/universal-builder", { cookie: accounts.creator.cookie });
+  assert.equal(builderReload.status, 200);
+  assert.deepEqual(builderReload.data.bundles.find(row => row.id === bundleSaved.data.bundle.id)?.settings, builderConfig.settings, "Universal Builder restores selected variant after reload");
   const gameStarted = await request("POST", "/api/creator/games/runtime/start", { cookie: accounts.creator.cookie, body: {} });
   assert.equal(gameStarted.status, 200);
   const gameScored = await request("POST", "/api/creator/games/runtime/score", { cookie: accounts.creator.cookie, body: { team: "a", delta: 2 } });
