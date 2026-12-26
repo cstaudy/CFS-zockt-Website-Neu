@@ -50,4 +50,15 @@ export async function createSupportReport(body){
   return{ok:true,reference:r.rows[0].id,message:"Deine Meldung wurde privat gespeichert."};
 }
 export async function listSupportReports(req,url){const a=await requireAdmin(req);if(a.error)return a;const status=String(url.searchParams.get("status")||"new"),category=String(url.searchParams.get("category")||"all"),query=String(url.searchParams.get("q")||"").trim();const values=[],where=[];if(status!=="all"&&statuses.has(status)){values.push(status);where.push(`status=$${values.length}`);}if(category!=="all"&&categories.has(category)){values.push(category);where.push(`category=$${values.length}`);}if(query){values.push(`%${query}%`);where.push(`(subject ilike $${values.length} or message ilike $${values.length} or coalesce(contact_email,'') ilike $${values.length})`);}const clause=where.length?`where ${where.join(" and ")}`:"";const r=await getPool().query(`select id,category,priority,contact_email,subject,message,source_path,status,admin_note,created_at,updated_at from support_reports ${clause} order by created_at desc limit 200`,values);const all=r.rows;return{ok:true,reports:all,summary:{total:all.length,new:all.filter(x=>x.status==='new').length,reviewing:all.filter(x=>x.status==='reviewing').length,resolved:all.filter(x=>x.status==='resolved').length,new_security:all.filter(x=>x.status==='new'&&x.category==='security').length,critical_open:all.filter(x=>x.priority==='critical'&&!['resolved','rejected'].includes(x.status)).length}};}
-export async function updateSupportReport(req,id,body){const a=await requireAdminMutation(req);if(a.error)return a;const status=statuses.has(String(body.status))?String(body.status):"new";const note=String(body.admin_note||"").slice(0,2000),r=await (a.pool||getPool()).query("update support_reports set status=$2,admin_note=$3,updated_at=now() where id=$1 returning id,status,admin_note,updated_at",[id,status,note]);return r.rows[0]?{ok:true,report:r.rows[0]}:{error:"SUPPORT_REPORT_NOT_FOUND",status:404};}
+export async function updateSupportReport(req,id,body){
+  const a=await requireAdminMutation(req);
+  if(a.error)return a;
+  const invalid=()=>({error:"INVALID_SUPPORT_UPDATE",status:400});
+  if(typeof id!=="string"||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(id)||
+    !body||typeof body!=="object"||Array.isArray(body)||!statuses.has(body.status))return invalid();
+  const note=body.admin_note;
+  if(note!==undefined&&(typeof note!=="string"||note.length>2000||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(note)))return invalid();
+  // An omitted note is not a request to erase it. An explicit empty string is.
+  const r=await (a.pool||getPool()).query("update support_reports set status=$2,admin_note=coalesce($3,admin_note),updated_at=now() where id=$1 returning id,status,admin_note,updated_at",[id,body.status,note??null]);
+  return r.rows[0]?{ok:true,report:r.rows[0]}:{error:"SUPPORT_REPORT_NOT_FOUND",status:404};
+}
