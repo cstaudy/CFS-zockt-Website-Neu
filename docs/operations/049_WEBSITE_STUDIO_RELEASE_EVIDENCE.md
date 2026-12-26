@@ -4,17 +4,19 @@ Status: tested on an isolated local PostgreSQL 18.7 restore; not applied to Prod
 
 ## Checksums
 
-The hashes below use the migration runner's LF-normalized SQL bytes. They are
-for the exact current PR #189 PayPal draft at `c8ac9c058fcabc790c9909da90ed1960e3f63ad1`
-and the migration file in this PR. Recompute the manifest if either file
-changes.
+The hashes below use the migration runner's LF-normalized SQL bytes. The 048
+checksum is for the PayPal migration SQL used in the isolated rehearsal and
+now registered in the separate PR #189 branch; 049 is the migration file in
+this PR. The PR #189 working tree had Windows CRLF line endings;
+`dc533eeca...` was the raw checkout-byte hash, not the migration runner
+checksum. Recompute the manifest if either SQL file changes.
 
 | Item | SHA-256 |
 |---|---|
-| Migration 048 (current PR #189 draft) | `dc533eeca20780de8416751e375b6f1d20c3455ed64684251fb389f44c15e1f1` |
+| Migration 048 (LF-normalized runner checksum) | `7f64347829975623e6b1b1e016656fd5d0da0cad2326eff469e17e93fa21bf08` |
 | Migration 049 | `156106a0e92f7d68ab94212aa26e2323c6459ad697d145f11ba4100b5fc28663` |
 | Manifest with 049 registered (current branch; no 048 file registered) | `59e8ed75ff218353b36596046147e574295aa6b272411d5229d885fbf2c77740` (44 entries) |
-| Projected manifest with 048 then 049 registered | `c9b1831c3239c07ba13aa2460b2644e4f710a68065ad7d5aff6cb09fe8bc1b10` (45 entries) |
+| Projected manifest with 048 then 049 registered | `7a527fb07f7e4729da320b3ddd8d75f3e7d6c624d79211bfe6de8bc91c7183d4` (45 entries) |
 
 ## Restore and migration rehearsal
 
