@@ -20,7 +20,7 @@ const containsSecret=value=>{
 };
 form.addEventListener("submit",async event=>{
   event.preventDefault();
-  if(!form.reportValidity())return;
+  if(submit.disabled||!form.reportValidity())return;
   const data=new FormData(form);
   const subject=String(data.get("subject")||"");
   const message=String(data.get("message")||"");
@@ -28,6 +28,8 @@ form.addEventListener("submit",async event=>{
     setStatus("Bitte entferne Passwörter oder Tokens sowie private Schlüssel und andere Secrets, bevor du sendest.",true);
     return;
   }
+  const fieldNames=["category","priority","contact_email","subject","message","website"];
+  const submittedFields=fieldNames.map(name=>String(data.get(name)||""));
   submit.disabled=true;setStatus("Meldung wird sicher übermittelt …");
   try{
     const response=await fetch("/api/public/support/report",{
@@ -42,15 +44,31 @@ form.addEventListener("submit",async event=>{
         subject:String(data.get("subject")||""),
         message,
         website:String(data.get("website")||""),
-        source_path:`${location.pathname}${location.hash||""}`
+        source_path:location.pathname
       })
     });
     const payload=await response.json().catch(()=>({}));
-    if(!response.ok)throw new Error(payload.error||"Die Meldung konnte nicht gesendet werden.");
-    const reference=String(payload.reference||"").trim();
-    const referenceText=reference?` Referenz: ${reference.slice(0,8).toUpperCase()}.`:"";
-    setStatus(`${payload.message||"Danke. Deine Meldung wurde privat gespeichert."}${referenceText}`);
-    form.reset();submissionId=makeId();
+    if(!response.ok){
+      const code=payload?.error;
+      if(response.status===409&&code==="SUPPORT_SUBMISSION_CONFLICT"){
+        submissionId=makeId();
+        throw new Error("Eine frühere Meldung wurde möglicherweise bereits gespeichert. Wenn du erneut sendest, wird ein neues Ticket erstellt. Deine Eingaben bleiben erhalten.");
+      }
+      if(response.status===429||code==="RATE_LIMITED")throw new Error("Zu viele Sendeversuche. Bitte versuche es später erneut; deine Eingaben bleiben erhalten.");
+      if(response.status===503)throw new Error("Der Support ist vorübergehend nicht verfügbar. Bitte versuche es später erneut; deine Eingaben bleiben erhalten.");
+      if(code==="INVALID_SUPPORT_REPORT")throw new Error("Bitte prüfe Thema, Beschreibung und optionale Kontakt-E-Mail. Deine Eingaben bleiben erhalten.");
+      if(code==="SUPPORT_SECRET_DETECTED")throw new Error("Bitte entferne Passwörter oder Tokens sowie private Schlüssel und andere Secrets, bevor du sendest.");
+      throw new Error(typeof code==="string"&&code?code:"Die Meldung konnte nicht gesendet werden.");
+    }
+    // HTTP success alone does not confirm that the support report was saved.
+    const reference=typeof payload?.reference==="string"?payload.reference.trim():"";
+    if(payload?.ok!==true||!reference)throw new Error("Speicherung nicht bestätigt. Bitte erneut versuchen; deine Eingaben bleiben erhalten.");
+    const current=new FormData(form);
+    const unchanged=fieldNames.every((name,index)=>String(current.get(name)||"")===submittedFields[index]);
+    const notice=unchanged?"":" Deine Änderungen während der Übermittlung wurden noch nicht gesendet.";
+    setStatus(`Deine Meldung wurde privat gespeichert. Referenz: ${reference.slice(0,8).toUpperCase()}.${notice}`);
+    if(unchanged)form.reset();
+    submissionId=makeId();
   }catch(error){
     setStatus(error?.message||"Die Meldung konnte nicht gesendet werden.",true);
   }finally{submit.disabled=false}
