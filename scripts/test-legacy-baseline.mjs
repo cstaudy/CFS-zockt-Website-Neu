@@ -28,7 +28,8 @@ assert.deepEqual(pendingLegacyUpgradeFiles, [
   "044_youtube_oauth_transactions.sql",
   "045_tiktok_review_connections.sql",
   "046_creator_invitations.sql",
-  "047_creator_invitation_management.sql"
+  "047_creator_invitation_management.sql",
+  "048_paypal_sandbox_lifecycle.sql"
 ]);
 assert.deepEqual([...legacyBaselineFiles, ...pendingLegacyUpgradeFiles], migrationFiles);
 
