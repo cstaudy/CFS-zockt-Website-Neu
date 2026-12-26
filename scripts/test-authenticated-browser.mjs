@@ -911,7 +911,7 @@ try {
   assert.equal(makerSaved.status, 201, JSON.stringify(makerSaved.data));
   assert.equal(makerSaved.data.bundle.config.library_design, "blitze");
   assert.equal(makerSaved.data.bundle.config.library_color, "gold");
-  assert.deepEqual(makerSaved.data.bundle.config.theme, makerConfig.theme, "the selected CFS variant and crop/lock settings persist");
+  assert.deepEqual(Object.fromEntries(Object.keys(makerConfig.theme).map(key => [key, makerSaved.data.bundle.config.theme[key]])), makerConfig.theme, "the selected CFS variant and crop/lock settings persist alongside default theme settings");
   const makerToken = makerSaved.data.bundle.public_token;
   const publicMaker = await request("GET", `/api/public/stream-maker/${encodeURIComponent(makerToken)}`);
   assert.equal(publicMaker.status, 200);
@@ -929,7 +929,7 @@ try {
   assert.equal(makerCopy.published, false, "Saved copy remains private");
   assert.deepEqual(makerCopy.config.elements, makerSaved.data.bundle.config.elements, "Copy preserves the original design elements");
   assert.equal(makerCopy.config.library_color, "gold", "copy retains the selected CFS color variant");
-  assert.deepEqual(makerCopy.config.theme, makerConfig.theme, "copy retains CFS background crop/lock settings");
+  assert.deepEqual(Object.fromEntries(Object.keys(makerConfig.theme).map(key => [key, makerCopy.config.theme[key]])), makerConfig.theme, "copy retains CFS background crop/lock settings alongside default theme settings");
   const originalMakerAfterCopy = await request("GET", "/api/public/stream-maker/" + encodeURIComponent(makerToken));
   assert.deepEqual(originalMakerAfterCopy.data, publicMaker.data, "Copying leaves original public bundle output unchanged");
   await browserNavigate("/pages/stream-maker.html");
