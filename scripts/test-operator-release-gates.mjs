@@ -4,13 +4,15 @@ import { readFile } from "node:fs/promises";
 const root = new URL("../docs/operations/", import.meta.url);
 const read = name => readFile(new URL(name, root), "utf8");
 
-const [template, gates, deadline, networkChecklist, backupRunbook] = await Promise.all([
+const documents = await Promise.all([
   read("DB_BACKUP_RESTORE_EVIDENCE_TEMPLATE.md"),
   read("PRODUCTION_BACKUP_STAGING_GATE.md"),
   read("FREE_POSTGRES_DEADLINE_DECISION.md"),
   read("DB_NETWORK_ALLOWLIST_OPERATOR_CHECKLIST.md"),
   read("PRODUCTION_BACKUP_RESTORE_OPERATOR_RUNBOOK.md")
 ]);
+const [template, gates, deadline, networkChecklist, backupRunbook] =
+  documents.map(document => document.replace(/\r\n/g, "\n"));
 
 // This is a documentation safety contract, NOT evidence of a real backup.
 // Fail if the published template accidentally defaults any approval to YES.

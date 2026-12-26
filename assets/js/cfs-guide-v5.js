@@ -8,6 +8,9 @@
   const MAX_MESSAGES = 20;
 
   const path = location.pathname.toLowerCase();
+  const commandEnginePromise = import("/assets/js/cfs-ai-command-engine.js?v=20261226")
+    .then(module => module.interpretCfsAiCommand)
+    .catch(() => null);
 
   const pageContext = {
     "/pages/stream-maker.html": ["Stream Maker", "Lade eigene Bilder hoch, gestalte Stream-Elemente und speichere dein Bundle. Oben im Guide findest du geführte Aufgaben."],
@@ -329,6 +332,23 @@
 
   async function findReply(raw) {
     const query = normalize(raw);
+
+    const interpretCommand = await commandEnginePromise;
+    if (interpretCommand) {
+      const command = interpretCommand(raw);
+      if (command?.type === "navigate") {
+        return {
+          text:`Ich kann den Bereich „${command.target.label}“ öffnen.`,
+          actions:[[`${command.target.label} öffnen`,command.target.href,"primary"]]
+        };
+      }
+      if (command?.type === "invalid" && command.reason === "volume_out_of_range") {
+        return { text:"Die Lautstärke muss zwischen 0 und 100 Prozent liegen. Der Website-Musikplayer ist noch nicht verfügbar.", actions:[["Audio Studio öffnen","/pages/audio-studio.html","primary"]] };
+      }
+      if (command?.type === "music") {
+        return { text:"Die Website-Musiksteuerung ist noch nicht verbunden. Audio Studio bearbeitet lokale Samples und Presets; es gibt dort noch keinen Website-Player oder keine Wiedergabewarteschlange.", actions:[["Audio Studio öffnen","/pages/audio-studio.html","primary"]] };
+      }
+    }
 
     if (!query || ["hilfe","help","was nun","was jetzt","weiter","nachster schritt","nächster schritt"].includes(query)) {
       return pageSpecificReply() || (await accountAdvice()) || {
