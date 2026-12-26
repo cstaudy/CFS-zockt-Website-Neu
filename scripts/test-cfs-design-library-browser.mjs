@@ -5,10 +5,19 @@ import { chromium } from "@playwright/test";
 const root = new URL("../", import.meta.url);
 const catalog = JSON.parse(await readFile(new URL("assets/data/cfs-design-library.json", root), "utf8"));
 const script = await readFile(new URL("assets/js/cfs-design-library.js", root), "utf8");
+const universalBuilder = await readFile(new URL("assets/js/universal-builder.js", root), "utf8");
 const streamMakerCore = await readFile(new URL("assets/js/stream-maker-core.js", root), "utf8");
 const preview = await readFile(new URL("assets/img/cfs-design-library/previews/blitze/blau.jpg", root));
 const browser = await chromium.launch({ headless: true });
 try {
+  const stageStyleStart = universalBuilder.indexOf("function stageStyle(");
+  const stageStyleEnd = universalBuilder.indexOf("function applyStageStyle(", stageStyleStart);
+  assert.ok(stageStyleStart >= 0 && stageStyleEnd > stageStyleStart, "Universal Builder stage style function is present");
+  const stageStyle = universalBuilder.slice(stageStyleStart, stageStyleEnd);
+  assert.match(stageStyle, /backgrounds\/\$\{libraryId\}\/\$\{libraryColor\}\.webp\?v=palette-grade-2-20261228/, "Universal Builder preview resolves both selected IDs to the refreshed full background");
+  assert.doesNotMatch(stageStyle, /linear-gradient\(/, "selected CFS backgrounds are not darkened by a forced stage gradient");
+  assert.ok(universalBuilder.includes('const exportedBackground=libraryBackgroundPath?v.background.replace(`url("/assets/img/cfs-design-library/backgrounds/${v.libraryId}/${v.libraryColor}.webp?v=palette-grade-2-20261228")`,`url("../${libraryBackgroundPath}")`):v.background;'), "offline export rewrites the selected background URL to its bundled local file");
+  assert.match(universalBuilder, /background-size:\$\{v\.backgroundSize\};background-position:\$\{v\.backgroundPosition\}/, "offline export preserves the selected crop and image position");
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await page.route("http://cfs-design-test/**", async route => {
     const url = new URL(route.request().url());
@@ -21,13 +30,25 @@ try {
   await page.goto("http://cfs-design-test/");
   await page.addScriptTag({ content: script });
   await page.addScriptTag({ content: streamMakerCore });
-  assert.equal(await page.evaluate(() => window.StreamMaker.source({ library_design: "blitze", library_color: "gold" })), "/assets/img/cfs-design-library/backgrounds/blitze/gold.webp", "Stream Maker resolves both design and color IDs");
-  assert.deepEqual(await page.evaluate(async () => {
+  assert.equal(await page.evaluate(() => window.StreamMaker.source({ library_design: "blitze", library_color: "gold" })), "/assets/img/cfs-design-library/backgrounds/blitze/gold.webp?v=palette-grade-2-20261228", "Stream Maker resolves both design and color IDs with the refreshed palette asset");
+  const renderAcceptance = await page.evaluate(async () => {
     const config = window.StreamMaker.sanitize({ library_design: "blitze", library_color: "gold", theme: { libraryScale: 125, libraryX: 38, libraryY: 62 } });
     const image = new Image(); image.src = window.StreamMaker.source(config); await image.decode();
     const canvas = document.createElement("canvas"); window.StreamMaker.render(canvas, config, window.StreamMaker.element("camera"), image, { output: true });
-    return { width: canvas.width, height: canvas.height, loaded: image.naturalWidth >= 1600, libraryScale: config.theme.libraryScale, libraryX: config.theme.libraryX, libraryY: config.theme.libraryY };
-  }), { width: 960, height: 540, loaded: true, libraryScale: 125, libraryX: 38, libraryY: 62 }, "Stream Maker renders the selected full-size variant with persisted crop settings");
+    const width = canvas.width, height = canvas.height, cameraPixels = canvas.toDataURL("image/png");
+    const scene = window.StreamMaker.element("starting"); window.StreamMaker.render(canvas, config, scene, image, { output: true });
+    const croppedPixels = canvas.toDataURL("image/png");
+    const pixels = canvas.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, canvas.width, canvas.height).data;
+    let luma = 0;
+    for (let index = 0; index < pixels.length; index += 4) luma += pixels[index] * .2126 + pixels[index + 1] * .7152 + pixels[index + 2] * .0722;
+    const sceneMeanLuma = luma / (pixels.length / 4);
+    config.theme.libraryScale = 100; config.theme.libraryX = 12; config.theme.libraryY = 18;
+    window.StreamMaker.render(canvas, config, scene, image, { output: true });
+    return { width, height, loaded: image.naturalWidth >= 1600, libraryScale: 125, libraryX: 38, libraryY: 62, cropChangedPixels: canvas.toDataURL("image/png") !== croppedPixels, sceneMeanLuma };
+  });
+  assert.deepEqual({ width: renderAcceptance.width, height: renderAcceptance.height, loaded: renderAcceptance.loaded, libraryScale: renderAcceptance.libraryScale, libraryX: renderAcceptance.libraryX, libraryY: renderAcceptance.libraryY }, { width: 960, height: 540, loaded: true, libraryScale: 125, libraryX: 38, libraryY: 62 }, "Stream Maker renders the selected full-size variant with persisted crop settings");
+  assert.equal(renderAcceptance.cropChangedPixels, true, "changing the selected crop must change exported scene pixels");
+  assert.ok(renderAcceptance.sceneMeanLuma > 24, "scene export must not add the former heavy default darkening");
   await page.evaluate(async () => {
     window.__designCallbacks = { applied: null, defaulted: null, reset: 0 };
     window.__designPicker = await window.CFSDesignLibrary.mount(document.querySelector("#host"), {

@@ -44,6 +44,27 @@ try {
     catch { return route.fulfill({ status: 404, body: "missing" }); }
   });
   await page.goto("https://cfs-asset-check.local/");
+  const paletteMetrics = await page.evaluate(async () => {
+    const average = async path => {
+      const image = new Image(); image.src = path; await image.decode();
+      const canvas = document.createElement("canvas"); canvas.width = 160; canvas.height = 90;
+      const context = canvas.getContext("2d", { willReadFrequently: true }); context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+      const sums = [0, 0, 0];
+      for (let index = 0; index < pixels.length; index += 4) for (let channel = 0; channel < 3; channel += 1) sums[channel] += pixels[index + channel];
+      return sums.map(sum => sum / (pixels.length / 4));
+    };
+    return {
+      source: await average("/assets/img/cfs-design-library/backgrounds/blitze.webp"),
+      gold: await average("/assets/img/cfs-design-library/backgrounds/blitze/gold.webp"),
+      lila: await average("/assets/img/cfs-design-library/backgrounds/blitze/lila.webp")
+    };
+  });
+  assert.ok(paletteMetrics.gold[0] > paletteMetrics.gold[2] + 15, "Gold grade must not retain the original blue/teal cast");
+  assert.ok(paletteMetrics.lila[2] > paletteMetrics.lila[0] + 15, "Lila grade must not retain the original blue/teal cast");
+  const sourceLuma = paletteMetrics.source[0] * 0.2126 + paletteMetrics.source[1] * 0.7152 + paletteMetrics.source[2] * 0.0722;
+  const goldLuma = paletteMetrics.gold[0] * 0.2126 + paletteMetrics.gold[1] * 0.7152 + paletteMetrics.gold[2] * 0.0722;
+  assert.ok(goldLuma >= sourceLuma * 0.9, "palette grading must not darken the source artwork");
   const dimensions = await page.evaluate(async urls => {
     const result = [];
     for (const url of urls) {

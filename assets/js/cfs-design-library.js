@@ -1,6 +1,8 @@
 (() => {
   "use strict";
   const source = "/assets/data/cfs-design-library.json";
+  const assetVersion = "palette-grade-2-20261228";
+  const versioned = path => `${path}?v=${assetVersion}`;
   const defaultKey = "cfs.designLibrary.default.v1";
   let catalogPromise;
 
@@ -63,7 +65,7 @@
       tile.setAttribute("aria-label", `Design ${design.name} auswählen`);
       const image = document.createElement("img");
       image.loading = "lazy";
-      image.src = design.variants.find(row => row.id === design.default_color)?.preview || design.variants[0]?.preview || "";
+      image.src = versioned(design.variants.find(row => row.id === design.default_color)?.preview || design.variants[0]?.preview || "");
       image.alt = "";
       const label = document.createElement("span");
       label.textContent = design.name;
@@ -90,7 +92,7 @@
         tile.title = variant.name;
         const image = document.createElement("img");
         image.loading = "lazy";
-        image.src = variant.preview;
+        image.src = versioned(variant.preview);
         image.alt = "";
         const label = document.createElement("span");
         label.textContent = variant.name;

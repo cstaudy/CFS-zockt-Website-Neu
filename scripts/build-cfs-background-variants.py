@@ -31,14 +31,17 @@ def make_variant(source: Image.Image, accent: tuple[int, int, int]) -> Image.Ima
     """Color grade the entire original backdrop while retaining its texture."""
     base = source.convert("RGB")
     luma = ImageOps.grayscale(base)
-    high = tuple(round(channel * 0.62 + 255 * 0.38) for channel in accent)
-    low = tuple(round(channel * 0.10 + 3) for channel in accent)
+    # Keep highlights close to white and shadows close to black so this is a
+    # palette grade of the complete source image, not a dark tint overlay.
+    # The earlier 48% blend left too much of blue/teal source hues in variants
+    # such as Gold and Lila. A stronger, luminance-shaped grade makes the
+    # selected palette visible across highlights and midtones while retaining
+    # the original composition and detail.
+    high = tuple(round(channel * 0.72 + 255 * 0.28) for channel in accent)
+    low = tuple(round(channel * 0.08 + 2) for channel in accent)
     palette_grade = ImageOps.colorize(luma, black=low, white=high, mid=accent, blackpoint=0, whitepoint=255, midpoint=128)
-    graded = Image.blend(base, palette_grade, 0.48)
-    # A restrained saturation/contrast pass keeps the original artwork legible
-    # while making every palette choice visible across the whole image.
-    graded = ImageEnhance.Color(graded).enhance(1.13)
-    return ImageEnhance.Contrast(graded).enhance(1.035)
+    graded = Image.blend(base, palette_grade, 0.78)
+    return ImageEnhance.Color(graded).enhance(1.08)
 
 
 def main() -> None:
