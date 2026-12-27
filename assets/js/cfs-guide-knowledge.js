@@ -16,9 +16,9 @@ const CFS_GUIDE_KNOWLEDGE = Object.freeze([
   {
     id: "audio-status",
     keys: ["audio", "soundboard", "voice chain"],
-    answer: "Die Audio-Seite speichert Presets. Soundboard und Voice Chain sind dort als geplant gekennzeichnet. Die Seite zeigt den aktuellen Funktionsstand.",
+    answer: "Der lokale Musikplayer spielt eigene Audiodateien in einem separaten Fenster ab und speichert Playlists nur in diesem Browser. Der Sample-Editor bearbeitet Audiodateien lokal. Live-Mixer, Soundboard und Voice Chain bleiben getrennte, noch nicht verfügbare Funktionen.",
     source: "/pages/audio-studio.html",
-    actions: [["Audio Studio", "/pages/audio-studio.html", "primary"]]
+    actions: [["Musikplayer öffnen", "/pages/music-player.html", "primary"], ["Audio Studio", "/pages/audio-studio.html", ""]]
   },
   {
     id: "games-preview",

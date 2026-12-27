@@ -23,6 +23,7 @@ const cases = [
   ["spiele meine Gaming-Musik", { type: "music", action: "play" }],
   ["CFS AI, pausiere die Musik", { type: "music", action: "pause" }],
   ["CFS AI, stoppe die Wiedergabe", { type: "music", action: "stop" }],
+  ["öffne meine Playlist", { type: "music", action: "open_playlist" }],
   ["spiele den nächsten Titel", { type: "music", action: "next" }],
   ["spiele den vorherigen Titel", { type: "music", action: "previous" }],
   ["stelle die Lautstärke auf 30 Prozent", { type: "music", action: "set_volume", value: 30 }],
@@ -109,7 +110,7 @@ const [activeGuide, guideFallback, shell, pageHelp] = await Promise.all([
   readFile(new URL("../assets/js/cfs-help-v6.js", import.meta.url), "utf8")
 ]);
 for (const [name, source] of [["active CFS UI", activeGuide], ["Guide V5", guideFallback]]) {
-  assert.match(source, /import\("\/assets\/js\/cfs-ai-command-engine\.js\?v=20261226-CMD3"\)/,
+  assert.match(source, /import\("\/assets\/js\/cfs-ai-command-engine\.js\?v=20261227-CMD4"\)/,
     `${name} must load the fixed command engine`);
   assert.match(source, /interpretCommand\(raw\)/, `${name} must pass user text to the command engine`);
   assert.match(source, /command\?\.type === "status"/, `${name} must handle public status requests`);
@@ -120,7 +121,7 @@ for (const [name, source] of [["active CFS UI", activeGuide], ["Guide V5", guide
     `${name} must not fetch admin support data`);
 }
 assert.match(pageHelp, /getTopic\(key\)/, "Page help must expose its existing topic text to the shared Guide catalog");
-assert.match(shell, /cfs-ui-v18\.js\?v=CFS-AI-20261226-KB3/,
+assert.match(shell, /cfs-ui-v18\.js\?v=CFS-AI-20261227-MUSIC1/,
   "Shared shell must refresh the active CFS UI script");
 
 console.log(`CFS AI + website knowledge: ${cases.length} command cases and ${knowledgeCases.length} knowledge queries passed.`);

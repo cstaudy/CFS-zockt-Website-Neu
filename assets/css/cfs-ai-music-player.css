@@ -1,0 +1,25 @@
+.cfs-music-page{min-height:100vh;background:radial-gradient(ellipse at 50% 0,#12304a 0,#071322 60%);color:#f4f8fc}
+.cfs-music-shell{width:min(720px,calc(100% - 28px));margin:0 auto;padding:18px 0 34px}
+.cfs-music-heading,.cfs-music-section-heading,.cfs-music-saved-row,.cfs-music-save-form>div{display:flex;align-items:center;gap:12px}
+.cfs-music-heading{justify-content:space-between;margin-bottom:16px}
+.cfs-music-brand{display:flex;align-items:center;gap:11px;color:inherit;text-decoration:none}
+.cfs-music-brand img{width:42px;height:42px;object-fit:contain}
+.cfs-music-brand span{display:grid;gap:2px}.cfs-music-brand small,.cfs-music-copy,.cfs-music-footnote,.cfs-music-now span{color:#b4c6d6}
+.cfs-music-close,.cfs-music-card button{border:1px solid #269bb2;border-radius:10px;background:#0b1c2a;color:#ecf8ff;padding:9px 13px;font:inherit;cursor:pointer}
+.cfs-music-card{padding:20px;margin:12px 0;border:1px solid #1c7893;border-radius:16px;background:rgba(5,18,31,.88);box-shadow:0 12px 36px #00111d66}
+.cfs-music-kicker{margin:0 0 5px;color:#27d6ee;font-size:.73rem;font-weight:800;letter-spacing:.16em}
+.cfs-music-card h1,.cfs-music-card h2{margin:0 0 10px}.cfs-music-card h1{font-size:1.55rem}.cfs-music-card h2{font-size:1.1rem}
+.cfs-music-copy{line-height:1.5;margin:0 0 16px;font-size:.93rem}
+.cfs-music-file-label,.cfs-music-save-form>label,.cfs-music-saved-row>label{display:block;font-weight:700;margin-bottom:7px}
+.cfs-music-card input[type=file],.cfs-music-card input[type=text],.cfs-music-card select{box-sizing:border-box;width:100%;border:1px solid #3c6179;border-radius:9px;background:#071522;color:#fff;padding:11px;font:inherit}
+.cfs-music-now{display:grid;gap:5px;padding:13px 0}.cfs-music-now strong{overflow-wrap:anywhere}.cfs-music-now span{font-size:.88rem}
+.cfs-music-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:9px;padding:5px 0 12px}
+.cfs-music-controls>button{min-width:45px;font-size:1.02rem}.cfs-music-controls>button.cfs-music-primary{min-width:54px;background:#08c9e8;color:#061522;font-weight:800}
+.cfs-music-volume{display:grid;grid-template-columns:auto auto;align-items:center;gap:5px 9px;width:100%;margin-top:7px;font-size:.88rem}.cfs-music-volume output{text-align:right;color:#27d6ee}.cfs-music-volume input{grid-column:1/-1;width:100%;accent-color:#17cee9}
+.cfs-music-modes{display:flex;gap:9px;justify-content:center}.cfs-music-modes button[aria-pressed=true]{border-color:#27d6ee;color:#4de7f5;background:#0b2b3c}
+.cfs-music-section-heading{justify-content:space-between}.cfs-music-list{list-style:none;padding:0;margin:6px 0 0;max-height:230px;overflow:auto}.cfs-music-list li{display:flex;gap:9px;align-items:center;padding:9px 2px;border-top:1px solid #254052}.cfs-music-list li[aria-current=true]{color:#56e8f4}.cfs-music-list .cfs-music-track-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cfs-music-list button{padding:5px 9px}.cfs-music-empty{color:#b4c6d6}
+.cfs-music-save-form{margin:12px 0}.cfs-music-save-form>div{align-items:stretch}.cfs-music-save-form input{flex:1;min-width:0}.cfs-music-save-form button{white-space:nowrap}
+.cfs-music-saved-row{flex-wrap:wrap}.cfs-music-saved-row>label{width:100%;margin-bottom:0}.cfs-music-saved-row select{flex:1;min-width:150px}.cfs-music-footnote{text-align:center;font-size:.8rem;line-height:1.5;padding:0 10px}
+.cfs-music-card button:focus-visible,.cfs-music-card input:focus-visible,.cfs-music-card select:focus-visible,.cfs-music-close:focus-visible{outline:3px solid #54e6f4;outline-offset:2px}
+@media(max-width:520px){.cfs-music-shell{width:min(calc(100% - 18px),720px);padding-top:10px}.cfs-music-card{padding:15px}.cfs-music-save-form>div{display:grid}.cfs-music-saved-row{display:grid;grid-template-columns:1fr 1fr}.cfs-music-saved-row>label,.cfs-music-saved-row select{grid-column:1/-1;width:100%}.cfs-music-saved-row button{width:100%}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}

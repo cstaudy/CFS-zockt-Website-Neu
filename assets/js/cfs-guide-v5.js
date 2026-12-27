@@ -8,11 +8,14 @@
   const MAX_MESSAGES = 20;
 
   const path = location.pathname.toLowerCase();
-  const commandEnginePromise = import("/assets/js/cfs-ai-command-engine.js?v=20261226-CMD3")
+  const commandEnginePromise = import("/assets/js/cfs-ai-command-engine.js?v=20261227-CMD4")
     .then(module => module.interpretCfsAiCommand)
     .catch(() => null);
-  const knowledgePromise = import("/assets/js/cfs-guide-knowledge.js?v=20261226-KB3")
+  const knowledgePromise = import("/assets/js/cfs-guide-knowledge.js?v=20261227-KB4")
     .then(module => module.findCfsGuideKnowledge)
+    .catch(() => null);
+  const musicBridgePromise = import("/assets/js/cfs-ai-music-bridge.js?v=20261227-MUSIC1")
+    .then(module => module.dispatchCfsAiMusicCommand)
     .catch(() => null);
 
   const pageContext = {
@@ -133,6 +136,17 @@
       const actionsNode = document.createElement("div");
       actionsNode.className = "cfs-guide-actions";
       for (const [label, href, style] of actions) {
+        if (href === "music:open") {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = `cfs-guide-chip${style === "primary" ? " primary" : ""}`;
+          button.textContent = label;
+          button.addEventListener("click", () => {
+            window.open("/pages/music-player.html", "cfsMusicPlayer", "popup,width=470,height=760,resizable=yes,scrollbars=yes");
+          });
+          actionsNode.appendChild(button);
+          continue;
+        }
         if (String(href).startsWith("help:")) {
           const button = document.createElement("button");
           button.type = "button";
@@ -287,10 +301,20 @@
         return { text:"Der öffentliche Systemstatus ist gerade nicht verfügbar.", actions:[["Systemstatus öffnen","/pages/technical-status.html","primary"]] };
       }
       if (command?.type === "invalid" && command.reason === "volume_out_of_range") {
-        return { text:"Die Lautstärke muss zwischen 0 und 100 Prozent liegen. Der Website-Musikplayer ist noch nicht verfügbar.", actions:[["Audio Studio öffnen","/pages/audio-studio.html","primary"]] };
+        return { text:"Die Lautstärke muss zwischen 0 und 100 Prozent liegen.", actions:[["Musikplayer öffnen","music:open","primary"]] };
       }
       if (command?.type === "music") {
-        return { text:"Die Website-Musiksteuerung ist noch nicht verbunden. Audio Studio bearbeitet lokale Samples und Presets; es gibt dort noch keinen Website-Player oder keine Wiedergabewarteschlange.", actions:[["Audio Studio öffnen","/pages/audio-studio.html","primary"]] };
+        const dispatch = await musicBridgePromise;
+        const result = dispatch ? await dispatch(command) : { ok:false, reason:"unsupported" };
+        if (result.ok) return { text:`Musikaktion „${command.action}“ an den lokalen Player gesendet. Falls der Browser Wiedergabe blockiert, starte sie einmal direkt im Player.`, actions:[["Musikplayer öffnen","music:open","primary"]] };
+        const message = result.reason === "player_not_open"
+          ? "Öffne zuerst den Musikplayer. Wähle dort eigene Audiodateien aus; sie bleiben lokal auf diesem Gerät."
+          : result.reason === "no_tracks"
+            ? "Die Warteschlange ist leer. Wähle zuerst eigene Audiodateien im lokalen Musikplayer aus."
+          : result.reason === "needs_user_action"
+            ? "Der Browser verlangt eine direkte Nutzeraktion. Drücke im Musikplayer auf Wiedergabe."
+            : "Der lokale Musikplayer ist in diesem Browser nicht verfügbar.";
+        return { text:message, actions:[["Musikplayer öffnen","music:open","primary"]] };
       }
     }
 

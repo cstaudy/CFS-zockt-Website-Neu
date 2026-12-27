@@ -95,6 +95,9 @@ export function interpretCfsAiCommand(input) {
   if (/^(?:spiele|spiel|play)\s+(?:(?:meine|my)\s+)?(?:gaming-)?(?:musik|music)$/u.test(command) || /^(?:spiele|spiel|play)\s+(?:meine|my)\s+playlist$/u.test(command)) {
     return { type: "music", action: "play" };
   }
+  if (/^(?:oeffne|offne|open|zeige(?:\s+mir)?)\s+(?:(?:meine|my)\s+)?playlist$/u.test(command)) {
+    return { type: "music", action: "open_playlist" };
+  }
 
   const volumeMatch = command.match(/^(?:cfs\s+ai\s*[, ]\s*)?(?:stelle|setz|set)\s+(?:die\s+)?(?:(?:musik-?)?lautstaerke|volume)\s+(?:auf\s+)?(\d{1,3})(?:\s*(?:prozent|percent|%))?$/u);
   if (volumeMatch) {
