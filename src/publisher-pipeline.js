@@ -242,8 +242,8 @@ async function prepareVariant({ inputPath, outputPath, target, brandStyle, subti
 function subtitleText(job, target) {
   const targetCaption = job.payload?.target_metadata?.[target]?.caption;
   const draft = job.payload?.draft || {};
-  const value = typeof targetCaption === "string" && targetCaption.trim() ? targetCaption : `${draft.title || "CFS Zockt"} ${draft.description || ""}`;
-  return value.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 240) || "CFS Zockt";
+  const value = typeof targetCaption === "string" && targetCaption.trim() ? targetCaption : `${draft.title || "cfs_zockt"} ${draft.description || ""}`;
+  return value.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 240) || "cfs_zockt";
 }
 
 async function writeSubtitleFile(job, target, subtitlePath, durationMs) {

@@ -375,7 +375,7 @@ export async function ownerBetaPreview(req, email) {
   if (auth.account?.error) return auth.account;
   const normalized = String(email || "").trim().toLowerCase();
   if (!/^\S+@\S+\.\S+$/.test(normalized)) return { error: "INVALID_BETA_EMAIL", status: 400 };
-  return { ok: true, to: normalized, subject: "CFS Zockt Beta – technische Einladung (Vorschau)", text: "Dies ist ausschließlich eine lokale Vorschau. Es wurde keine Nachricht versandt und keine produktive Freigabe aktiviert." };
+  return { ok: true, to: normalized, subject: "cfs_zockt Beta – technische Einladung (Vorschau)", text: "Dies ist ausschließlich eine lokale Vorschau. Es wurde keine Nachricht versandt und keine produktive Freigabe aktiviert." };
 }
 
 export async function ownerBetaInvitations(req, body) {

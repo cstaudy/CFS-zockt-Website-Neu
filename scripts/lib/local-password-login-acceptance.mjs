@@ -46,6 +46,41 @@ async function loginView(page) {
   return (await response.json()).account;
 }
 
+async function mobileAdminNavigation(page, baseUrl) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const path of ["/pages/admin.html", "/pages/admin-creators.html"]) {
+    await page.goto(new URL(path, baseUrl).toString(), { waitUntil: "domcontentloaded" });
+    const nav = page.locator(".admin-primary-nav, .creator-nav[data-nav]").first();
+    const toggle = page.locator(".site-header [data-mobile-toggle]").first();
+    await nav.waitFor({ state: "attached" });
+    await toggle.waitFor({ state: "visible" });
+    if (!(await nav.isVisible())) await toggle.click();
+    assert.equal(await nav.isVisible(), true, `Admin navigation must open on mobile at ${path}.`);
+    assert.equal(await toggle.getAttribute("aria-expanded"), "true", `Mobile menu state must be announced at ${path}.`);
+    assert.equal(await page.locator("[data-logout]:visible").count(), 1, `Mobile admin menu must expose one logout action at ${path}.`);
+    const layout = await page.evaluate(() => ({
+      viewport: innerWidth,
+      pageWidth: document.documentElement.scrollWidth,
+      navWidth: document.querySelector(".admin-primary-nav, .creator-nav[data-nav]")?.scrollWidth || 0,
+      linkCount: [...document.querySelectorAll(".admin-primary-nav a, .creator-nav[data-nav] a")].filter(link => {
+        const style = getComputedStyle(link);
+        const rect = link.getBoundingClientRect();
+        return style.display !== "none" && style.visibility !== "hidden" && rect.width > 0 && rect.height > 0;
+      }).length
+    }));
+    assert(layout.pageWidth <= layout.viewport + 1, `Admin mobile page must not overflow at ${path}: ${JSON.stringify(layout)}.`);
+    assert(layout.navWidth <= layout.viewport + 1, `Admin mobile navigation must fit the viewport at ${path}: ${JSON.stringify(layout)}.`);
+    assert(layout.linkCount >= 3, `Admin mobile navigation must keep its destinations reachable at ${path}: ${JSON.stringify(layout)}.`);
+    await toggle.click();
+    assert.equal(await nav.isVisible(), false, `Admin mobile menu must close at ${path}.`);
+    assert.equal(await toggle.getAttribute("aria-expanded"), "false", `Closed mobile state must be announced at ${path}.`);
+  }
+  await page.goto(new URL("/pages/admin.html", baseUrl).toString(), { waitUntil: "domcontentloaded" });
+  const nav = page.locator(".admin-primary-nav");
+  const toggle = page.locator(".site-header [data-mobile-toggle]");
+  if (!(await nav.isVisible())) await toggle.click();
+}
+
 export async function runLocalPasswordLoginAcceptance({ baseUrl, creator, admin }) {
   const base = localUrl(baseUrl).origin;
   assert(creator?.email && creator?.password && admin?.email && admin?.password, "Synthetic creator and admin credentials are required.");
@@ -103,6 +138,7 @@ export async function runLocalPasswordLoginAcceptance({ baseUrl, creator, admin 
       "Admin route must be available to the authorized administrator.");
     assert.equal((await adminPage.request.get("/api/creator/projects")).status(), 200,
       "Creator API remains available to the admin account.");
+    await mobileAdminNavigation(adminPage, base);
     await logout(adminPage, adminContext, base);
     await submitLogin(adminPage, { ...admin, expectedPath: "admin" });
     const adminCookie = await credentialsFrom(adminContext, base);
@@ -111,7 +147,8 @@ export async function runLocalPasswordLoginAcceptance({ baseUrl, creator, admin 
       "csrf_origin_rejected", "wrong_password_rejected", "http_only_session_cookie",
       "creator_redirect_and_role", "creator_route_allowed", "creator_admin_route_forbidden",
       "logout_cookie_cleared_and_session_revoked", "creator_relogin",
-      "admin_redirect_and_role", "admin_route_allowed", "admin_logout_and_relogin"
+      "admin_redirect_and_role", "admin_route_allowed", "admin_logout_and_relogin",
+      "mobile_admin_navigation_open_close_and_logout"
     ] };
   } finally {
     await Promise.all(contexts.map(context => context.close().catch(() => {})));

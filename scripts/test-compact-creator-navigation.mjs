@@ -7,7 +7,15 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
 
 const root = resolve(fileURLToPath(new URL("../", import.meta.url)));
-const routes = ["/pages/dashboard.html", "/pages/account.html", "/pages/launcher.html"];
+const routes = [
+  ["/pages/dashboard.html", "/pages/dashboard.html"],
+  ["/pages/account.html", "/pages/account.html"],
+  ["/pages/launcher.html", "/pages/creator-suite.html"],
+  ["/pages/creator-planner.html", "/pages/creator-suite.html"],
+  ["/pages/analytics.html", "/pages/creator-suite.html"],
+  ["/pages/media-converter.html", "/pages/creator-suite.html"]
+];
+const primaryDestinations = ["/pages/dashboard.html", "/pages/creator-suite.html", "/pages/stream-studio.html", "/pages/integrations.html", "/pages/account.html"];
 const widths = [390, 768, 1440];
 
 function freePort() {
@@ -49,7 +57,7 @@ try {
   assert(ready, `Local web process did not become available: ${serverOutput}`);
   browser = await chromium.launch({ headless: true });
 
-  for (const route of routes) {
+  for (const [route, expectedActiveHref] of routes) {
     for (const width of widths) {
       const page = await browser.newPage({ viewport: { width, height: 900 } });
       const errors = [];
@@ -74,6 +82,8 @@ try {
           logoutInHeader: Boolean(logout && logout.closest(".site-header")),
           logoutVisible: Boolean(logout && getComputedStyle(logout).display !== "none" && logout.getBoundingClientRect().width > 0),
           sidebarLinks: sidebar ? [...sidebar.querySelectorAll("a")].map(link => link.textContent.trim()) : [],
+          sidebarHrefs: sidebar ? [...sidebar.querySelectorAll("a")].map(link => new URL(link.href).pathname) : [],
+          activeHref: sidebar?.querySelector('a[aria-current="page"]') ? new URL(sidebar.querySelector('a[aria-current="page"]').href).pathname : null,
           activeLinkCount: sidebar?.querySelectorAll('a[aria-current="page"]').length ?? 0,
           bodyClass: document.body.className,
           shellScript: [...document.scripts].some(script => script.src.endsWith("/assets/js/cfs-shell-v3.js")),
@@ -87,13 +97,15 @@ try {
       assert.equal(state.logoutInHeader, true, `${route} should keep logout in the header`);
       assert.equal(state.logoutVisible, true, `${route} should keep logout visible`);
       assert.equal(state.activeLinkCount, 1, `${route} should have one active sidebar destination`);
+      assert.deepEqual(state.sidebarHrefs, primaryDestinations, `${route} should expose the five primary areas in order`);
+      assert.equal(state.activeHref, expectedActiveHref, `${route} should be assigned to its correct primary area`);
       assert.equal(state.width, width, `${route} should not overflow horizontally at ${width}px`);
       assert.deepEqual(errors, [], `${route} should not raise browser errors`);
       cases += 1;
       await page.close();
     }
   }
-  console.log(JSON.stringify({ status: "PASS", cases, routes, widths, checks: ["single navigation", "logout access", "active destination", "mobile overflow", "browser errors"] }, null, 2));
+  console.log(JSON.stringify({ status: "PASS", cases, routes: routes.map(([route]) => route), widths, checks: ["five primary areas", "tool-area assignment", "single navigation", "logout access", "active destination", "mobile overflow", "browser errors"] }, null, 2));
 } finally {
   await browser?.close().catch(() => {});
   if (server.exitCode === null) server.kill();

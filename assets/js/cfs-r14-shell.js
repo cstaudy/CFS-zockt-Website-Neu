@@ -46,7 +46,7 @@
   // Accessible naming stays on the link, not as extra visual text.
   const brand = node('a', 'r14-mark');
   brand.href = '/';
-  brand.setAttribute('aria-label', 'CFS Zockt – Startseite');
+  brand.setAttribute('aria-label', 'cfs_zockt – Startseite');
   const logo = document.createElement('img');
   logo.src = '/assets/img/brand/cfs-zockt-mark-clean.png';
   logo.alt = '';

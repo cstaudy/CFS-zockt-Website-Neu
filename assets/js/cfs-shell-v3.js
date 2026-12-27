@@ -132,7 +132,7 @@
     // Editors, links and account JS are preserved, not cloned into the sidebar.
     const items = [
       ["Dashboard", "/pages/dashboard.html", "dashboard", ["/pages/dashboard.html"]],
-      ["Meine Tools", "/pages/creator-suite.html", "widgets", ["/pages/creator-suite.html", "/pages/universal-builder.html", "/pages/widget-studio.html", "/pages/stream-maker.html", "/pages/scene-studio.html", "/pages/editor.html", "/pages/cut-studio.html", "/pages/audio-studio.html", "/pages/games.html", "/pages/shop.html", "/pages/launcher.html"]],
+      ["Meine Tools", "/pages/creator-suite.html", "widgets", ["/pages/creator-suite.html", "/pages/universal-builder.html", "/pages/widget-studio.html", "/pages/stream-maker.html", "/pages/scene-studio.html", "/pages/editor.html", "/pages/cut-studio.html", "/pages/audio-studio.html", "/pages/games.html", "/pages/shop.html", "/pages/launcher.html", "/pages/creator-planner.html", "/pages/analytics.html", "/pages/media-converter.html"]],
       ["Stream Studio", "/pages/stream-studio.html", "stream", ["/pages/stream-studio.html"]],
       ["Verbindungen", "/pages/integrations.html", "integrations", ["/pages/integrations.html", "/pages/tiktok.html"]],
       ["Account & Einstellungen", "/pages/account.html", "account", ["/pages/account.html", "/pages/settings.html", "/pages/setup.html", "/pages/launcher-connect.html"]]
