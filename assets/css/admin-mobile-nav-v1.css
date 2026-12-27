@@ -1,4 +1,9 @@
 /* One shared, compact, keyboard-operable mobile navigation for both admin pages. */
+body.cfs-r6-ui.cfs-admin-hub-page > header.site-header,
+body.cfs-r6-ui.cfs-admin-creators-page > header.site-header {
+  display: block !important;
+}
+
 .cfs-admin-hub-page .admin-primary-nav,
 .cfs-admin-creators-page .admin-primary-nav {
   min-width: 0;
