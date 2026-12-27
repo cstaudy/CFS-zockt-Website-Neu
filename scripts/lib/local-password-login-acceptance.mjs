@@ -53,7 +53,24 @@ async function mobileAdminNavigation(page, baseUrl) {
     const nav = page.locator(".admin-primary-nav, .creator-nav[data-nav]").first();
     const toggle = page.locator(".site-header [data-mobile-toggle]").first();
     await nav.waitFor({ state: "attached" });
-    await toggle.waitFor({ state: "visible" });
+    await toggle.waitFor({ state: "attached" });
+    const toggleState = await toggle.evaluate(element => {
+      const style = getComputedStyle(element);
+      const rect = element.getBoundingClientRect();
+      const header = element.closest(".site-header");
+      return {
+        viewport: innerWidth,
+        mobileMediaMatches: matchMedia("(max-width: 760px)").matches,
+        bodyClasses: document.body.className,
+        hiddenAttribute: element.hasAttribute("hidden"),
+        display: style.display,
+        visibility: style.visibility,
+        rect: { width: rect.width, height: rect.height },
+        headerDisplay: header ? getComputedStyle(header).display : null,
+        adminMobileStylesheetLoaded: [...document.styleSheets].some(sheet => sheet.href?.endsWith("/assets/css/admin-mobile-nav-v1.css"))
+      };
+    });
+    assert(await toggle.isVisible(), `Admin mobile menu toggle must be visible at ${path}: ${JSON.stringify(toggleState)}.`);
     if (!(await nav.isVisible())) await toggle.click();
     assert.equal(await nav.isVisible(), true, `Admin navigation must open on mobile at ${path}.`);
     assert.equal(await toggle.getAttribute("aria-expanded"), "true", `Mobile menu state must be announced at ${path}.`);
