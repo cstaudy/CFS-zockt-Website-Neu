@@ -1863,7 +1863,7 @@
     const toolRoutes = [
       "/pages/creator-suite.html", "/pages/widget-studio.html", "/pages/scene-studio.html",
       "/pages/universal-builder.html", "/pages/stream-maker.html", "/pages/cut-studio.html",
-      "/pages/audio-studio.html", "/pages/editor.html", "/pages/media-converter.html",
+      "/pages/audio-studio.html", "/pages/editor.html",
       "/pages/games.html", "/pages/launcher.html", "/pages/shop.html"
     ];
     const connectionRoutes = [
@@ -1915,7 +1915,8 @@
     ]);
     appendSection("PLANUNG & STATUS", [
       ["/pages/creator-planner.html", "Creator Planner", "▤"],
-      ["/pages/analytics.html", "Analytics", "▥"]
+      ["/pages/analytics.html", "Analytics", "▥"],
+      ["/pages/media-converter.html", "Medien-Konverter", "⇄"]
     ]);
     appendSection("STREAM", [
       ["/pages/stream-studio.html", "Stream Studio", "◫"]

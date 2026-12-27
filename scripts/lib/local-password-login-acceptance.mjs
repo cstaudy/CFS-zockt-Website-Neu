@@ -155,8 +155,8 @@ export async function runLocalPasswordLoginAcceptance({ baseUrl, creator, admin 
       "A non-admin creator must not see the admin destination in the active navigation.");
 
     const toolRoutes = [
-      { href: "/pages/creator-planner.html", label: "Creator Planner" },
-      { href: "/pages/analytics.html", label: "Analytics Center" },
+      { href: "/pages/creator-planner.html", label: "Creator Planner", activeHref: "/pages/creator-planner.html" },
+      { href: "/pages/analytics.html", label: "Analytics", activeHref: "/pages/analytics.html" },
       { href: "/pages/media-converter.html", label: "Medien-Konverter" }
     ];
     await creatorPage.goto(new URL("/pages/creator-suite.html", base).toString(), { waitUntil: "domcontentloaded" });
@@ -169,8 +169,8 @@ export async function runLocalPasswordLoginAcceptance({ baseUrl, creator, admin 
       await creatorPage.waitForFunction(() => Boolean(document.querySelector(".cfs-global-sidebar")));
       const activeDestinations = creatorPage.locator('.cfs-global-sidebar a[aria-current="page"]');
       assert.equal(await activeDestinations.count(), 1, `${tool.label} must have exactly one active primary navigation destination.`);
-      assert.equal(await activeDestinations.getAttribute("href"), "/pages/creator-suite.html",
-        `${tool.label} must be assigned to Meine Tools.`);
+      assert.equal(await activeDestinations.getAttribute("href"), tool.activeHref || tool.href,
+        `${tool.label} must be assigned to its visible primary navigation destination.`);
       const layout = await creatorPage.evaluate(() => ({ viewport: innerWidth, pageWidth: document.documentElement.scrollWidth }));
       assert(layout.pageWidth <= layout.viewport + 1, `${tool.label} must not overflow the desktop viewport: ${JSON.stringify(layout)}.`);
     }
@@ -179,7 +179,7 @@ export async function runLocalPasswordLoginAcceptance({ baseUrl, creator, admin 
       await creatorPage.goto(new URL(tool.href, base).toString(), { waitUntil: "domcontentloaded" });
       await creatorPage.waitForFunction(() => Boolean(document.querySelector('.cfs-global-sidebar a[aria-current="page"]')));
       const active = creatorPage.locator('.cfs-global-sidebar a[aria-current="page"]');
-      assert.equal(await active.getAttribute("href"), "/pages/creator-suite.html", `${tool.label} mobile active route must remain correct.`);
+      assert.equal(await active.getAttribute("href"), tool.activeHref || tool.href, `${tool.label} mobile active route must remain correct.`);
       assert(await active.isVisible(), `${tool.label} must expose its active navigation destination on mobile.`);
       const layout = await creatorPage.evaluate(() => ({ viewport: innerWidth, pageWidth: document.documentElement.scrollWidth }));
       assert(layout.pageWidth <= layout.viewport + 1, `${tool.label} must fit the mobile viewport: ${JSON.stringify(layout)}.`);

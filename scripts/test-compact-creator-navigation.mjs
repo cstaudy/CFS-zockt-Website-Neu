@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 const root = resolve(fileURLToPath(new URL("../", import.meta.url)));
 const read = path => readFile(resolve(root, path), "utf8");
 const shell = await read("assets/js/cfs-shell-v3.js");
+const sidebar = await read("assets/js/cfs-ui-v18.js");
 const suite = await read("pages/creator-suite.html");
 const browserFlow = await read("scripts/lib/local-password-login-acceptance.mjs");
 const authenticatedMatrix = await read("scripts/test-authenticated-browser.mjs");
@@ -15,8 +16,9 @@ assert(!browserFlow.includes("setContent("), "Authenticated navigation acceptanc
 const routeMap = shell.match(/const creatorPrimaryGroupByPath = new Map\(\[([\s\S]*?)\]\);/);
 assert(routeMap, "The shell must expose one active-primary-route map.");
 for (const path of ["/pages/creator-planner.html", "/pages/analytics.html", "/pages/media-converter.html"]) {
-  assert.match(routeMap[1], new RegExp(`\\[\\s*"${path.replaceAll(".", "\\.")}"\\s*,\\s*"tools"\\s*\\]`), `${path} must map to the visible Meine Tools route.`);
+  assert.match(routeMap[1], new RegExp(`\\[\\s*"${path.replaceAll(".", "\\.")}"\\s*,\\s*"[a-z]+"\\s*\\]`), `${path} must be recognized by the shared shell route map.`);
   assert.match(suite, new RegExp(`href="${path.replaceAll(".", "\\.")}"`), `${path} must be linked from the real Creator Suite page.`);
+  assert.match(sidebar, new RegExp(`\\["${path.replaceAll(".", "\\.")}",\\s*"[^"]+"`), `${path} must have a visible active destination in the final sidebar.`);
 }
 assert.match(shell, /activePrimaryGroup === group/, "The sidebar must mark the mapped primary destination active.");
 for (const path of ["/pages/creator-planner.html", "/pages/analytics.html", "/pages/media-converter.html"]) {
@@ -37,7 +39,7 @@ console.log(JSON.stringify({
   status: "PASS",
   checks: [
     "real Creator Suite links exist for Planner, Analytics and Media Converter",
-    "the three pages map to the active Meine Tools route",
+    "Planner, Analytics and Media Converter each have their real visible active navigation destination",
     "navigation test uses actual page files and never generated HTML",
     "authenticated PostgreSQL browser matrix covers direct navigation, admin visibility and logout",
     "shell asset URLs are cache-busted"
