@@ -10,22 +10,26 @@
     "/pages/obs-setup.html", "/pages/stream-maker.html"
   ]);
 
-  const generalCreatorPages = new Set([
-    "/pages/dashboard.html",
-    "/pages/account.html",
-    "/pages/settings.html",
-    "/pages/setup.html",
-    "/pages/integrations.html",
-    "/pages/tiktok.html",
-    "/pages/launcher.html",
-    "/pages/launcher-connect.html",
-    "/pages/audio-studio.html",
-    "/pages/games.html",
-    "/pages/creator-planner.html",
-    "/pages/analytics.html",
-    "/pages/media-converter.html",
-    "/pages/shop.html",
+  // One source of truth for the active primary destination on general creator
+  // pages. Keep tool pages here so the Planner, Analytics and Converter all
+  // resolve to the visible "Meine Tools" destination.
+  const creatorPrimaryGroupByPath = new Map([
+    ["/pages/dashboard.html", "dashboard"],
+    ["/pages/account.html", "account"],
+    ["/pages/settings.html", "account"],
+    ["/pages/setup.html", "account"],
+    ["/pages/integrations.html", "integrations"],
+    ["/pages/tiktok.html", "integrations"],
+    ["/pages/launcher.html", "tools"],
+    ["/pages/launcher-connect.html", "account"],
+    ["/pages/audio-studio.html", "tools"],
+    ["/pages/games.html", "tools"],
+    ["/pages/creator-planner.html", "tools"],
+    ["/pages/analytics.html", "tools"],
+    ["/pages/media-converter.html", "tools"],
+    ["/pages/shop.html", "tools"],
   ]);
+  const generalCreatorPages = new Set(creatorPrimaryGroupByPath.keys());
 
   const specializedCreatorPages = new Set([
     "/pages/widget-studio.html",
@@ -130,15 +134,16 @@
     // R112: A single five-area navigation on every general creator page.
     // Account subsections are handled only by the existing account-tabs component.
     // Editors, links and account JS are preserved, not cloned into the sidebar.
+    const activePrimaryGroup = creatorPrimaryGroupByPath.get(path);
     const items = [
-      ["Dashboard", "/pages/dashboard.html", "dashboard", ["/pages/dashboard.html"]],
-      ["Meine Tools", "/pages/creator-suite.html", "widgets", ["/pages/creator-suite.html", "/pages/universal-builder.html", "/pages/widget-studio.html", "/pages/stream-maker.html", "/pages/scene-studio.html", "/pages/editor.html", "/pages/cut-studio.html", "/pages/audio-studio.html", "/pages/games.html", "/pages/shop.html", "/pages/launcher.html", "/pages/creator-planner.html", "/pages/analytics.html", "/pages/media-converter.html"]],
-      ["Stream Studio", "/pages/stream-studio.html", "stream", ["/pages/stream-studio.html"]],
-      ["Verbindungen", "/pages/integrations.html", "integrations", ["/pages/integrations.html", "/pages/tiktok.html"]],
-      ["Account & Einstellungen", "/pages/account.html", "account", ["/pages/account.html", "/pages/settings.html", "/pages/setup.html", "/pages/launcher-connect.html"]]
+      ["Dashboard", "/pages/dashboard.html", "dashboard", "dashboard"],
+      ["Meine Tools", "/pages/creator-suite.html", "widgets", "tools"],
+      ["Stream Studio", "/pages/stream-studio.html", "stream", "stream"],
+      ["Verbindungen", "/pages/integrations.html", "integrations", "integrations"],
+      ["Account & Einstellungen", "/pages/account.html", "account", "account"]
     ];
-    items.forEach(([text, href, key, pages]) => {
-      aside.appendChild(makeLink({label:text, href, key, active:pages.includes(path)}));
+    items.forEach(([text, href, key, group]) => {
+      aside.appendChild(makeLink({label:text, href, key, active:activePrimaryGroup === group}));
     });
 
     const header = document.querySelector(".site-header");

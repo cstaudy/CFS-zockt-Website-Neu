@@ -145,6 +145,46 @@ export async function runLocalPasswordLoginAcceptance({ baseUrl, creator, admin 
     await submitLogin(creatorPage, { ...creator, expectedPath: "dashboard" });
     const creatorCookie = await credentialsFrom(creatorContext, base);
 
+    await creatorPage.setViewportSize({ width: 1280, height: 900 });
+    const creatorIdentity = creatorPage.waitForResponse(response => response.url().endsWith("/api/account/me"), { timeout: 10000 });
+    await creatorPage.goto(new URL("/pages/dashboard.html", base).toString(), { waitUntil: "domcontentloaded" });
+    const creatorIdentityResponse = await creatorIdentity;
+    assert.equal(creatorIdentityResponse.status(), 200, "Creator navigation must use the authenticated account endpoint.");
+    await creatorPage.waitForFunction(() => Boolean(document.querySelector(".cfs-global-sidebar")));
+    assert.equal(await creatorPage.locator('.cfs-global-sidebar a[href="/pages/admin.html"]').count(), 0,
+      "A non-admin creator must not see the admin destination in the active navigation.");
+
+    const toolRoutes = [
+      { href: "/pages/creator-planner.html", label: "Creator Planner" },
+      { href: "/pages/analytics.html", label: "Analytics Center" },
+      { href: "/pages/media-converter.html", label: "Medien-Konverter" }
+    ];
+    await creatorPage.goto(new URL("/pages/creator-suite.html", base).toString(), { waitUntil: "domcontentloaded" });
+    for (const tool of toolRoutes) {
+      const card = creatorPage.locator(`.cfs-r20-studio-card[href="${tool.href}"]`);
+      await card.waitFor({ state: "visible", timeout: 10000 });
+      assert.equal((await card.innerText()).includes(tool.label), true, `${tool.label} must be visible on the real Creator Suite page.`);
+      await card.click();
+      await creatorPage.waitForURL(new RegExp(`${tool.href.replaceAll(".", "\\.")}(?:$|[?#])`), { timeout: 10000 });
+      await creatorPage.waitForFunction(() => Boolean(document.querySelector(".cfs-global-sidebar")));
+      const activeDestinations = creatorPage.locator('.cfs-global-sidebar a[aria-current="page"]');
+      assert.equal(await activeDestinations.count(), 1, `${tool.label} must have exactly one active primary navigation destination.`);
+      assert.equal(await activeDestinations.getAttribute("href"), "/pages/creator-suite.html",
+        `${tool.label} must be assigned to Meine Tools.`);
+      const layout = await creatorPage.evaluate(() => ({ viewport: innerWidth, pageWidth: document.documentElement.scrollWidth }));
+      assert(layout.pageWidth <= layout.viewport + 1, `${tool.label} must not overflow the desktop viewport: ${JSON.stringify(layout)}.`);
+    }
+    await creatorPage.setViewportSize({ width: 390, height: 844 });
+    for (const tool of toolRoutes) {
+      await creatorPage.goto(new URL(tool.href, base).toString(), { waitUntil: "domcontentloaded" });
+      await creatorPage.waitForFunction(() => Boolean(document.querySelector('.cfs-global-sidebar a[aria-current="page"]')));
+      const active = creatorPage.locator('.cfs-global-sidebar a[aria-current="page"]');
+      assert.equal(await active.getAttribute("href"), "/pages/creator-suite.html", `${tool.label} mobile active route must remain correct.`);
+      assert(await active.isVisible(), `${tool.label} must expose its active navigation destination on mobile.`);
+      const layout = await creatorPage.evaluate(() => ({ viewport: innerWidth, pageWidth: document.documentElement.scrollWidth }));
+      assert(layout.pageWidth <= layout.viewport + 1, `${tool.label} must fit the mobile viewport: ${JSON.stringify(layout)}.`);
+    }
+
     const adminContext = await makeContext();
     const adminPage = await adminContext.newPage();
     await submitLogin(adminPage, { ...admin, expectedPath: "admin" });
@@ -155,6 +195,12 @@ export async function runLocalPasswordLoginAcceptance({ baseUrl, creator, admin 
       "Admin route must be available to the authorized administrator.");
     assert.equal((await adminPage.request.get("/api/creator/projects")).status(), 200,
       "Creator API remains available to the admin account.");
+    await adminPage.setViewportSize({ width: 1280, height: 900 });
+    const adminIdentity = adminPage.waitForResponse(response => response.url().endsWith("/api/account/me"), { timeout: 10000 });
+    await adminPage.goto(new URL("/pages/dashboard.html", base).toString(), { waitUntil: "domcontentloaded" });
+    const adminIdentityResponse = await adminIdentity;
+    assert.equal(adminIdentityResponse.status(), 200, "Admin navigation must use the authenticated account endpoint.");
+    await adminPage.locator('.cfs-global-sidebar a[href="/pages/admin.html"]').waitFor({ state: "visible", timeout: 10000 });
     await mobileAdminNavigation(adminPage, base);
     await logout(adminPage, adminContext, base);
     await submitLogin(adminPage, { ...admin, expectedPath: "admin" });
@@ -163,6 +209,8 @@ export async function runLocalPasswordLoginAcceptance({ baseUrl, creator, admin 
     return { creatorCookie, adminCookie, checks: [
       "csrf_origin_rejected", "wrong_password_rejected", "http_only_session_cookie",
       "creator_redirect_and_role", "creator_route_allowed", "creator_admin_route_forbidden",
+      "planner_analytics_converter_desktop_mobile_active_navigation",
+      "admin_link_hidden_for_creator_and_visible_for_admin",
       "logout_cookie_cleared_and_session_revoked", "creator_relogin",
       "admin_redirect_and_role", "admin_route_allowed", "admin_logout_and_relogin",
       "mobile_admin_navigation_open_close_and_logout"
