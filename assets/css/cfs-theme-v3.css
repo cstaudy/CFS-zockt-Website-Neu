@@ -93,7 +93,7 @@ body.cfs-ui-v3 a{transition:color .17s ease,border-color .17s ease,background .1
   font-style:italic;
   letter-spacing:-1.5px;
   white-space:nowrap;
-  text-transform:lowercase;
+  text-transform:none;
 }
 .cfs-brand-copy .cfs-brand-prefix{color:#f7fbff}
 .cfs-brand-copy .cfs-brand-name{color:#1d70ea}

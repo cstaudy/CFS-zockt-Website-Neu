@@ -13,7 +13,7 @@
   const formatTime = value => value ? new Date(value).toLocaleTimeString("de-DE") : "";
   const render = game => {
     root.replaceChildren();
-    root.append(text("p", "CFS ZOCKT · GAME OUTPUT", "game-runtime-kicker"));
+    root.append(text("p", "cfs_zockt · GAME OUTPUT", "game-runtime-kicker"));
     root.append(text("h1", game.title || "Community Battle"));
     const status = text("p", `${String(game.status || "idle").toUpperCase()} · RUNDE ${game.round || 1}`, "game-runtime-status");
     root.append(status);
@@ -46,6 +46,6 @@
     .then(response => response.ok ? response.json() : Promise.reject(new Error("GAME_OUTPUT_NOT_FOUND")))
     .then(payload => payload?.game ? render(payload.game) : Promise.reject(new Error("GAME_OUTPUT_NOT_FOUND")))
     .catch(() => {
-      root.replaceChildren(text("p", "CFS ZOCKT · GAME OUTPUT", "game-runtime-kicker"), text("h1", "Keine veröffentlichte Game-Ausgabe"), text("p", "Diese Ausgabe ist nicht aktiv, wurde widerrufen oder ist nicht verfügbar."));
+      root.replaceChildren(text("p", "cfs_zockt · GAME OUTPUT", "game-runtime-kicker"), text("h1", "Keine veröffentlichte Game-Ausgabe"), text("p", "Diese Ausgabe ist nicht aktiv, wurde widerrufen oder ist nicht verfügbar."));
     });
 })();
