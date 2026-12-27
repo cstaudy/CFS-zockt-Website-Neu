@@ -2,16 +2,17 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import net from "node:net";
+import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
 
-const root = new URL("../", import.meta.url).pathname.replace(/^\//, "").replaceAll("/", "\\");
+const root = fileURLToPath(new URL("../", import.meta.url));
 const probe = net.createServer();
 probe.listen(0, "127.0.0.1");
 await once(probe, "listening");
 const port = probe.address().port;
 await new Promise((resolve) => probe.close(resolve));
 const base = `http://127.0.0.1:${port}`;
-const child = spawn(process.execPath, ["scripts/start.js"], {
+const child = spawn("node", ["scripts/start.js"], {
   cwd: root,
   env: {
     ...process.env,
