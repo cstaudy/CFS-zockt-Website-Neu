@@ -671,6 +671,16 @@
   window.CFSHelpV6 = Object.freeze({
     open,
     close,
+    getTopic(key) {
+      const topic = TOPICS[key];
+      return topic ? {
+        key,
+        title: topic.title,
+        text: topic.text,
+        steps: [...topic.steps],
+        actions: (topic.actions || []).map(action => [...action])
+      } : null;
+    },
     topics:Object.keys(TOPICS)
   });
 

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071322">
+  <title>CFS Musikplayer</title>
+  <link rel="stylesheet" href="/assets/css/styles.css">
+  <link rel="stylesheet" href="/assets/css/cfs-ai-music-player.css?v=20261227-MUSIC1">
+</head>
+<body class="cfs-music-page" data-cfs-guide="off">
+  <main class="cfs-music-shell">
+    <header class="cfs-music-heading">
+      <a class="cfs-music-brand" href="/" aria-label="CFS Zockt Startseite">
+        <img src="/assets/img/brand/cfs-zockt-mark-original.png" alt="">
+        <span><strong>CFS Zockt</strong><small>Lokaler Musikplayer</small></span>
+      </a>
+      <button id="closePlayer" class="cfs-music-close" type="button">Player schließen</button>
+    </header>
+
+    <section class="cfs-music-card" aria-labelledby="playerTitle">
+      <p class="cfs-music-kicker">NUR AUF DIESEM GERÄT</p>
+      <h1 id="playerTitle">Musikplayer</h1>
+      <p class="cfs-music-copy">Wähle deine eigenen, autorisierten Audiodateien. Sie werden nicht hochgeladen. Die Wiedergabe bleibt in diesem Fenster erhalten, während du auf der Website navigierst.</p>
+      <label class="cfs-music-file-label" for="audioFiles">Audiodateien zur Warteschlange hinzufügen</label>
+      <input id="audioFiles" type="file" accept="audio/*,.wav,.mp3,.ogg,.m4a,.aac,.flac,.opus,.webm" multiple>
+      <div class="cfs-music-now" aria-live="polite">
+        <strong id="trackTitle">Noch kein Titel ausgewählt</strong>
+        <span id="playerStatus" role="status">Dateien bleiben in diesem Browserfenster.</span>
+      </div>
+      <audio id="audioElement" preload="metadata"></audio>
+      <div class="cfs-music-controls" aria-label="Wiedergabesteuerung">
+        <button id="previousTrack" type="button" aria-label="Vorheriger Titel">|◀</button>
+        <button id="playPause" class="cfs-music-primary" type="button" aria-label="Wiedergabe starten">▶</button>
+        <button id="stopTrack" type="button" aria-label="Wiedergabe stoppen">■</button>
+        <button id="nextTrack" type="button" aria-label="Nächster Titel">▶|</button>
+        <label class="cfs-music-volume">Lautstärke <output id="volumeOutput">70 %</output>
+          <input id="volumeControl" type="range" min="0" max="100" value="70" aria-label="Lautstärke">
+        </label>
+      </div>
+      <div class="cfs-music-modes">
+        <button id="shuffleToggle" type="button" aria-pressed="false">Zufall aus</button>
+        <button id="repeatToggle" type="button" aria-pressed="false">Wiederholung aus</button>
+      </div>
+    </section>
+
+    <section class="cfs-music-card cfs-music-queue" aria-labelledby="queueTitle">
+      <div class="cfs-music-section-heading">
+        <div><p class="cfs-music-kicker">WARTESCHLANGE</p><h2 id="queueTitle">Titel</h2></div>
+        <button id="clearQueue" type="button">Leeren</button>
+      </div>
+      <ol id="queueList" class="cfs-music-list"><li class="cfs-music-empty">Füge lokale Audiodateien hinzu.</li></ol>
+    </section>
+
+    <section class="cfs-music-card cfs-music-playlists" aria-labelledby="playlistTitle">
+      <div class="cfs-music-section-heading">
+        <div><p class="cfs-music-kicker">LOKAL GESPEICHERT</p><h2 id="playlistTitle">Playlists auf diesem Gerät</h2></div>
+      </div>
+      <p class="cfs-music-copy">Gespeicherte Playlists behalten ausgewählte Dateien ausschließlich in diesem Browser. Limit: 50 Titel und 100 MB pro Playlist.</p>
+      <form id="savePlaylistForm" class="cfs-music-save-form">
+        <label for="playlistName">Name deiner Playlist</label>
+        <div><input id="playlistName" type="text" maxlength="60" placeholder="Gaming-Musik" required><button type="submit">Playlist speichern</button></div>
+      </form>
+      <div class="cfs-music-saved-row">
+        <label for="savedPlaylists">Gespeicherte Playlist</label>
+        <select id="savedPlaylists"><option value="">Keine Playlist ausgewählt</option></select>
+        <button id="loadPlaylist" type="button">Öffnen</button>
+        <button id="deletePlaylist" type="button">Löschen</button>
+      </div>
+    </section>
+    <p class="cfs-music-footnote">Audio läuft erst nach deiner Bedienung. Browser-Autoplay-Regeln gelten. Schließe dieses Fenster, um die Wiedergabe zu beenden.</p>
+  </main>
+  <script type="module" src="/assets/js/cfs-music-player.js?v=20261227-MUSIC1"></script>
+</body>
+</html>
