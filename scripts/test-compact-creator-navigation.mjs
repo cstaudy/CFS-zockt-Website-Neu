@@ -55,8 +55,8 @@ try {
       const errors = [];
       page.on("pageerror", error => errors.push(error.message));
       page.on("requestfailed", request => errors.push(`${request.url()}: ${request.failure()?.errorText}`));
+      await page.route("**/assets/js/**", routeRequest => routeRequest.fulfill({ status: 200, contentType: "application/javascript", body: "" }));
       await page.goto(`${baseUrl}/pages/login.html`, { waitUntil: "load", timeout: 20000 });
-      await page.route("**/assets/js/cfs-ui-v18.js", routeRequest => routeRequest.fulfill({ status: 200, contentType: "application/javascript", body: "" }));
       await page.setContent(`<!doctype html><html><head><link rel="stylesheet" href="/assets/css/cfs-brand-v198.css"></head><body class="creator-workspace" data-cfs-brand-v198="1"><header class="site-header"><div class="container header-inner"><a class="creator-brand" href="/pages/dashboard.html">Brand</a><button class="mobile-toggle" data-mobile-toggle type="button">MENÜ</button><nav class="creator-nav" data-creator-nav data-nav aria-label="Creator Suite Navigation"><a data-creator-link href="/pages/dashboard.html">Dashboard</a><a data-creator-link href="/pages/account.html">Account</a><details class="creator-nav-more"><summary>Mehr</summary><div class="creator-nav-more-menu"><a href="/pages/launcher.html">Launcher</a></div></details><button data-logout type="button">Logout</button></nav></div></header><main class="container"><h1>Navigation contract test</h1></main></body></html>`);
       await page.evaluate(path => history.replaceState(null, "", path), route);
       await page.addScriptTag({ path: resolve(root, "assets/js/cfs-shell-v3.js") });
