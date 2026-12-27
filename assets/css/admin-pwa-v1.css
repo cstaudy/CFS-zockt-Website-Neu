@@ -1,0 +1,42 @@
+.cfs-admin-install {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--cfs198-line, #17496a);
+  border-radius: 12px;
+  background: #071522;
+  color: #eaf8ff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cfs-admin-install[hidden] { display: none !important; }
+@media (max-width: 760px) {
+  .cfs-admin-install { flex: 1 0 100%; width: 100%; }
+  .cfs-admin-hub-page main,
+  .cfs-admin-creators-page main { min-width: 0; }
+  .cfs-admin-hub-page input:not([type="checkbox"]):not([type="radio"]),
+  .cfs-admin-hub-page select,
+  .cfs-admin-hub-page textarea,
+  .cfs-admin-hub-page button,
+  .cfs-admin-creators-page input:not([type="checkbox"]):not([type="radio"]),
+  .cfs-admin-creators-page select,
+  .cfs-admin-creators-page textarea,
+  .cfs-admin-creators-page button {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .cfs-admin-hub-page textarea,
+  .cfs-admin-creators-page textarea { min-height: 96px; }
+  .cfs-admin-creators-page .admin-table-wrap,
+  .cfs-admin-creators-page .cia-table-wrap,
+  .cfs-admin-hub-page .r14-ops-line { max-width: 100%; }
+  .cfs-admin-creators-page .admin-table-wrap,
+  .cfs-admin-creators-page .cia-table-wrap { overflow-x: auto; overscroll-behavior-inline: contain; }
+  .cfs-admin-creators-page .admin-table { font-size: 14px; }
+  .cfs-admin-creators-page .admin-table th,
+  .cfs-admin-creators-page .admin-table td { font-size: 13px; }
+  .cfs-admin-creators-page .creator-cell strong,
+  .cfs-admin-creators-page .creator-cell small,
+  .cfs-admin-creators-page .state { font-size: 13px; }
+  .cfs-admin-creators-page .admin-detail { min-height: 0; }
+}
