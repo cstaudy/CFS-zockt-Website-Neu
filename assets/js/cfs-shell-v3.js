@@ -133,8 +133,8 @@
     const items = [
       ["Dashboard", "/pages/dashboard.html", "dashboard", ["/pages/dashboard.html"]],
       ["Meine Tools", "/pages/creator-suite.html", "widgets", ["/pages/creator-suite.html", "/pages/universal-builder.html", "/pages/widget-studio.html", "/pages/stream-maker.html", "/pages/scene-studio.html", "/pages/editor.html", "/pages/cut-studio.html", "/pages/audio-studio.html", "/pages/games.html", "/pages/shop.html", "/pages/launcher.html"]],
-      ["Streams & Content", "/pages/stream-studio.html", "stream", ["/pages/stream-studio.html", "/pages/tiktok.html", "/pages/integrations.html"]],
-      ["Community", "/#community", "overview", []],
+      ["Stream Studio", "/pages/stream-studio.html", "stream", ["/pages/stream-studio.html"]],
+      ["Verbindungen", "/pages/integrations.html", "integrations", ["/pages/integrations.html", "/pages/tiktok.html"]],
       ["Account & Einstellungen", "/pages/account.html", "account", ["/pages/account.html", "/pages/settings.html", "/pages/setup.html", "/pages/launcher-connect.html"]]
     ];
     items.forEach(([text, href, key, pages]) => {
@@ -145,6 +145,29 @@
     if (header) header.insertAdjacentElement("afterend", aside);
     else document.body.prepend(aside);
     document.body.classList.add("cfs-sidebar-ready");
+  }
+
+  function compactCreatorNavigation() {
+    if (!document.body.classList.contains("cfs-sidebar-ready")) return;
+    const header = document.querySelector(".site-header");
+    const nav = header?.querySelector(".creator-nav[data-creator-nav]");
+    const inner = header?.querySelector(".header-inner");
+    if (!header || !nav || !inner) return;
+
+    // The global sidebar is the one primary route menu. Keep logout available
+    // in the header, and keep the original nav in the DOM for existing page
+    // scripts while removing the duplicate menu from visual and keyboard flow.
+    const logout = nav.querySelector("[data-logout]");
+    if (logout) {
+      logout.classList.add("cfs-header-logout");
+      logout.setAttribute("aria-label", "Abmelden");
+      inner.appendChild(logout);
+    }
+    nav.hidden = true;
+    nav.setAttribute("aria-hidden", "true");
+    const toggle = header.querySelector("[data-mobile-toggle]");
+    if (toggle) toggle.hidden = true;
+    document.body.classList.add("cfs-compact-creator-nav");
   }
 
 
@@ -367,6 +390,7 @@
     injectCreatorBuilderNavigation();
     markActiveTopNavigation();
     injectCreatorSidebar();
+    compactCreatorNavigation();
     injectCfsAiAdminNavigation();
     injectCreatorProductSignature();
     updateCopyrightYear();
