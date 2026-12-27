@@ -3,11 +3,6 @@
 .cfs-admin-creators-page .admin-primary-nav {
   min-width: 0;
 }
-.cfs-admin-hub-page .creator-mobile-toggle,
-.cfs-admin-creators-page .creator-mobile-toggle {
-  display: none !important;
-}
-
 @media (max-width: 760px) {
   .cfs-admin-hub-page .site-header .creator-header-inner,
   .cfs-admin-creators-page .site-header .creator-header-inner {
