@@ -159,8 +159,8 @@ export async function runLocalPasswordLoginAcceptance({ baseUrl, creator, admin 
       { href: "/pages/analytics.html", label: "Analytics", activeHref: "/pages/analytics.html" },
       { href: "/pages/media-converter.html", label: "Medien-Konverter" }
     ];
-    await creatorPage.goto(new URL("/pages/creator-suite.html", base).toString(), { waitUntil: "domcontentloaded" });
     for (const tool of toolRoutes) {
+      await creatorPage.goto(new URL("/pages/creator-suite.html", base).toString(), { waitUntil: "domcontentloaded" });
       const card = creatorPage.locator(`.cfs-r20-studio-card[href="${tool.href}"]`);
       await card.waitFor({ state: "visible", timeout: 10000 });
       assert.equal((await card.innerText()).includes(tool.label), true, `${tool.label} must be visible on the real Creator Suite page.`);
