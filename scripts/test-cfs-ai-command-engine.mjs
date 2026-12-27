@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { interpretCfsAiCommand } from "../assets/js/cfs-ai-command-engine.js";
 import { cfsGuideKnowledgeCatalog, findCfsGuideKnowledge } from "../assets/js/cfs-guide-knowledge.js";
@@ -44,7 +44,7 @@ const knowledgeCases = [
   ["Mein Widget erscheint nicht", "maker-troubleshoot"],
   ["Wie exportiere ich einen Clip?", "cut-workflow"],
   ["Ist Soundboard schon verfügbar?", "audio-status"],
-  ["Wie verbinde ich OBS?", "obs-browser-source"],
+  ["Wie richte ich eine OBS Browserquelle ein?", "obs-browser-source"],
   ["Passkey einrichten", "passkeys"],
   ["Support kontaktieren", "support-troubleshooting"],
   ["Aktive Sitzungen prüfen", "active-sessions"],
@@ -54,6 +54,28 @@ const knowledgeCases = [
   ["Grundsetup ändern", "creator-setup"],
   ["Wie verbinde ich externe Dienste?", "integration-workflow"],
   ["Account absichern", "account-security"],
+  ["Wo ist mein Creator Dashboard?", "creator-dashboard"],
+  ["Öffne meine Tools", "creator-tools-index"],
+  ["Widget veröffentlichen", "widget-studio-publication"],
+  ["Szene im Scene Studio gestalten", "scene-studio-workflow"],
+  ["Wie exportiere ich ein Design Bundle?", "universal-builder-workflow"],
+  ["Stream Studio Program Vorschau", "stream-studio-preview"],
+  ["Design Vorschau", "design-catalog"],
+  ["Originaldesign Ebenen importieren", "original-design-import"],
+  ["Stream Maker Kamera Rahmen", "stream-maker-workflow"],
+  ["Creator Editor Projekte öffnen", "creator-editor"],
+  ["PlayStation Spiele sync Status", "playstation-overview"],
+  ["Twitch verbinden", "twitch-integration"],
+  ["Wie ist der technische API Status?", "technical-status-details"],
+  ["System Check Readiness prüfen", "system-check-scope"],
+  ["Website OBS Abnahme", "website-obs-acceptance"],
+  ["Website Sicherheitsgrenzen und Rollen", "security-model"],
+  ["Shop Produkt Kaufstatus", "shop-and-products"],
+  ["Ist der Merch Shop schon live?", "merch-status"],
+  ["Datenschutz der Website", "legal-and-privacy"],
+  ["Gibt es einen Creator Planner?", "planned-creator-modules"],
+  ["Ist Push to Talk verfügbar?", "voice-control-status"],
+  ["Kannst du Supportticket Analyse machen?", "admin-data-boundary"],
   ["Welche Weltraumrakete ist neu?", null]
 ];
 for (const [query, expectedId] of knowledgeCases) {
@@ -70,6 +92,24 @@ if (originalHelp === undefined) delete globalThis.CFSHelpV6;
 else globalThis.CFSHelpV6 = originalHelp;
 assert.equal(new Set(cfsGuideKnowledgeCatalog.map(entry => entry.id)).size, cfsGuideKnowledgeCatalog.length,
   "Knowledge entry IDs must be unique");
+const normalizedKeys = new Map();
+for (const entry of cfsGuideKnowledgeCatalog) {
+  for (const key of entry.keys) {
+    const normalized = key.toLocaleLowerCase("de-DE").normalize("NFD")
+      .replace(/\p{Diacritic}/gu, "").replace(/ß/gu, "ss").trim();
+    const owners = normalizedKeys.get(normalized) || [];
+    owners.push(entry.id);
+    normalizedKeys.set(normalized, owners);
+  }
+}
+const knowledgeMap = await readFile(new URL("../docs/operations/CFS_AI_WEBSITE_KNOWLEDGE_MAP.md", import.meta.url), "utf8");
+const indexedPages = [...knowledgeMap.matchAll(/`([a-z0-9-]+\.html)`/gu)].map(match => match[1]);
+const sourcePages = (await readdir(new URL("../pages/", import.meta.url)))
+  .filter(name => name.endsWith(".html")).sort();
+assert.equal(indexedPages.length, sourcePages.length, "Knowledge map must list every page exactly once");
+assert.deepEqual([...indexedPages].sort(), sourcePages, "Knowledge map page inventory must match the source tree");
+assert.deepEqual([...normalizedKeys].filter(([, owners]) => owners.length > 1), [],
+  "Knowledge search keys must not be duplicated across entries");
 for (const entry of cfsGuideKnowledgeCatalog) {
   assert.match(entry.source, /^\/pages\/[a-z0-9-]+\.html$/u, `Unsafe source route for ${entry.id}`);
   assert.ok(existsSync(fileURLToPath(new URL(`..${entry.source}`, import.meta.url))), `Missing source page for ${entry.id}`);
@@ -115,7 +155,7 @@ for (const [name, source] of [["active CFS UI", activeGuide], ["Guide V5", guide
   assert.match(source, /interpretCommand\(raw\)/, `${name} must pass user text to the command engine`);
   assert.match(source, /command\?\.type === "status"/, `${name} must handle public status requests`);
   assert.match(source, /safeJson\("\/api\/public\/status"\)/, `${name} must read the public status endpoint`);
-  assert.match(source, /cfs-guide-knowledge\.js\?v=20261226-KB3/, `${name} must load the shared knowledge catalog`);
+  assert.match(source, /cfs-guide-knowledge\.js\?v=20261227-KB4/, `${name} must load the shared knowledge catalog`);
   assert.match(source, /findKnowledge\?\.\(raw\)/, `${name} must query the shared knowledge catalog`);
   assert.doesNotMatch(source, /\/api\/admin\/creator-suite\/support-reports/u,
     `${name} must not fetch admin support data`);
