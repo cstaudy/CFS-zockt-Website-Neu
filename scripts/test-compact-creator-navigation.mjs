@@ -21,6 +21,7 @@ for (const path of ["/pages/creator-planner.html", "/pages/analytics.html", "/pa
   assert.match(sidebar, new RegExp(`\\["${path.replaceAll(".", "\\.")}",\\s*"[^"]+"`), `${path} must have a visible active destination in the final sidebar.`);
 }
 assert.match(shell, /activePrimaryGroup === group/, "The sidebar must mark the mapped primary destination active.");
+assert.match(shell, /cfs-ui-v18\.js\?v=nav196-1/, "The dynamically loaded sidebar module must use the cache-busted navigation version.");
 for (const path of ["/pages/creator-planner.html", "/pages/analytics.html", "/pages/media-converter.html"]) {
   const file = path.slice("/pages/".length);
   const page = await read(`pages/${file}`);

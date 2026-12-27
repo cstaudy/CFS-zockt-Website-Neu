@@ -334,7 +334,7 @@
 
     if (!document.querySelector('script[data-cfs-ui-v18]')) {
       const script = document.createElement("script");
-      script.src = "/assets/js/cfs-ui-v18.js";
+      script.src = "/assets/js/cfs-ui-v18.js?v=nav196-1";
       script.defer = true;
       script.dataset.cfsUiV18 = "1";
       document.head.appendChild(script);
