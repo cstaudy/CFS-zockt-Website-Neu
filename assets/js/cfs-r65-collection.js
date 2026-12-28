@@ -231,14 +231,14 @@ const picker=$('#ub65Elements');picker.textContent='';for(const [index,element] 
  // R93: tools follow the selected element, its true layer index, and format capability.
  const layerIndex=d.elements.findIndex(x=>x.id===selectedItem?.id);
  const composedActive=composed&&layerIndex>=0&&!selectedItem?.locked;
- for(const id of ['#ub93Duplicate','#ub93Back','#ub93Front','#ub93Delete'])$(id).disabled=layerIndex<0||selectedItem?.locked===true||(id==='#ub93Duplicate'&&d.elements.length>=24)||(id==='#ub93Back'&&layerIndex===0)||(id==='#ub93Front'&&layerIndex===d.elements.length-1);
+ for(const id of ['#ub93Duplicate','#ub93Back','#ub93Front','#ub93Delete'])$(id).disabled=layerIndex<0||selectedItem?.locked===true||(id==='#ub93Duplicate'&&d.elements.length>=64)||(id==='#ub93Back'&&layerIndex===0)||(id==='#ub93Front'&&layerIndex===d.elements.length-1);
  for(const id of ['#ub93Left','#ub93Right','#ub93Up','#ub93Down'])$(id).disabled=!composedActive;
  for(const id of ['#ub65Title','#ub65Subtitle','#ub65Goal','#ub65Current','#ub69ApplyLayout'])$(id).disabled=!!selectedItem?.locked;
  syncSelectionTools(d);
  $('#ub93LayerHint').textContent=layerIndex<0?'Wähle ein Element zum Bearbeiten aus.':`Ebene ${layerIndex+1} von ${d.elements.length} · ${composed?'Position und Reihenfolge bearbeitbar':'Reihenfolge bearbeitbar'}`;
  const sourceColor=safeColor(selected.accent);$('#ub65Palette').title=`Originalfarbe der Designwelt: ${sourceColor}`;updatePreview()}
 function chooseDesign(id){const d=snap(),row=(d?.designs||[]).find(x=>x.key===id);if(!row||!bridge().theme(row.key,row.accent))return;syncForm();renderGallery('#ub65Gallery',$('#ub65Search').value);renderTemplateLibrary();selectTab('editor');note(`Designwelt „${row.label}“ geladen. Du kannst sie anpassen und privat speichern.`)}
-function addElement(){const [provider,key]=($('#ub65Mode').value||'').split('|');if(!provider||!key)return note('Bitte erst ein Element auswählen.',true);if(snap()?.elements?.length>=24)return note('Das Bundle darf maximal 24 Elemente enthalten.',true);const ok=bridge().add(key,provider);if(!ok){note('Dieser Elementtyp ist für deinen Plan oder die Plattform nicht verfügbar.',true);return}syncForm();note('Element hinzugefügt. Titel und Werte lassen sich jetzt links anpassen.')}
+function addElement(){const [provider,key]=($('#ub65Mode').value||'').split('|');if(!provider||!key)return note('Bitte erst ein Element auswählen.',true);if(snap()?.elements?.length>=64)return note('Das Bundle darf maximal 64 Ebenen enthalten.',true);const ok=bridge().add(key,provider);if(!ok){note('Dieser Elementtyp ist für deinen Plan oder die Plattform nicht verfügbar.',true);return}syncForm();note('Element hinzugefügt. Titel und Werte lassen sich jetzt links anpassen.')}
 function currentElementUpdate(){const item=getActive();if(!item)return;bridge().editElement({text:$('#ub65Title').value,subtitle:$('#ub65Subtitle').value,goal:$('#ub65Goal').value,metric:$('#ub65Current').value});updatePreview()}
 async function uploadFile(file){if(state.uploading)return;if(!file||!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size<1||file.size>20*1024*1024){note('Bitte ein gültiges PNG-, JPG- oder WebP-Bild bis 20 MB wählen.',true);return}state.uploading=true;try{note('Bild wird geprüft und privat hochgeladen …');const asset=await bridge().upload(file);if(!asset)throw Error('Server hat keinen erfolgreichen Upload bestätigt.');await useImage(asset);renderAssets();note('Bild privat hochgeladen und im Bundle verwendet.')}catch(e){note('Bildimport fehlgeschlagen: '+e.message,true)}finally{state.uploading=false}}
 async function useImage(asset){
@@ -251,7 +251,7 @@ async function useImage(asset){
 async function save(){
  if(state.saving)return;
  const data=snap();if(!data?.ready)return note('Bitte anmelden und Builder neu laden.',true);
- if(!data.elements.length||data.elements.length>24)return note('Zum Speichern sind 1 bis 24 Elemente erforderlich.',true);
+ if(data.elements.length>64)return note('Maximal 64 Ebenen pro Design.',true);
  const name=$('#ub65Name').value.trim()||'Mein Streamdesign';
  const savingRevision=draftRevision;
  setBusy(true);
@@ -316,7 +316,7 @@ $('#ub65Elements').onchange=e=>setSelection(e.target.value);
    if(!window.confirm('Ausgewähltes Element entfernen? Gespeicherte Designs bleiben unverändert.'))return;
    ok=bridge().removeElement(id);
   }
-  if(!ok)return note(name==='duplicate'?'Maximal 24 Elemente oder ungültige Auswahl.':'Aktion an dieser Position nicht möglich.',true);
+  if(!ok)return note(name==='duplicate'?'Maximal 64 Ebenen oder ungültige Auswahl.':'Aktion an dieser Position nicht möglich.',true);
   syncForm();note(name==='duplicate'?'Element als unabhängige Kopie erstellt.':name==='delete'?'Element aus dem Entwurf entfernt.':'Ebenenreihenfolge geändert.');
  }
  [['#ub93Duplicate','duplicate'],['#ub93Back','back'],['#ub93Front','front'],['#ub93Delete','delete']].forEach(([id,op])=>$(id).onclick=()=>layerAction(op));

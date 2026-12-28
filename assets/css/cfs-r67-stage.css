@@ -127,3 +127,21 @@ html.cfs-r67-offline,html.cfs-r67-offline body {margin:0;width:100%;height:100%;
 .ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="camera-frame"] .ub-stage-item[data-r69-role="camera-name"]{padding:clamp(2px,.35cqw,7px) 14px;gap:2px}
 .ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="camera-frame"] .ub-stage-item[data-r69-role="camera-name"]>div>strong{font-size:clamp(12px,1.05cqw,20px);line-height:1.1}
 .ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="camera-frame"] .ub-stage-item[data-r69-role="camera-name"]>div>small{margin-top:2px;font-size:clamp(10px,.8cqw,15px);line-height:1.1}
+
+/* Universal Builder 2: freeform primitive layers share saved geometry and offline export. */
+.ub-stage.cfs-r67-stage.cfs-r69-layout .ub2-layer{position:absolute;box-sizing:border-box;z-index:3;overflow:hidden}
+.ub-stage.cfs-r67-stage.cfs-r69-layout .ub2-text-layer{display:flex;align-items:center;justify-content:flex-start;padding:clamp(4px,.7cqw,14px);background:transparent;font-size:clamp(18px,3cqw,56px);font-weight:700;line-height:1.12;overflow-wrap:anywhere;white-space:pre-wrap}
+.ub-stage.cfs-r67-stage.cfs-r69-layout .ub2-shape-layer{border-radius:0}
+.ub-stage.cfs-r67-stage.cfs-r69-layout .ub2-shape-layer.is-ellipse{border-radius:50%}
+.ub-stage.cfs-r67-stage.cfs-r69-layout .ub2-image-layer{padding:0!important;background:transparent!important;display:block}
+.ub-stage.cfs-r67-stage.cfs-r69-layout .ub2-image-layer>img{width:100%;height:100%;max-width:none;object-fit:contain;border:0;border-radius:0}
+.ub2-create-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:.7rem 0}
+.ub2-create-tools button{min-height:42px}
+.ub2-create-note{font-size:.84rem;line-height:1.45;color:#9eb3c7}
+.ub2-layer-style{margin:.75rem 0;padding:.65rem;border:1px solid rgba(117,169,200,.22);border-radius:12px;background:rgba(6,17,28,.44)}
+.ub2-layer-style summary{cursor:pointer;font-weight:650}
+.ub2-layer-style .ub65-2col{margin-top:.7rem}
+.ub2-layer-style input[type=range]{width:100%;min-width:0}
+@media(max-width:620px){.ub2-create-tools{grid-template-columns:1fr}.ub2-layer-style .ub65-2col{grid-template-columns:1fr 1fr}}
+.ub-stage.cfs-r67-stage.cfs-r69-layout .ub2-image-layer>div,.ub-stage.cfs-r67-stage.cfs-r69-layout .ub2-image-layer>strong{display:none!important}
+.ub-stage.cfs-r67-stage.cfs-r69-layout .ub2-empty-hint{position:absolute;inset:0;display:grid;place-items:center;color:#8da7bd;font-size:clamp(14px,2cqw,26px);pointer-events:none}

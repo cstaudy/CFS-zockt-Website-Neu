@@ -32,7 +32,7 @@
   <link rel="stylesheet" href="/assets/css/cfs-r63-editor-builder.css?v=R63">
   <link rel="stylesheet" href="/assets/css/cfs-r64-universal.css?v=R64">
   <link rel="stylesheet" href="/assets/css/cfs-r65-collection.css?v=R72">
-  <link rel="stylesheet" href="/assets/css/cfs-r67-stage.css?v=R69">
+  <link rel="stylesheet" href="/assets/css/cfs-r67-stage.css?v=ub2-freeform-1">
 <link rel="stylesheet" href="/assets/css/cfs-r106-compact.css?v=R106" data-cfs-r106>
 <link rel="stylesheet" href="/assets/css/cfs-design-studio-integration.css?v=phase35-1">
 <link rel="stylesheet" href="/assets/css/cfs-r108-unified.css?v=R109"><link rel="stylesheet" href="/assets/css/cfs-r109-editors.css?v=R109" data-cfs-r109>
@@ -91,6 +91,8 @@
       <label>Eigene Akzentfarbe<input type="color" id="ub65Color" value="#28b7ff"></label>
       </div>
       <div class="ub65-group"><strong class="ub65-group-title">02 · Elemente &amp; Inhalte</strong>
+      <div class="ub2-create-tools" aria-label="Leere Arbeitsfläche gestalten"><button type="button" id="ub2AddText" class="ub65-secondary">+ Text</button><button type="button" id="ub2AddRect" class="ub65-secondary">+ Rechteck</button><button type="button" id="ub2AddCircle" class="ub65-secondary">+ Kreis</button></div>
+      <p class="ub2-create-note">Starte leer. Medien aus deiner privaten Bibliothek kannst du unten als Hintergrund oder Ebene einsetzen.</p>
       <label>Neues Element wählen<select id="ub65Mode"></select></label>
       <button id="ub65Add" type="button" class="ub65-secondary ub65-full">+ Element zum Bundle hinzufügen</button>
       <label>Element bearbeiten<select id="ub65Elements" aria-label="Vorhandenes Element bearbeiten" disabled></select></label>
@@ -118,6 +120,7 @@
         <div class="ub97-actions"><button type="button" id="ub97Group" class="ub65-secondary" disabled>Gruppieren</button><button type="button" id="ub97Ungroup" class="ub65-secondary" disabled>Gruppe lösen</button><button type="button" id="ub97Lock" class="ub65-secondary" disabled>Sperren</button><button type="button" id="ub97Unlock" class="ub65-secondary" disabled>Entsperren</button></div>
       </details>
       <p class="ub93-layer-note" id="ub93LayerHint" role="status">Wähle ein Element zum Bearbeiten aus.</p>
+      <details class="ub2-layer-style"><summary>Ebene · Drehung und Darstellung</summary><div class="ub65-2col"><label>Füllung<input id="ub2Fill" type="color" value="#20c7ff"></label><label>Rahmen<input id="ub2Border" type="color" value="#f4f8ff"></label><label>Rahmenbreite<input id="ub2BorderWidth" type="range" min="0" max="40" value="0"></label><label>Deckkraft<input id="ub2Opacity" type="range" min="0" max="1" step="0.01" value="1"></label><label>Drehung<input id="ub2Rotation" type="range" min="-180" max="180" value="0"></label></div></details>
       <div class="ub65-divider"></div>
       <label>Projektname<input type="text" id="ub65Name" maxlength="140" value="Mein Streamdesign"></label>
       <label>Kanalname<input id="ub65Channel" maxlength="80" value="DEIN KANAL"></label>
@@ -270,7 +273,7 @@
 <script src="/assets/js/cfs-r26-image-converter.js?v=R64" defer></script>
 <script src="/assets/js/cfs-r69-templates.js?v=R69" defer></script>
 <script src="/assets/js/cfs-api-response-contract.js?v=1" defer></script>
-<script src="/assets/js/universal-builder.js?v=design-library-grade2-20261228" defer></script>
+<script src="/assets/js/universal-builder.js?v=ub2-core-20261229-1" defer></script>
 <script src="/assets/js/cfs-design-library.js?v=design-library-grade2-20261228" defer></script>
 <script src="/assets/js/cfs-design-studio-integration.js?v=design-library-grade2-20261228" defer></script>
 <script src="/assets/js/cfs-builder-project-link.js?v=1" defer></script>
