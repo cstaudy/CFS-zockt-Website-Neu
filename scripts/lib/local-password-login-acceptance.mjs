@@ -53,7 +53,7 @@ async function loginView(page) {
   return (await response.json()).account;
 }
 
-async function mobileAdminNavigation(page, baseUrl, syntheticCreatorEmail) {
+async function mobileAdminNavigation(page, baseUrl, syntheticCreatorEmail, syntheticAdminPassword) {
   await page.setViewportSize({ width: 390, height: 844 });
   for (const path of ["/pages/admin.html", "/pages/admin-creators.html"]) {
     await page.goto(new URL(path, baseUrl).toString(), { waitUntil: "domcontentloaded" });
@@ -144,15 +144,21 @@ async function mobileAdminNavigation(page, baseUrl, syntheticCreatorEmail) {
   const invitations = await page.request.get(new URL("/api/admin/creator-invitations", baseUrl).toString()).then(response => response.json());
   assert.equal(invitations.invitation_gate?.approved, false, "CI acceptance must keep the private invitation gate closed.");
 
+  await page.goto(new URL("/pages/admin-creators.html#adminSecurity", baseUrl).toString(), { waitUntil: "domcontentloaded" });
+  await page.locator("#adminElevationPassword").fill(syntheticAdminPassword);
+  await page.locator("#adminElevationUnlock").click();
+  await page.waitForFunction(() => document.querySelector("#adminElevationStatus")?.textContent === "ENTSPERRT");
+
   await page.goto(new URL("/pages/admin.html#creator-invite-panel", baseUrl).toString(), { waitUntil: "domcontentloaded" });
   const invitePanel = page.locator("#creator-invite-panel");
   await invitePanel.waitFor({ state: "visible", timeout: 10000 });
   const inviteGate = page.locator("#creator-invite-gate");
   await inviteGate.waitFor({ state: "attached" });
-  assert.equal(await inviteGate.isDisabled(), true, "Invitation gate changes must require fresh admin step-up.");
+  assert.match(await page.locator("#creator-invite-gate-status").innerText(), /Einladungen sind gesperrt/,
+    "Mobile admin must show the invitation gate as closed.");
   for (const formId of ["#creator-invite-admin-form", "#creator-invite-bulk-form", "#creator-invite-group-form"]) {
-    assert.equal(await page.locator(`${formId} button[type=submit]`).isDisabled(), true,
-      `Invitation mutations must remain disabled without admin step-up: ${formId}.`);
+    assert.equal(await page.locator(`${formId} button[type=submit]`).isEnabled(), true,
+      `Invitation form must become available after fresh admin step-up: ${formId}.`);
   }
   const accessSearch = page.locator("#creator-access-search");
   const accessSearchHeight = await accessSearch.evaluate(element => element.getBoundingClientRect().height);
@@ -160,10 +166,45 @@ async function mobileAdminNavigation(page, baseUrl, syntheticCreatorEmail) {
   await accessSearch.fill(syntheticCreatorEmail);
   const accessMutation = page.locator("#creator-access-results [data-access-account]").first();
   await accessMutation.waitFor({ state: "attached", timeout: 10000 });
-  assert.equal(await accessMutation.isDisabled(), true, "Account grant or suspension must stay blocked without admin step-up.");
+  assert.equal(await accessMutation.isEnabled(), true, "Synthetic creator access action must be enabled after fresh admin step-up.");
+  const confirmDialog = page.locator("#creator-invite-confirm");
+  const confirmAccessAction = async button => {
+    const responsePromise = page.waitForResponse(response => response.url().includes("/api/admin/creator-access/") &&
+      response.request().method() === "PUT", { timeout: 10000 });
+    await button.click();
+    await confirmDialog.waitFor({ state: "visible" });
+    await page.locator("#creator-invite-confirm-submit").click();
+    const response = await responsePromise;
+    assert.equal(response.status(), 200, "Synthetic creator permission update must be accepted by the authenticated admin API.");
+    await confirmDialog.waitFor({ state: "hidden" });
+  };
+  const refreshAccessSearch = async expectedLabel => {
+    await accessSearch.fill("");
+    await accessSearch.fill(syntheticCreatorEmail);
+    await page.waitForFunction(({ email, label }) => [...document.querySelectorAll("#creator-access-results [data-access-account]")]
+      .some(button => button.closest(".cia-row")?.innerText.includes(email) && (!label || button.innerText.includes(label))),
+    { email: syntheticCreatorEmail, label: expectedLabel || "" }, { timeout: 10000 });
+    return page.locator("#creator-access-results [data-access-account]").first();
+  };
+  let action = accessMutation;
+  if ((await action.innerText()).includes("90 Tage freigeben")) {
+    await confirmAccessAction(action);
+    action = await refreshAccessSearch("Zugang sperren");
+  }
+  assert.match(await action.innerText(), /Zugang sperren/, "Synthetic account must have an active grant before the suspension check.");
+  await confirmAccessAction(action);
+  action = await refreshAccessSearch("90 Tage freigeben");
+  assert.match(await action.innerText(), /90 Tage freigeben/, "Suspension must update the visible mobile action.");
+  await confirmAccessAction(action);
+  action = await refreshAccessSearch("Zugang sperren");
+  assert.match(await action.innerText(), /Zugang sperren/, "Restoring the synthetic account must leave it active.");
   const invitationLayout = await page.evaluate(() => ({ viewport: innerWidth, width: document.documentElement.scrollWidth }));
   assert(invitationLayout.width <= invitationLayout.viewport + 1,
     `Mobile invitation and access controls must fit the viewport: ${JSON.stringify(invitationLayout)}.`);
+
+  await page.goto(new URL("/pages/admin-creators.html#adminSecurity", baseUrl).toString(), { waitUntil: "domcontentloaded" });
+  await page.locator("#adminElevationLock").click();
+  await page.waitForFunction(() => document.querySelector("#adminElevationStatus")?.textContent === "GESPERRT");
 }
 
 export async function runLocalPasswordLoginAcceptance({ baseUrl, creator, admin }) {
@@ -269,7 +310,7 @@ export async function runLocalPasswordLoginAcceptance({ baseUrl, creator, admin 
     const adminIdentityResponse = await adminIdentity;
     assert.equal(adminIdentityResponse.status(), 200, "Admin navigation must use the authenticated account endpoint.");
     await adminPage.locator('.cfs-global-sidebar a[href="/pages/admin.html"]').waitFor({ state: "visible", timeout: 10000 });
-    await mobileAdminNavigation(adminPage, base, creator.email);
+    await mobileAdminNavigation(adminPage, base, creator.email, admin.password);
     await logout(adminPage, adminContext, base);
     await submitLogin(adminPage, { ...admin, expectedPath: "admin" });
     const adminCookie = await credentialsFrom(adminContext, base);
