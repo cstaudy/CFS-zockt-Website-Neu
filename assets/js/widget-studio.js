@@ -86,7 +86,7 @@ function prepareR60StarterConfig(base,recipe){
   return clone(state.config);
  }finally{state.config=previousConfig;state.widget=previousWidget}
 }
-function r60PreviewSample(){return {current:720,goal:1000,remaining:280,percent:72,timer:"12:34",avatar:"",actorAvatar:"",actor:"Community",displayName:"CFS ZOCKT",status:"DEMO",profileFollowers:720,profileLikes:1200,chatMessages:[]}}
+function r60PreviewSample(){return {current:720,goal:1000,remaining:280,percent:72,timer:"12:34",avatar:"",actorAvatar:"",actor:"Community",displayName:"cfs_zockt",status:"DEMO",profileFollowers:720,profileLikes:1200,chatMessages:[]}}
 function fitR60Preview(){
  const viewport=$("#wsR60PreviewViewport"),slot=$("#wsR60PreviewSlot"),stage=$("#wsR60PreviewStage"),config=r60PreviewConfig;
  if(!viewport||!slot||!stage||!config||$("#wsR60PreviewModal")?.hidden)return;

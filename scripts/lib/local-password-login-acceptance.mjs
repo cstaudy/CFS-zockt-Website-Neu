@@ -46,6 +46,58 @@ async function loginView(page) {
   return (await response.json()).account;
 }
 
+async function mobileAdminNavigation(page, baseUrl) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const path of ["/pages/admin.html", "/pages/admin-creators.html"]) {
+    await page.goto(new URL(path, baseUrl).toString(), { waitUntil: "domcontentloaded" });
+    const nav = page.locator(".admin-primary-nav, .creator-nav[data-nav]").first();
+    const toggle = page.locator(".site-header [data-mobile-toggle]").first();
+    await nav.waitFor({ state: "attached" });
+    await toggle.waitFor({ state: "attached" });
+    const toggleState = await toggle.evaluate(element => {
+      const style = getComputedStyle(element);
+      const rect = element.getBoundingClientRect();
+      const header = element.closest(".site-header");
+      return {
+        viewport: innerWidth,
+        mobileMediaMatches: matchMedia("(max-width: 760px)").matches,
+        bodyClasses: document.body.className,
+        hiddenAttribute: element.hasAttribute("hidden"),
+        display: style.display,
+        visibility: style.visibility,
+        rect: { width: rect.width, height: rect.height },
+        headerDisplay: header ? getComputedStyle(header).display : null,
+        adminMobileStylesheetLoaded: [...document.styleSheets].some(sheet => sheet.href?.endsWith("/assets/css/admin-mobile-nav-v1.css"))
+      };
+    });
+    assert(await toggle.isVisible(), `Admin mobile menu toggle must be visible at ${path}: ${JSON.stringify(toggleState)}.`);
+    if (!(await nav.isVisible())) await toggle.click();
+    assert.equal(await nav.isVisible(), true, `Admin navigation must open on mobile at ${path}.`);
+    assert.equal(await toggle.getAttribute("aria-expanded"), "true", `Mobile menu state must be announced at ${path}.`);
+    assert.equal(await page.locator("[data-logout]:visible").count(), 1, `Mobile admin menu must expose one logout action at ${path}.`);
+    const layout = await page.evaluate(() => ({
+      viewport: innerWidth,
+      pageWidth: document.documentElement.scrollWidth,
+      navWidth: document.querySelector(".admin-primary-nav, .creator-nav[data-nav]")?.scrollWidth || 0,
+      linkCount: [...document.querySelectorAll(".admin-primary-nav a, .creator-nav[data-nav] a")].filter(link => {
+        const style = getComputedStyle(link);
+        const rect = link.getBoundingClientRect();
+        return style.display !== "none" && style.visibility !== "hidden" && rect.width > 0 && rect.height > 0;
+      }).length
+    }));
+    assert(layout.pageWidth <= layout.viewport + 1, `Admin mobile page must not overflow at ${path}: ${JSON.stringify(layout)}.`);
+    assert(layout.navWidth <= layout.viewport + 1, `Admin mobile navigation must fit the viewport at ${path}: ${JSON.stringify(layout)}.`);
+    assert(layout.linkCount >= 3, `Admin mobile navigation must keep its destinations reachable at ${path}: ${JSON.stringify(layout)}.`);
+    await toggle.click();
+    assert.equal(await nav.isVisible(), false, `Admin mobile menu must close at ${path}.`);
+    assert.equal(await toggle.getAttribute("aria-expanded"), "false", `Closed mobile state must be announced at ${path}.`);
+  }
+  await page.goto(new URL("/pages/admin.html", baseUrl).toString(), { waitUntil: "domcontentloaded" });
+  const nav = page.locator(".admin-primary-nav");
+  const toggle = page.locator(".site-header [data-mobile-toggle]");
+  if (!(await nav.isVisible())) await toggle.click();
+}
+
 export async function runLocalPasswordLoginAcceptance({ baseUrl, creator, admin }) {
   const base = localUrl(baseUrl).origin;
   assert(creator?.email && creator?.password && admin?.email && admin?.password, "Synthetic creator and admin credentials are required.");
@@ -93,6 +145,46 @@ export async function runLocalPasswordLoginAcceptance({ baseUrl, creator, admin 
     await submitLogin(creatorPage, { ...creator, expectedPath: "dashboard" });
     const creatorCookie = await credentialsFrom(creatorContext, base);
 
+    await creatorPage.setViewportSize({ width: 1280, height: 900 });
+    const creatorIdentity = creatorPage.waitForResponse(response => response.url().endsWith("/api/account/me"), { timeout: 10000 });
+    await creatorPage.goto(new URL("/pages/dashboard.html", base).toString(), { waitUntil: "domcontentloaded" });
+    const creatorIdentityResponse = await creatorIdentity;
+    assert.equal(creatorIdentityResponse.status(), 200, "Creator navigation must use the authenticated account endpoint.");
+    await creatorPage.waitForFunction(() => Boolean(document.querySelector(".cfs-global-sidebar")));
+    assert.equal(await creatorPage.locator('.cfs-global-sidebar a[href="/pages/admin.html"]').count(), 0,
+      "A non-admin creator must not see the admin destination in the active navigation.");
+
+    const toolRoutes = [
+      { href: "/pages/creator-planner.html", label: "Creator Planner", activeHref: "/pages/creator-planner.html" },
+      { href: "/pages/analytics.html", label: "Analytics", activeHref: "/pages/analytics.html" },
+      { href: "/pages/media-converter.html", label: "Medien-Konverter" }
+    ];
+    for (const tool of toolRoutes) {
+      await creatorPage.goto(new URL("/pages/creator-suite.html", base).toString(), { waitUntil: "domcontentloaded" });
+      const card = creatorPage.locator(`.cfs-r20-studio-card[href="${tool.href}"]`);
+      await card.waitFor({ state: "visible", timeout: 10000 });
+      assert.equal((await card.innerText()).includes(tool.label), true, `${tool.label} must be visible on the real Creator Suite page.`);
+      await card.click();
+      await creatorPage.waitForURL(new RegExp(`${tool.href.replaceAll(".", "\\.")}(?:$|[?#])`), { timeout: 10000 });
+      await creatorPage.waitForFunction(() => Boolean(document.querySelector(".cfs-global-sidebar")));
+      const activeDestinations = creatorPage.locator('.cfs-global-sidebar a[aria-current="page"]');
+      assert.equal(await activeDestinations.count(), 1, `${tool.label} must have exactly one active primary navigation destination.`);
+      assert.equal(await activeDestinations.getAttribute("href"), tool.activeHref || tool.href,
+        `${tool.label} must be assigned to its visible primary navigation destination.`);
+      const layout = await creatorPage.evaluate(() => ({ viewport: innerWidth, pageWidth: document.documentElement.scrollWidth }));
+      assert(layout.pageWidth <= layout.viewport + 1, `${tool.label} must not overflow the desktop viewport: ${JSON.stringify(layout)}.`);
+    }
+    await creatorPage.setViewportSize({ width: 390, height: 844 });
+    for (const tool of toolRoutes) {
+      await creatorPage.goto(new URL(tool.href, base).toString(), { waitUntil: "domcontentloaded" });
+      await creatorPage.waitForFunction(() => Boolean(document.querySelector('.cfs-global-sidebar a[aria-current="page"]')));
+      const active = creatorPage.locator('.cfs-global-sidebar a[aria-current="page"]');
+      assert.equal(await active.getAttribute("href"), tool.activeHref || tool.href, `${tool.label} mobile active route must remain correct.`);
+      assert(await active.isVisible(), `${tool.label} must expose its active navigation destination on mobile.`);
+      const layout = await creatorPage.evaluate(() => ({ viewport: innerWidth, pageWidth: document.documentElement.scrollWidth }));
+      assert(layout.pageWidth <= layout.viewport + 1, `${tool.label} must fit the mobile viewport: ${JSON.stringify(layout)}.`);
+    }
+
     const adminContext = await makeContext();
     const adminPage = await adminContext.newPage();
     await submitLogin(adminPage, { ...admin, expectedPath: "admin" });
@@ -103,6 +195,13 @@ export async function runLocalPasswordLoginAcceptance({ baseUrl, creator, admin 
       "Admin route must be available to the authorized administrator.");
     assert.equal((await adminPage.request.get("/api/creator/projects")).status(), 200,
       "Creator API remains available to the admin account.");
+    await adminPage.setViewportSize({ width: 1280, height: 900 });
+    const adminIdentity = adminPage.waitForResponse(response => response.url().endsWith("/api/account/me"), { timeout: 10000 });
+    await adminPage.goto(new URL("/pages/dashboard.html", base).toString(), { waitUntil: "domcontentloaded" });
+    const adminIdentityResponse = await adminIdentity;
+    assert.equal(adminIdentityResponse.status(), 200, "Admin navigation must use the authenticated account endpoint.");
+    await adminPage.locator('.cfs-global-sidebar a[href="/pages/admin.html"]').waitFor({ state: "visible", timeout: 10000 });
+    await mobileAdminNavigation(adminPage, base);
     await logout(adminPage, adminContext, base);
     await submitLogin(adminPage, { ...admin, expectedPath: "admin" });
     const adminCookie = await credentialsFrom(adminContext, base);
@@ -110,8 +209,11 @@ export async function runLocalPasswordLoginAcceptance({ baseUrl, creator, admin 
     return { creatorCookie, adminCookie, checks: [
       "csrf_origin_rejected", "wrong_password_rejected", "http_only_session_cookie",
       "creator_redirect_and_role", "creator_route_allowed", "creator_admin_route_forbidden",
+      "planner_analytics_converter_desktop_mobile_active_navigation",
+      "admin_link_hidden_for_creator_and_visible_for_admin",
       "logout_cookie_cleared_and_session_revoked", "creator_relogin",
-      "admin_redirect_and_role", "admin_route_allowed", "admin_logout_and_relogin"
+      "admin_redirect_and_role", "admin_route_allowed", "admin_logout_and_relogin",
+      "mobile_admin_navigation_open_close_and_logout"
     ] };
   } finally {
     await Promise.all(contexts.map(context => context.close().catch(() => {})));

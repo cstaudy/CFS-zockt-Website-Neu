@@ -1,6 +1,6 @@
 # CFS_Zockt Creator Suite – Masterplan
 
-Stand 27.12.2026 · Konsolidierter Arbeitsstand; neueste datierte Nachträge sind maßgeblich
+Stand 20.12.2026 · Konsolidierte Übergabefassung für VS Code
 
 ## Ziel und Grenzen
 
@@ -50,10 +50,10 @@ Eigenes Videoportal, soziales Netzwerk, Cloud-Streaming, professionelle Schnitt-
 
 ## Aktueller kompakter Plan für Phase 1
 
-1. **Website/Werkzeuge zuerst:** die freigegebene gemeinsame Designsammlung, Navigation und vorhandene Studios verwenden; bestehende Funktionen und Eigentümergrenzen erhalten. Der neue Library-Branch ist lokal, noch nicht live.
-2. **Migrationen getrennt halten:** PayPal 048 in PR #189 und Website Studio 049 in Draft PR #194; beide Additive einzeln und zusammen auf isoliertem PostgreSQL 18.7 geprüft. Keine Production-Änderung ohne frisches zielbezogenes Backup, Live-Rechteprüfung und separate Migrationsfreigabe.
-3. **Sicherheit/Provider parallel:** OAuth- und Schlüsselaufgaben gezielt abschließen, ohne ungeprüfte Rotation; Live-Zahlungen, öffentliche Registrierung, Einladungen und Production-Medienuploads bleiben geschlossen.
-4. **Beta erst nach Gesamtfreigabe:** authentifizierte Werkzeug-, Speichern/Wiederöffnen-, Export-, Rechte- und Mobilabnahme; fehlende Features nicht als fertig ausweisen. Keine kostenpflichtigen Ressourcen.
+1. **B** bestätigt bestehende Sicherheits- und Rechtsnachweise mit dem Betreiber und hält den RC geschützt. Keine erneute Storage-Abnahme ohne Änderung.
+2. **A** übernimmt diesen Plan in den zentralen Projektstand, klärt den YouTube-State-Fehler mit gezieltem Regressionstest und benennt den exakten Zielcommit samt Rückfallstand. Keine Cookie- oder Tokenwerte protokollieren.
+3. **Betreiber** entscheidet über konkretes Staging-Deployment und dessen Konfiguration. Production und öffentliche Medien bleiben gesperrt.
+4. **B** prüft nach Freigabe die Zielversion, Seiten, Anmeldung, Kontentrennung, Kernflüsse und den YouTube-Callback mit einem autorisierten Testkonto. Erst danach weitere Phasen priorisieren.
 
 ## Übergabe des YouTube-Befunds
 
@@ -372,6 +372,34 @@ Reifegrad 0–4 bleibt nach bestehender Definition. Der lokale authentifizierte 
 - Bestehende Guide-Cache-Versionen wurden auf v7 angehoben. Geänderte Bereiche: `assets/css/cfs-guide-v5.css`, `assets/js/cfs-guide-v5.js`, `assets/css/cfs-r104-home.css`, `index.html`, betroffene Seitenreferenzen und die Regressionstests.
 - Nachweis: `scripts/test-mobile-guide-overlap.mjs` PASS (37 Fälle, Login/Support/Account bei 320/360/390/430/768/1024/1440 px, Guide-Touchdrag ohne Überdeckung, Desktopdrag/Tastatur, Minimize/Close/Reset/Wiederöffnung und Navigation, Mobile-Menü). Zusätzlich `test-public-home`, `test-cfs-design-system`, `test-html-integrity` und `test-responsive-contract` PASS. Lokale Vorher-/Nachherbilder liegen außerhalb des Repositories im Temp-Ordner; anonyme Tests enthalten keine privaten Kontodaten.
 - Status: Folgearbeit ist lokal geprüft, noch nicht gepusht oder bereitgestellt. Einziger geöffneter Scope ist diese UX-Korrektur; Dashboard- und Admin-Produktionsscreenshots benötigen eine autorisierte Sitzung und wurden in diesem anonymen Lauf nicht erzeugt. Beta, Einladungen, öffentliche Registrierung, Medienuploads und Live-Zahlungen bleiben geschlossen.
+
+### Prioritätenwechsel und Creator-Navigation – 28.12.2026
+
+- Arbeitszweig: `feat/website-nav-admin-mobile-20261228`, frischer Worktree auf dem bestätigten Production-Commit `c0a4faf9ce09f51e3a931a72049f124c04ae4734`. Andere Arbeitskopien blieben unverändert.
+- Navigation lokal vereinfacht: Auf Standardseiten der Creator Suite wird die vorhandene globale Seitenleiste zur einzigen primären Routenavigation. Das zuvor doppelte, umfangreiche Header-Menü samt funktionslosem separatem Mobile-Menüknopf wird aus visueller und Tastaturnavigation genommen; Logout bleibt im Kopfbereich erreichbar. Seitenleiste gruppiert jetzt Dashboard, Meine Tools, Stream Studio, Verbindungen und Account/Einstellungen. Spezialisierte Editor-Navigationen bleiben unberührt.
+- CFS Guide und Launcher-Design wurden nicht geändert. Die 496 Designhintergründe und PR #195 wurden nicht in diesen Branch übernommen oder verändert. Die unfertige Elementbibliothek und ihre 17.856 erzeugten Grafikdateien blieben in der alten Arbeitskopie unangetastet und nicht gestagt.
+- Verifikation im frischen Worktree: `test-compact-creator-navigation.mjs` PASS (9 Browserfälle: Dashboard, Account, Launcher bei 390/768/1440 px; eine Navigation, aktives Ziel, sichtbarer Logout, kein horizontaler Überlauf, keine Browserfehler). `test-mobile-guide-overlap.mjs` PASS (37 Fälle); `test-html-integrity.mjs` PASS (64 Seiten, 1.162 lokale Seitenlinks, 1.699 lokale Ressourcen); `test-responsive-contract.mjs` PASS (68 Seiten, Breakpoints 980/760/520); `test-cfs-design-system.mjs` und `test-creator-module-catalog.mjs` PASS.
+- Das Creator-Navigations-Browsertest-Fixture nutzt absichtlich synthetisches Markup für den Shell-Vertrag; es ist keine authentifizierte Produktionsabnahme. Geschützte Dashboard-/Admin-Inhalte konnten ohne Betreiberanmeldung nicht live geprüft werden. Keine Provider-Autorisierung, Secret-Rotation, Migration, Einladung, Zahlung, Push, Merge oder Deployment wurde ausgeführt.
+- Nächster Schritt: vollständige Site-/Linkabnahme im sauberen Branch fortsetzen, danach authentifizierte Mobilabnahme des Admin-Bereichs. Twitch-Secret-Rotation bleibt ein gesonderter Sicherheitsvorgang und benötigt sichere Eingabe im Provider-/Render-Dialog; keine Werte in Chat oder Protokoll.
+
+### Konkrete Korrekturen – Navigation, Markenschreibweise und Admin-Mobilmenü – 28.12.2026
+
+- Creator Planner, Analytics und Medien-Konverter sind der primären Fläche „Meine Tools“ zugeordnet. Die Navigation markiert diese Ziele nun korrekt; der Regressionstest prüft alle fünf Hauptziele und sechs Beispielrouten bei 390, 768 und 1440 px (18 Fälle bestanden).
+- Sichtbare Markenvarianten wurden in 61 HTML-Dateien, der Launcher-Oberfläche, Mailbetreff/-texten sowie tatsächlich ausgegebenen Widget-, Game-, Publisher- und Produkttexten auf `cfs_zockt` vereinheitlicht. Technische Stream-Deck-Produktmetadaten und URL-/DB-Bezeichner blieben unangetastet. Der gemeinsame Wordmark-Stil nutzt keine CSS-Transformation.
+- Admin Control und Admin Creator Control teilen jetzt eine responsive, tastaturbedienbare Mobile-Navigation mit sichtbarem Menüschalter, Menüstatus und erreichbar bleibendem Logout. Der authentifizierte Login-/Navigation-/Logout-Flow mit synthetischem Admin PASS in GitHub CI mit isolierter PostgreSQL-18-Testdatenbank.
+- Vollständiges lokales `npm run check` PASS; öffentliche Browsermatrix PASS (58 Seiten / 174 Ansichten, null Axe-Verstöße); Markenvertrag PASS (61 HTML-Dateien plus generierte Markentexte); HTML-/Ressourcenintegrität PASS (64 Seiten, 1.162 Links, 1.702 Ressourcen); Creator-Navigation PASS (18 Fälle); Admin-E-Mail-Vertrag, Publisher-Preview und Creator-Studio-Verträge PASS. GitHub Website checks run 1025 und Secret Scan run 132 PASS. Der authentifizierte CI-Test zeigte zunächst, dass das gemeinsame R14-Stylesheet den Admin-Kopfbereich versteckt; eine nur auf die zwei Admin-Seiten begrenzte CSS-Regel behob den Fehler.
+- PR #196 bleibt auf dem Production-Zielbranch geöffnet, ungemergt und ohne Deployment. PR #195 sowie die 496 Hintergrundvarianten wurden nicht verändert. Der lokale Browserpfad war nicht nutzbar; die geschützte Admin-Abnahme erfolgte über die vorhandene authentifizierte GitHub-CI-Matrix, nicht über künstlich erzeugte HTML-Seiten. Kein reales Konto abgemeldet, keine Providerverbindung autorisiert und keine Produktionskonfiguration geändert.
+
+### Ergänzung – Markenschreibweise und Vorlagenqualität – 28.12.2026
+
+- Verbindliche sichtbare Markenschreibweise: `cfs_zockt` (klein, zusammenhängend, mit Unterstrich). Sichtbare Website-, Launcher-, Studio-, Navigations-, Titel-, Footer- und E-Mail-Texte sowie Branding-Elemente prüfen. Technische IDs, URLs, Datenbankschlüssel und externe Plattformnamen unverändert lassen, sofern keine konkrete technische Notwendigkeit belegt ist. Keine CSS-Großschreibung für den Markennamen.
+- Priorität bleibt: Website und Navigation fertigstellen, Plattformanbindungen und Sicherheit parallel abnehmen, danach mobile Administration. Die Vorlagen- und Designbibliotheksabnahme folgt anschließend; bis dahin keine umfangreichen Asset-Builds.
+- Bei der späteren Vorlagenabnahme alle bestehenden Vorlagen in Universal Builder, Design Studio, Stream Maker, Widget Studio, Scene Studio, Stream Studio und Website Studio praktisch öffnen. Grafische Qualität, Transparenz, Zuschnitt, Ausrichtung, Ebenen und Varianten prüfen; Fehler gezielt korrigieren.
+- Die 31 bestehenden Designfamilien mit 16 Varianten je Familie (496 Kombinationen) gegen Originalmotive und vorhandene Paletten prüfen. Vorschau, gespeicherte Projektvariante, gerenderte Arbeitsfläche und echter Export müssen übereinstimmen. Keine erzwungenen Logos/Schriftzüge und keine erfundenen Varianten. Originaldateien und Benutzerprojekte schützen.
+- Vorlagen modular aus Hintergründen, Rahmen, Overlays, Panels, Logos, Texten und Widgets aufbauen. Auswahl, Position, Skalierung, Ausrichtung, Reihenfolge, Sperren, Sichtbarkeit, Farbe, Austausch und Entfernung getrennt prüfen. Geeignete OBS-Browserquellen ohne öffentlichen Stream abnehmen.
+- Für jede Vorlagenart speichern, schließen/neu anmelden, wiederöffnen und Exportdatei tatsächlich öffnen. Repräsentative Vorher-/Nachher-Bilder und Exportnachweise lokal bereithalten. Bibliothek, Suche, Kategorien und Filter nur anhand vorhandener Originaldateien vervollständigen; Speicherbedarf vor jedem größeren Build prüfen.
+- Keine Vorlagen- oder Werkzeugfunktion als fertig melden, solange tatsächliche Bedienung und Projektpersistenz/Export nicht belegt sind. Migrationen 048 und 049 getrennt behandeln; Rehearsals und Rollbacks erhalten, aber keine Produktionsmigration ohne Backup und gesonderte Freigabe. Beta, Einladungen, öffentliche Registrierung, Production-Uploads und Live-Zahlungen bleiben gesperrt.
+- Status dieses Nachtrags: Anforderungen und Reihenfolge dokumentiert; Markenschreibweise und Vorlagenfamilien noch nicht seitenweit visuell abgenommen. Keine Designassets oder bestehenden Projekte wurden geändert.
 
 ### CFS-Designbibliothek und getrennte Migrationsrehearsals – 27.12.2026
 

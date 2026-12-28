@@ -127,7 +127,7 @@ try {
         assert.equal(metrics.mobileCreatorDockCount, 0, "Public Creator Suite must not show the authenticated mobile navigation dock");
         assert.equal(metrics.publicWordmarkVisible, true, "Public Creator Suite navigation must show the canonical cfs_zockt wordmark");
         if (width <= 760) assert.equal(metrics.guideRootVisible, false, "Floating guide must not overlap the public Creator Suite on mobile");
-        assert.equal(await page.locator("main h1").textContent(), "CFS_Zockt Creator Suite", "Public product page must use the exact review app name");
+        assert.equal(await page.locator("main h1").textContent(), "cfs_zockt Creator Suite", "Public product page must use the visible brand spelling");
         assert.match(await page.locator("main").innerText(), /geschlossenen Beta; Zugang gibt es nach Freischaltung/i, "Public page must describe the actual restricted beta status");
       }
       if (path === "/" && await page.locator(".ref-video-empty").count()) {

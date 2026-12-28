@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
+import { validateUniversalBundleConfig } from "../src/universal-builder.js";
 
 const source = await readFile(new URL("../assets/js/cfs-r69-templates.js", import.meta.url), "utf8");
 const context = { window: {} };
@@ -36,5 +37,21 @@ for (const template of templates) {
     const overlapHeight = Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top);
     assert(!(overlapWidth > 0.4 && overlapHeight > 0.4), `${template.id}: ${a.role} overlaps ${b.role}.`);
   }
+  const candidate = {
+    design_key: "blitze", platforms: ["obs"],
+    elements: template.elements.map((element, index) => ({
+      id: `r69_${template.id}_test_${index}`, type: String(element.key || "text").slice(0, 80), platform: "obs",
+      position: element.position, size: element.size, text: element.text || element.label || "",
+      subtitle: element.subtitle || "", r69_role: element.role || "content", enabled: true
+    })),
+    settings: { format: template.format, transparency: template.transparency, cfs_design_id: template.design_family, cfs_design_color: template.color_variant }
+  };
+  assert.equal(validateUniversalBundleConfig(candidate), candidate, `${template.id}: version 2 output must pass the existing persistence validator.`);
 }
-console.log(`R69 professional template contract passed: ${templates.length} unique layouts, CFS family/color mapping, transparent overlays, in-canvas elements, and no text branding.`);
+const legacyProject = {
+  design_key: "blitze", platforms: ["obs"],
+  elements: [{ id: "legacy_title", type: "text", platform: "obs", position: { x: 10, y: 20 }, size: { width: 640, height: 120 }, text: "Existing project" }],
+  settings: { format: "landscape", accent: "#20c7ff" }
+};
+assert.equal(validateUniversalBundleConfig(legacyProject), legacyProject, "Existing projects without version 2 CFS fields remain valid.");
+console.log(`R69 professional template contract passed: ${templates.length} unique layouts, CFS family/color mapping, transparent overlays, in-canvas elements, no text branding, version 2 validator compatibility, and legacy project compatibility.`);

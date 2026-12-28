@@ -4,7 +4,7 @@ import { mailStatus } from "./mail.js";
 
 const OWNER_RECIPIENT = "cstaudy@googlemail.com";
 const AUDIT_EVENT = "admin_resend_operator_test";
-const SUBJECT = "CFS Zockt – E-Mail-Zustellungstest";
+const SUBJECT = "cfs_zockt – E-Mail-Zustellungstest";
 
 export async function sendOwnerResendTest(req, deps = {}) {
   const authorize = deps.requireAdminMutation || requireAdminMutation;
@@ -57,7 +57,7 @@ export async function sendOwnerResendTest(req, deps = {}) {
         from: process.env.MAIL_FROM,
         to: [OWNER_RECIPIENT],
         subject: SUBJECT,
-        text: "Dies ist der einmalige, vom Betreiber angeforderte Zustellungstest der CFS Zockt Creator Suite. Es werden keine Links oder Zugangsdaten versendet."
+        text: "Dies ist der einmalige, vom Betreiber angeforderte Zustellungstest der cfs_zockt Creator Suite. Es werden keine Links oder Zugangsdaten versendet."
       }),
       signal: AbortSignal.timeout(8000)
     });
