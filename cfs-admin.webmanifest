@@ -1,0 +1,16 @@
+{
+  "id": "/pages/admin.html",
+  "name": "cfs_zockt Admin",
+  "short_name": "cfs_zockt Admin",
+  "description": "Geschützter mobiler Zugang zur cfs_zockt Administration.",
+  "lang": "de-AT",
+  "start_url": "/pages/admin.html?source=installed_admin_app",
+  "scope": "/pages/",
+  "display": "standalone",
+  "background_color": "#020711",
+  "theme_color": "#0066ff",
+  "icons": [
+    { "src": "/assets/img/brand/cfs-zockt-mark-clean-540.webp", "sizes": "540x540", "type": "image/webp", "purpose": "any" },
+    { "src": "/assets/img/apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any" }
+  ]
+}

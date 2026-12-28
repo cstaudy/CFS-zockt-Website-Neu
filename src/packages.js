@@ -87,7 +87,7 @@ export async function getTechnicalShopProduct(req, key) {
     const row = (await getPool().query("select product_key,kind,title,description,status,payload,updated_at from shop_products where product_key=$1 and status='ready'", [key])).rows[0];
     if (!row) return { error: "PRODUCT_NOT_FOUND", status: 404 };
     const product = technicalProductView(row);
-    return { ok: true, technical_product: true, product: { ...product, category: product.categories[0], platform: product.platforms[0] || "obs", publisher: "CFS Zockt", launch_url: "/pages/creator-suite.html", features: [], compatibility: product.platforms, package_summary: product.elements, release_notes: "Technischer Katalogeintrag; kein Checkout und keine automatische Veröffentlichung." }, library_item: null, commercial_mode: false, version_history: [] };
+    return { ok: true, technical_product: true, product: { ...product, category: product.categories[0], platform: product.platforms[0] || "obs", publisher: "cfs_zockt", launch_url: "/pages/creator-suite.html", features: [], compatibility: product.platforms, package_summary: product.elements, release_notes: "Technischer Katalogeintrag; kein Checkout und keine automatische Veröffentlichung." }, library_item: null, commercial_mode: false, version_history: [] };
   } catch (error) {
     return error?.code === "42P01" ? { error: "SHOP_CATALOG_SCHEMA_REQUIRED", status: 503 } : { error: "SHOP_PRODUCT_READ_FAILED", status: 503 };
   }
