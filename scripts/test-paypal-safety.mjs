@@ -6,6 +6,8 @@ const names = [
   "PAYPAL_CLIENT_ID",
   "PAYPAL_CLIENT_SECRET",
   "PAYPAL_CATALOG_JSON",
+  "PAYPAL_SANDBOX_WEBHOOK_ID",
+  "PAYPAL_LIVE_WEBHOOK_ID",
   "CFS_PAYPAL_SANDBOX_ACCEPTANCE",
   "CFS_PAYPAL_LIVE_ACCEPTANCE",
 ];
@@ -16,6 +18,8 @@ try {
   process.env.PAYPAL_MODE = "sandbox";
   process.env.PAYPAL_CLIENT_ID = "test-client";
   process.env.PAYPAL_CLIENT_SECRET = "test-secret";
+  process.env.PAYPAL_SANDBOX_WEBHOOK_ID = "synthetic-sandbox-webhook";
+  process.env.PAYPAL_LIVE_WEBHOOK_ID = "synthetic-live-webhook";
   process.env.PAYPAL_CATALOG_JSON = JSON.stringify({
     creator_test: { name: "Test", amount_cents: 199, currency: "EUR" },
   });

@@ -29,3 +29,30 @@ export function inspectNeonTarget(env = {}) {
   if (url.searchParams.get("sslmode") !== "verify-full") return fail("NEON_TLS_VERIFY_FULL_REQUIRED");
   return { ok: true, code: "NEON_TARGET_VERIFIED", hostname: expectedHost, database: expectedDatabase };
 }
+
+export function inspectRuntimeDatabaseIdentity(env = {}) {
+  const expectedEndpointId = String(env.CFS_EXPECTED_NEON_ENDPOINT_ID || "").trim();
+  const expectedDatabase = String(env.CFS_EXPECTED_NEON_DATABASE || "").trim();
+  const expectedRuntimeRole = String(env.CFS_EXPECTED_NEON_RUNTIME_ROLE || "").trim();
+  if (!/^ep-[a-z0-9-]+$/.test(expectedEndpointId) || !databaseName.test(expectedDatabase) || !/^[a-zA-Z_][a-zA-Z0-9_$-]{0,62}$/.test(expectedRuntimeRole)) {
+    return fail("NEON_RUNTIME_EXPECTATION_INVALID");
+  }
+  if (!env.DATABASE_URL) return fail("NEON_DATABASE_URL_MISSING");
+  let url;
+  try { url = new URL(env.DATABASE_URL); } catch { return fail("NEON_DATABASE_URL_INVALID"); }
+  if (!["postgres:", "postgresql:"].includes(url.protocol) || url.hash) return fail("NEON_DATABASE_URL_INVALID");
+  let actualDatabase;
+  let actualRole;
+  try {
+    actualDatabase = decodeURIComponent(url.pathname.replace(/^\//, ""));
+    actualRole = decodeURIComponent(url.username);
+  } catch { return fail("NEON_DATABASE_URL_INVALID"); }
+  const actualEndpointId = url.hostname.toLowerCase().split(".")[0].replace(/-pooler$/, "");
+  const tlsVerifyFull = url.searchParams.get("sslmode") === "verify-full" && String(env.DATABASE_SSL || "").toLowerCase() !== "false";
+  const identity = { endpointId: actualEndpointId, database: actualDatabase, runtimeRole: actualRole, tlsVerifyFull };
+  if (actualEndpointId !== expectedEndpointId) return { ok: false, code: "NEON_RUNTIME_ENDPOINT_MISMATCH", identity };
+  if (actualDatabase !== expectedDatabase) return { ok: false, code: "NEON_RUNTIME_DATABASE_MISMATCH", identity };
+  if (actualRole !== expectedRuntimeRole) return { ok: false, code: "NEON_RUNTIME_ROLE_MISMATCH", identity };
+  if (!tlsVerifyFull) return { ok: false, code: "NEON_RUNTIME_TLS_NOT_VERIFIED", identity };
+  return { ok: true, code: "NEON_RUNTIME_IDENTITY_MATCH", identity };
+}

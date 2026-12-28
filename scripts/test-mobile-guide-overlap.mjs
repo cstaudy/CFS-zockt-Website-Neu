@@ -182,9 +182,9 @@ try {
   const beforeKeyboardMove = await guidePanel.boundingBox();
   await guidePage.locator("#cfsGuideHead").focus();
   await guidePage.keyboard.press("ArrowLeft");
-  await guidePage.waitForFunction(beforeX => {
-    const panel = document.querySelector("#cfsGuidePanel");
-    return panel && panel.getBoundingClientRect().x < beforeX;
+  await guidePage.waitForFunction(initialX => {
+    const panel = document.getElementById("cfsGuidePanel");
+    return panel && panel.getBoundingClientRect().x < initialX - 1;
   }, beforeKeyboardMove.x, { timeout: 2000 });
   const afterKeyboardMove = await guidePanel.boundingBox();
   assert(afterKeyboardMove.x < beforeKeyboardMove.x, "Guide should move with the keyboard while its header is focused");

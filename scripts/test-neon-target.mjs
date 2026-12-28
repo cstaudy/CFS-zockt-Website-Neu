@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { inspectNeonTarget } from "../src/neon-target-check.js";
+import { inspectNeonTarget, inspectRuntimeDatabaseIdentity } from "../src/neon-target-check.js";
 
 const base = {
   EXPECTED_NEON_HOST: "ep-production.eu-central-1.aws.neon.tech",
@@ -24,4 +24,21 @@ for (const [name, change, code] of [
 }
 const serialized = JSON.stringify(inspectNeonTarget(base));
 assert(!serialized.includes("masked"), "target result must not echo credentials");
+const runtimeBase = {
+  CFS_EXPECTED_NEON_ENDPOINT_ID: "ep-plain-shadow-badv1kt1",
+  CFS_EXPECTED_NEON_DATABASE: "cfs_zockt_render_import",
+  CFS_EXPECTED_NEON_RUNTIME_ROLE: "cfs_prod_runtime_20261222",
+  DATABASE_URL: "postgresql://cfs_prod_runtime_20261222:runtime-secret-must-not-leak@ep-plain-shadow-badv1kt1-pooler.c-8.eu-central-1.aws.neon.tech/cfs_zockt_render_import?sslmode=verify-full",
+  DATABASE_SSL: "true"
+};
+const runtimeIdentity = inspectRuntimeDatabaseIdentity(runtimeBase);
+assert.deepEqual(runtimeIdentity, {
+  ok: true,
+  code: "NEON_RUNTIME_IDENTITY_MATCH",
+  identity: { endpointId: "ep-plain-shadow-badv1kt1", database: "cfs_zockt_render_import", runtimeRole: "cfs_prod_runtime_20261222", tlsVerifyFull: true }
+});
+assert.equal(inspectRuntimeDatabaseIdentity({ ...runtimeBase, DATABASE_URL: runtimeBase.DATABASE_URL.replace("ep-plain-shadow-badv1kt1", "ep-other") }).code, "NEON_RUNTIME_ENDPOINT_MISMATCH");
+assert.equal(inspectRuntimeDatabaseIdentity({ ...runtimeBase, DATABASE_URL: runtimeBase.DATABASE_URL.replace("cfs_prod_runtime_20261222", "wrong_runtime") }).code, "NEON_RUNTIME_ROLE_MISMATCH");
+assert.equal(inspectRuntimeDatabaseIdentity({ ...runtimeBase, DATABASE_URL: runtimeBase.DATABASE_URL.replace("sslmode=verify-full", "sslmode=require") }).code, "NEON_RUNTIME_TLS_NOT_VERIFIED");
+assert(!JSON.stringify(runtimeIdentity).includes("runtime-secret-must-not-leak"), "runtime identity must never echo the database credential");
 console.log("Neon target contract: exact host/database, verify-full, parameters and fail-closed checks passed.");
