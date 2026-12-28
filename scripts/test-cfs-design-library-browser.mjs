@@ -16,7 +16,7 @@ try {
   const stageStyle = universalBuilder.slice(stageStyleStart, stageStyleEnd);
   assert.match(stageStyle, /backgrounds\/\$\{libraryId\}\/\$\{libraryColor\}\.webp\?v=palette-grade-2-20261228/, "Universal Builder preview resolves both selected IDs to the refreshed full background");
   assert.doesNotMatch(stageStyle, /linear-gradient\(/, "selected CFS backgrounds are not darkened by a forced stage gradient");
-  assert.ok(universalBuilder.includes('const exportedBackground=libraryBackgroundPath?v.background.replace(`url("/assets/img/cfs-design-library/backgrounds/${v.libraryId}/${v.libraryColor}.webp?v=palette-grade-2-20261228")`,`url(\'../${libraryBackgroundPath}\')`):v.background;'), "offline export rewrites the selected background URL to its bundled local file without breaking the style attribute");
+  assert.match(universalBuilder, /let exportedBackground=libraryBackgroundPath\?v\.background\.replace\([\s\S]*if\(v\.customBackground&&sourcePaths\.has\(s\.background_source\)\)exportedBackground=/, "offline export rewrites both library and account-owned backgrounds to bundled local files without breaking the style attribute");
   assert.match(universalBuilder, /background-size:\$\{v\.backgroundSize\};background-position:\$\{v\.backgroundPosition\}/, "offline export preserves the selected crop and image position");
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await page.route("http://cfs-design-test/**", async route => {

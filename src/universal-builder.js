@@ -10,7 +10,7 @@ const designs=[
 ];
 const platforms=[{key:"obs",label:"OBS / Stream",short_label:"OBS",kind:"static"},{key:"tiktok",label:"TikTok LIVE",short_label:"TIKTOK",kind:"live"},{key:"twitch",label:"Twitch",short_label:"TWITCH",kind:"live"}];
 const registry=[{key:"follower_goal",label:"Follower Goal",description:"Follower-Ziel",provider:"tiktok",available:true,mode:"goal",metric:"followers"},{key:"follower_goal",label:"Follower Goal",description:"Follower-Ziel",provider:"twitch",available:true,mode:"goal",metric:"followers"},{key:"chat",label:"Live Chat",description:"Chat-Feed",provider:"twitch",available:true,mode:"chat"}];
-const MAX_BUNDLE_BYTES=512*1024,MAX_ELEMENTS=24,UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const MAX_BUNDLE_BYTES=512*1024,MAX_ELEMENTS=64,UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const object=value=>value!==null&&typeof value==="object"&&!Array.isArray(value);
 const designKeys=new Set(designs.map(row=>row.key)),platformKeys=new Set(platforms.map(row=>row.key));
 const cfsLibraryDesignIds=new Set(["abendstudio","blitze","eiskristall","futuristisch","mecha","nachtgarten","pixelhafen","sternenatlas","tuschefluss","flutlichtliga","nebelrevier","chromgasse","drachenhort","orbitkommando","sandkrone","sonnenwinkel","tiefenrausch","frostsignal","klingenhain","nachtkurve","rasterrausch","staubmond","wurzellicht","fliedernacht","perlglanz","salbeiruhe","silberkante","aprikosenglas","graphitgold","kirschseide","mintwelle"]);
@@ -21,9 +21,10 @@ export function validateUniversalBundleConfig(value){
   if(!object(value)||typeof value.design_key!=="string"||!designKeys.has(value.design_key)||
     !Array.isArray(value.platforms)||value.platforms.length<1||value.platforms.length>3||
     new Set(value.platforms).size!==value.platforms.length||value.platforms.some(key=>typeof key!=="string"||!platformKeys.has(key))||
-    !Array.isArray(value.elements)||value.elements.length<1||value.elements.length>MAX_ELEMENTS||
+    !Array.isArray(value.elements)||value.elements.length>MAX_ELEMENTS||
     value.widget_refs!==undefined&&(!Array.isArray(value.widget_refs)||value.widget_refs.length>12||new Set(value.widget_refs).size!==value.widget_refs.length||value.widget_refs.some(id=>typeof id!=="string"||!UUID.test(id)))||
     !object(value.settings)||
+    value.settings.canvas_mode!==undefined&&!['template','freeform'].includes(value.settings.canvas_mode)||
     Boolean(value.settings.cfs_design_id)!==Boolean(value.settings.cfs_design_color)||
     value.settings.cfs_design_id!==undefined&&value.settings.cfs_design_id!==""&&(typeof value.settings.cfs_design_id!=="string"||!cfsLibraryDesignIds.has(value.settings.cfs_design_id))||
     value.settings.cfs_design_color!==undefined&&value.settings.cfs_design_color!==""&&(typeof value.settings.cfs_design_color!=="string"||!cfsLibraryColorIds.has(value.settings.cfs_design_color))||
@@ -37,9 +38,14 @@ export function validateUniversalBundleConfig(value){
     for(const key of ["position","size"]){
       if(element[key]!==undefined&&(!object(element[key])||Object.values(element[key]).some(number=>typeof number!=="number"||!Number.isFinite(number))))return null;
     }
+    if(element.rotation!==undefined&&(!Number.isFinite(element.rotation)||element.rotation < -180||element.rotation>180)||
+      element.opacity!==undefined&&(!Number.isFinite(element.opacity)||element.opacity<0||element.opacity>1)||
+      element.border_width!==undefined&&(!Number.isFinite(element.border_width)||element.border_width<0||element.border_width>40)||
+      [element.fill,element.border_color].some(color=>color!==undefined&&(typeof color!=="string"||!/^#[0-9a-f]{6}$/i.test(color))))return null;
     if(element.source_url!==undefined&&
       (typeof element.source_url!=="string"||element.source_url.length>1000||!element.source_url.startsWith("/")||element.source_url.startsWith("//")))return null;
   }
+  if(value.settings.background_source!==undefined&&(typeof value.settings.background_source!=="string"||value.settings.background_source.length>1000||!/^\/assets\/uploads\/[a-zA-Z0-9._/-]+$/.test(value.settings.background_source)||value.settings.background_source.includes("..")))return null;
   return value;
 }
 function validVersion(value){return Number.isSafeInteger(value)&&value>=1;}

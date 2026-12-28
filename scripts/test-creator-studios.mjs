@@ -27,6 +27,20 @@ const bundle = {
   settings: { format: "landscape", accent: "#20c7ff" }
 };
 assert.equal(validateUniversalBundleConfig(bundle), bundle);
+const emptyCanvas={design_key:"blitze",platforms:["obs"],elements:[],settings:{format:"landscape",canvas_mode:"freeform"}};
+assert.equal(validateUniversalBundleConfig(emptyCanvas),emptyCanvas,"A saved freeform canvas may start with no layers.");
+const styledCanvas={design_key:"blitze",platforms:["obs"],elements:[{id:"ub2_text_1",type:"text_layer",platform:"obs",text:"Hello",position:{x:80,y:120},size:{width:720,height:140},rotation:12,opacity:.8,fill:"#f4f8ff",border_color:"#20c7ff",border_width:2}],settings:{format:"landscape",canvas_mode:"freeform",background_source:"/assets/uploads/test-image.webp"}};
+assert.equal(validateUniversalBundleConfig(styledCanvas),styledCanvas,"Freeform layer styling and an account media path should persist.");
+assert.equal(validateUniversalBundleConfig({...styledCanvas,elements:[{...styledCanvas.elements[0],rotation:181}]}),null,"Layer rotation must stay bounded.");
+assert.equal(validateUniversalBundleConfig({...styledCanvas,settings:{...styledCanvas.settings,background_source:"https://example.test/image.png"}}),null,"Background media must remain same-origin and local.");
+const builderPage=await readFile(new URL("../pages/universal-builder.html",import.meta.url),"utf8");
+assert.match(builderPage,/id="ub2AddText"[\s\S]*id="ub2AddRect"[\s\S]*id="ub2AddCircle"/,"The blank canvas exposes text and shape tools.");
+const ub2Source=await readFile(new URL("../assets/js/universal-builder.js",import.meta.url),"utf8");
+assert.match(ub2Source,/function addFreeformLayer/);
+assert.match(ub2Source,/settings\.background_source/);
+assert.match(ub2Source,/rotation/);
+assert.match(ub2Source,/t.elements.length>64/,"Existing templates can use the expanded 64-layer capacity.");
+assert.match(ub2Source,/ub2-shape-layer[\s\S]*ub2-image-layer/);
 const designCatalog = JSON.parse(await readFile(new URL("../assets/data/cfs-design-library.json", import.meta.url), "utf8"));
 assert.equal(designCatalog.kind, "cfs-design-library");
 assert.equal(designCatalog.designs_list.length, 31);
@@ -78,7 +92,8 @@ assert.equal(validateUniversalBundleConfig({ ...bundle, settings: { ...bundle.se
   "a design selection must include a valid color variant");
 assert.equal(validateUniversalBundleConfig({ ...bundle, platforms: ["obs", "obs"] }), null);
 assert.equal(validateUniversalBundleConfig({ ...bundle, elements: [{ ...bundle.elements[0], source_url: "https://external.example/image.png" }] }), null);
-assert.equal(validateUniversalBundleConfig({ ...bundle, elements: Array.from({ length: 25 }, (_, index) => ({ ...bundle.elements[0], id: `item_${index}` })) }), null);
+assert.equal(validateUniversalBundleConfig({ ...bundle, elements: Array.from({ length: 64 }, (_, index) => ({ ...bundle.elements[0], id: `item_${index}` })) })?.elements.length, 64, "64 layers are accepted.");
+assert.equal(validateUniversalBundleConfig({ ...bundle, elements: Array.from({ length: 65 }, (_, index) => ({ ...bundle.elements[0], id: `item_${index}` })) }), null);
 const widgetId = "11111111-1111-4111-8111-111111111111";
 assert.equal(validateUniversalBundleConfig({ ...bundle, widget_refs: [widgetId] }).widget_refs[0], widgetId,
   "bundle may retain an owner-validated Widget Studio reference");
