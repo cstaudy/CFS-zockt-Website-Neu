@@ -46,7 +46,7 @@ async function loginView(page) {
   return (await response.json()).account;
 }
 
-async function mobileAdminNavigation(page, baseUrl) {
+async function mobileAdminNavigation(page, baseUrl, syntheticCreatorEmail) {
   await page.setViewportSize({ width: 390, height: 844 });
   for (const path of ["/pages/admin.html", "/pages/admin-creators.html"]) {
     await page.goto(new URL(path, baseUrl).toString(), { waitUntil: "domcontentloaded" });
@@ -96,6 +96,30 @@ async function mobileAdminNavigation(page, baseUrl) {
   const nav = page.locator(".admin-primary-nav");
   const toggle = page.locator(".site-header [data-mobile-toggle]");
   if (!(await nav.isVisible())) await toggle.click();
+  await page.goto(new URL("/pages/admin-creators.html", baseUrl).toString(), { waitUntil: "domcontentloaded" });
+  const creatorPanel = page.locator("#adminCreatorsPanel");
+  await page.locator('[data-admin-open="adminCreatorsPanel"]').first().click();
+  await page.waitForFunction(() => document.querySelectorAll("#adminRows tr[data-id]").length > 0);
+  const search = page.locator("#adminSearch");
+  const searchMetrics = await search.evaluate(element => ({ height: element.getBoundingClientRect().height, width: element.getBoundingClientRect().width, viewport: innerWidth }));
+  assert(searchMetrics.height >= 44, `Mobile admin search must be a usable touch target: ${JSON.stringify(searchMetrics)}.`);
+  await search.fill(syntheticCreatorEmail);
+  const matchingRow = page.locator("#adminRows tr[data-id]").filter({ hasText: syntheticCreatorEmail });
+  await matchingRow.waitFor({ state: "visible", timeout: 10000 });
+  await matchingRow.click();
+  await page.locator("#adminDetail").getByText(syntheticCreatorEmail, { exact: false }).waitFor({ state: "visible" });
+  const workflow = await page.evaluate(() => ({
+    viewport: innerWidth,
+    width: document.documentElement.scrollWidth,
+    selectedCreator: Boolean(document.querySelector("#adminRows tr.active[data-id]")),
+    detailVisible: Boolean(document.querySelector("#adminDetail")?.innerText.includes(document.querySelector("#adminSearch")?.value || "\u0000")),
+    invitationPanelHidden: document.querySelector("#creator-invite-panel")?.hidden !== false
+  }));
+  assert.equal(await creatorPanel.evaluate(element => element.open), true, "Admin creator panel must open on mobile.");
+  assert(workflow.width <= workflow.viewport + 1, `Authenticated mobile admin workflow must not overflow: ${JSON.stringify(workflow)}.`);
+  assert.equal(workflow.selectedCreator, true, "Creator row selection must work from the mobile admin table.");
+  assert.equal(workflow.detailVisible, true, "Selected creator details must remain reachable on mobile.");
+  assert.equal(workflow.invitationPanelHidden, true, "The closed invitation phase must remain hidden during mobile acceptance.");
 }
 
 export async function runLocalPasswordLoginAcceptance({ baseUrl, creator, admin }) {
@@ -201,7 +225,7 @@ export async function runLocalPasswordLoginAcceptance({ baseUrl, creator, admin 
     const adminIdentityResponse = await adminIdentity;
     assert.equal(adminIdentityResponse.status(), 200, "Admin navigation must use the authenticated account endpoint.");
     await adminPage.locator('.cfs-global-sidebar a[href="/pages/admin.html"]').waitFor({ state: "visible", timeout: 10000 });
-    await mobileAdminNavigation(adminPage, base);
+    await mobileAdminNavigation(adminPage, base, creator.email);
     await logout(adminPage, adminContext, base);
     await submitLogin(adminPage, { ...admin, expectedPath: "admin" });
     const adminCookie = await credentialsFrom(adminContext, base);
@@ -213,7 +237,7 @@ export async function runLocalPasswordLoginAcceptance({ baseUrl, creator, admin 
       "admin_link_hidden_for_creator_and_visible_for_admin",
       "logout_cookie_cleared_and_session_revoked", "creator_relogin",
       "admin_redirect_and_role", "admin_route_allowed", "admin_logout_and_relogin",
-      "mobile_admin_navigation_open_close_and_logout"
+      "mobile_admin_navigation_open_close_and_logout", "mobile_admin_creator_search_select_and_details_without_inviting"
     ] };
   } finally {
     await Promise.all(contexts.map(context => context.close().catch(() => {})));
