@@ -19,7 +19,14 @@ async function credentialsFrom(context, baseUrl) {
 
 async function logout(page, context, baseUrl) {
   const oldCookie = await credentialsFrom(context, baseUrl);
-  await page.locator("[data-logout]:visible").first().click();
+  const logoutButton = page.locator("[data-logout]").first();
+  if (!(await logoutButton.isVisible())) {
+    const mobileToggle = page.locator(".site-header [data-mobile-toggle]").first();
+    assert(await mobileToggle.isVisible(), "Mobile logout must be reachable through the visible navigation toggle.");
+    await mobileToggle.click();
+  }
+  await logoutButton.waitFor({ state: "visible", timeout: 5000 });
+  await logoutButton.click();
   await page.waitForURL(/\/pages\/login\.html(?:$|[?#])/, { timeout: 10000 });
   const meResponse = await page.request.get(new URL("/api/account/me", baseUrl).toString());
   assert.equal(meResponse.status(), 200);
@@ -120,6 +127,43 @@ async function mobileAdminNavigation(page, baseUrl, syntheticCreatorEmail) {
   assert.equal(workflow.selectedCreator, true, "Creator row selection must work from the mobile admin table.");
   assert.equal(workflow.detailVisible, true, "Selected creator details must remain reachable on mobile.");
   assert.equal(workflow.invitationPanelHidden, true, "The closed invitation phase must remain hidden during mobile acceptance.");
+
+  const mobileAdminReads = [
+    ["/api/admin/creator-suite/overview", "user overview and platform state"],
+    ["/api/admin/creator-suite/release-operations", "tool and beta release permissions"],
+    ["/api/admin/creator-suite/incident-state", "security incident state"],
+    ["/api/admin/creator-suite/elevation", "step-up security status"],
+    ["/api/admin/creator-invitations", "invitation management"],
+    [`/api/admin/creator-access?q=${encodeURIComponent(syntheticCreatorEmail)}`, "individual creator access"],
+    ["/api/admin/control-center/summary", "system and resource overview"]
+  ];
+  for (const [path, label] of mobileAdminReads) {
+    const response = await page.request.get(new URL(path, baseUrl).toString());
+    assert.equal(response.status(), 200, `Authenticated mobile admin must be able to read ${label}.`);
+  }
+  const invitations = await page.request.get(new URL("/api/admin/creator-invitations", baseUrl).toString()).then(response => response.json());
+  assert.equal(invitations.invitation_gate?.approved, false, "CI acceptance must keep the private invitation gate closed.");
+
+  await page.goto(new URL("/pages/admin.html#creator-invite-panel", baseUrl).toString(), { waitUntil: "domcontentloaded" });
+  const invitePanel = page.locator("#creator-invite-panel");
+  await invitePanel.waitFor({ state: "visible", timeout: 10000 });
+  const inviteGate = page.locator("#creator-invite-gate");
+  await inviteGate.waitFor({ state: "attached" });
+  assert.equal(await inviteGate.isDisabled(), true, "Invitation gate changes must require fresh admin step-up.");
+  for (const formId of ["#creator-invite-admin-form", "#creator-invite-bulk-form", "#creator-invite-group-form"]) {
+    assert.equal(await page.locator(`${formId} button[type=submit]`).isDisabled(), true,
+      `Invitation mutations must remain disabled without admin step-up: ${formId}.`);
+  }
+  const accessSearch = page.locator("#creator-access-search");
+  const accessSearchHeight = await accessSearch.evaluate(element => element.getBoundingClientRect().height);
+  assert(accessSearchHeight >= 44, `Mobile individual-access search must be a usable touch target: ${accessSearchHeight}px.`);
+  await accessSearch.fill(syntheticCreatorEmail);
+  const accessMutation = page.locator("#creator-access-results [data-access-account]").first();
+  await accessMutation.waitFor({ state: "attached", timeout: 10000 });
+  assert.equal(await accessMutation.isDisabled(), true, "Account grant or suspension must stay blocked without admin step-up.");
+  const invitationLayout = await page.evaluate(() => ({ viewport: innerWidth, width: document.documentElement.scrollWidth }));
+  assert(invitationLayout.width <= invitationLayout.viewport + 1,
+    `Mobile invitation and access controls must fit the viewport: ${JSON.stringify(invitationLayout)}.`);
 }
 
 export async function runLocalPasswordLoginAcceptance({ baseUrl, creator, admin }) {
