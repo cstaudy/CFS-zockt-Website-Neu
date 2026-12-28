@@ -55,6 +55,29 @@ for(const key of ["YOUTUBE_API_KEY","YOUTUBE_PUBLIC_CHANNEL_ID","YOUTUBE_PUBLIC_
 globalThis.fetch=originalFetch;
 clearYoutubePublicCache();
 
+const fallbackEnv={YOUTUBE_PUBLIC_CHANNEL_ID:"UC1234567890123456789012",YOUTUBE_PUBLIC_ACCOUNT_ID:"owner-account"};
+const fallbackPool={query:async sql=>sql.includes("select id from accounts")?{rows:[{id:"owner-account"}]}:{rows:[{youtube_enabled:true}]}};
+let oauthFallbackCalls=0;
+const oauthFallback=await publicYoutube({pool:fallbackPool,env:fallbackEnv,loadApi:async()=>{throw new Error("API key should not be required")},loadPublicAccount:async accountId=>{
+  oauthFallbackCalls+=1;
+  assert.equal(accountId,"owner-account");
+  return {ok:true,available:true,provider_status:"VERIFIED",channel:{id:"UC1234567890123456789012",title:"cfs_zockt"},videos:[{id:"owner-video"}],playlists:[],live:{status:"unknown",video:null}};
+}});
+assert.equal(oauthFallback.available,true,"an explicitly public owner channel should fall back to its verified OAuth connection without a YouTube API key");
+assert.equal(oauthFallback.channel.id,fallbackEnv.YOUTUBE_PUBLIC_CHANNEL_ID);
+assert.equal(oauthFallback.public,true);
+assert.equal(oauthFallbackCalls,1);
+clearYoutubePublicCache();
+const mismatch=await publicYoutube({pool:fallbackPool,env:fallbackEnv,loadApi:async()=>null,loadPublicAccount:async()=>({ok:true,available:true,channel:{id:"UC_DIFFERENT_CHANNEL"},videos:[]})});
+assert.equal(mismatch.available,false,"a connected but different channel must not be exposed as the configured public channel");
+assert.equal(mismatch.provider_status,"CHANNEL MISMATCH");
+clearYoutubePublicCache();
+let privateFallbackCalled=false;
+const privateResult=await publicYoutube({pool:{query:async sql=>sql.includes("select id from accounts")?{rows:[{id:"owner-account"}]}:{rows:[{youtube_enabled:false}]}},env:fallbackEnv,loadApi:async()=>null,loadPublicAccount:async()=>{privateFallbackCalled=true;return {available:true}}});
+assert.equal(privateResult.provider_status,"PRIVATE");
+assert.equal(privateFallbackCalled,false,"private visibility must prevent OAuth fallback calls");
+clearYoutubePublicCache();
+
 const server=await readFile(new URL("../server.js",import.meta.url),"utf8");
 assert.match(server,/url\.pathname === "\/api\/public\/youtube"/);
 const homepage=await readFile(new URL("../index.html",import.meta.url),"utf8");
