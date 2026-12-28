@@ -28,3 +28,5 @@
 
 /* 3.20.64: local imported built-in design sets */
 .sm-design-import{margin:1rem 0;padding:1rem;border:1px solid rgba(100,180,230,.35);border-radius:12px;background:rgba(15,32,48,.65)}.sm-design-import h3{margin:.1rem 0 .35rem;font-size:1rem}.sm-design-import p{font-size:.85rem;line-height:1.4;color:#c0d5e1}.sm-design-import button,.sm-design-import a{margin:.2rem .3rem .2rem 0;display:inline-flex}
+
+.sm-design-library-details{margin:12px 0}.sm-design-library-details>summary{cursor:pointer;padding:12px 14px;border:1px solid var(--border,#29435b);border-radius:12px;color:var(--text,#e8f4ff);font-weight:750}.sm-design-library-host{margin-top:10px}

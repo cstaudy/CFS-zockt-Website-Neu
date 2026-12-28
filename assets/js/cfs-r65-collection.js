@@ -106,6 +106,10 @@ function renderTemplateLibrary(){
   b.setAttribute('aria-label',`${t.name} als bearbeitbare Vorlage öffnen`);
   const art=document.createElement('div');art.className='ub69-thumb '+t.format;
   art.dataset.canvas=t.transparency===1?'overlay':'screen';art.style.setProperty('--ub69-accent',safeColor(t.accent));art.style.setProperty('--ub69-bg',safeColor(t.background));
+  if(t.transparency!==1&&/^[a-z0-9-]+$/.test(t.design_family||'')&&/^[a-z0-9-]+$/.test(t.color_variant||'')){
+   art.style.backgroundImage=`url("/assets/img/cfs-design-library/backgrounds/${t.design_family}/${t.color_variant}.webp?v=palette-grade-2-20261228")`;
+   art.style.backgroundSize='cover';art.style.backgroundPosition='center';
+  }
   const format=t.format==='vertical'?'9:16':t.format==='square'?'1:1':'16:9';
   const label=document.createElement('span');label.className='ub69-format';label.textContent=format;
   art.append(label);

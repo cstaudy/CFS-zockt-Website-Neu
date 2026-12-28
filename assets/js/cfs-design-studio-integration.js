@@ -7,6 +7,7 @@
   panel.className = "cfs-design-integration";
   panel.setAttribute("aria-labelledby", "cfsDesignIntegrationTitle");
   panel.innerHTML = `<header><div><span>STUDIO-ÜBERGREIFENDER WORKFLOW</span><h2 id="cfsDesignIntegrationTitle">Gemeinsamer Design-Arbeitsbereich</h2><p>Wähle ein Widget aus deinem Bundle und bearbeite es direkt hier mit dem vorhandenen Widget-Studio-Editor.</p></div><button type="button" data-cfs-widget-refresh>Widgets aktualisieren</button></header>
+    <div data-cfs-design-library aria-label="CFS-Designbibliothek"></div>
     <div class="cfs-design-integration-controls"><label>Eigenes Widget<select data-cfs-widget-select><option value="">Widget auswählen …</option></select></label><button type="button" data-cfs-widget-create>Leeres Widget erstellen</button><button type="button" data-cfs-widget-attach>Zum Bundle hinzufügen</button></div>
     <p class="cfs-design-integration-status" role="status" aria-live="polite" data-cfs-widget-status>Widget-Projekte werden geladen …</p><div class="cfs-design-widget-list" data-cfs-widget-list></div>
     <section class="cfs-design-editor" data-cfs-design-editor hidden aria-label="Widget im gemeinsamen Arbeitsbereich bearbeiten"><header><div><span>GEMEINSAMER ARBEITSBEREICH</span><strong data-cfs-design-editor-title>Widget bearbeiten</strong><small>Änderungen werden über den bestehenden Widget-Studio-Speicher im Creator-Konto gesichert.</small></div><button type="button" data-cfs-widget-editor-close>Editor schließen</button></header><iframe title="Widget im gemeinsamen Design-Arbeitsbereich" data-cfs-widget-editor-frame loading="lazy" referrerpolicy="same-origin"></iframe></section>
@@ -19,8 +20,37 @@
   const editorFrame = panel.querySelector("[data-cfs-widget-editor-frame]");
   const editorTitle = panel.querySelector("[data-cfs-design-editor-title]");
   let busy = false;
+  let designLibraryMounted = false;
   let statusRevision = 0;
   let activeWidgetId = "";
+  async function mountDesignLibrary() {
+    if (designLibraryMounted || !window.CFSDesignLibrary || !window.CFSUniversalBuilder) return;
+    const host = panel.querySelector("[data-cfs-design-library]");
+    if (!host) return;
+    const current = snapshot();
+    const initial = current?.settings?.cfs_design_id ? { design_id: current.settings.cfs_design_id, color_id: current.settings.cfs_design_color, background_settings: { scale: current.settings.cfs_background_scale, x: current.settings.cfs_background_x, y: current.settings.cfs_background_y, locked: current.settings.cfs_background_locked } } : undefined;
+    try {
+      const picker = await window.CFSDesignLibrary.mount(host, {
+        initial,
+        onApply(choice) {
+          window.CFSUniversalBuilder.settings({ accent: choice.variant.accent, cfs_design_id: choice.design_id, cfs_design_color: choice.color_id, cfs_background_scale: choice.background_settings.scale, cfs_background_x: choice.background_settings.x, cfs_background_y: choice.background_settings.y, cfs_background_locked: choice.background_settings.locked });
+        },
+        onDefault(choice) {
+          window.CFSUniversalBuilder.settings({ accent: choice.variant.accent, cfs_design_id: choice.design_id, cfs_design_color: choice.color_id, cfs_background_scale: choice.background_settings.scale, cfs_background_x: choice.background_settings.x, cfs_background_y: choice.background_settings.y, cfs_background_locked: choice.background_settings.locked });
+        },
+        onReset() { window.CFSUniversalBuilder.settings({ cfs_design_id: "", cfs_design_color: "", cfs_background_scale: 100, cfs_background_x: 50, cfs_background_y: 50, cfs_background_locked: false }); }
+      });
+      const saved = picker.getDefault();
+      if (!current?.bundleId && saved) {
+        const design = picker.data.designs_list.find(row => row.id === saved.design_id);
+        const variant = design?.variants.find(row => row.id === saved.color_id);
+        if (design && variant) window.CFSUniversalBuilder.settings({ accent: variant.accent, cfs_design_id: design.id, cfs_design_color: variant.id, cfs_background_scale: saved.background_settings?.scale ?? 100, cfs_background_x: saved.background_settings?.x ?? 50, cfs_background_y: saved.background_settings?.y ?? 50, cfs_background_locked: saved.background_settings?.locked === true });
+      }
+      designLibraryMounted = true;
+    } catch (error) {
+      host.textContent = error?.message || "CFS-Designbibliothek konnte nicht geladen werden.";
+    }
+  }
   function snapshot() { return window.CFSUniversalBuilder?.snapshot?.() || null; }
   function openEditor(widget) {
     if (!widget?.id) return;
@@ -112,8 +142,8 @@
     statusRevision += 1;
     status.textContent = "Bundle wurde erfolgreich gespeichert.";
   });
-  window.addEventListener("cfs:builder-ready", render);
+  window.addEventListener("cfs:builder-ready", () => { render(); void mountDesignLibrary(); });
   window.addEventListener("cfs:builder-changed", render);
   window.addEventListener("cfs:builder-session-expired", () => { select.replaceChildren(); list.replaceChildren(); editor.hidden = true; editorFrame.removeAttribute("src"); status.textContent = "Sitzung abgelaufen. Bitte erneut anmelden."; });
-  if (window.CFSUniversalBuilder?.snapshot?.().ready) render();
+  if (window.CFSUniversalBuilder?.snapshot?.().ready) { render(); void mountDesignLibrary(); }
 })();

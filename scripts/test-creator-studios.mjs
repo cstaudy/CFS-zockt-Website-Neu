@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import vm from "node:vm";
 import { normalizeAudioPreset } from "../src/modules.js";
 import { validateUniversalBundleConfig } from "../src/universal-builder.js";
@@ -27,6 +27,55 @@ const bundle = {
   settings: { format: "landscape", accent: "#20c7ff" }
 };
 assert.equal(validateUniversalBundleConfig(bundle), bundle);
+const designCatalog = JSON.parse(await readFile(new URL("../assets/data/cfs-design-library.json", import.meta.url), "utf8"));
+assert.equal(designCatalog.kind, "cfs-design-library");
+assert.equal(designCatalog.designs_list.length, 31);
+assert.equal(designCatalog.designs_list.reduce((sum, design) => sum + design.variants.length, 0), 496);
+assert.deepEqual(designCatalog.designs_list.map(design => design.id), [...new Set(designCatalog.designs_list.map(design => design.id))]);
+for (const design of designCatalog.designs_list) {
+  assert.match(design.id, /^[a-z0-9]+$/);
+  await access(new URL(`../${design.background.slice(1)}`, import.meta.url));
+  assert.equal(design.variants.length, 16, `${design.id} must retain all provided color variants`);
+  for (const variant of design.variants) await access(new URL(`../${variant.preview.slice(1)}`, import.meta.url));
+}
+const libraryUi = await readFile(new URL("../assets/js/cfs-design-library.js", import.meta.url), "utf8");
+const libraryCss = await readFile(new URL("../assets/css/cfs-design-library.css", import.meta.url), "utf8");
+const streamMaker = await readFile(new URL("../assets/js/stream-maker.js", import.meta.url), "utf8");
+const streamMakerCore = await readFile(new URL("../assets/js/stream-maker-core.js", import.meta.url), "utf8");
+const streamMakerPage = await readFile(new URL("../pages/stream-maker.html", import.meta.url), "utf8");
+const libraryBuilderBrowser = await readFile(new URL("../assets/js/universal-builder.js", import.meta.url), "utf8");
+const libraryIntegration = await readFile(new URL("../assets/js/cfs-design-studio-integration.js", import.meta.url), "utf8");
+assert.match(libraryUi, /data-design/);
+assert.match(libraryUi, /data-color/);
+assert.match(libraryUi, /data-design-grid/);
+assert.match(libraryUi, /data-variant-grid/);
+assert.match(libraryUi, /data-preview/);
+assert.match(libraryUi, /data-apply/);
+assert.match(libraryUi, /data-default/);
+assert.match(libraryUi, /data-reset/);
+assert.match(libraryUi, /cfs\.designLibrary\.default\.v1/);
+assert.match(libraryCss, /@media\s*\(max-width:\s*640px\)/);
+assert.match(streamMakerPage, /id="cfsDesignLibrary"/);
+assert.match(streamMaker, /applyLibraryChoice/);
+assert.match(streamMaker, /library_design/);
+assert.match(streamMakerCore, /b\.library_design/);
+assert.match(streamMakerCore, /cfsColorIds\.has\(raw\.library_color\)/);
+assert.match(streamMakerCore, /backgrounds\/\$\{b\.library_design\}\/\$\{b\.library_color\}\.webp/);
+assert.match(streamMakerCore, /libraryScale/);
+assert.match(streamMakerCore, /libraryLocked/);
+assert.match(libraryBuilderBrowser, /cfs_design_id/);
+assert.match(libraryBuilderBrowser, /backgrounds\/\$\{v\.libraryId\}\/\$\{v\.libraryColor\}\.webp/);
+assert.match(libraryBuilderBrowser, /cfs_background_scale/);
+assert.match(libraryBuilderBrowser, /backgroundSize/);
+assert.match(libraryIntegration, /data-cfs-design-library/);
+const librarySettings = { ...bundle, settings: { ...bundle.settings, cfs_design_id: "blitze", cfs_design_color: "blau" } };
+assert.equal(validateUniversalBundleConfig(librarySettings), librarySettings, "an allowlisted CFS design and color are valid settings");
+assert.equal(validateUniversalBundleConfig({ ...bundle, settings: { ...bundle.settings, cfs_design_id: "../../secret", cfs_design_color: "blau" } }), null,
+  "unknown or unsafe design IDs must fail server validation");
+assert.equal(validateUniversalBundleConfig({ ...bundle, settings: { ...bundle.settings, cfs_design_id: "blitze", cfs_design_color: "rainbow" } }), null,
+  "unknown color IDs must fail server validation");
+assert.equal(validateUniversalBundleConfig({ ...bundle, settings: { ...bundle.settings, cfs_design_id: "blitze" } }), null,
+  "a design selection must include a valid color variant");
 assert.equal(validateUniversalBundleConfig({ ...bundle, platforms: ["obs", "obs"] }), null);
 assert.equal(validateUniversalBundleConfig({ ...bundle, elements: [{ ...bundle.elements[0], source_url: "https://external.example/image.png" }] }), null);
 assert.equal(validateUniversalBundleConfig({ ...bundle, elements: Array.from({ length: 25 }, (_, index) => ({ ...bundle.elements[0], id: `item_${index}` })) }), null);
