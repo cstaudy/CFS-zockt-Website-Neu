@@ -202,6 +202,17 @@ async function mobileAdminNavigation(page, baseUrl, syntheticCreatorEmail, synth
   assert(invitationLayout.width <= invitationLayout.viewport + 1,
     `Mobile invitation and access controls must fit the viewport: ${JSON.stringify(invitationLayout)}.`);
 
+  await page.goto(new URL("/pages/admin-creators.html#adminReleasePanel", baseUrl).toString(), { waitUntil: "domcontentloaded" });
+  const releasePanel = page.locator("#adminReleasePanel");
+  if (!(await releasePanel.evaluate(element => element.open))) await releasePanel.locator("summary").click();
+  await page.locator("#releaseDecision").selectOption("hold");
+  await page.locator("#releaseDecisionRationale").fill("Isolated synthetic mobile CI acceptance; do not deploy.");
+  const decisionResponse = page.waitForResponse(response => response.url().endsWith("/api/admin/creator-suite/release-decisions") &&
+    response.request().method() === "POST", { timeout: 10000 });
+  await page.locator("#saveReleaseDecision").click();
+  assert.equal((await decisionResponse).status(), 201, "Mobile release HOLD decision must save in the isolated CI database.");
+  await page.waitForFunction(() => document.querySelector("#releaseDecisionHistory")?.innerText.includes("HOLD"), null, { timeout: 10000 });
+
   await page.goto(new URL("/pages/admin-creators.html#adminSecurity", baseUrl).toString(), { waitUntil: "domcontentloaded" });
   await page.locator("#adminElevationLock").click();
   await page.waitForFunction(() => document.querySelector("#adminElevationStatus")?.textContent === "GESPERRT");
