@@ -67,7 +67,7 @@ export async function sendCreatorInvitation({ to, token }) {
       method: "POST",
       headers: { authorization: `Bearer ${process.env.RESEND_API_KEY}`, "content-type": "application/json" },
       body: JSON.stringify({ from: process.env.MAIL_FROM, to: [to],
-        subject: "CFS Zockt – persönliche Creator-Einladung",
+        subject: "cfs_zockt – persönliche Creator-Einladung",
         html: `<p>Du wurdest zur eingeschränkten CFS Creator Suite eingeladen.</p><p><a href="${link}">Einladung annehmen</a></p><p>Der Link ist 24 Stunden gültig und einmal verwendbar.</p>` })
     });
     return response.ok ? { ok: true } : { ok: false, error: "MAIL_DELIVERY_FAILED", status: 502 };

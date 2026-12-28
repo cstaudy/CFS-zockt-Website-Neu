@@ -20,7 +20,7 @@ assert.match(socialPage, /id="discord-community"/, 'Discord header link must res
 assert.match(socialPage, /<a\b[^>]*data-discord-invite/, 'Community section must expose the configured invite action');
 assert.doesNotMatch(html, /https:\/\/discord\.gg\/3bfAkcJTp/, 'Retired hardcoded invite must not be used on home');
 const creatorSuite = await readFile(new URL('pages/creator-suite.html', root), 'utf8');
-assert.match(creatorSuite, /<title>CFS_Zockt Creator Suite \| cfs_zockt<\/title>/, 'Public product page must identify the exact TikTok app name');
+assert.match(creatorSuite, /<title>cfs_zockt Creator Suite \| cfs_zockt<\/title>/, 'Public product page must use the visible brand spelling');
 assert.match(creatorSuite, /geschlossenen Beta; Zugang gibt es nach Freischaltung/i, 'Public product page must not imply open availability');
 const tikTokPage = await readFile(new URL('pages/tiktok.html', root), 'utf8');
 for (const scope of ['user.info.basic', 'user.info.profile', 'user.info.stats', 'video.list']) {

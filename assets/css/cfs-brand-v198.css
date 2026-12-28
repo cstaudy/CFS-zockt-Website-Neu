@@ -583,6 +583,27 @@ body.cfs-ui-v3[data-cfs-brand-v198][data-cfs-brand-v192] main :is(small,label){f
 body[data-cfs-brand-v198] .cfs-account-load-error{display:flex!important;align-items:center;gap:16px;flex-wrap:wrap}
 body[data-cfs-brand-v198] .cfs-account-load-error>strong{flex:1 1 200px}
 body[data-cfs-brand-v198] .cfs-account-load-error>p{flex:2 1 280px;margin:0}
+
+/* General creator pages use one route menu: the global sidebar. */
+body.cfs-compact-creator-nav .site-header .creator-nav[hidden],
+body.cfs-compact-creator-nav .site-header [data-mobile-toggle][hidden]{display:none!important}
+body.cfs-compact-creator-nav .site-header .cfs-header-logout{
+  flex:0 0 auto!important;
+  min-width:44px!important;
+  min-height:44px!important;
+  margin-left:auto!important;
+  padding:0 13px!important;
+  border:1px solid var(--cfs198-line-strong)!important;
+  border-radius:10px!important;
+  color:var(--cfs198-muted)!important;
+  background:#0b1621!important;
+  font-size:12px!important;
+  font-weight:750!important;
+}
+body.cfs-compact-creator-nav .site-header .cfs-header-logout:hover{color:#fff!important;background:#102337!important}
+@media(max-width:760px){
+  body.cfs-compact-creator-nav .site-header .cfs-header-logout{min-height:42px!important;padding-inline:11px!important}
+}
 body[data-cfs-brand-v198] .cfs-account-load-error::before{display:none!important}
 body[data-cfs-brand-v198] .creator-dashboard-hero::after{display:none!important}
 body[data-cfs-brand-v198] .ws-workflow-guide{padding:16px 20px;border:1px solid var(--cfs198-line);border-radius:14px}

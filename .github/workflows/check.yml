@@ -41,6 +41,8 @@ jobs:
           command -v ffmpeg
           command -v ffprobe
       - run: npm run check
+      - name: Admin mobile PWA and offline data-isolation browser check
+        run: node scripts/test-admin-pwa-browser.mjs
       - name: Release migration and maintenance guards
         run: npm run test:release-guards
       - name: YouTube OAuth transactions on isolated PostgreSQL 18 with synthetic provider

@@ -216,7 +216,7 @@ async function countRows(pool, sql, values = []) {
 
 const publicRootFiles = new Set([
   "index.html", "favicon.ico", "app-icon.png",
-  "robots.txt", "sitemap.xml", "site.webmanifest", "cfs-studio.webmanifest",
+  "robots.txt", "sitemap.xml", "site.webmanifest", "cfs-studio.webmanifest", "cfs-admin.webmanifest",
   "tiktokILFZkTytsqnXMDfhoe9ZXPaC1QNSYhgw.txt"
 ]);
 const publicDirectories = new Set(["assets", "pages", "widgets", "games", "auth"]);

@@ -393,3 +393,8 @@ Reifegrad 0–4 bleibt nach bestehender Definition. Der lokale authentifizierte 
 - PayPal-Migration 048 und Website-Studio-Entwurf 049 bleiben getrennte, nicht registrierte Änderungen. Die Website-Studio-Draft-Migration legt acht Tabellen an und referenziert `accounts(id)`; 049 darf erst nach gesonderter Schema-/Rechteprüfung registriert werden. Historische Ledger-Einträge und Prüfsummen bleiben unangetastet.
 - PayPal 048 besitzt eine isolierte PostgreSQL-18-Rehearsal-Prüfung in CI; der vollständige lokale `npm run check` auf dem aktualisierten PR-Stand bestand. Eine Rehearsal der Website-Studio-049-Draft auf der wiederhergestellten Vollkopie ist noch offen; deshalb ist die gemeinsame Migration nicht freigabefertig. Keine Migration oder Rechteänderung wurde auf Production angewendet.
 - Die isolierten lokalen Restore-/Prüfverzeichnisse mit Produktionsdaten blieben geschützt und wurden nicht gelöscht.
+
+### Mobile Admin-Base für offene Migrations-PRs – 29.12.2026
+
+- Der aktuelle Production-Stand `e90b51a341e9b74ee2acafe86d9ea77586d84e1c` ist in diesen Draft-Branch übernommen. PR #198 bleibt Teil des Production-Basestands; die zusätzlichen Admin-PWA-, Brand- und Navigationschecks sind in der CI-Kette enthalten.
+- Diese PR-Änderung aktualisiert nur Branch-Basis und Prüfketten. Migration 048 bleibt unverändert und ist weder gemergt noch auf Production ausgeführt.

@@ -7,12 +7,18 @@
   <title>Admin Control Center | cfs_zockt</title>
   <link rel="stylesheet" href="/assets/css/styles.css">
   <link rel="stylesheet" href="/assets/css/admin-creators.css?v=14.17.4">
+  <link rel="manifest" href="/cfs-admin.webmanifest">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="cfs_zockt Admin">
+  <link rel="stylesheet" href="/assets/css/admin-pwa-v1.css">
+  <script src="/assets/js/admin-pwa-v1.js" defer></script>
 <link rel="stylesheet" href="/assets/css/admin-finance-v32071.css">
   <link rel="stylesheet" href="/assets/css/admin-control-center-v181.css">
   <link rel="stylesheet" href="/assets/css/admin-beta-handbook-v154.css">
   <meta name="robots" content="noindex,nofollow,noarchive">
   <link rel="stylesheet" href="/assets/css/cfs-theme-v3.css">
-  <script src="/assets/js/cfs-shell-v3.js" defer></script>
+  <script src="/assets/js/cfs-shell-v3.js?v=nav196-1" defer></script>
   <link rel="stylesheet" href="/assets/css/cfs-brand-unified-v192.css" data-cfs-brand-v192>
   <link rel="icon" href="/assets/img/favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="600x600" href="/assets/img/app-icon.png">
@@ -25,12 +31,17 @@
 <link rel="stylesheet" href="/assets/css/cfs-r14-redesign.css?v=R14"><script src="/assets/js/cfs-r14-shell.js?v=R14" defer></script>  <link rel="stylesheet" href="/assets/css/cfs-r51-design-system.css?v=R51-LAUNCHER" data-cfs-r51-design>
   <link rel="stylesheet" href="/assets/css/cfs-r168-product.css?v=R168" data-cfs-product-brand="R168">
   <link rel="stylesheet" href="/assets/css/cfs-reference-system.css?v=6">
+  <link rel="stylesheet" href="/assets/css/admin-mobile-nav-v1.css">
 </head>
-<body data-cfs-product-v199="1" data-cfs-brand-v192="1" class="cfs-r6-ui creator-workspace cfs-private-product-v180" data-cfs-brand-v198="1">
-<header class="site-header">
-  <div class="container header-inner">
-    <a class="brand" href="/">cfs_<span>zockt</span></a>
-    <nav class="nav open" style="display:flex">
+<body data-cfs-product-v199="1" data-cfs-brand-v192="1" class="cfs-r6-ui creator-workspace cfs-private-product-v180 cfs-admin-creators-page" data-cfs-brand-v198="1">
+<header class="site-header creator-site-header">
+  <div class="container header-inner creator-header-inner">
+    <a class="creator-brand cfs-neon-brand" href="/pages/admin-creators.html" aria-label="cfs_zockt Admin Control">
+      <img class="cfs-neon-brand-logo creator-brand-logo" src="/assets/img/brand/cfs-zockt-mark-clean.png" alt="cfs_zockt">
+    </a>
+    <button class="mobile-toggle creator-mobile-toggle" data-mobile-toggle type="button" aria-label="Navigation öffnen" aria-expanded="false">MENÜ</button>
+    <button class="cfs-admin-install" type="button" data-cfs-admin-install hidden>Admin-App installieren</button>
+    <nav class="nav creator-nav admin-primary-nav" data-nav aria-label="Admin Navigation">
       <a href="/pages/dashboard.html">DASHBOARD</a>
       <a href="/pages/widget-studio.html">WIDGET STUDIO</a>
       <a href="/pages/scene-studio.html">SCENE STUDIO</a>
