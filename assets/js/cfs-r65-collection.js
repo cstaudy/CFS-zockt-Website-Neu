@@ -156,6 +156,29 @@ function renderSaved(){
   el.append(title,sub,actions);list.append(el);
  }
  if(!visible.length){const empty=document.createElement('p');empty.className='ub70-empty';empty.textContent=rows.length?'Keine Treffer. Suche oder Sortierung ändern.':'Noch keine Designs gespeichert. Erstelle dein erstes Design oder importiere ein JSON-Backup.';list.append(empty)}
+ renderPersonalTemplates();
+}
+function renderPersonalTemplates(){
+ const list=$('#ub2PersonalTemplateList'),rows=snap()?.personalTemplates||[];if(!list)return;list.textContent='';
+ const label={stream:'Stream',overlay:'Overlay',podcast:'Podcast',social:'Social',branding:'Branding',custom:'Eigene'};
+ for(const row of rows){
+  const card=document.createElement('article');card.className='ub2-personal-template-card';
+  const preview=document.createElement('div');preview.className='ub2-personal-template-preview';
+  const family=String(row.settings?.cfs_design_id||''),color=String(row.settings?.cfs_design_color||'');
+  if(/^[a-z0-9-]{1,60}$/.test(family)&&/^[a-z0-9-]{1,40}$/.test(color)&&row.settings?.transparency!==1)preview.style.backgroundImage=`linear-gradient(90deg,#06152280,#06152255),url('/assets/img/cfs-design-library/backgrounds/${family}/${color}.webp?v=palette-grade-2-20261228')`;
+  const sample=document.createElement('span');sample.textContent=String(row.elements?.find(item=>item.text)?.text||row.name||'Eigene Vorlage').slice(0,50);preview.append(sample);
+  const title=document.createElement('strong');title.textContent=row.name||'Eigene Vorlage';
+  const meta=document.createElement('small');meta.textContent=`${label[row.category]||'Eigene'} · ${row.elements?.length||0} Ebenen · privat`;
+  const actions=document.createElement('div');actions.className='ub2-personal-template-actions';
+  const button=(text,handler,danger=false)=>{const el=document.createElement('button');el.type='button';el.textContent=text;if(danger)el.classList.add('ub70-danger');el.onclick=handler;actions.append(el)};
+  button('Bearbeiten',()=>{if(snap()?.elements?.length&&!confirm('Vorlage öffnen? Nicht gespeicherte Änderungen am Entwurf bleiben nur im Entwurf und werden ersetzt.'))return;if(!bridge().openTemplate(row.id))return note('Vorlage nicht verfügbar.',true);$('#ub65Name').value=row.name;syncForm();selectTab('editor');note(`„${row.name}“ als neuer Entwurf geöffnet.`)});
+  button('Duplizieren',()=>{const name=prompt('Name für die Vorlage:',`${row.name} (Kopie)`);if(name===null)return;manage(()=>bridge().duplicateTemplate(row.id,name.trim()),'Eigene Vorlage dupliziert.')});
+  button('Umbenennen',()=>{const name=prompt('Neuer Vorlagenname:',row.name);if(name===null)return;manage(()=>bridge().renameTemplate(row.id,name.trim()),'Eigene Vorlage umbenannt.')});
+  button('Löschen',()=>{if(!confirm(`„${row.name}“ aus den eigenen Vorlagen löschen? Gespeicherte Projekte bleiben erhalten.`))return;manage(()=>bridge().removeTemplate(row.id),'Eigene Vorlage gelöscht.')},true);
+  card.append(preview,title,meta,actions);list.append(card);
+ }
+ if(!rows.length){const empty=document.createElement('p');empty.className='ub70-empty';empty.textContent='Noch keine eigenen Vorlagen. Öffne ein Layout oder Projekt und speichere es hier als wiederverwendbare Vorlage.';list.append(empty)}
+ $('#ub2TemplateStatus').textContent=`${rows.length} private Vorlage${rows.length===1?'':'n'} · getrennt von ${snap()?.bundles?.length||0} gespeicherten Designs`;
 }
 async function manage(action,success){if(state.managing)return;state.managing=true;try{const result=await action();if(result!==false){renderSaved();note(success);}return result}catch(e){note(e.message||String(e),true);return false}finally{state.managing=false}}
 async function renameBundle(row){const name=window.prompt('Neuen Namen für das Design eingeben:',row.name);if(name===null)return;await manage(()=>bridge().rename(row.id,name),`„${name.trim()}“ wurde umbenannt.`)}
@@ -503,6 +526,7 @@ $('#ub69ApplyLayout').onclick=()=>{
  };
  $('#ub65Search').oninput=e=>renderGallery('#ub65Gallery',e.target.value);$('#ub65LibrarySearch').oninput=renderTemplateLibrary;$('#ub69UseFilter').onchange=renderTemplateLibrary;$('#ub69StyleFilter').onchange=renderTemplateLibrary;$('#ub65Refresh').onclick=refresh;$('#ub70SavedSearch').oninput=renderSaved;$('#ub70SavedSort').onchange=renderSaved;$('#ub70Restore').onclick=restoreDeleted;$('#ub70ImportFile').onchange=e=>{const file=e.target.files?.[0];e.target.value='';if(file)importBackup(file)};
 $('#ub65File').onchange=e=>{const files=[...e.target.files];e.target.value='';if(files.length===1)uploadFile(files[0]);else note('Bitte genau eine Datei auswählen.',true)};const drop=$('#ub65Drop');for(const event of ['dragenter','dragover'])drop.addEventListener(event,e=>{e.preventDefault();drop.classList.add('dragover')});for(const event of ['dragleave','drop'])drop.addEventListener(event,e=>{e.preventDefault();drop.classList.remove('dragover')});drop.addEventListener('drop',e=>{const files=[...e.dataTransfer.files];if(files.length!==1)return note('Bitte genau ein Bild pro Ablage importieren.',true);uploadFile(files[0])});
+$('#ub2SavePersonalTemplate').onclick=()=>{const name=$('#ub2TemplateName').value.trim(),category=$('#ub2TemplateCategory').value;if(!snap()?.elements?.length)return note('Füge zuerst mindestens ein Element hinzu, bevor du es als Vorlage speicherst.',true);manage(()=>bridge().saveTemplate(name,category),'Eigene Vorlage gespeichert. Sie ist von deinen laufenden Projekten getrennt.')};
 window.addEventListener('cfs:builder-changed',e=>{
  if(!state.ready)return;
  const kind=e.detail?.kind;
@@ -513,7 +537,7 @@ window.addEventListener('cfs:builder-changed',e=>{
  const typing=root.contains(document.activeElement)&&['INPUT','TEXTAREA'].includes(document.activeElement?.tagName);
  if(!typing||['open','clear','add','remove','select','template','duplicate','reorder','move'].includes(kind))syncForm();else updatePreview();
  if(['assets','asset','refresh'].includes(kind))renderAssets();
- if(['saved','refresh','removed-bundle'].includes(kind))renderSaved();
+ if(['saved','refresh','removed-bundle','saved-template','removed-template'].includes(kind))renderSaved();
 });
 // R102: a revoked session invalidates all cached private UI, including the
 // R70 cards and thumbnails. A new login requires a fresh page load.

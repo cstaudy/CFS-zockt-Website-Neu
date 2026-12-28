@@ -12,9 +12,11 @@ const families = new Map(catalog.designs_list.map(design => [design.id, new Set(
 const styles = new Set(["Neon", "Minimal", "Warm", "Taktisch"]);
 const dimensions = { landscape: [1920, 1080], vertical: [1080, 1920], square: [1080, 1080] };
 
-assert.equal(templates.length, 14, "All 14 existing template IDs must remain available.");
-assert.equal(new Set(templates.map(template => template.id)).size, 14, "Template IDs must remain unique.");
-assert.equal(new Set(templates.map(template => template.layout)).size, 14, "Each template keeps its own composition.");
+const requiredNewIds = ["gaming-esports", "minimal-overlay", "cozy-lifestyle", "retro-pixel", "elegant-premium", "futuristic-command", "podcast-multicam", "just-chatting", "youtube-channel-banner", "twitch-channel-banner", "video-thumbnail", "social-announcement"];
+assert.equal(templates.length, 26, "The 14 existing templates and 12 Builder 2.0 additions must remain available.");
+assert.equal(new Set(templates.map(template => template.id)).size, 26, "Template IDs must remain unique.");
+assert.equal(new Set(templates.map(template => template.layout)).size, 26, "Each template keeps its own composition.");
+for (const id of requiredNewIds) assert(templates.some(template => template.id === id), `Missing requested Builder 2.0 template: ${id}`);
 for (const template of templates) {
   assert(styles.has(template.style), `${template.id}: style filter category is missing.`);
   assert(families.get(template.design_family)?.has(template.color_variant), `${template.id}: unknown CFS family/color variant.`);
@@ -54,4 +56,4 @@ const legacyProject = {
   settings: { format: "landscape", accent: "#20c7ff" }
 };
 assert.equal(validateUniversalBundleConfig(legacyProject), legacyProject, "Existing projects without version 2 CFS fields remain valid.");
-console.log(`R69 professional template contract passed: ${templates.length} unique layouts, CFS family/color mapping, transparent overlays, in-canvas elements, no text branding, version 2 validator compatibility, and legacy project compatibility.`);
+console.log(`R69 professional template contract passed: ${templates.length} unique layouts (14 retained + 12 additions), CFS family/color mapping, transparent overlays, in-canvas elements, no text branding, version 2 validator compatibility, and legacy project compatibility.`);

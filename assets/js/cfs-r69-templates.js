@@ -63,5 +63,77 @@
       { key: "social_bar", role: "offline-updates", text: "UPDATES", subtitle: "Termine und Neuigkeiten im Kanal", position: { x: 103, y: 590 }, size: { width: 880, height: 95 } }
     ] }
   ];
+  // Builder 2.0 additions. Each scene is a distinct, editable composition over
+  // the existing 31 x 16 local background catalog. No artwork is copied here.
+  const e = (key, role, text, subtitle, x, y, width, height, extra = {}) => ({
+    key, role, text, subtitle, position: { x, y }, size: { width, height }, ...extra
+  });
+  rows.push(...[
+    { id: "gaming-esports", version: 2, style: "Taktisch", name: "Gaming · Esports Broadcast", use: "Stream-Overlay", layout: "gaming-esports", platform: "obs", format: "landscape", design_family: "mecha", color_variant: "rot", accent: "#ff4658", background: "#100b12", animation: "none", description: "Broadcast composition with a compact match header, open gameplay center and separated lower information rail.", transparency: 0, elements: [
+      e("text", "esports-kicker", "MATCH / COMMUNITY", "", 42, 34, 520, 48),
+      e("sponsor", "esports-match", "MATCH 01", "Runde · Gegner bearbeiten", 42, 92, 520, 108),
+      e("text", "esports-team", "TEAM NAME", "Line-up oder Matchtitel", 42, 770, 820, 112),
+      e("social_bar", "esports-footer", "NÄCHSTE RUNDE", "Zeit und Info selbst eintragen", 42, 890, 820, 72)
+    ] },
+    { id: "minimal-overlay", version: 2, style: "Minimal", name: "Minimal · Clean Overlay", use: "Stream-Overlay", layout: "minimal-overlay", platform: "obs", format: "landscape", design_family: "perlglanz", color_variant: "weiss", accent: "#dce8f4", background: "transparent", animation: "none", description: "Airy overlay with a small top-left identity rail and a single lower-third, leaving the central canvas open.", transparency: 1, elements: [
+      e("text", "minimal-identity", "CHANNEL NAME", "schlanke Statuszeile", 38, 40, 510, 76),
+      e("social_bar", "minimal-lower", "DEIN NAME", "kurzer Zusatz oder Thema", 38, 850, 610, 88)
+    ] },
+    { id: "cozy-lifestyle", version: 2, style: "Warm", name: "Cozy · Lifestyle Stream", use: "Stream-Overlay", layout: "cozy-lifestyle", platform: "obs", format: "landscape", design_family: "salbeiruhe", color_variant: "kupfer", accent: "#d58b60", background: "#1c1513", animation: "none", description: "Soft editorial layout with a calm title area and two separate creator notes.", transparency: 0, elements: [
+      e("text", "cozy-eyebrow", "SLOW STREAM · GOOD COMPANY", "", 58, 130, 980, 62),
+      e("starting", "cozy-headline", "MACH ES DIR GEMÜTLICH", "Heute: Talk, Games und Community", 58, 220, 1020, 210),
+      e("social_bar", "cozy-note", "STREAMPLAN", "Nächster Termin manuell eintragen", 58, 755, 770, 100)
+    ] },
+    { id: "retro-pixel", version: 2, style: "Taktisch", name: "Retro · Pixel Arcade", use: "Stream-Overlay", layout: "retro-pixel", platform: "obs", format: "landscape", design_family: "pixelhafen", color_variant: "gelb", accent: "#f5d94f", background: "#17120a", animation: "none", description: "Arcade-inspired frame with a pixel grid, compact status cells and a segmented title plate.", transparency: 0, elements: [
+      e("text", "pixel-title", "PLAYER ONE", "ARCADE SESSION", 55, 85, 900, 145),
+      e("sponsor", "pixel-score", "SCORE 000000", "Wert manuell bearbeiten", 55, 805, 630, 96),
+      e("social_bar", "pixel-status", "INSERT COIN", "Community-Hinweis", 715, 805, 500, 96)
+    ] },
+    { id: "elegant-premium", version: 2, style: "Minimal", name: "Elegant · Premium Editorial", use: "Start & Ende", layout: "elegant-premium", platform: "obs", format: "landscape", design_family: "graphitgold", color_variant: "gold", accent: "#d9b44a", background: "#11110f", animation: "none", description: "Premium editorial screen with a centered title, fine divider and understated footer note.", transparency: 0, elements: [
+      e("text", "premium-edition", "CREATOR EDITION", "", 310, 265, 960, 64),
+      e("starting", "premium-title", "EIN ABEND FÜR DIE COMMUNITY", "Streamtitel frei anpassen", 250, 375, 1080, 175),
+      e("social_bar", "premium-footer", "LIVE IN KÜRZE", "Termin oder Zusatzzeile", 450, 700, 680, 82)
+    ] },
+    { id: "futuristic-command", version: 2, style: "Neon", name: "Futuristisch · Command Deck", use: "Stream-Overlay", layout: "futuristic-command", platform: "obs", format: "landscape", design_family: "futuristisch", color_variant: "tuerkis", accent: "#37e0d0", background: "#071619", animation: "none", description: "Asymmetric command-deck layout with separated telemetry, title and mission note panels.", transparency: 0, elements: [
+      e("sponsor", "command-status", "SESSION / 01", "Status manuell", 45, 54, 480, 105),
+      e("text", "command-title", "CREATOR CONTROL", "Mission oder Streamtitel", 125, 365, 1080, 190),
+      e("ticker", "command-ticker", "SYSTEM READY", "Statische Notiz", 720, 875, 500, 82)
+    ] },
+    { id: "podcast-multicam", version: 2, style: "Minimal", name: "Podcast · Multi-Camera", use: "Stream-Overlay", layout: "podcast-multicam", platform: "obs", format: "landscape", design_family: "abendstudio", color_variant: "kupfer", accent: "#d58b60", background: "#17110f", animation: "none", description: "Three independent camera placeholders with separate nameplates and a dedicated episode header.", transparency: 0, elements: [
+      e("text", "podcast-header", "PODCAST · FOLGE 01", "Thema manuell eintragen", 58, 70, 1800, 110),
+      e("camera_frame", "camera", "", "", 30, 250, 555, 455),
+      e("camera_frame", "camera", "", "", 355, 250, 555, 455),
+      e("camera_frame", "camera", "", "", 680, 250, 555, 455),
+      e("text", "podcast-name", "HOST", "Kamera 1", 30, 720, 555, 78),
+      e("text", "podcast-name", "GAST 1", "Kamera 2", 355, 720, 555, 78),
+      e("text", "podcast-name", "GAST 2", "Kamera 3", 652, 720, 555, 78)
+    ] },
+    { id: "just-chatting", version: 2, style: "Warm", name: "Just Chatting · Gespräch", use: "Stream-Overlay", layout: "just-chatting", platform: "obs", format: "landscape", design_family: "nachtgarten", color_variant: "lavendel", accent: "#c6b5f2", background: "#11111b", animation: "none", description: "Large camera zone paired with a separate conversation column and a topic strip.", transparency: 0, elements: [
+      e("camera_frame", "camera", "", "", 55, 90, 1120, 805),
+      e("text", "chat-topic", "HEUTIGES THEMA", "Frage oder Gesprächsstart", 660, 125, 585, 180),
+      e("social_bar", "chat-community", "CHAT FRAGE", "Einen Community-Impuls notieren", 660, 345, 585, 145),
+      e("ticker", "chat-footer", "JUST CHATTING", "Kanalname oder Segment", 660, 540, 585, 110)
+    ] },
+    { id: "youtube-channel-banner", version: 2, style: "Neon", name: "YouTube · Kanalbanner", use: "Social & Promo", layout: "youtube-channel-banner", platform: "obs", format: "landscape", design_family: "sternenatlas", color_variant: "blau", accent: "#28b7ff", background: "#071522", animation: "none", description: "Wide channel identity composition with a clear title block, safe-area secondary line and right-side badge.", transparency: 0, elements: [
+      e("text", "youtube-kicker", "GAMING · STREAMS · COMMUNITY", "", 92, 215, 1360, 60),
+      e("starting", "youtube-name", "DEIN KANALNAME", "Themen oder Claim bearbeiten", 92, 325, 1420, 185),
+      e("sponsor", "youtube-badge", "NEUE VIDEOS", "dein Rhythmus", 800, 600, 285, 140)
+    ] },
+    { id: "twitch-channel-banner", version: 2, style: "Taktisch", name: "Twitch · Kanalbanner", use: "Social & Promo", layout: "twitch-channel-banner", platform: "obs", format: "landscape", design_family: "flutlichtliga", color_variant: "lila", accent: "#b881ff", background: "#100e1a", animation: "none", description: "Twitch-facing diagonal identity plate with an explicit schedule block and creator handle.", transparency: 0, elements: [
+      e("text", "twitch-live-label", "TWITCH CHANNEL", "", 90, 215, 730, 70),
+      e("starting", "twitch-channel-name", "DEIN KANALNAME", "Games · Talk · Community", 90, 335, 1210, 175),
+      e("social_bar", "twitch-schedule", "NÄCHSTER STREAM", "Tag und Uhrzeit manuell", 760, 345, 435, 150)
+    ] },
+    { id: "video-thumbnail", version: 2, style: "Neon", name: "Video · Thumbnail", use: "Social & Promo", layout: "video-thumbnail", platform: "obs", format: "landscape", design_family: "rasterrausch", color_variant: "gelb", accent: "#f5d94f", background: "#17140b", animation: "none", description: "Thumbnail hierarchy with a large short headline, episode marker and compact category tag.", transparency: 0, elements: [
+      e("sponsor", "thumbnail-tag", "NEUES VIDEO", "", 68, 70, 520, 90),
+      e("text", "thumbnail-headline", "DAS WAR KNAPP!", "Haupttitel kurz halten", 68, 315, 1240, 270),
+      e("social_bar", "thumbnail-episode", "HIGHLIGHTS", "Episode oder Reihe", 68, 755, 760, 100)
+    ] },
+    { id: "social-announcement", version: 2, style: "Warm", name: "Social · Ankündigung Quadrat", use: "Social & Promo", layout: "social-announcement", platform: "obs", format: "square", design_family: "aprikosenglas", color_variant: "orange", accent: "#ff9a3c", background: "#21150d", animation: "none", description: "Square campaign card with a top eyebrow, centered announcement and clear date/action footer.", transparency: 0, elements: [
+      e("text", "announcement-kicker", "COMMUNITY UPDATE", "", 65, 110, 850, 86),
+      e("starting", "announcement-title", "WIR SEHEN UNS LIVE", "Ankündigung frei bearbeiten", 65, 330, 850, 215),
+      e("sponsor", "announcement-date", "SAMSTAG · 20 UHR", "Termin selbst eintragen", 65, 705, 850, 135)
+    ] }
+  ]);
   window.CFSR69Templates = Object.freeze(rows.map(row => Object.freeze({ ...row, elements: Object.freeze(row.elements.map(element => Object.freeze(element))) })));
 })();
