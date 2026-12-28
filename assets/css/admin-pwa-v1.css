@@ -12,6 +12,11 @@
 .cfs-admin-install[hidden] { display: none !important; }
 @media (max-width: 760px) {
   .cfs-admin-install { flex: 1 0 100%; width: 100%; }
+  .cfs-admin-creators-page .admin-toolbar #adminSearch {
+    height: 46px;
+    min-height: 46px;
+    box-sizing: border-box;
+  }
   .cfs-admin-hub-page main,
   .cfs-admin-creators-page main { min-width: 0; }
   .cfs-admin-hub-page input:not([type="checkbox"]):not([type="radio"]),
