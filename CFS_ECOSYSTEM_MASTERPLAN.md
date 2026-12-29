@@ -1132,7 +1132,7 @@ Dieser Statusanhang ergänzt die vorstehenden Anforderungen. Er ersetzt keine sp
 
 | Produkt/Quelle | Aktuell sichtbarer Stand | Status / Sicherheitsgrenze |
 |---|---|---|
-| Website – Builder-Arbeitsstand | `cstaudy/CFS-zockt-Website-Neu`, Branch `feat/universal-builder-2-templates-20261229`, Commit `77ce7e5c512f92c0abfccefef54652c14722c029`, Arbeitsbaum sauber. PR #201 ist offen und Draft. | PR #201 ist auf PR #200 gestapelt. Letzter dokumentierter Checklauf: Website-Check, s3mock, Loopback-HTTP und Gitleaks grün. Keine Aussage über Live-Bereitstellung. |
+| Website – Builder-Arbeitsstand | `cstaudy/CFS-zockt-Website-Neu`, Branch `feat/universal-builder-2-templates-20261229`, Commit `cf1f68457b0fb2c0600049a4fc2f973effa041ae`, Arbeitsbaum sauber. PR #201 ist offen und Draft. | PR #201 ist auf PR #200 gestapelt. CI für `cf1f684` vollständig grün: Website-Check, s3mock, Loopback-HTTP und Gitleaks. Zusätzlich isolierter PG18-/Browserlauf für persönliche Vorlagen bestanden. Keine Aussage über Live-Bereitstellung. |
 | Website – PR #200 | Offener Draft „Universal Builder 2 freeform creator core“, Head `f78d8622d738ee7f75d9309c1631dd30b947ca5a`. | Abhängigkeit vor #201; Merge weiterhin ausstehend. |
 | Website – PR #195 | Offener Draft „Integrate CFS design library into creator tools“. | Vor #200/#201 einzuordnen. Kein Merge oder Deployment aus diesem Dokument. |
 | Website – PR #199 | Offener Draft für den öffentlichen YouTube-Fallback. | Datenschutz, explizite öffentliche Freigabe und Kanalzuordnung bleiben Abnahmekriterien. |
@@ -1183,7 +1183,7 @@ Der Handlungsspielraum umfasst Entwicklung, gezielte Tests, Dokumentation, isoli
 
 | Kennung | Aufgabe | Status | Nachweis / Grenze |
 |---|---|---|---|
-| WEB-UB2-PT-01 | Kontogebundene Universal-Builder-Vorlagen praktisch prüfen | Lokal geprüft; CI bestanden | Commit `cf1f68457b0fb2c0600049a4fc2f973effa041ae` in Draft PR #201. Isolierter PG18-Lauf: Speichern, erneutes Laden, Fremdkontozugriff abgewiesen, Versionskonflikt, Archivierung und Listenfilter bestanden. Browsermatrix 58 Seiten × 4 Viewports bestanden. Keine Production-Abnahme. |
+| WEB-UB2-PT-01 | Kontogebundene Universal-Builder-Vorlagen praktisch prüfen | CI bestanden; Integrationsgeprüft | Commit `cf1f68457b0fb2c0600049a4fc2f973effa041ae` in Draft PR #201. Isolierter PG18-Lauf: Speichern, erneutes Laden, Fremdkontozugriff abgewiesen, Versionskonflikt, Archivierung und Listenfilter bestanden. Browsermatrix 58 Seiten × 4 Viewports bestanden. Keine Production-Abnahme. |
 | ECO-DOC-01 | Dauerauftrag und Fortschrittsregel im Ecosystem-Masterplan verankern | Implementiert | Commit `9bd3b64`; Draft PR #202. |
 | ECO-IDENTITY-01 | CFScord-Anmeldungsgrenze und sichere Übergabeform prüfen | Lokal geprüft | Read-only Prüfung von CFScord `develop/phase-7-production` bei `bdcdda5e3818cfc9378f289e4375198a13a4f6e4`; Details in §37.3. Kein Repositoryinhalt geändert. |
 
