@@ -38,6 +38,7 @@ $oldAcceptance = $env:CFS_CI_DATABASE_ACCEPTANCE
 $oldSessionSecret = $env:SESSION_SECRET
 $oldUploadRoot = $env:ASSET_UPLOAD_ROOT
 $oldBrowserAcceptance = $env:CFS_BROWSER_ACCEPTANCE
+$oldIdentityPgAcceptance = $env:CFS_CFSCORD_IDENTITY_PG_ACCEPTANCE
 $oldPassword = $env:PGPASSWORD
 
 function Invoke-Native {
@@ -58,7 +59,7 @@ function Invoke-Native {
     if ($message -match '(?i)restricted token|error code [37]') {
       throw "RESTRICTED_TOKEN_BLOCKED: $([IO.Path]::GetFileName($Path)) konnte im aktuellen Windows-Ausfuehrungskontext keinen eingeschraenkten Prozess starten. Keine ACL-/Sandbox-Umgehung versucht."
     }
-    throw "Native command failed ($LASTEXITCODE): $([IO.Path]::GetFileName($Path))"
+    throw "Native command failed ($exitCode): $([IO.Path]::GetFileName($Path))"
   }
   return $output
 }
@@ -139,6 +140,10 @@ try {
     Invoke-Native "node.exe" @("scripts/test-legacy-upgrade-pg18.mjs")
     Write-Output "PG18 stage: regular migrations"
     Invoke-Native "npm.cmd" @("run", "migrate")
+  Write-Output "PG18 stage: isolated Website-to-CFScord identity transaction"
+  $env:CFS_CFSCORD_IDENTITY_PG_ACCEPTANCE = "yes"
+  Invoke-Native "node.exe" @("scripts/test-cfscord-identity-pg.mjs")
+  $env:CFS_CFSCORD_IDENTITY_PG_ACCEPTANCE = $oldIdentityPgAcceptance
     $schemaBundle = (Resolve-Path (Join-Path $repoRoot "docs/operations/WEBSITE3_SCHEMA_FREIGABE_GESAMTENTWURF.sql")).Path
     Invoke-Native (Join-Path $pgBin "psql.exe") @("-w", "-h", "127.0.0.1", "-p", "$port", "-U", $adminUser, "-d", $database, "-v", "ON_ERROR_STOP=1", "-f", $schemaBundle)
     $websiteStudioTables = [int](Invoke-Psql $database "select count(*) from information_schema.tables where table_schema='public' and table_name = any(array['website_studio_pages','website_studio_page_versions','website_studio_designs','website_studio_navigation','website_studio_templates','website_studio_components','website_studio_media','website_studio_audit']);")
@@ -183,6 +188,7 @@ try {
   $env:SESSION_SECRET = $oldSessionSecret
   $env:ASSET_UPLOAD_ROOT = $oldUploadRoot
   $env:CFS_BROWSER_ACCEPTANCE = $oldBrowserAcceptance
+  $env:CFS_CFSCORD_IDENTITY_PG_ACCEPTANCE = $oldIdentityPgAcceptance
   $env:PGPASSWORD = $oldPassword
   if ($started) {
     & (Join-Path $pgBin "pg_ctl.exe") -D $dataDir -w stop -m fast 2>&1 | Out-Null
