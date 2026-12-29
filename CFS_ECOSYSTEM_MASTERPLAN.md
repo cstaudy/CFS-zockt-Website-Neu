@@ -1166,3 +1166,7 @@ Dieser Statusanhang ergänzt die vorstehenden Anforderungen. Er ersetzt keine sp
 - Ein lokaler Multi-Root-Workspace verweist auf bestehende Website-, CFScord-, CFS-AI- und CFS-Compute-Checkouts. Es wurden keine Repositories kopiert oder zusammengeführt.
 - Die Workspace-Bedienhinweise liegen unter [docs/ecosystem/WORKSPACE_GUIDE.md](docs/ecosystem/WORKSPACE_GUIDE.md). Die vorgeschlagenen Verträge und der Implementierungsstatus stehen unter [docs/ecosystem/INTEGRATION_CONTRACTS_DRAFT.md](docs/ecosystem/INTEGRATION_CONTRACTS_DRAFT.md).
 - Die Verträge sind Entwurf; sie erzeugen keine API-Routen oder Freigaben. Bestehende produktbezogene Authentifizierung und Datenhaltung bleiben getrennt.
+
+## 36.5 Verknüpfte Fachpläne
+
+Der commitfixierte Index der Website-, CFScord-, CFS-AI-, CFS-Compute-, Launcher- und Designbibliothek-Fachpläne liegt in [docs/ecosystem/SOURCE_PLAN_INDEX.md](docs/ecosystem/SOURCE_PLAN_INDEX.md).

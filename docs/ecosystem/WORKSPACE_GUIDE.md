@@ -12,3 +12,5 @@ Die lokale Datei `CFS-Ecosystem.code-workspace` öffnet vorhandene Repositories 
 Workspace-Settings schließen generierte Abhängigkeiten, Build-Ausgaben und Testresultate von Suche/Watchern aus. Sie sind keine Sicherheitsgrenze. Vor Änderungen an einem Produkt zuerst dessen eigenen Branch-, Worktree- und `git status`-Stand prüfen.
 
 Die Datei enthält lokale Pfade und gehört nicht in GitHub. Zugangsdaten bleiben außerhalb dieses Workspace-Formats.
+
+Der commitfixierte Index der relevanten Projekt-Fachpläne ist [SOURCE_PLAN_INDEX.md](SOURCE_PLAN_INDEX.md).
