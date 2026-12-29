@@ -3,18 +3,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CFS AI · pausiert</title>
+  <title>CFS AI · lokale Vorschau</title>
   <link rel="stylesheet" href="/assets/css/styles.css">
   <link rel="stylesheet" href="/assets/css/cfs-brand-unified-v192.css">
   <link rel="stylesheet" href="/assets/css/cfs-reference-system.css?v=6">
 </head>
 <body>
   <main class="container" style="max-width:760px;padding:12vh 24px">
-    <p class="eyebrow">CFS AI · STATUS</p>
-    <h1>CFS AI ist derzeit pausiert.</h1>
-    <p>Die Website verwendet aktuell den lokalen, regelbasierten cfs_zockt Guide. Eine spätere KI-Erweiterung wird ausschließlich als optionale, sicher getrennte Guide-Erweiterung geplant.</p>
-    <p>Es gibt keine aktive Modellverbindung, keine Providerverbindung, keine API-Schlüssel und keine KI-Kosten. Lokale Medienbefehle in Music Feedback Studio sind regelbasiert und benötigen kein Modell.</p>
+    <p class="eyebrow">CFS AI · LOKALE VORSCHAU</p>
+    <h1>Lokaler Creator-Assistent</h1>
+    <p>Stelle eine kurze Frage zur Creator-Arbeit. In der lokalen Entwicklungsumgebung wird sie an ein lokales Modell gesendet. Anfragen werden nicht in der Website gespeichert. Die bestehende Navigation und Mediensteuerung bleiben regelbasiert.</p>
+    <form id="cfsLocalAiForm">
+      <label for="cfsLocalAiPrompt">Deine Frage</label>
+      <textarea id="cfsLocalAiPrompt" maxlength="2000" rows="4" required placeholder="Zum Beispiel: Wie strukturiere ich ein 20-Minuten-Creator-Review?"></textarea>
+      <button class="btn" type="submit">Lokale Antwort anfordern</button>
+    </form>
+    <p id="cfsLocalAiStatus" role="status" aria-live="polite">Die lokale Modellverbindung ist nur in der isolierten Entwicklungsumgebung aktiv.</p>
+    <section id="cfsLocalAiAnswer" hidden aria-label="Antwort des lokalen Modells"></section>
+    <p>Kein Modell-Provider, keine externen API-Schlüssel und keine KI-Kosten. Music Feedback Studio speichert weiterhin lokal im Browser.</p>
     <p><a class="btn" href="/pages/music-feedback.html">Music Feedback Studio öffnen</a> <a class="btn" href="/pages/creator-suite.html">Zur Creator Suite</a></p>
   </main>
+  <script type="module" src="/assets/js/cfs-ai-local-chat.js"></script>
 </body>
 </html>

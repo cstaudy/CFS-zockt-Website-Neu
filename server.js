@@ -17,6 +17,7 @@ import { maintenanceEnabled, maintenanceBlocks, maintenancePayload, maintenanceR
 import { oauthStateCleanupEnabled, startOAuthStateCleanup } from "./src/oauth-state-cleanup.js";
 import { currentAccount, sessionFromRequest, login, logout, register, cookie, sessionCookieName, requestPasswordReset, resetPassword, updateProfile, changePassword, listSessions, logoutAll, exportAccount, deleteAccount } from "./src/auth.js";
 import { consumeLocalIdentityCode, createLocalIdentityCallbackRedirect, createLocalIdentityConsent, issueLocalIdentityCode, localIdentityConfig, readLocalIdentityCookie, verifyLocalIdentityConsent } from "./src/cfscord-identity-transactions.js";
+import { askLocalCfsModel } from "./src/cfs-local-model.js";
 import { sameSecretValue } from "./src/provider-oauth.js";
 import { accountAccessView } from "./src/admin-access.js";
 import { mailStatus } from "./src/mail.js";
@@ -801,6 +802,14 @@ async function handle(req, res) {
     return result.error
       ? json(res, result.status, { error: result.error })
       : json(res, 200, result.payload);
+  }
+
+  if (url.pathname === "/api/cfs-ai/ask" && method === "POST") {
+    const account = await currentAccount(req);
+    if (!account) return json(res, 401, { error: "AUTHENTICATION_REQUIRED" });
+    const body = await readJson(req);
+    const result = await askLocalCfsModel(body.prompt);
+    return result.error ? json(res, result.status, { error: result.error }) : json(res, 200, result);
   }
 
   if (url.pathname === "/api/identity/cfscord/authorize" && method === "GET") {
