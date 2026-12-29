@@ -15,7 +15,7 @@ const object=value=>value!==null&&typeof value==="object"&&!Array.isArray(value)
 const designKeys=new Set(designs.map(row=>row.key)),platformKeys=new Set(platforms.map(row=>row.key));
 const cfsLibraryDesignIds=new Set(["abendstudio","blitze","eiskristall","futuristisch","mecha","nachtgarten","pixelhafen","sternenatlas","tuschefluss","flutlichtliga","nebelrevier","chromgasse","drachenhort","orbitkommando","sandkrone","sonnenwinkel","tiefenrausch","frostsignal","klingenhain","nachtkurve","rasterrausch","staubmond","wurzellicht","fliedernacht","perlglanz","salbeiruhe","silberkante","aprikosenglas","graphitgold","kirschseide","mintwelle"]);
 const cfsLibraryColorIds=new Set(["blau","bordeaux","dunkelblau","dunkelgruen","gelb","gold","gruen","kupfer","lavendel","lila","orange","pink","rot","silber","tuerkis","weiss"]);
-function view(row){const data=row.data||{},config=data.config||{};return{id:row.id,name:row.name,design_key:config.design_key||"blitze",platforms:Array.isArray(config.platforms)?config.platforms:["obs"],elements:Array.isArray(config.elements)?config.elements:[],widget_refs:Array.isArray(config.widget_refs)?config.widget_refs:[],settings:config.settings||{},version:row.version||1,created_at:row.created_at,updated_at:row.updated_at};}
+function view(row){const data=row.data||{},config=data.config||{};return{id:row.id,name:row.name,type:data.type||"universal_bundle",category:data.category||"custom",design_key:config.design_key||"blitze",platforms:Array.isArray(config.platforms)?config.platforms:["obs"],elements:Array.isArray(config.elements)?config.elements:[],widget_refs:Array.isArray(config.widget_refs)?config.widget_refs:[],settings:config.settings||{},version:row.version||1,created_at:row.created_at,updated_at:row.updated_at};}
 async function account(req){return requireAccount(req);}
 export function validateUniversalBundleConfig(value){
   if(!object(value)||typeof value.design_key!=="string"||!designKeys.has(value.design_key)||
@@ -58,7 +58,7 @@ async function resolveWidgetReferences(pool,accountId,ids){
   const byId=new Map(rows.rows.map(row=>[String(row.id),row]));
   return wanted.map(id=>{const row=byId.get(id);return{widget_id:row.id,version:Number(row.version)||1,name:String(row.name||"Widget").slice(0,160),widget_type:String(row.data?.widget_type||row.data?.config?.widgetType||"obs_overlay").slice(0,80),kind:"reference"};});
 }
-export async function builderState(req){const a=await account(req);if(!a)return{error:"AUTHENTICATION_REQUIRED",status:401};const [assets,widgets]=await Promise.all([listAssets(req),listWidgets(req)]);const result=await getPool().query("select id,name,data,status,version,created_at,updated_at from creator_projects where account_id=$1 and kind='design' and status <> 'archived' and coalesce(data->>'type','')='universal_bundle' order by updated_at desc",[a.id]);return{ok:true,designs,platforms,registry,assets:assets.assets||[],widgets:widgets.widgets||[],bundles:result.rows.map(view),access:{plan:a.plan||"free"},settings:{}};}
+export async function builderState(req){const a=await account(req);if(!a)return{error:"AUTHENTICATION_REQUIRED",status:401};const [assets,widgets,result,templateRows]=await Promise.all([listAssets(req),listWidgets(req),getPool().query("select id,name,data,status,version,created_at,updated_at from creator_projects where account_id=$1 and kind='design' and status <> 'archived' and coalesce(data->>'type','')='universal_bundle' order by updated_at desc",[a.id]),getPool().query("select id,name,data,status,version,created_at,updated_at from creator_projects where account_id=$1 and kind='design' and status <> 'archived' and coalesce(data->>'type','')='universal_template' order by updated_at desc",[a.id])]);return{ok:true,designs,platforms,registry,assets:assets.assets||[],widgets:widgets.widgets||[],bundles:result.rows.map(view),templates:templateRows.rows.map(view),access:{plan:a.plan||"free"},settings:{}};}
 export async function saveBundle(req,body,id=null){
   const a=await account(req);if(!a)return{error:"AUTHENTICATION_REQUIRED",status:401};
   if(!object(body)||body.name!==undefined&&(typeof body.name!=="string"||!body.name.trim()||body.name.length>140))return{error:"INVALID_BUNDLE_REQUEST",status:400};
@@ -77,6 +77,39 @@ export async function saveBundle(req,body,id=null){
   }
   const r=await pool.query("insert into creator_projects(account_id,kind,name,data) values($1,'design',$2,$3::jsonb) returning id,name,data,status,version,created_at,updated_at",[a.id,name,JSON.stringify({type:"universal_bundle",config})]);
   return{ok:true,bundle:view(r.rows[0])};
+}
+const personalTemplateCategories=new Set(["stream","overlay","podcast","social","branding","custom"]);
+export function validatePersonalTemplateMetadata(body){
+  if(!object(body)||typeof body.name!=="string"||!body.name.trim()||body.name.length>140)return null;
+  const category=String(body.category||"custom");if(!personalTemplateCategories.has(category))return null;
+  return{name:body.name.trim().slice(0,140),category};
+}
+export async function savePersonalTemplate(req,body){
+  const a=await account(req);if(!a)return{error:"AUTHENTICATION_REQUIRED",status:401};
+  const metadata=validatePersonalTemplateMetadata(body),config=validateUniversalBundleConfig(body?.config);
+  if(!metadata||!config)return{error:"INVALID_PERSONAL_TEMPLATE",status:400};
+  const pool=getPool(),widgetRefs=await resolveWidgetReferences(pool,a.id,config.widget_refs||[]);
+  if(!widgetRefs)return{error:"BUNDLE_WIDGET_REFERENCE_INVALID",status:400};
+  config.widget_refs=widgetRefs;
+  const result=await pool.query("insert into creator_projects(account_id,kind,name,data) values($1,'design',$2,$3::jsonb) returning id,name,data,status,version,created_at,updated_at",[a.id,metadata.name,JSON.stringify({type:"universal_template",category:metadata.category,config})]);
+  return{ok:true,template:view(result.rows[0])};
+}
+export async function renamePersonalTemplate(req,id,body){
+  const a=await account(req);if(!a)return{error:"AUTHENTICATION_REQUIRED",status:401};
+  const metadata=validatePersonalTemplateMetadata({...body,category:body?.category||"custom"});
+  if(!UUID.test(String(id))||!metadata||!validVersion(body.version))return{error:"INVALID_PERSONAL_TEMPLATE",status:400};
+  const result=await getPool().query("update creator_projects set name=$3,data=jsonb_set(data,'{category}',to_jsonb($4::text),true),version=version+1,updated_at=now() where id=$1 and account_id=$2 and kind='design' and status <> 'archived' and data->>'type'='universal_template' and version=$5 returning id,name,data,status,version,created_at,updated_at",[id,a.id,metadata.name,metadata.category,body.version]);
+  if(result.rows[0])return{ok:true,template:view(result.rows[0])};
+  const exists=await getPool().query("select version from creator_projects where id=$1 and account_id=$2 and kind='design' and status <> 'archived' and data->>'type'='universal_template'",[id,a.id]);
+  return exists.rows[0]?{error:"BUNDLE_VERSION_CONFLICT",status:409}:{error:"BUNDLE_NOT_FOUND",status:404};
+}
+export async function deletePersonalTemplate(req,id,body){
+  const a=await account(req);if(!a)return{error:"AUTHENTICATION_REQUIRED",status:401};
+  if(!UUID.test(String(id))||!validVersion(body?.version))return{error:"INVALID_PERSONAL_TEMPLATE",status:400};
+  const result=await getPool().query("update creator_projects set status='archived',version=version+1,updated_at=now() where id=$1 and account_id=$2 and kind='design' and status <> 'archived' and data->>'type'='universal_template' and version=$3 returning id",[id,a.id,body.version]);
+  if(result.rowCount)return{ok:true,deleted:true};
+  const exists=await getPool().query("select id from creator_projects where id=$1 and account_id=$2 and kind='design' and status <> 'archived' and data->>'type'='universal_template'",[id,a.id]);
+  return exists.rows[0]?{error:"BUNDLE_VERSION_CONFLICT",status:409}:{error:"BUNDLE_NOT_FOUND",status:404};
 }
 export async function renameBundle(req,id,body){
   const a=await account(req);if(!a)return{error:"AUTHENTICATION_REQUIRED",status:401};

@@ -49,7 +49,7 @@ import { startInstagram, finishInstagram, instagramConfigured, getInstagramStatu
 import { startFacebook, finishFacebook, facebookConfigured, getFacebookStatus, getFacebookContent, disconnectFacebook, syncFacebook, getFacebookVisibility, setFacebookVisibility, publicFacebook } from "./src/facebook.js";
 import { discordPublicConfigured, publicDiscordCommunity } from "./src/discord-public.js";
 import { discordBotStatus } from "./src/discord-bot-status.js";
-import { builderState, saveBundle, renameBundle, deleteBundle } from "./src/universal-builder.js";
+import { builderState, saveBundle, renameBundle, deleteBundle, savePersonalTemplate, renamePersonalTemplate, deletePersonalTemplate } from "./src/universal-builder.js";
 import { listDevices, getDeviceLink, confirmDevice, revokeDevice, registerDevice, launcherHeartbeat } from "./src/launcher.js";
 import { listToolProjects, getToolProject, saveToolProject, deleteToolProject, listClips, createClip, updateClip, deleteClip, orderClips } from "./src/tool-projects.js";
 import { saveCutProjectAndClips } from "./src/cut-project-save.js";
@@ -1260,6 +1260,10 @@ async function handle(req, res) {
 
   if (url.pathname === "/api/creator/universal-builder" && method === "GET") { const result=await builderState(req); return result.error?json(res,result.status,{error:result.error}):json(res,200,result); }
   if (url.pathname === "/api/creator/universal-builder/bundles" && method === "POST") { const result=await saveBundle(req,await readJson(req)); return result.error?json(res,result.status,{error:result.error}):json(res,201,result); }
+  if (url.pathname === "/api/creator/universal-builder/templates" && method === "POST") { const result=await savePersonalTemplate(req,await readJson(req)); return result.error?json(res,result.status,{error:result.error}):json(res,201,result); }
+  const personalTemplate=url.pathname.match(/^\/api\/creator\/universal-builder\/templates\/([^/]+)$/);
+  if(personalTemplate&&method==="PATCH"){const result=await renamePersonalTemplate(req,decodeURIComponent(personalTemplate[1]),await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
+  if(personalTemplate&&method==="DELETE"){const result=await deletePersonalTemplate(req,decodeURIComponent(personalTemplate[1]),await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   const builderBundle= url.pathname.match(/^\/api\/creator\/universal-builder\/bundles\/([^/]+)$/);
   if(builderBundle&&method==="PUT"){const result=await saveBundle(req,await readJson(req),decodeURIComponent(builderBundle[1]));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(builderBundle&&method==="PATCH"){const result=await renameBundle(req,decodeURIComponent(builderBundle[1]),await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}

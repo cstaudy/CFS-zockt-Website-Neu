@@ -145,3 +145,53 @@ html.cfs-r67-offline,html.cfs-r67-offline body {margin:0;width:100%;height:100%;
 @media(max-width:620px){.ub2-create-tools{grid-template-columns:1fr}.ub2-layer-style .ub65-2col{grid-template-columns:1fr 1fr}}
 .ub-stage.cfs-r67-stage.cfs-r69-layout .ub2-image-layer>div,.ub-stage.cfs-r67-stage.cfs-r69-layout .ub2-image-layer>strong{display:none!important}
 .ub-stage.cfs-r67-stage.cfs-r69-layout .ub2-empty-hint{position:absolute;inset:0;display:grid;place-items:center;color:#8da7bd;font-size:clamp(14px,2cqw,26px);pointer-events:none}
+
+/* Builder 2.0: twelve additional, structurally distinct editable compositions. */
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="gaming-esports"] .ub-stage-item{border-radius:3px;border-left:5px solid var(--accent);background:linear-gradient(100deg,#11151cef,#0a0c12b8);box-shadow:0 6px 22px #0006}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="gaming-esports"] .ub-stage-item[data-r69-role="esports-kicker"]{background:transparent;border:0;box-shadow:none;padding:0;letter-spacing:.18em}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="gaming-esports"] .ub-stage-item[data-r69-role="esports-match"]{border-left-width:8px;clip-path:polygon(0 0,95% 0,100% 50%,95% 100%,0 100%)}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="gaming-esports"] .ub-stage-item[data-r69-role="esports-team"]{border:0;border-top:2px solid var(--accent);border-radius:0;background:#080b10b8}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="gaming-esports"] .ub-stage-item[data-r69-role="esports-footer"]{border:0;border-bottom:1px solid var(--accent);border-radius:0;background:#090c12d9}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="minimal-overlay"] .ub-stage-item{border:0;border-radius:0;background:linear-gradient(90deg,#06111bd9,#06111b55);box-shadow:none;padding:8px 18px}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="minimal-overlay"] .ub-stage-item[data-r69-role="minimal-identity"]{border-left:1px solid var(--accent);letter-spacing:.12em}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="minimal-overlay"] .ub-stage-item[data-r69-role="minimal-lower"]{border-left:3px solid var(--accent);border-radius:0 8px 8px 0}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="cozy-lifestyle"] .ub-stage-item{border:1px solid color-mix(in srgb,var(--accent) 48%,#fff);border-radius:22px;background:#1a1412cf;box-shadow:0 12px 30px #0003}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="cozy-lifestyle"] .ub-stage-item[data-r69-role="cozy-eyebrow"]{border:0;border-bottom:1px solid var(--accent);border-radius:0;background:transparent;box-shadow:none;letter-spacing:.17em}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="cozy-lifestyle"] .ub-stage-item[data-r69-role="cozy-headline"]{border-radius:22px 22px 22px 4px;background:linear-gradient(125deg,#211813ef,#35221cbb)}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="cozy-lifestyle"] .ub-stage-item[data-r69-role="cozy-note"]{border:0;border-left:4px solid var(--accent);border-radius:0 18px 18px 0}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="retro-pixel"] .ub-stage-item{border:3px solid var(--accent);border-radius:0;background:#141109ef;box-shadow:4px 4px 0 #0009;padding:12px 18px}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="retro-pixel"] .ub-stage-item[data-r69-role="pixel-title"]{border-width:5px;border-style:double;letter-spacing:.08em}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="retro-pixel"] .ub-stage-item[data-r69-role="pixel-score"]{border-right:12px solid var(--accent)}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="retro-pixel"] .ub-stage-item[data-r69-role="pixel-status"]{border-left:12px solid var(--accent)}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="elegant-premium"] .ub-stage-item{border:0;border-radius:0;background:transparent;box-shadow:none;text-align:center;justify-content:center}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="elegant-premium"] .ub-stage-item[data-r69-role="premium-edition"]{border-bottom:1px solid color-mix(in srgb,var(--accent) 65%,transparent);letter-spacing:.2em}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="elegant-premium"] .ub-stage-item[data-r69-role="premium-title"]{border-top:1px solid var(--accent);border-bottom:1px solid var(--accent);background:#12120fb3;padding:24px}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="elegant-premium"] .ub-stage-item[data-r69-role="premium-footer"]{border-bottom:1px solid color-mix(in srgb,var(--accent) 55%,transparent);letter-spacing:.12em}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="futuristic-command"] .ub-stage-item{border:1px solid var(--accent);border-radius:2px;background:linear-gradient(120deg,#06191cef,#062329a6);box-shadow:inset 0 0 20px #37e0d020}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="futuristic-command"] .ub-stage-item[data-r69-role="command-status"]{clip-path:polygon(0 0,100% 0,92% 100%,0 100%)}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="futuristic-command"] .ub-stage-item[data-r69-role="command-title"]{border-left:6px solid var(--accent);border-radius:0;background:#07191db8}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="futuristic-command"] .ub-stage-item[data-r69-role="command-ticker"]{border-right:5px solid var(--accent);border-left:0;border-radius:0;background:#061517ef;text-align:right}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="podcast-multicam"] .ub-stage-item[data-r69-role="podcast-header"]{border:0;border-bottom:2px solid var(--accent);border-radius:0;background:#17110fd9}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="podcast-multicam"] .ub-stage-item[data-r69-role="camera"]{border:3px solid var(--accent);border-radius:12px;background:#080d12b8;box-shadow:inset 0 0 0 1px #fff3,0 8px 24px #0006}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="podcast-multicam"] .ub-stage-item[data-r69-role="podcast-name"]{border:0;border-top:2px solid var(--accent);border-radius:0;background:#120d0bef;text-align:center;justify-content:center}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="just-chatting"] .ub-stage-item[data-r69-role="camera"]{border:3px solid var(--accent);border-radius:24px;background:#10121c44;box-shadow:0 14px 36px #0005}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="just-chatting"] .ub-stage-item[data-r69-role="chat-topic"]{border:0;border-bottom:2px solid var(--accent);border-radius:0;background:#141421ef}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="just-chatting"] .ub-stage-item[data-r69-role="chat-community"]{border-left:4px solid var(--accent);border-radius:4px 16px 16px 4px;background:#181525d9}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="just-chatting"] .ub-stage-item[data-r69-role="chat-footer"]{border:0;border-top:1px solid var(--accent);border-radius:0;background:#11111ab8}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="youtube-channel-banner"] .ub-stage-item{border-radius:4px;background:linear-gradient(105deg,#071521ef,#0715218a);box-shadow:none}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="youtube-channel-banner"] .ub-stage-item[data-r69-role="youtube-kicker"]{border:0;border-bottom:1px solid var(--accent);letter-spacing:.15em}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="youtube-channel-banner"] .ub-stage-item[data-r69-role="youtube-name"]{border:0;border-left:8px solid var(--accent);border-radius:0;padding-left:28px}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="youtube-channel-banner"] .ub-stage-item[data-r69-role="youtube-badge"]{border:1px solid var(--accent);border-radius:50%;background:#081723ef;justify-content:center;text-align:center}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="twitch-channel-banner"] .ub-stage-item{border-radius:8px;background:#100e1ad9}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="twitch-channel-banner"] .ub-stage-item[data-r69-role="twitch-live-label"]{border:0;border-left:4px solid var(--accent);letter-spacing:.14em}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="twitch-channel-banner"] .ub-stage-item[data-r69-role="twitch-channel-name"]{border:0;border-bottom:3px solid var(--accent);border-radius:0;background:linear-gradient(90deg,#100e1af2,#100e1a88)}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="twitch-channel-banner"] .ub-stage-item[data-r69-role="twitch-schedule"]{border:1px solid var(--accent);border-radius:14px 2px 14px 2px;justify-content:center;text-align:center}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="video-thumbnail"] .ub-stage-item{border:0;border-radius:5px;background:#090d14cf;box-shadow:none}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="video-thumbnail"] .ub-stage-item[data-r69-role="thumbnail-tag"]{border:2px solid var(--accent);border-radius:3px;background:#12130fef;justify-content:center}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="video-thumbnail"] .ub-stage-item[data-r69-role="thumbnail-headline"]{border-left:10px solid var(--accent);border-radius:0 12px 12px 0;background:linear-gradient(90deg,#080b10f2,#080b1066)}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="video-thumbnail"] .ub-stage-item[data-r69-role="thumbnail-headline"]>div>strong{font-size:clamp(34px,5cqw,84px);font-weight:900;line-height:1.04;letter-spacing:-.04em}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="video-thumbnail"] .ub-stage-item[data-r69-role="thumbnail-episode"]{border-top:1px solid var(--accent);border-radius:0;background:#090d14c9}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="social-announcement"] .ub-stage-item{border:1px solid color-mix(in srgb,var(--accent) 52%,transparent);border-radius:18px;background:#21150dd9}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="social-announcement"] .ub-stage-item[data-r69-role="announcement-kicker"]{border:0;border-bottom:2px solid var(--accent);border-radius:0;background:transparent;letter-spacing:.12em}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="social-announcement"] .ub-stage-item[data-r69-role="announcement-title"]{border:0;border-left:7px solid var(--accent);border-radius:0 20px 20px 0;background:linear-gradient(110deg,#2b1a10ef,#21150d99)}
+.ub-stage.cfs-r67-stage.cfs-r69-layout[data-template="social-announcement"] .ub-stage-item[data-r69-role="announcement-date"]{border:0;border-top:2px solid var(--accent);border-radius:0;background:#1a120def}
