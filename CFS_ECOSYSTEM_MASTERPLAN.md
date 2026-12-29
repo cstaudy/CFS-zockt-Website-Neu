@@ -1184,13 +1184,20 @@ Der Handlungsspielraum umfasst Entwicklung, gezielte Tests, Dokumentation, isoli
 | Kennung | Aufgabe | Status | Nachweis / Grenze |
 |---|---|---|---|
 | WEB-UB2-PT-01 | Kontogebundene Universal-Builder-Vorlagen praktisch prüfen | Lokal geprüft; CI bestanden | Commit `cf1f68457b0fb2c0600049a4fc2f973effa041ae` in Draft PR #201. Isolierter PG18-Lauf: Speichern, erneutes Laden, Fremdkontozugriff abgewiesen, Versionskonflikt, Archivierung und Listenfilter bestanden. Browsermatrix 58 Seiten × 4 Viewports bestanden. Keine Production-Abnahme. |
-| ECO-DOC-01 | Dauerauftrag und Fortschrittsregel im Ecosystem-Masterplan verankern | In Arbeit | Diese Ergänzung; wird über Draft PR #202 versioniert. |
+| ECO-DOC-01 | Dauerauftrag und Fortschrittsregel im Ecosystem-Masterplan verankern | Implementiert | Commit `9bd3b64`; Draft PR #202. |
+| ECO-IDENTITY-01 | CFScord-Anmeldungsgrenze und sichere Übergabeform prüfen | Lokal geprüft | Read-only Prüfung von CFScord `develop/phase-7-production` bei `bdcdda5e3818cfc9378f289e4375198a13a4f6e4`; Details in §37.3. Kein Repositoryinhalt geändert. |
 
 ### 37.2 Unmittelbare Fortsetzung
 
 1. PR #202 mit dieser Regel und dem verifizierten Teststand aktualisieren; Draft beibehalten.
 2. PR #201 für den nachgewiesenen PG18-Vorlagenablauf aktualisieren; Draft beibehalten.
-3. Danach den nächsten konfliktfreien Teil aus dem Ecosystem-Kern vorbereiten: API-Vertragsentwurf in einen ausführbaren lokalen Vertragstest mit synthetischen Konten überführen. Keine gemeinsamen Anmeldedaten, Session-Secrets, Production-Endpunkte oder öffentlichen Dienste einführen.
+3. Als nächstes den Identitätsvertrag mit synthetischen Konten präzisieren: einen kurzlebigen einmaligen Authorization-Code mit PKCE und produktgebundener Audience prüfen. Keine gemeinsamen Anmeldedaten, Session-Secrets, Production-Endpunkte oder öffentlichen Dienste einführen.
 4. Technische Arbeiten zu Provider- und Produktintegrationen weiterführen, wenn die notwendige Autorisierung fehlt: Adapter, Validierung, Fehlerzustände und synthetische Tests können fortgesetzt werden; echte Providerverbindungen bleiben als „Betreiberfreigabe erforderlich“ markiert.
 
 Keine bestehenden Checkout-Änderungen werden durch diese Ergänzung überschrieben oder bereinigt.
+
+### 37.3 CFScord-Identitätsgrenze – read-only Befund
+
+Die Quelle `CFScord/lib/auth.ts` bei Commit `bdcdda5e3818cfc9378f289e4375198a13a4f6e4` setzt ein eigenes `cfscord_session`-Cookie. Das Cookie ist ein HS256-signiertes JWT mit `sub` und `jti`; jede Sitzung wird zusätzlich in der CFScord-Datenbank gegen Ablauf und Widerruf geprüft. Das Signing-Secret wird aus dem CFScord-Prozess gelesen. Damit ist das Weiterreichen oder serverseitige Wiederverwenden des CFScord-Cookies beziehungsweise Secrets keine geeignete Produktintegration.
+
+Nächster Vertragsschritt: getrennten, kurzlebigen, einmal verwendbaren Code-Austausch mit PKCE und exakter Produkt-Audience spezifizieren; der Zielservice erzeugt anschließend seine eigene lokale Sitzung. Kontoverknüpfung benötigt bestätigte Benutzerzustimmung; gleiche E-Mail-Adressen genügen nicht. Das ist zunächst ein lokaler Vertragstest mit synthetischen Konten, keine livefähige SSO-Implementierung. Die sechs lokalen CFScord-Dateien bleiben unverändert.
