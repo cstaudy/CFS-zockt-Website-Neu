@@ -1188,7 +1188,7 @@ Der Handlungsspielraum umfasst Entwicklung, gezielte Tests, Dokumentation, isoli
 | ECO-IDENTITY-01 | CFScord-Anmeldungsgrenze und sichere Übergabeform prüfen | Lokal geprüft | Read-only Prüfung von CFScord `develop/phase-7-production` bei `bdcdda5e3818cfc9378f289e4375198a13a4f6e4`; Details in §37.3. Kein Repositoryinhalt geändert. |
 | ECO-IDENTITY-02 | Produktgebundene Grant-Form und Grenzen synthetisch prüfen | Lokal geprüft | Vier Node-Tests bestanden. Schema prüft Claim-Form und höchstens fünf Minuten; Signatur, Code-Austausch, Consent und API sind nicht implementiert. |
 | ECO-AI-LOCAL-01 | Vorhandene lokale CFS-AI-Planung und SVG-Vorschau starten | Lokal geprüft | `py -B -m cfs_ai website-plan --query "Navigation und Seitenstruktur"` meldete `model_used:false`, `actions_executed:false` und eine auf Website-Revision `0af06f4` gepinnte PR-#197-Quelle. Deterministische SVG-Vorschau mit lokalem CLI-Aufruf ausgegeben; kein Cloudmodell oder Remote-Asset verwendet. |
-| ECO-COMPUTE-LOCAL-01 | CFS-Compute-Loopback-API und vorhandenen Node-Adapter prüfen | Lokal geprüft | `test_api.py`: 4 bestanden; `cfs-ai-compute.test.cjs` und `cfs-ai-real-api.test.cjs`: 2 bestanden. Synthetischer Token, lokaler Python-Server, Status-/Ressourcenadapter und Ablehnung eines falschen Tokens. Keine Modellinferenz, Windows-GUI- oder GPU-Abnahme. |
+| ECO-COMPUTE-LOCAL-01 | CFS-Compute-Loopback-API und vorhandenen Node-Adapter prüfen | Lokale Validierung bestanden | Auf Commit `519e515fd3b4a42bf77108c5bfe50015ef42548f`: `VALIDATE-LOCAL.py --node` bestand Compile, Python-Tests, CLI-Version und Node-Integration. Zusätzlich API-Test: 4 Python- und 2 gezielte Node-Tests bestanden. Keine Modellinferenz, Windows-GUI- oder GPU-Abnahme. |
 | ECO-AI-WEB-PR-01 | CFS-AI-Website-Intelligence-PR mit Production vergleichen | Blockiert – selektive Portierung nötig | PR #197 diverged: 51 Commits voraus / 532 zurück. Historische Quelle bleibt Referenz; kein Rebase oder Merge. |
 
 ### 37.2 Unmittelbare Fortsetzung
@@ -1211,7 +1211,7 @@ Der ergänzende Claim-Formvertrag liegt in [docs/ecosystem/contracts/identity-gr
 
 ### 37.4 CFS-Compute-API – lokaler Laufzeitbefund
 
-Auf dem sauberen CFS-Compute-Checkout `519e515fd3b4a42bf77108c5bfe50015ef42548f` bestanden die vier API-Unittests und zwei vorhandenen Node-Integrationstests (`integration/cfs-ai-compute.test.cjs`, `integration/cfs-ai-real-api.test.cjs`). Der echte Python-API-Prozess blieb loopback-gebunden; der Test verwendete einen synthetischen Token und prüfte Status/Ressourcen, Adapterantwort und falschen Token. Chat/Inferenz wurde nicht aktiviert. Damit sind weder ein CFS-AI-End-to-End-Fluss noch Modellinferenz, Windows-GUI, GPU-Beschleunigung oder Produktivbetrieb bestätigt.
+Auf dem sauberen CFS-Compute-Checkout `519e515fd3b4a42bf77108c5bfe50015ef42548f` bestand `py -B VALIDATE-LOCAL.py --node`: Compile, kompletter Python-Testlauf, CLI-Version und Node-Integration; Exitcode 0. Gezielt bestanden außerdem die vier API-Unittests und zwei vorhandenen Node-Integrationstests (`integration/cfs-ai-compute.test.cjs`, `integration/cfs-ai-real-api.test.cjs`). Der echte Python-API-Prozess blieb loopback-gebunden; Tests nutzten synthetische Tokens und prüften Status/Ressourcen, Adapterantwort und Zurückweisung eines falschen Tokens. Chat/Inferenz wurde nicht aktiviert. Damit sind weder ein CFS-AI-End-to-End-Fluss noch Modellinferenz, Windows-GUI, GPU-Beschleunigung oder Produktivbetrieb bestätigt.
 
 ### 37.5 Website-Intelligence-Branch – selektive Übernahme statt Rebase
 
