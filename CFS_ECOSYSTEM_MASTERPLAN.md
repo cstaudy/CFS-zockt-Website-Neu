@@ -1170,3 +1170,27 @@ Dieser Statusanhang ergänzt die vorstehenden Anforderungen. Er ersetzt keine sp
 ## 36.5 Verknüpfte Fachpläne
 
 Der commitfixierte Index der Website-, CFScord-, CFS-AI-, CFS-Compute-, Launcher- und Designbibliothek-Fachpläne liegt in [docs/ecosystem/SOURCE_PLAN_INDEX.md](docs/ecosystem/SOURCE_PLAN_INDEX.md).
+
+## 37. Verbindlicher kontinuierlicher Umsetzungsauftrag – 29.12.2026
+
+Der ergänzende Dauerauftrag gilt für die Umsetzung dieses Masterplans. Nach jedem abgeschlossenen Paket wird die nächste unabhängige Aufgabe begonnen, ohne auf einen neuen Einzelauftrag zu warten. Laufende CI und andere unabhängige Prüfungen blockieren keine nicht-konkurrierende Arbeit. Änderungen an denselben Dateien oder Branches bleiben sequenziell.
+
+Für jede Aufgabe wird der tatsächliche Reifegrad gemäß Abschnitt 31 eingetragen. Dateien oder grüne CI allein gelten nicht als praktische Abnahme; Abschnitt 32 bleibt die Definition für „fertig“. Bei Blockaden werden mögliche Vorarbeiten erledigt, der konkrete Grund und erforderliche externe Schritt festgehalten und anschließend eine unabhängige Aufgabe fortgesetzt.
+
+Der Handlungsspielraum umfasst Entwicklung, gezielte Tests, Dokumentation, isolierte lokale Datenbanken, Entwicklungsbranches, Commits, Pushes und Draft-PRs. Er erweitert keine bestehenden Grenzen für Production-Migrationen oder -Deployments, Providerautorisierungen, Kosten, Datenlöschungen, öffentliche Freigaben, Beta oder Live-Zahlungen. Bereits gültige Einzelfreigaben bleiben gültig.
+
+### 37.1 Fortschritt seit dem Ausgangsstand
+
+| Kennung | Aufgabe | Status | Nachweis / Grenze |
+|---|---|---|---|
+| WEB-UB2-PT-01 | Kontogebundene Universal-Builder-Vorlagen praktisch prüfen | Lokal geprüft; CI bestanden | Commit `cf1f68457b0fb2c0600049a4fc2f973effa041ae` in Draft PR #201. Isolierter PG18-Lauf: Speichern, erneutes Laden, Fremdkontozugriff abgewiesen, Versionskonflikt, Archivierung und Listenfilter bestanden. Browsermatrix 58 Seiten × 4 Viewports bestanden. Keine Production-Abnahme. |
+| ECO-DOC-01 | Dauerauftrag und Fortschrittsregel im Ecosystem-Masterplan verankern | In Arbeit | Diese Ergänzung; wird über Draft PR #202 versioniert. |
+
+### 37.2 Unmittelbare Fortsetzung
+
+1. PR #202 mit dieser Regel und dem verifizierten Teststand aktualisieren; Draft beibehalten.
+2. PR #201 für den nachgewiesenen PG18-Vorlagenablauf aktualisieren; Draft beibehalten.
+3. Danach den nächsten konfliktfreien Teil aus dem Ecosystem-Kern vorbereiten: API-Vertragsentwurf in einen ausführbaren lokalen Vertragstest mit synthetischen Konten überführen. Keine gemeinsamen Anmeldedaten, Session-Secrets, Production-Endpunkte oder öffentlichen Dienste einführen.
+4. Technische Arbeiten zu Provider- und Produktintegrationen weiterführen, wenn die notwendige Autorisierung fehlt: Adapter, Validierung, Fehlerzustände und synthetische Tests können fortgesetzt werden; echte Providerverbindungen bleiben als „Betreiberfreigabe erforderlich“ markiert.
+
+Keine bestehenden Checkout-Änderungen werden durch diese Ergänzung überschrieben oder bereinigt.
