@@ -1187,13 +1187,16 @@ Der Handlungsspielraum umfasst Entwicklung, gezielte Tests, Dokumentation, isoli
 | ECO-DOC-01 | Dauerauftrag und Fortschrittsregel im Ecosystem-Masterplan verankern | Implementiert | Commit `9bd3b64`; Draft PR #202. |
 | ECO-IDENTITY-01 | CFScord-Anmeldungsgrenze und sichere Übergabeform prüfen | Lokal geprüft | Read-only Prüfung von CFScord `develop/phase-7-production` bei `bdcdda5e3818cfc9378f289e4375198a13a4f6e4`; Details in §37.3. Kein Repositoryinhalt geändert. |
 | ECO-IDENTITY-02 | Produktgebundene Grant-Form und Grenzen synthetisch prüfen | Lokal geprüft | Vier Node-Tests bestanden. Schema prüft Claim-Form und höchstens fünf Minuten; Signatur, Code-Austausch, Consent und API sind nicht implementiert. |
+| ECO-AI-LOCAL-01 | Vorhandene lokale CFS-AI-Planung und SVG-Vorschau starten | Lokal geprüft | `py -B -m cfs_ai website-plan --query "Navigation und Seitenstruktur"` meldete `model_used:false`, `actions_executed:false` und eine auf Website-Revision `0af06f4` gepinnte PR-#197-Quelle. Deterministische SVG-Vorschau mit lokalem CLI-Aufruf ausgegeben; kein Cloudmodell oder Remote-Asset verwendet. |
+| ECO-COMPUTE-LOCAL-01 | CFS-Compute-Loopback-API und vorhandenen Node-Adapter prüfen | Lokal geprüft | `test_api.py`: 4 bestanden; `cfs-ai-compute.test.cjs` und `cfs-ai-real-api.test.cjs`: 2 bestanden. Synthetischer Token, lokaler Python-Server, Status-/Ressourcenadapter und Ablehnung eines falschen Tokens. Keine Modellinferenz, Windows-GUI- oder GPU-Abnahme. |
 
 ### 37.2 Unmittelbare Fortsetzung
 
 1. PR #202 mit dieser Regel und dem verifizierten Teststand aktualisieren; Draft beibehalten.
 2. PR #201 für den nachgewiesenen PG18-Vorlagenablauf aktualisieren; Draft beibehalten.
-3. Als nächstes den einmaligen Authorization-Code-Austausch mit PKCE als isolierten Prototyp gegen den Vertragsentwurf prüfen; Tests müssen falsche Audience/Redirect, fehlenden oder falschen Verifier, Ablauf und Replay ablehnen. Noch keine gemeinsame produktive Anmeldung und keine Provider- oder Production-Endpunkte.
-4. Technische Arbeiten zu Provider- und Produktintegrationen weiterführen, wenn die notwendige Autorisierung fehlt: Adapter, Validierung, Fehlerzustände und synthetische Tests können fortgesetzt werden; echte Providerverbindungen bleiben als „Betreiberfreigabe erforderlich“ markiert.
+3. Als nächstes die aktuelle Website-Revision gegen die von CFS AI genutzte, auf PR #197 gepinnte Wissensquelle vergleichen. Erst danach eine Quelle aktualisieren; keine automatische Übernahme von Vorschlägen.
+4. Die Website-/CFS-AI-Adapter an die tatsächlich getestete CFS-Compute-API angleichen und den Ablauf nur lokal mit Loopback, synthetischem Token und ausgeschaltetem Chat prüfen. Keine Hardwarebeschleunigung oder Modellinferenz behaupten, sofern sie nicht tatsächlich nachgewiesen wird.
+5. Technische Arbeiten zu Provider- und Produktintegrationen weiterführen, wenn die notwendige Autorisierung fehlt: Adapter, Validierung, Fehlerzustände und synthetische Tests können fortgesetzt werden; echte Providerverbindungen bleiben als „Betreiberfreigabe erforderlich“ markiert.
 
 Keine bestehenden Checkout-Änderungen werden durch diese Ergänzung überschrieben oder bereinigt.
 
@@ -1204,3 +1207,7 @@ Die Quelle `CFScord/lib/auth.ts` bei Commit `bdcdda5e3818cfc9378f289e4375198a13a
 Nächster Vertragsschritt: getrennten, kurzlebigen, einmal verwendbaren Code-Austausch mit PKCE und exakter Produkt-Audience spezifizieren; der Zielservice erzeugt anschließend seine eigene lokale Sitzung. Kontoverknüpfung benötigt bestätigte Benutzerzustimmung; gleiche E-Mail-Adressen genügen nicht. Das ist zunächst ein lokaler Vertragstest mit synthetischen Konten, keine livefähige SSO-Implementierung. Die sechs lokalen CFScord-Dateien bleiben unverändert.
 
 Der ergänzende Claim-Formvertrag liegt in [docs/ecosystem/contracts/identity-grant-v0.1.schema.json](docs/ecosystem/contracts/identity-grant-v0.1.schema.json). Vier lokale Tests bestanden mit `node --test docs/ecosystem/contracts/test-identity-grant-contract.mjs`. Sie prüfen ausschließlich Form, Produktbindung und Zeitgrenzen; kryptografische Signatur, Authorization-Code-Austausch, Einwilligung und produktübergreifende Laufzeit sind damit nicht abgenommen.
+
+### 37.4 CFS-Compute-API – lokaler Laufzeitbefund
+
+Auf dem sauberen CFS-Compute-Checkout `519e515fd3b4a42bf77108c5bfe50015ef42548f` bestanden die vier API-Unittests und zwei vorhandenen Node-Integrationstests (`integration/cfs-ai-compute.test.cjs`, `integration/cfs-ai-real-api.test.cjs`). Der echte Python-API-Prozess blieb loopback-gebunden; der Test verwendete einen synthetischen Token und prüfte Status/Ressourcen, Adapterantwort und falschen Token. Chat/Inferenz wurde nicht aktiviert. Damit sind weder ein CFS-AI-End-to-End-Fluss noch Modellinferenz, Windows-GUI, GPU-Beschleunigung oder Produktivbetrieb bestätigt.
