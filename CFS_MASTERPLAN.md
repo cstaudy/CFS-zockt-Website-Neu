@@ -409,3 +409,8 @@ Reifegrad 0–4 bleibt nach bestehender Definition. Der lokale authentifizierte 
 - Lokale Browserprüfung mit einer frischen, nicht authentifizierten Chromium-Sitzung: Admin-Zugriff blieb auf Login beschränkt, Manifest und Worker wurden ausgeliefert, Viewport 390px ohne horizontale Überbreite, Offline-Navigation zeigte nur den neutralen Hinweis. Vertrags-, Admin-Readiness- und Assetprüfungen bestanden.
 - Der PWA-Folgebranch ist noch nicht gemergt oder bereitgestellt. Vollständige mobil-authentifizierte Verwaltungsabläufe und Installation auf einem realen Smartphone sind noch nicht abgenommen. Keine Admin-Anmeldung, Secret-Rotation, Providerautorisierung, Datenbankmigration, Einladung, Zahlung oder Produktionskonfigurationsänderung erfolgte in diesem Folgebranch.
 - Folgebranch: `feat/mobile-admin-pwa-20261229`, latest code commit `d8f039ebae98db36c59f94b12031f8a1ee3aa3ce`. Die Website-CI (1032), Secret Scan (139) und Media Storage Integration (117) sind erfolgreich abgeschlossen. Der erste Website-CI-Versuch schlug ausschließlich wegen eines nicht portablen Node-/Pfadstarts im neuen Browsercheck fehl; der Test wurde auf `fileURLToPath` und PATH-Auflösung umgestellt und besteht jetzt lokal sowie in CI. PR #198 bleibt Draft, bis angemeldete mobile CRUD-Abläufe und ein reales Smartphone abgenommen sind. Rücknahme vor Merge: Branchänderungen verwerfen; der Production-Merge-Commit bleibt davon unberührt.
+
+---
+
+> Ecosystem-Hauptplan: [CFS_ECOSYSTEM_MASTERPLAN.md](CFS_ECOSYSTEM_MASTERPLAN.md).
+> Die historische Fassung dieses Website-Fachplans vom 29.12.2026 liegt bytegetreu in [docs/archives/CFS_MASTERPLAN_WEBSITE_2026-12-29.md](docs/archives/CFS_MASTERPLAN_WEBSITE_2026-12-29.md).
