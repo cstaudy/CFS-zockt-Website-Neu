@@ -1136,7 +1136,7 @@ Dieser Statusanhang ergänzt die vorstehenden Anforderungen. Er ersetzt keine sp
 | Website – PR #200 | Offener Draft „Universal Builder 2 freeform creator core“, Head `f78d8622d738ee7f75d9309c1631dd30b947ca5a`. | Abhängigkeit vor #201; Merge weiterhin ausstehend. |
 | Website – PR #195 | Offener Draft „Integrate CFS design library into creator tools“. | Vor #200/#201 einzuordnen. Kein Merge oder Deployment aus diesem Dokument. |
 | Website – PR #199 | Offener Draft für den öffentlichen YouTube-Fallback. | Datenschutz, explizite öffentliche Freigabe und Kanalzuordnung bleiben Abnahmekriterien. |
-| Website – PR #197 | Offener Draft für CFS-AI-Website-Intelligence. | Branch basiert auf einem historischen `main`-Stand; zuerst gegen den aktuellen Zielbranch prüfen. |
+| Website – PR #197 | Offener Draft für CFS-AI-Website-Intelligence, Head `0af06f446dc53ce1c423aae5fe5bb19875b4e7bc`. | Vergleich mit Production `e90b51a341e9b74ee2acafe86d9ea77586d84e1c`: diverged, 51 Commits voraus und 532 zurück. Nicht pauschal umbasieren oder mergen; erforderliche Dateien selektiv neu bewerten. |
 | Website – PR #189 / #194 | Offene Drafts: PayPal-Migration 048 und Website-Studio-Migration 049. | Getrennte Migrationen; keine Production-Ausführung. Schema, Backup, Rechte, Rollback und CI erneut nur bei konkretem technischem Anlass aktualisieren. |
 | CFScord | Repository `cstaudy/CFScord`, Branch `develop/phase-7-production`, Commit `bdcdda5e3818`; sechs lokale Änderungen. PR #3 offen, Phase 8.10.2. | README dokumentiert fehlende vollständige HTTP-/Geräteabnahme, unsignierte lokale Testartefakte sowie noch nicht freigegebene Update-Endpunkte. Uncommittete Dateien bleiben erhalten. |
 | CFS AI | Repository `cstaudy/CFS-AI`, Branch `research/r82-compute-bridge`, Commit `97889afd7805`; 45 lokale Änderungen. | README beschreibt modellfreie Website-Planung und SVG-Vorschauen. Die lokale Service- und Forschungsarbeit ist getrennt von Website-PR #197. Änderungen bleiben erhalten; kein Cloud-KI-Aufruf. |
@@ -1189,6 +1189,7 @@ Der Handlungsspielraum umfasst Entwicklung, gezielte Tests, Dokumentation, isoli
 | ECO-IDENTITY-02 | Produktgebundene Grant-Form und Grenzen synthetisch prüfen | Lokal geprüft | Vier Node-Tests bestanden. Schema prüft Claim-Form und höchstens fünf Minuten; Signatur, Code-Austausch, Consent und API sind nicht implementiert. |
 | ECO-AI-LOCAL-01 | Vorhandene lokale CFS-AI-Planung und SVG-Vorschau starten | Lokal geprüft | `py -B -m cfs_ai website-plan --query "Navigation und Seitenstruktur"` meldete `model_used:false`, `actions_executed:false` und eine auf Website-Revision `0af06f4` gepinnte PR-#197-Quelle. Deterministische SVG-Vorschau mit lokalem CLI-Aufruf ausgegeben; kein Cloudmodell oder Remote-Asset verwendet. |
 | ECO-COMPUTE-LOCAL-01 | CFS-Compute-Loopback-API und vorhandenen Node-Adapter prüfen | Lokal geprüft | `test_api.py`: 4 bestanden; `cfs-ai-compute.test.cjs` und `cfs-ai-real-api.test.cjs`: 2 bestanden. Synthetischer Token, lokaler Python-Server, Status-/Ressourcenadapter und Ablehnung eines falschen Tokens. Keine Modellinferenz, Windows-GUI- oder GPU-Abnahme. |
+| ECO-AI-WEB-PR-01 | CFS-AI-Website-Intelligence-PR mit Production vergleichen | Blockiert – selektive Portierung nötig | PR #197 diverged: 51 Commits voraus / 532 zurück. Historische Quelle bleibt Referenz; kein Rebase oder Merge. |
 
 ### 37.2 Unmittelbare Fortsetzung
 
@@ -1211,3 +1212,7 @@ Der ergänzende Claim-Formvertrag liegt in [docs/ecosystem/contracts/identity-gr
 ### 37.4 CFS-Compute-API – lokaler Laufzeitbefund
 
 Auf dem sauberen CFS-Compute-Checkout `519e515fd3b4a42bf77108c5bfe50015ef42548f` bestanden die vier API-Unittests und zwei vorhandenen Node-Integrationstests (`integration/cfs-ai-compute.test.cjs`, `integration/cfs-ai-real-api.test.cjs`). Der echte Python-API-Prozess blieb loopback-gebunden; der Test verwendete einen synthetischen Token und prüfte Status/Ressourcen, Adapterantwort und falschen Token. Chat/Inferenz wurde nicht aktiviert. Damit sind weder ein CFS-AI-End-to-End-Fluss noch Modellinferenz, Windows-GUI, GPU-Beschleunigung oder Produktivbetrieb bestätigt.
+
+### 37.5 Website-Intelligence-Branch – selektive Übernahme statt Rebase
+
+GitHub-Commitvergleich PR #197 Head `0af06f446dc53ce1c423aae5fe5bb19875b4e7bc` mit Production `e90b51a341e9b74ee2acafe86d9ea77586d84e1c` ergab `diverged`, `ahead_by=51`, `behind_by=532`. Wegen dieser Abweichung bleibt PR #197 unverändert. Spätere Übernahme beginnt mit Review einzelner relevanter Dateien und aktueller Regressionstests auf einem separaten, aktuellen Branch.
