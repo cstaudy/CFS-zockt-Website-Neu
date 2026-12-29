@@ -1186,12 +1186,13 @@ Der Handlungsspielraum umfasst Entwicklung, gezielte Tests, Dokumentation, isoli
 | WEB-UB2-PT-01 | Kontogebundene Universal-Builder-Vorlagen praktisch prüfen | CI bestanden; Integrationsgeprüft | Commit `cf1f68457b0fb2c0600049a4fc2f973effa041ae` in Draft PR #201. Isolierter PG18-Lauf: Speichern, erneutes Laden, Fremdkontozugriff abgewiesen, Versionskonflikt, Archivierung und Listenfilter bestanden. Browsermatrix 58 Seiten × 4 Viewports bestanden. Keine Production-Abnahme. |
 | ECO-DOC-01 | Dauerauftrag und Fortschrittsregel im Ecosystem-Masterplan verankern | Implementiert | Commit `9bd3b64`; Draft PR #202. |
 | ECO-IDENTITY-01 | CFScord-Anmeldungsgrenze und sichere Übergabeform prüfen | Lokal geprüft | Read-only Prüfung von CFScord `develop/phase-7-production` bei `bdcdda5e3818cfc9378f289e4375198a13a4f6e4`; Details in §37.3. Kein Repositoryinhalt geändert. |
+| ECO-IDENTITY-02 | Produktgebundene Grant-Form und Grenzen synthetisch prüfen | Lokal geprüft | Vier Node-Tests bestanden. Schema prüft Claim-Form und höchstens fünf Minuten; Signatur, Code-Austausch, Consent und API sind nicht implementiert. |
 
 ### 37.2 Unmittelbare Fortsetzung
 
 1. PR #202 mit dieser Regel und dem verifizierten Teststand aktualisieren; Draft beibehalten.
 2. PR #201 für den nachgewiesenen PG18-Vorlagenablauf aktualisieren; Draft beibehalten.
-3. Als nächstes den Identitätsvertrag mit synthetischen Konten präzisieren: einen kurzlebigen einmaligen Authorization-Code mit PKCE und produktgebundener Audience prüfen. Keine gemeinsamen Anmeldedaten, Session-Secrets, Production-Endpunkte oder öffentlichen Dienste einführen.
+3. Als nächstes den einmaligen Authorization-Code-Austausch mit PKCE als isolierten Prototyp gegen den Vertragsentwurf prüfen; Tests müssen falsche Audience/Redirect, fehlenden oder falschen Verifier, Ablauf und Replay ablehnen. Noch keine gemeinsame produktive Anmeldung und keine Provider- oder Production-Endpunkte.
 4. Technische Arbeiten zu Provider- und Produktintegrationen weiterführen, wenn die notwendige Autorisierung fehlt: Adapter, Validierung, Fehlerzustände und synthetische Tests können fortgesetzt werden; echte Providerverbindungen bleiben als „Betreiberfreigabe erforderlich“ markiert.
 
 Keine bestehenden Checkout-Änderungen werden durch diese Ergänzung überschrieben oder bereinigt.
@@ -1201,3 +1202,5 @@ Keine bestehenden Checkout-Änderungen werden durch diese Ergänzung überschrie
 Die Quelle `CFScord/lib/auth.ts` bei Commit `bdcdda5e3818cfc9378f289e4375198a13a4f6e4` setzt ein eigenes `cfscord_session`-Cookie. Das Cookie ist ein HS256-signiertes JWT mit `sub` und `jti`; jede Sitzung wird zusätzlich in der CFScord-Datenbank gegen Ablauf und Widerruf geprüft. Das Signing-Secret wird aus dem CFScord-Prozess gelesen. Damit ist das Weiterreichen oder serverseitige Wiederverwenden des CFScord-Cookies beziehungsweise Secrets keine geeignete Produktintegration.
 
 Nächster Vertragsschritt: getrennten, kurzlebigen, einmal verwendbaren Code-Austausch mit PKCE und exakter Produkt-Audience spezifizieren; der Zielservice erzeugt anschließend seine eigene lokale Sitzung. Kontoverknüpfung benötigt bestätigte Benutzerzustimmung; gleiche E-Mail-Adressen genügen nicht. Das ist zunächst ein lokaler Vertragstest mit synthetischen Konten, keine livefähige SSO-Implementierung. Die sechs lokalen CFScord-Dateien bleiben unverändert.
+
+Der ergänzende Claim-Formvertrag liegt in [docs/ecosystem/contracts/identity-grant-v0.1.schema.json](docs/ecosystem/contracts/identity-grant-v0.1.schema.json). Vier lokale Tests bestanden mit `node --test docs/ecosystem/contracts/test-identity-grant-contract.mjs`. Sie prüfen ausschließlich Form, Produktbindung und Zeitgrenzen; kryptografische Signatur, Authorization-Code-Austausch, Einwilligung und produktübergreifende Laufzeit sind damit nicht abgenommen.

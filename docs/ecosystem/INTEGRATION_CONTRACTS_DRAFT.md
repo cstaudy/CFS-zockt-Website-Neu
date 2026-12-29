@@ -17,7 +17,7 @@ Dieser Vertrag legt Sicherheits- und Datenformen für spätere lokale Integratio
 
 ## 1. Identität und Produktberechtigungen – vorgeschlagen, nicht implementiert
 
-Austausch über einen standardisierten, kurzlebigen, produktgebundenen Authorization-Code-/PKCE-Fluss. Die bestehende Website-Identität ist nur ein möglicher Identity-Provider; sie ist noch nicht als Ökosystem-SSO bestätigt.
+Austausch über einen standardisierten, kurzlebigen, produktgebundenen Authorization-Code-/PKCE-Fluss. Die bestehende Website-Identität ist nur ein möglicher Identity-Provider; sie ist noch nicht als Ökosystem-SSO bestätigt. Authorization-Codes müssen einmalig, kurzlebig, an registrierte Redirect-URI, Client und Produkt-Audience gebunden sein und den passenden PKCE-Verifier verlangen. Das Zielprodukt erstellt nach erfolgreichem Austausch eine eigene lokale Sitzung; es übernimmt kein Session-Cookie eines anderen Produkts.
 
 Minimale Claim-/Antwortform:
 
@@ -30,11 +30,14 @@ Minimale Claim-/Antwortform:
   "permissions": ["<scoped permission>"],
   "issued_at": "<RFC3339>",
   "expires_at": "<RFC3339>",
+  "grant_id": "<opaque one-time grant id>",
   "request_id": "<opaque id>"
 }
 ```
 
-Der Claim enthält keine E-Mail als Primärschlüssel, kein Provider-Token und kein Passwort. Service-zu-Service-Zugriff erfordert Audience, minimale Scopes, Ablauf, Widerruf und Audit. Jede Anwendung behält lokale Rollen und prüft sie weiterhin serverseitig.
+Der Vertrag hat ein ausführbares Vorschlagsschema und synthetische Form-/Grenzwerttests in `docs/ecosystem/contracts/identity-grant-v0.1.schema.json` und `docs/ecosystem/contracts/test-identity-grant-contract.mjs`; ausführen mit `node --test docs/ecosystem/contracts/test-identity-grant-contract.mjs`. Getestet werden Form, Produktbindung und eine maximale Lebensdauer von fünf Minuten. Die Tests verifizieren keine Signaturen, stellen keine Codes aus oder lösen sie ein, belegen keine Kontozustimmung und implementieren keine API.
+
+Der Claim enthält keine E-Mail als Primärschlüssel, kein Provider-Token und kein Passwort. Service-zu-Service-Zugriff erfordert eine verifizierte Signatur, exakte Audience, minimale Berechtigungen, Ablauf, Widerruf und Audit. Jede Anwendung behält lokale Rollen und prüft sie weiterhin serverseitig.
 
 ## 2. Medienobjekte – vorgeschlagen, Website-Bibliothek bleibt derzeit lokal
 
