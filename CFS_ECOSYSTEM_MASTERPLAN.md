@@ -1190,6 +1190,7 @@ Der Handlungsspielraum umfasst Entwicklung, gezielte Tests, Dokumentation, isoli
 | ECO-AI-LOCAL-01 | Vorhandene lokale CFS-AI-Planung und SVG-Vorschau starten | Lokal geprüft | `py -B -m cfs_ai website-plan --query "Navigation und Seitenstruktur"` meldete `model_used:false`, `actions_executed:false` und eine auf Website-Revision `0af06f4` gepinnte PR-#197-Quelle. Deterministische SVG-Vorschau mit lokalem CLI-Aufruf ausgegeben; kein Cloudmodell oder Remote-Asset verwendet. |
 | ECO-COMPUTE-LOCAL-01 | CFS-Compute-Loopback-API und vorhandenen Node-Adapter prüfen | Lokale Validierung bestanden | Auf Commit `519e515fd3b4a42bf77108c5bfe50015ef42548f`: `VALIDATE-LOCAL.py --node` bestand Compile, Python-Tests, CLI-Version und Node-Integration. Zusätzlich API-Test: 4 Python- und 2 gezielte Node-Tests bestanden. Keine Modellinferenz, Windows-GUI- oder GPU-Abnahme. |
 | ECO-AI-WEB-PR-01 | CFS-AI-Website-Intelligence-PR mit Production vergleichen | Blockiert – selektive Portierung nötig | PR #197 diverged: 51 Commits voraus / 532 zurück. Historische Quelle bleibt Referenz; kein Rebase oder Merge. |
+| ECO-AI-BRIDGE-01 | Vorhandene lokale Outbound-Bridge als Integrationsbasis prüfen | Lokal geprüft; Laufzeitfreigabe offen | Der lokale v20-Worker beschreibt HTTPS nach Website und localhost zur AI-App; seine Dateien sind Teil der 45 nicht committeten CFS-AI-Änderungen. Kein Worker gestartet und kein Secret eingegeben. |
 
 ### 37.2 Unmittelbare Fortsetzung
 
@@ -1216,3 +1217,9 @@ Auf dem sauberen CFS-Compute-Checkout `519e515fd3b4a42bf77108c5bfe50015ef42548f`
 ### 37.5 Website-Intelligence-Branch – selektive Übernahme statt Rebase
 
 GitHub-Commitvergleich PR #197 Head `0af06f446dc53ce1c423aae5fe5bb19875b4e7bc` mit Production `e90b51a341e9b74ee2acafe86d9ea77586d84e1c` ergab `diverged`, `ahead_by=51`, `behind_by=532`. Wegen dieser Abweichung bleibt PR #197 unverändert. Spätere Übernahme beginnt mit Review einzelner relevanter Dateien und aktueller Regressionstests auf einem separaten, aktuellen Branch.
+
+### 37.6 Vorhandene CFS-AI-Outbound-Bridge – read-only Befund
+
+Im lokalen CFS-AI-Arbeitsstand liegt unter `CFS_AI_LOCAL_SERVICE_v20/` ein v20-Bridge-Worker. Die gelesene Dokumentation und der Worker sehen HTTPS zur Website, einen lokalen AI-Service auf loopback, einen erlaubten API-Pfad-Katalog und eine Umgebungsvariable für das Bridge-Token vor. Die lokalen Dateien gehören zum nicht committeten Arbeitsstand; nichts davon wurde gestartet oder verändert. Das belegt keine aktuelle Serverroute, keinen laufenden Dienst und keine Website-Verbindung.
+
+Ein späterer lokaler Spike muss zuerst die exakte Website-Revision, serverseitige Admin-/Consent-Gates, die erlaubten mutierenden Routen, Fehlerredaktion, Tokenrotation/Widerruf, Lease- und Replay-Regeln sowie lokale Loopback-Bindung prüfen. Kein Token zwischen Browsern oder Produkten weitergeben. Der `autonomous/run-now`-Pfad darf ohne ausdrückliche einzelne Freigabe und unabhängigen Sicherheitsnachweis nicht aufgerufen werden.
