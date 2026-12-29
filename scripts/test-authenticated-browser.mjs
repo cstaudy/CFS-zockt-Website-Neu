@@ -945,6 +945,62 @@ try {
   const builderReload = await request("GET", "/api/creator/universal-builder", { cookie: accounts.creator.cookie });
   assert.equal(builderReload.status, 200);
   assert.deepEqual(builderReload.data.bundles.find(row => row.id === bundleSaved.data.bundle.id)?.settings, builderConfig.settings, "Universal Builder restores selected variant after reload");
+  const anonymousBuilder = await request("GET", "/api/creator/universal-builder");
+  assert.equal(anonymousBuilder.status, 401, "Universal Builder personal templates require an authenticated account");
+  const templateName = `Browser Template ${randomUUID().slice(0, 8)}`;
+  const personalTemplate = await request("POST", "/api/creator/universal-builder/templates", {
+    cookie: accounts.creator.cookie,
+    body: { name: templateName, category: "overlay", config: builderConfig }
+  });
+  assert.equal(personalTemplate.status, 201, JSON.stringify(personalTemplate.data));
+  const template = personalTemplate.data.template;
+  assert.equal(template.type, "universal_template");
+  assert.equal(template.category, "overlay");
+  assert.deepEqual(template.settings, builderConfig.settings, "Personal template persists the selected CFS variant and crop settings");
+  const templateReload = await request("GET", "/api/creator/universal-builder", { cookie: accounts.creator.cookie });
+  assert.equal(templateReload.status, 200);
+  assert.deepEqual(templateReload.data.templates.find(row => row.id === template.id)?.elements, builderConfig.elements, "Personal template reload restores saved elements");
+  const otherCreatorBuilder = await request("GET", "/api/creator/universal-builder", { cookie: accounts.secondCreator.cookie });
+  assert.equal(otherCreatorBuilder.status, 200);
+  assert.equal(otherCreatorBuilder.data.templates.some(row => row.id === template.id), false, "Another creator cannot list a private personal template");
+  const otherCreatorRename = await request("PATCH", `/api/creator/universal-builder/templates/${encodeURIComponent(template.id)}`, {
+    cookie: accounts.secondCreator.cookie,
+    body: { name: "Must stay private", category: "custom", version: template.version }
+  });
+  assert.equal(otherCreatorRename.status, 404, "Another creator cannot rename a private personal template");
+  const renamedTemplate = await request("PATCH", `/api/creator/universal-builder/templates/${encodeURIComponent(template.id)}`, {
+    cookie: accounts.creator.cookie,
+    body: { name: `${templateName} Renamed`, category: "social", version: template.version }
+  });
+  assert.equal(renamedTemplate.status, 200, JSON.stringify(renamedTemplate.data));
+  assert.equal(renamedTemplate.data.template.version, template.version + 1, "Rename advances the optimistic version");
+  assert.equal(renamedTemplate.data.template.category, "social");
+  const staleTemplateRename = await request("PATCH", `/api/creator/universal-builder/templates/${encodeURIComponent(template.id)}`, {
+    cookie: accounts.creator.cookie,
+    body: { name: "Stale write", category: "custom", version: template.version }
+  });
+  assert.equal(staleTemplateRename.status, 409, "Stale personal-template writes are rejected");
+  const reopenedTemplate = await request("GET", "/api/creator/universal-builder", { cookie: accounts.creator.cookie });
+  const reopenedRow = reopenedTemplate.data.templates.find(row => row.id === template.id);
+  assert.equal(reopenedRow?.name, `${templateName} Renamed`);
+  assert.deepEqual(reopenedRow?.settings, builderConfig.settings, "Renamed personal template remains reusable after reload");
+  const otherCreatorDelete = await request("DELETE", `/api/creator/universal-builder/templates/${encodeURIComponent(template.id)}`, {
+    cookie: accounts.secondCreator.cookie,
+    body: { version: renamedTemplate.data.template.version }
+  });
+  assert.equal(otherCreatorDelete.status, 404, "Another creator cannot delete a private personal template");
+  const removedTemplate = await request("DELETE", `/api/creator/universal-builder/templates/${encodeURIComponent(template.id)}`, {
+    cookie: accounts.creator.cookie,
+    body: { version: renamedTemplate.data.template.version }
+  });
+  assert.equal(removedTemplate.status, 200, JSON.stringify(removedTemplate.data));
+  assert.equal(removedTemplate.data.deleted, true);
+  const archivedTemplate = await pool.query("select account_id,status,data->>'type' as type from creator_projects where id=$1", [template.id]);
+  assert.equal(archivedTemplate.rows[0]?.account_id, accounts.creator.id, "Archived template retains its original owner");
+  assert.equal(archivedTemplate.rows[0]?.status, "archived", "Delete archives the template instead of removing project history");
+  assert.equal(archivedTemplate.rows[0]?.type, "universal_template");
+  const finalTemplateReload = await request("GET", "/api/creator/universal-builder", { cookie: accounts.creator.cookie });
+  assert.equal(finalTemplateReload.data.templates.some(row => row.id === template.id), false, "Archived template is absent from the active personal library");
   const gameStarted = await request("POST", "/api/creator/games/runtime/start", { cookie: accounts.creator.cookie, body: {} });
   assert.equal(gameStarted.status, 200);
   const gameScored = await request("POST", "/api/creator/games/runtime/score", { cookie: accounts.creator.cookie, body: { team: "a", delta: 2 } });
@@ -960,7 +1016,7 @@ try {
   assert.equal(gameRevoked.status, 200);
   const revokedGame = await request("GET", `/api/public/games/runtime/${encodeURIComponent(gameToken)}`);
   assert.equal(revokedGame.status, 404);
-  functionalFlows.creator_tools = { audio_save_reload: true, audio_to_cut_project: true, cut_persistence: true, widget_saved_published: true, scene_saved_published: true, stream_maker_saved: true, universal_builder_saved: true, game_output_published: true, game_output_public_read: true, game_output_revoked: true, provider_publishing: false };
+  functionalFlows.creator_tools = { audio_save_reload: true, audio_to_cut_project: true, cut_persistence: true, widget_saved_published: true, scene_saved_published: true, stream_maker_saved: true, universal_builder_saved: true, universal_builder_personal_templates: true, universal_builder_personal_template_account_isolation: true, game_output_published: true, game_output_public_read: true, game_output_revoked: true, provider_publishing: false };
   const flowRevoked = await request("DELETE", "/api/admin/creator-suite/elevation", { cookie: accounts.admin.cookie });
   assert.equal(flowRevoked.status, 200);
   assert.equal(flowRevoked.data.active, false);
