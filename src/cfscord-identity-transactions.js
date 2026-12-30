@@ -66,6 +66,14 @@ export function readLocalIdentityCookie(header, name) {
   return item ? item.slice(prefix.length) : "";
 }
 
+/** Format the local consent cookie for the actual transport. This identity
+ * protocol is disabled in production and bound to loopback HTTP in dev tests;
+ * setting Secure on that HTTP response makes browsers silently drop it. */
+export function localIdentityConsentCookieHeader(value, { secure = false, maxAge = 120 } = {}) {
+  if (typeof value !== "string" || !/^[A-Za-z0-9_.-]*$/.test(value) || !Number.isInteger(maxAge) || maxAge < 0 || maxAge > 120) throw new Error("IDENTITY_CONSENT_COOKIE_INVALID");
+  return `cfs_cfscord_consent=${value}; Max-Age=${maxAge}; Path=/api/identity/cfscord/authorize; HttpOnly${secure ? "; Secure" : ""}; SameSite=Strict`;
+}
+
 export async function issueLocalIdentityCode(pool, { accountId, sessionToken, challenge, env = process.env, now = Date.now() }) {
   const config = localIdentityConfig(env);
   const boundSession = sessionHash(sessionToken);

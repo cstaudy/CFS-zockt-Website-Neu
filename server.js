@@ -16,7 +16,7 @@ import { runRuntimeDatabaseIdentityDiagnostic } from "./src/runtime-db-identity-
 import { maintenanceEnabled, maintenanceBlocks, maintenancePayload, maintenanceReadyPayload } from "./src/maintenance-mode.js";
 import { oauthStateCleanupEnabled, startOAuthStateCleanup } from "./src/oauth-state-cleanup.js";
 import { currentAccount, sessionFromRequest, login, logout, register, cookie, sessionCookieName, requestPasswordReset, resetPassword, updateProfile, changePassword, listSessions, logoutAll, exportAccount, deleteAccount } from "./src/auth.js";
-import { consumeLocalIdentityCode, createLocalIdentityCallbackRedirect, createLocalIdentityConsent, issueLocalIdentityCode, localIdentityConfig, readLocalIdentityCookie, verifyLocalIdentityConsent } from "./src/cfscord-identity-transactions.js";
+import { consumeLocalIdentityCode, createLocalIdentityCallbackRedirect, createLocalIdentityConsent, issueLocalIdentityCode, localIdentityConfig, localIdentityConsentCookieHeader, readLocalIdentityCookie, verifyLocalIdentityConsent } from "./src/cfscord-identity-transactions.js";
 import { sameSecretValue } from "./src/provider-oauth.js";
 import { accountAccessView } from "./src/admin-access.js";
 import { mailStatus } from "./src/mail.js";
@@ -817,7 +817,7 @@ async function handle(req, res) {
     const consent = createLocalIdentityConsent({ code: issued.code, state, accountId: account.id, sessionToken: sessionFromRequest(req), sessionSecret: config.sessionSecret });
     const escapeHtml = value => String(value).replace(/[&<>\"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" })[char]);
     const body = `<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CFScord verbinden</title><style>body{margin:0;background:#07111d;color:#eef6ff;font:16px system-ui,sans-serif;display:grid;min-height:100vh;place-items:center}.card{width:min(560px,calc(100% - 36px));padding:28px;border:1px solid #28465f;border-radius:20px;background:#0d1b2b;box-sizing:border-box}h1{font-size:1.55rem;margin:0 0 12px}p{line-height:1.55;color:#b9c9d8}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}button{border:0;border-radius:10px;padding:12px 18px;font:inherit;font-weight:700;cursor:pointer;background:#69c7ff;color:#061321}.cancel{background:#1b2b3c;color:#e5f1fb}.identity{padding:14px;border:1px solid #29445a;border-radius:12px;overflow-wrap:anywhere}</style><main class="card"><h1>Mit CFScord fortfahren?</h1><p>Du meldest dich mit deinem bestätigten cfs_zockt-Konto bei der lokalen CFScord-Installation an. Nur deine bestätigte E-Mail-Adresse, dein Anzeigename und eine stabile Konto-ID werden geteilt. Rollen, Adminrechte, Providerverbindungen und andere Kontodaten werden nicht übertragen.</p><div class="identity"><strong>${escapeHtml(account.display_name || "Konto")}</strong><br>${escapeHtml(account.email)}</div><form method="post" action="/api/identity/cfscord/authorize/consent"><input type="hidden" name="code" value="${escapeHtml(issued.code)}"><input type="hidden" name="state" value="${escapeHtml(state)}"><input type="hidden" name="csrf" value="${escapeHtml(consent.csrf)}"><div class="actions"><button name="decision" value="continue">Weiter zu CFScord</button><button class="cancel" name="decision" value="cancel">Abbrechen</button></div></form></main></html>`;
-    res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "referrer-policy": "no-referrer", "x-content-type-options": "nosniff", "set-cookie": `cfs_cfscord_consent=${consent.cookie}; Max-Age=120; Path=/api/identity/cfscord/authorize; HttpOnly; Secure; SameSite=Strict`, "content-length": Buffer.byteLength(body) });
+    res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "referrer-policy": "no-referrer", "x-content-type-options": "nosniff", "set-cookie": localIdentityConsentCookieHeader(consent.cookie, { secure: Boolean(req.socket.encrypted) }), "content-length": Buffer.byteLength(body) });
     res.end(body);
     return;
   }
@@ -832,7 +832,7 @@ async function handle(req, res) {
     const code = String(form.get("code") || ""), state = String(form.get("state") || ""), csrf = String(form.get("csrf") || "");
     const account = await currentAccount(req);
     const valid = account && account.email_verified && verifyLocalIdentityConsent(readLocalIdentityCookie(req.headers.cookie, "cfs_cfscord_consent"), { code, state, accountId: account.id, sessionToken: sessionFromRequest(req), csrf, sessionSecret: config.sessionSecret });
-    res.setHeader("set-cookie", "cfs_cfscord_consent=; Max-Age=0; Path=/api/identity/cfscord/authorize; HttpOnly; Secure; SameSite=Strict");
+    res.setHeader("set-cookie", localIdentityConsentCookieHeader("", { secure: Boolean(req.socket.encrypted), maxAge: 0 }));
     if (!valid) return json(res, 403, { error: "IDENTITY_CONSENT_INVALID_OR_EXPIRED" });
     let callback;
     try { callback = createLocalIdentityCallbackRedirect({ state, decision: form.get("decision"), code, redirectUri: config.redirectUri }); }

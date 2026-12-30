@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { generateKeyPairSync, randomBytes, createHash } from "node:crypto";
 import test from "node:test";
 import { createIdentityCode, identityPkceChallenge, verifyIdentityAssertion, verifyIdentityCode } from "../src/cfscord-identity-code.js";
-import { consumeLocalIdentityCode, createLocalIdentityCallbackRedirect, createLocalIdentityConsent, issueLocalIdentityCode, verifyLocalIdentityConsent } from "../src/cfscord-identity-transactions.js";
+import { consumeLocalIdentityCode, createLocalIdentityCallbackRedirect, createLocalIdentityConsent, issueLocalIdentityCode, localIdentityConsentCookieHeader, verifyLocalIdentityConsent } from "../src/cfscord-identity-transactions.js";
 
 const { privateKey, publicKey } = generateKeyPairSync("ed25519");
 const privatePem = privateKey.export({ type: "pkcs8", format: "pem" }).toString();
@@ -110,4 +110,15 @@ test("consent continuation and cancellation use only the pinned local callback",
   assert.equal(cancel.searchParams.has("code"), false);
   assert.throws(() => createLocalIdentityCallbackRedirect({ state, decision: "continue", code: "x", redirectUri: "http://localhost:3100/callback" }), /REDIRECT/);
   assert.throws(() => createLocalIdentityCallbackRedirect({ state, decision: "unexpected", code: "signed-code" }), /REDIRECT/);
+});
+
+test("loopback HTTP consent cookie is browser-sendable and HTTPS keeps Secure", () => {
+  const cookie = randomBytes(32).toString("base64url") + "." + randomBytes(32).toString("base64url");
+  const local = localIdentityConsentCookieHeader(cookie, { secure: false });
+  assert.match(local, /^cfs_cfscord_consent=[A-Za-z0-9_.-]+; Max-Age=120; Path=\/api\/identity\/cfscord\/authorize; HttpOnly; SameSite=Strict$/);
+  assert.doesNotMatch(local, /(?:^|; )Secure(?:;|$)/, "Secure cookies would be rejected on the pinned local HTTP issuer.");
+  const tls = localIdentityConsentCookieHeader(cookie, { secure: true });
+  assert.match(tls, /; HttpOnly; Secure; SameSite=Strict$/);
+  assert.equal(localIdentityConsentCookieHeader("", { secure: false, maxAge: 0 }).startsWith("cfs_cfscord_consent=; Max-Age=0;"), true);
+  assert.throws(() => localIdentityConsentCookieHeader("bad; Path=/"), /COOKIE_INVALID/);
 });
