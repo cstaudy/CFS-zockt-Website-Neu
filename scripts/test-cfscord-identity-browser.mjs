@@ -120,6 +120,57 @@ async function createAccounts(context, suffix) {
   return { ...account, websiteId: websiteUser.rows[0].id, cfscordId: cfscordUser.rows[0].id };
 }
 
+async function assertMusicAccountFlow(page, contextA, contextB, userA, userB) {
+  await loginWebsite(contextA, userA); await loginWebsite(contextB, userB);
+  const uploaded = await contextA.request.post(`${websiteOrigin}/api/creator/widget-studio/assets`, {
+    headers: { Origin: websiteOrigin, "Content-Type": "audio/wav", "X-CFS-File-Name": encodeURIComponent("synthetic-review.wav") }, data: syntheticWav(),
+  });
+  const { asset } = await responseJson(uploaded, 201, "synthetic owner audio asset upload");
+  assert.equal(asset.media_type, "audio");
+  const ownerAssets = await responseJson(await contextA.request.get(`${websiteOrigin}/api/creator/widget-studio/assets`), 200, "owner audio library");
+  const otherAssets = await responseJson(await contextB.request.get(`${websiteOrigin}/api/creator/widget-studio/assets`), 200, "other account audio library");
+  assert.ok(ownerAssets.assets.some(item => item.id === asset.id));
+  assert.equal(otherAssets.assets.some(item => item.id === asset.id), false, "another account cannot discover the audio asset");
+
+  await page.goto(`${websiteOrigin}/pages/music-feedback.html`, { waitUntil: "domcontentloaded" });
+  await page.locator("#mfLibraryAssets").getByRole("button", { name: /Zur Hörsession hinzufügen/ }).first().waitFor({ state: "visible" });
+  await page.locator("#mfLibraryAssets").getByRole("button", { name: /Zur Hörsession hinzufügen/ }).first().click();
+  await page.locator("#mfNote").fill("Transition check from the owned library track");
+  await page.locator("#mfAddNote").click();
+  await page.locator("#mfAccountSave").waitFor({ state: "visible" });
+  await page.locator("#mfAccountSave").click();
+  await page.waitForFunction(() => document.querySelector("#mfAccountSaved")?.options.length === 2, null, { timeout: 10_000 });
+  const projectId = await page.locator("#mfAccountSaved option:nth-child(2)").getAttribute("value");
+  assert.ok(projectId);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.locator("#mfAccountSaved option:nth-child(2)").waitFor({ state: "attached" });
+  await page.locator("#mfAccountSaved").selectOption(projectId);
+  await page.locator("#mfAccountOpen").click();
+  await page.locator("#mfNotes").getByText("Transition check from the owned library track").waitFor({ state: "visible" });
+  assert.match(await page.locator("#mfTracks").innerText(), /synthetic-review\.wav/);
+
+  assert.equal((await contextB.request.get(`${websiteOrigin}/api/creator/music-feedback/projects/${projectId}`)).status(), 404, "other account cannot read a private project by ID");
+  assert.equal((await contextB.request.get(`${websiteOrigin}${asset.url}`)).status(), 404, "other account cannot read the private audio bytes");
+  const project = await responseJson(await contextA.request.get(`${websiteOrigin}/api/creator/music-feedback/projects/${projectId}`), 200, "saved Music Feedback project");
+  assert.equal(project.project.tracks.length, 1);
+  assert.equal(project.project.notes.length, 1);
+  const originalVersion = project.project.version;
+  const update = version => contextA.request.put(`${websiteOrigin}/api/creator/music-feedback/projects/${projectId}`, {
+    headers: { Origin: websiteOrigin }, data: { name: "Feedback review v2", expected_version: version,
+      tracks: [{ asset_id: asset.id }], notes: [{ id: randomUUID(), asset_id: asset.id, time_ms: 4200, category: "transition", body: "Adjusted review note" }] },
+  });
+  const concurrent = await Promise.all([update(originalVersion), update(originalVersion)]);
+  assert.deepEqual(concurrent.map(response => response.status()).sort(), [200, 409], "optimistic version control rejects one concurrent write");
+  const latest = await responseJson(await contextA.request.get(`${websiteOrigin}/api/creator/music-feedback/projects/${projectId}`), 200, "project after concurrent update");
+  const blockedDelete = await contextA.request.delete(`${websiteOrigin}/api/creator/widget-studio/assets/${asset.id}`, { headers: { Origin: websiteOrigin } });
+  assert.equal(blockedDelete.status(), 409, "audio assets referenced by saved projects cannot be deleted");
+  const projectDelete = await contextA.request.delete(`${websiteOrigin}/api/creator/music-feedback/projects/${projectId}`, { headers: { Origin: websiteOrigin, "Content-Type": "application/json" }, data: { expected_version: latest.project.version } });
+  await responseJson(projectDelete, 200, "delete owned Music Feedback project");
+  const assetDelete = await contextA.request.delete(`${websiteOrigin}/api/creator/widget-studio/assets/${asset.id}`, { headers: { Origin: websiteOrigin } });
+  await responseJson(assetDelete, 200, "delete unreferenced synthetic audio asset");
+  console.log("Account-bound Music Feedback acceptance: owner-scoped audio selection, persistent project/notes after reload, private asset and project access, optimistic concurrent-write conflict, and safe project/asset deletion PASS.");
+}
+
 async function startIdentity(page) {
   await page.goto(`${cfscordOrigin}/`, { waitUntil: "domcontentloaded" });
   const link = page.locator('a[href="/api/auth/cfs-identity/start"]').first();
@@ -176,6 +227,15 @@ async function assertKnowledgeAnswer(context, origin, query, expectedEntryId, la
   assert.ok(body.answer.claims.some(claim => claim.entry_id === expectedEntryId), `${label} must return the expected reviewed source fact`);
 }
 
+function syntheticWav() {
+  const pcm = Buffer.alloc(8000);
+  const wav = Buffer.alloc(44 + pcm.length);
+  wav.write("RIFF", 0); wav.writeUInt32LE(36 + pcm.length, 4); wav.write("WAVEfmt ", 8); wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22); wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(16000, 28);
+  wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write("data", 36); wav.writeUInt32LE(pcm.length, 40); pcm.copy(wav, 44);
+  return wav;
+}
+
 const websiteEnvironment = {
   ...process.env, HOST: "127.0.0.1", PORT: "3000", NODE_ENV: "development",
   APP_BASE_URL: websiteOrigin, APP_ALLOWED_ORIGINS: websiteOrigin,
@@ -185,6 +245,7 @@ const websiteEnvironment = {
   CFS_CFSCORD_IDENTITY_REDIRECT_URI: "http://127.0.0.1:3100/api/auth/cfs-identity/callback",
   CFS_CFSCORD_IDENTITY_PRIVATE_KEY: privatePem, CFS_CFSCORD_IDENTITY_EXCHANGE_SECRET: exchangeSecret,
   SESSION_SECRET: sessionSecret, ASSET_UPLOAD_ROOT: resolve(process.env.ASSET_UPLOAD_ROOT),
+  CFS_ECOSYSTEM_MUSIC_FEEDBACK_ENABLED: "local", CFS_MEDIA_UPLOADS_ENABLED: "true",
   CFS_AI_KNOWLEDGE_ENABLED: "yes", CFS_AI_KNOWLEDGE_URL: knowledgeUrl.origin, CFS_AI_KEY_WEBSITE: knowledgeKeys.website,
 };
 delete websiteEnvironment.CFS_AI_KEY_CFSCORD;
@@ -269,6 +330,7 @@ try {
   assert.equal(mappingB.rowCount, 1);
   assert.equal(mappingB.rows[0].userId, userB.cfscordId);
   assert.notEqual(mappingA.rows[0].userId, mappingB.rows[0].userId, "two identities stay bound to separate CFScord users");
+  await assertMusicAccountFlow(aPage, aContext, bContext, userA, userB);
 
   // A's already-linked Website identity must not switch B's signed-in CFScord session.
   await loginWebsite(bContext, userA);

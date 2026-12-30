@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { createServer } from "node:net";
-import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -26,7 +26,7 @@ await import("node:fs/promises").then(fs => fs.access(join(cfsAiRoot, "cfs_ai/kn
 await import("node:fs/promises").then(fs => fs.access(join(cfsAiRoot, "docs/product-knowledge-v1.json")));
 await import("node:fs/promises").then(fs => fs.access(join(computeRoot, "research/vnpu/r78-evidence-status.md")));
 
-const envNames = ["DATABASE_URL", "DATABASE_SSL", "SESSION_SECRET", "CFSCORD_TEST_DATABASE_URL", "CFSCORD_ROOT", "CFS_CI_DATABASE_ACCEPTANCE", "CFS_CFSCORD_IDENTITY_BROWSER_ACCEPTANCE", "CFS_LOCAL_INTERACTIVE_ACCEPTANCE", "ASSET_UPLOAD_ROOT", "PGPASSWORD", "CFS_CFSCORD_IDENTITY_PG_ACCEPTANCE"];
+const envNames = ["DATABASE_URL", "DATABASE_SSL", "SESSION_SECRET", "CFSCORD_TEST_DATABASE_URL", "CFSCORD_ROOT", "CFS_CI_DATABASE_ACCEPTANCE", "CFS_CFSCORD_IDENTITY_BROWSER_ACCEPTANCE", "CFS_LOCAL_INTERACTIVE_ACCEPTANCE", "CFS_ECOSYSTEM_MUSIC_FEEDBACK_ENABLED", "CFS_MEDIA_UPLOADS_ENABLED", "ASSET_UPLOAD_ROOT", "PGPASSWORD", "CFS_CFSCORD_IDENTITY_PG_ACCEPTANCE"];
 const originalEnv = Object.fromEntries(envNames.map(name => [name, process.env[name]]));
 const tempRoot = await mkdtemp(join(tmpdir(), "cfs-identity-e2e-"));
 const dataDir = join(tempRoot, "data");
@@ -96,12 +96,35 @@ try {
   const cfscordUrl = `postgresql://${adminUser}:${encoded}@127.0.0.1:${port}/cfs_identity_cfscord?schema=public`;
   const knowledgeDb = join(tempRoot, "approved-product-knowledge.sqlite3");
   const aiKeys = { website: randomBytes(32).toString("hex"), cfscord: randomBytes(32).toString("hex"), compute: randomBytes(32).toString("hex") };
+  const knowledgeBundlePath = join(cfsAiRoot, "docs/product-knowledge-v1.json");
+  const knowledgeBundle = JSON.parse(await readFile(knowledgeBundlePath, "utf8"));
+  const sourceCheckoutRoots = { website: websiteRoot, cfscord: cfscordRoot, compute: computeRoot };
+  const pinnedSourceRoots = {};
+  const materializedSources = new Set();
+  for (const item of knowledgeBundle.entries) {
+    const checkout = sourceCheckoutRoots[item.source_id];
+    if (!checkout || !/^[a-f0-9]{40}$/i.test(item.source_commit) || !item.source_path || item.source_path.split(/[\\/]/).some(part => !part || part === "." || part === "..")) {
+      throw new Error("REFUSED: reviewed knowledge source metadata is invalid.");
+    }
+    const result = spawnSync("git", ["show", `${item.source_commit}:${item.source_path}`], { cwd: checkout, encoding: null, windowsHide: true, timeout: 15_000, maxBuffer: 8 * 1024 * 1024 });
+    if (result.error || result.status !== 0 || !Buffer.isBuffer(result.stdout)) throw new Error(`REFUSED: pinned knowledge source is not available in the local repository (${item.source_id}).`);
+    const sourceRoot = join(tempRoot, "pinned-knowledge-sources", item.source_id);
+    const sourcePath = resolve(sourceRoot, item.source_path);
+    if (!sourcePath.startsWith(`${resolve(sourceRoot)}\\`)) throw new Error("REFUSED: reviewed knowledge source path escapes its temporary root.");
+    const sourceKey = `${item.source_id}:${item.source_commit}:${item.source_path}`;
+    if (!materializedSources.has(sourceKey)) {
+      await mkdir(resolve(sourcePath, ".."), { recursive: true });
+      await writeFile(sourcePath, result.stdout, { flag: "wx" });
+      materializedSources.add(sourceKey);
+    }
+    pinnedSourceRoots[item.source_id] = sourceRoot;
+  }
   const importBundle = String.raw`from pathlib import Path
 from cfs_ai.knowledge_store import SQLiteKnowledgeStore
 from cfs_ai.product_knowledge import import_reviewed_bundle
 with SQLiteKnowledgeStore(Path(r'''${knowledgeDb}''')) as store:
     ids = import_reviewed_bundle(store, Path(r'''${join(cfsAiRoot, "docs/product-knowledge-v1.json")}'''), {
-        'website': Path(r'''${websiteRoot}'''), 'cfscord': Path(r'''${cfscordRoot}'''), 'compute': Path(r'''${computeRoot}''')
+        'website': Path(r'''${pinnedSourceRoots.website}'''), 'cfscord': Path(r'''${pinnedSourceRoots.cfscord}'''), 'compute': Path(r'''${pinnedSourceRoots.compute}''')
     }, reviewer_id='local-e2e-source-verifier')
     print(f'Imported {len(ids)} verified source-pinned product facts.')
 `;
@@ -112,6 +135,7 @@ with SQLiteKnowledgeStore(Path(r'''${knowledgeDb}''')) as store:
   console.log("Applying Website migrations to the disposable Website database.");
   run(process.execPath, ["scripts/migrate.js"], { cwd: websiteRoot, env: websiteEnv });
   run(tool("psql"), ["-w", "-h", "127.0.0.1", "-p", String(port), "-U", adminUser, "-d", "cfs_identity_website", "-v", "ON_ERROR_STOP=1", "-f", join(websiteRoot, "docs/operations/CFSCORD_IDENTITY_CODES_DRAFT.sql")], { env: { ...process.env, PGPASSWORD: password } });
+  run(tool("psql"), ["-w", "-h", "127.0.0.1", "-p", String(port), "-U", adminUser, "-d", "cfs_identity_website", "-v", "ON_ERROR_STOP=1", "-f", join(websiteRoot, "docs/operations/ECOSYSTEM_MUSIC_FEEDBACK_DRAFT.sql")], { env: { ...process.env, PGPASSWORD: password } });
   console.log("Applying CFScord migrations to its separate disposable CFScord database.");
   run(process.execPath, [join(cfscordRoot, "node_modules/prisma/build/index.js"), "migrate", "deploy"], { cwd: cfscordRoot, env: { ...process.env, DATABASE_URL: cfscordUrl } });
 
@@ -121,6 +145,7 @@ with SQLiteKnowledgeStore(Path(r'''${knowledgeDb}''')) as store:
     ASSET_UPLOAD_ROOT: join(tempRoot, "website-uploads"),
     CFSCORD_TEST_DATABASE_URL: cfscordUrl, CFSCORD_ROOT: cfscordRoot,
     CFS_CFSCORD_IDENTITY_BROWSER_ACCEPTANCE: "yes",
+    CFS_ECOSYSTEM_MUSIC_FEEDBACK_ENABLED: "local", CFS_MEDIA_UPLOADS_ENABLED: "true",
     CFS_AI_ROOT: cfsAiRoot, CFS_AI_KNOWLEDGE_DB: knowledgeDb, CFS_AI_KNOWLEDGE_URL: knowledgeUrl,
     CFS_AI_KEY_WEBSITE: aiKeys.website, CFS_AI_KEY_CFSCORD: aiKeys.cfscord, CFS_AI_KEY_COMPUTE: aiKeys.compute,
   })) process.env[name] = value;

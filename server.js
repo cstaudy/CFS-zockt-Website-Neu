@@ -19,6 +19,7 @@ import { currentAccount, sessionFromRequest, login, logout, register, cookie, se
 import { consumeLocalIdentityCode, createLocalIdentityCallbackRedirect, createLocalIdentityConsent, issueLocalIdentityCode, localIdentityConfig, localIdentityConsentCookieHeader, readLocalIdentityCookie, verifyLocalIdentityConsent } from "./src/cfscord-identity-transactions.js";
 import { sameSecretValue } from "./src/provider-oauth.js";
 import { askSharedCfsKnowledge } from "./src/cfs-knowledge-client.js";
+import { deleteMusicFeedbackProject, getMusicFeedbackProject, listMusicFeedbackProjects, musicFeedbackLocalEnabled, saveMusicFeedbackProject } from "./src/music-feedback-projects.js";
 import { accountAccessView } from "./src/admin-access.js";
 import { mailStatus } from "./src/mail.js";
 import { sendOwnerResendTest } from "./src/admin-test-mail.js";
@@ -958,6 +959,28 @@ async function handle(req, res) {
     if(!body||typeof body!=="object"||Array.isArray(body)||Object.keys(body).some(key=>key!=="query")||typeof body.query!=="string"||body.query.trim().length<1||body.query.trim().length>500)return json(res,400,{error:"KNOWLEDGE_REQUEST_INVALID"});
     try { const answer=await askSharedCfsKnowledge(body.query,{product:"website"}); return json(res,200,{ok:true,answer}); }
     catch { return json(res,503,{ok:false,error:"CFS_KNOWLEDGE_UNAVAILABLE"}); }
+  }
+  if(url.pathname.startsWith("/api/creator/music-feedback/projects")){
+    if(!musicFeedbackLocalEnabled(req))return json(res,404,{error:"NOT_FOUND"});
+    if(["POST","PUT","PATCH","DELETE"].includes(method)&&(!req.headers.origin||!requestOriginAllowed(req)))return json(res,403,{error:"CSRF_ORIGIN_REQUIRED"});
+    const root="/api/creator/music-feedback/projects";
+    if(url.pathname===root&&method==="GET"){
+      const result=await listMusicFeedbackProjects(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
+    }
+    if(url.pathname===root&&method==="POST"){
+      const body=await readJsonBody(req,128*1024);const result=await saveMusicFeedbackProject(req,null,body);return result.error?json(res,result.status,{error:result.error}):json(res,201,result);
+    }
+    const match=url.pathname.match(/^\/api\/creator\/music-feedback\/projects\/([0-9a-f-]{36})$/i);
+    if(match&&method==="GET"){
+      const result=await getMusicFeedbackProject(req,match[1]);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
+    }
+    if(match&&method==="PUT"){
+      const body=await readJsonBody(req,128*1024);const result=await saveMusicFeedbackProject(req,match[1],body);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
+    }
+    if(match&&method==="DELETE"){
+      const body=await readJsonBody(req,4096);const result=await deleteMusicFeedbackProject(req,match[1],body?.expected_version);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
+    }
+    return json(res,405,{error:"METHOD_NOT_ALLOWED"});
   }
   if((url.pathname.startsWith("/api/creator/cfs-ai/")||url.pathname.startsWith("/api/admin/cfs-ai/"))&&["GET","HEAD","POST","PUT","PATCH","DELETE"].includes(method))return json(res,410,{ok:false,error:"CFS_AI_DISABLED",message:"CFS AI ist derzeit deaktiviert. Eine spätere KI-Erweiterung wird innerhalb des CFS Guide entschieden."});
   if(url.pathname==="/api/public/launcher/releases"&&method==="GET"){return json(res,200,{ok:true,channel:String(url.searchParams.get("channel")||"stable"),build_target_version:process.env.LAUNCHER_VERSION||null,release:null,message:"Noch kein öffentlicher Launcher-Download hinterlegt."});}

@@ -119,6 +119,17 @@ export async function deleteAsset(req, id) {
         return { error: "ASSET_IN_USE", status: 409 };
       }
     }
+    const musicFeedbackTable = (await client.query("select to_regclass('public.creator_music_feedback_tracks') as table_name")).rows[0]?.table_name;
+    if (musicFeedbackTable) {
+      const feedbackReference = await client.query(
+        "select exists(select 1 from creator_music_feedback_tracks where account_id=$1 and asset_id=$2) as referenced",
+        [id, account.id]
+      );
+      if (feedbackReference.rows[0]?.referenced !== false) {
+        await client.query("rollback");
+        return { error: "ASSET_IN_USE", status: 409 };
+      }
+    }
     await client.query("delete from creator_assets where id=$1 and account_id=$2", [id, account.id]);
     await client.query("commit");
   } catch (error) {
