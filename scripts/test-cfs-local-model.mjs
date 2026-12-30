@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { askLocalCfsModel, localCfsModelConfig } from "../src/cfs-local-model.js";
+import { askLocalCfsModel, localCfsModelConfig } from "./experiments/cfs-local-model-adapter.mjs";
 
 const good = { NODE_ENV: "development", CFS_LOCAL_AI_ENABLED: "yes", CFS_LOCAL_AI_URL: "http://127.0.0.1:9931/v1/chat/completions", CFS_LOCAL_AI_API_KEY: "x".repeat(40) };
 
