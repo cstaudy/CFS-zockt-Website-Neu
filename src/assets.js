@@ -134,6 +134,9 @@ export async function deleteAsset(req, id) {
     await client.query("commit");
   } catch (error) {
     await client.query("rollback").catch(() => {});
+    // Keep the API's reference-conflict contract even when another table's
+    // RESTRICT constraint is the final authority (or wins a concurrent race).
+    if (["23001", "23503"].includes(String(error?.code || ""))) return { error: "ASSET_IN_USE", status: 409 };
     throw error;
   } finally {
     client.release();

@@ -163,7 +163,7 @@ async function assertMusicAccountFlow(page, contextA, contextB, userA, userB) {
   assert.deepEqual(concurrent.map(response => response.status()).sort(), [200, 409], "optimistic version control rejects one concurrent write");
   const latest = await responseJson(await contextA.request.get(`${websiteOrigin}/api/creator/music-feedback/projects/${projectId}`), 200, "project after concurrent update");
   const blockedDelete = await contextA.request.delete(`${websiteOrigin}/api/creator/widget-studio/assets/${asset.id}`, { headers: { Origin: websiteOrigin } });
-  assert.equal(blockedDelete.status(), 409, "audio assets referenced by saved projects cannot be deleted");
+  assert.equal(blockedDelete.status(), 409, `audio assets referenced by saved projects cannot be deleted; sanitized Website log: ${logs.get("Website")?.text || "empty"}`);
   const projectDelete = await contextA.request.delete(`${websiteOrigin}/api/creator/music-feedback/projects/${projectId}`, { headers: { Origin: websiteOrigin, "Content-Type": "application/json" }, data: { expected_version: latest.project.version } });
   await responseJson(projectDelete, 200, "delete owned Music Feedback project");
   const assetDelete = await contextA.request.delete(`${websiteOrigin}/api/creator/widget-studio/assets/${asset.id}`, { headers: { Origin: websiteOrigin } });
