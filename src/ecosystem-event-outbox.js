@@ -1,7 +1,7 @@
 import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
 
 const PATH = '/api/ecosystem/events/v1';
-const ALLOWED = new Set(['media_share.revoked']);
+const ALLOWED = new Set(['media_share.revoked', 'account.link.version_changed', 'account.link.unlinked']);
 const isLoopback = host => /^(?:127\.0\.0\.1|localhost|\[::1\])(?::\d{1,5})?$/.test(host);
 
 export function websiteEventOutboxEnabled(env = process.env) {
@@ -15,6 +15,19 @@ export function makeWebsiteEvent({ eventType, objectId, objectVersion, occurredA
   return { contract_version: 1, event_id: eventId, event_type: eventType, producer_product: 'website', recipient_product: 'cfscord',
     object_id: objectId, object_version: objectVersion, idempotency_key: `${eventType}:${objectId}:${objectVersion}`,
     occurred_at: new Date(occurredAt).toISOString(), payload: {} };
+}
+
+/** Hash link identity and generation so account identifiers never enter event envelopes. */
+export function websiteLinkEventObjectId(websiteAccountId, cfscordAccountId, linkVersion) {
+  if (typeof websiteAccountId !== 'string' || typeof cfscordAccountId !== 'string' || !Number.isSafeInteger(linkVersion) || linkVersion < 1) throw new Error('EVENT_LINK_ID_INVALID');
+  return createHash('sha256').update(`${websiteAccountId}\0${cfscordAccountId}\0${linkVersion}`, 'utf8').digest('hex');
+}
+
+export async function enqueueWebsiteLinkEvent(client, { eventType, websiteAccountId, cfscordAccountId, linkVersion }, env = process.env) {
+  if (!['account.link.version_changed', 'account.link.unlinked'].includes(eventType)) throw new Error('EVENT_TYPE_UNSUPPORTED');
+  if (!Number.isSafeInteger(linkVersion) || linkVersion < 1 || linkVersion > Math.floor((Number.MAX_SAFE_INTEGER - 1) / 2)) throw new Error('EVENT_LINK_VERSION_INVALID');
+  const objectVersion = linkVersion * 2 + (eventType === 'account.link.unlinked' ? 1 : 0);
+  return enqueueWebsiteEvent(client, { eventType, objectId: websiteLinkEventObjectId(websiteAccountId, cfscordAccountId, linkVersion), objectVersion }, env);
 }
 
 /** Caller must invoke this with its business transaction's pg client. */

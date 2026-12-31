@@ -2,7 +2,7 @@
 -- Not registered in migrations/README.md or any runtime migration manifest.
 create table if not exists ecosystem_product_event_outbox (
   event_id uuid primary key,
-  event_type text not null check (event_type in ('media_share.revoked')),
+  event_type text not null check (event_type in ('media_share.revoked','account.link.version_changed','account.link.unlinked')),
   recipient_product text not null check (recipient_product='cfscord'),
   object_id text not null check (length(object_id) between 1 and 128),
   object_version bigint not null check (object_version > 0),

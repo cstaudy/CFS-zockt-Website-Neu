@@ -3,7 +3,7 @@ import { getPool } from "./db.js";
 import { requireAccount } from "./projects.js";
 import { localIdentityConfig } from "./cfscord-identity-transactions.js";
 import { verifyIdentityAssertion } from "./cfscord-identity-code.js";
-import { enqueueWebsiteEvent } from "./ecosystem-event-outbox.js";
+import { enqueueWebsiteEvent, enqueueWebsiteLinkEvent } from "./ecosystem-event-outbox.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const NONCE = /^[A-Za-z0-9_-]{22,64}$/;
@@ -110,6 +110,8 @@ export async function activateCFScordLink(req, body, requestPath) {
     const version = Number(versionRow.rows[0].next_version);
     await client.query(`insert into cfscord_account_links(website_account_id,cfscord_account_id,version,status,proof_jti_hash)
       values($1,$2,$3,'active',$4)`, [identity.sub, body.cfscord_account_id, version, proofHash]);
+    await enqueueWebsiteLinkEvent(client, { eventType: "account.link.version_changed", websiteAccountId: identity.sub,
+      cfscordAccountId: body.cfscord_account_id, linkVersion: version });
     await client.query("commit");
     return { ok: true, linked: true, version };
   } catch (error) { await client.query("rollback").catch(() => {}); if (error?.code === "23505") return bad("ECOSYSTEM_LINK_CONFLICT", 409); throw error; }
@@ -253,16 +255,28 @@ export async function revokeCFScordLink(req) {
   const client = await getPool().connect();
   try {
     await client.query("begin");
-    const rows = (await client.query("update cfscord_account_links set status='revoked',revoked_at=now() where website_account_id=$1 and status='active' returning cfscord_account_id,version", [account.id])).rows;
-    for (const link of rows) {
-      const shares = (await client.query("update creator_music_share_grants set status='revoked',revoked_at=now(),version=version+1 where recipient_website_account_id=$1 and recipient_cfscord_account_id=$2 and link_version=$3 and status='active' returning id", [account.id, link.cfscord_account_id, link.version])).rows;
-      await client.query("delete from creator_music_review_projection where share_id=any($1::uuid[])", [shares.map(row => row.id)]);
-      await client.query("insert into creator_music_share_audit(owner_account_id,actor_account_id,action,safe_detail) values($1,$1,'link_revoked',$2::jsonb)", [account.id, JSON.stringify({ revoked_share_count: shares.length })]);
-    }
+    const result = await revokeCFScordLinksInTransaction(client, { websiteAccountId: account.id });
     await client.query("commit");
-    return { ok: true, revoked: rows.length > 0, revoked_links: rows.length };
+    return result;
   } catch (error) { await client.query("rollback").catch(() => {}); throw error; }
   finally { client.release(); }
+}
+
+/** Atomically revoke matching links, their grants/projections, audit rows and recipient notices. */
+export async function revokeCFScordLinksInTransaction(client, { websiteAccountId, cfscordAccountId = null }, env = process.env) {
+  if (!validId(websiteAccountId) || (cfscordAccountId !== null && !validCFScordId(cfscordAccountId))) return bad("ECOSYSTEM_REQUEST_INVALID", 400);
+  const links = (await client.query(`update cfscord_account_links set status='revoked',revoked_at=now()
+    where website_account_id=$1 and status='active' and ($2::text is null or cfscord_account_id=$2)
+    returning website_account_id,cfscord_account_id,version`, [websiteAccountId, cfscordAccountId])).rows;
+  for (const link of links) {
+    const version = Number(link.version);
+    const shares = (await client.query("update creator_music_share_grants set status='revoked',revoked_at=now(),version=version+1 where recipient_website_account_id=$1 and recipient_cfscord_account_id=$2 and link_version=$3 and status='active' returning id", [websiteAccountId, link.cfscord_account_id, version])).rows;
+    await client.query("delete from creator_music_review_projection where share_id=any($1::uuid[])", [shares.map(row => row.id)]);
+    await client.query("insert into creator_music_share_audit(owner_account_id,actor_account_id,action,safe_detail) values($1,$1,'link_revoked',$2::jsonb)", [websiteAccountId, JSON.stringify({ revoked_share_count: shares.length })]);
+    await enqueueWebsiteLinkEvent(client, { eventType: "account.link.unlinked", websiteAccountId,
+      cfscordAccountId: link.cfscord_account_id, linkVersion: version }, env);
+  }
+  return { ok: true, revoked: links.length > 0, revoked_links: links.length };
 }
 
 export async function revokeCFScordLinkFromProduct(req, body, requestPath) {
@@ -272,14 +286,11 @@ export async function revokeCFScordLinkFromProduct(req, body, requestPath) {
   const client = await getPool().connect();
   try {
     await client.query("begin");
-    const links = (await client.query("update cfscord_account_links set status='revoked',revoked_at=now() where website_account_id=$1 and cfscord_account_id=$2 and status='active' returning version", [body.website_subject, body.cfscord_account_id])).rows;
-    for (const link of links) {
-      const shares = (await client.query("update creator_music_share_grants set status='revoked',revoked_at=now(),version=version+1 where recipient_website_account_id=$1 and recipient_cfscord_account_id=$2 and link_version=$3 and status='active' returning id", [body.website_subject, body.cfscord_account_id, link.version])).rows;
-      await client.query("delete from creator_music_review_projection where share_id=any($1::uuid[])", [shares.map(row => row.id)]);
-      await client.query("insert into creator_music_share_audit(action,safe_detail) values('link_revoked',$1::jsonb)", [JSON.stringify({ revoked_share_count: shares.length, source: "cfscord_owner" })]);
-    }
+    const result = await revokeCFScordLinksInTransaction(client, { websiteAccountId: body.website_subject,
+      cfscordAccountId: body.cfscord_account_id });
+    if (result.error) { await client.query("rollback"); return result; }
     await client.query("commit");
-    return { ok: true, revoked: links.length > 0, revoked_links: links.length };
+    return result;
   } catch { await client.query("rollback").catch(() => {}); return bad("ECOSYSTEM_AUTHORIZATION_UNAVAILABLE", 503); }
   finally { client.release(); }
 }

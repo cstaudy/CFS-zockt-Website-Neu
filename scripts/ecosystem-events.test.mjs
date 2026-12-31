@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { enqueueWebsiteEvent, makeWebsiteEvent, processWebsiteEventBatch, websiteEventOutboxEnabled, websiteEventWorkerConfig } from '../src/ecosystem-event-outbox.js';
-import { revokeMusicShareInTransaction } from '../src/ecosystem-media.js';
+import { enqueueWebsiteEvent, enqueueWebsiteLinkEvent, makeWebsiteEvent, processWebsiteEventBatch, websiteEventOutboxEnabled, websiteEventWorkerConfig, websiteLinkEventObjectId } from '../src/ecosystem-event-outbox.js';
+import { revokeCFScordLinksInTransaction, revokeMusicShareInTransaction } from '../src/ecosystem-media.js';
 
 const local = { CFS_ECOSYSTEM_RUNTIME:'local', CFS_ECOSYSTEM_EVENTS_ENABLED:'local', NODE_ENV:'development' };
 
@@ -70,4 +70,38 @@ test('share revocation enqueues its event through the caller transaction client'
   assert.equal(result.revoked,true);
   assert.match(statements.at(-1).sql,/insert into ecosystem_product_event_outbox/);
   assert.equal(statements.at(-1).params[4],2);
+});
+
+test('link generations use hashed opaque identities and increasing active/unlinked event versions', async()=>{
+  const statements=[]; const client={query:async(sql,params=[])=>{statements.push({sql,params});return {rows:[],rowCount:1};}};
+  const websiteAccountId='website-synthetic-account', cfscordAccountId='cfscord-synthetic-account';
+  const first=await enqueueWebsiteLinkEvent(client,{eventType:'account.link.version_changed',websiteAccountId,cfscordAccountId,linkVersion:7},local);
+  const second=await enqueueWebsiteLinkEvent(client,{eventType:'account.link.unlinked',websiteAccountId,cfscordAccountId,linkVersion:7},local);
+  const active=JSON.parse(statements[0].params[6]), revoked=JSON.parse(statements[1].params[6]);
+  assert.equal(first.enqueued,true); assert.equal(second.enqueued,true);
+  assert.equal(active.object_version,14); assert.equal(revoked.object_version,15);
+  assert.equal(active.object_id,revoked.object_id);
+  assert.equal(active.object_id,websiteLinkEventObjectId(websiteAccountId,cfscordAccountId,7));
+  assert.ok(!JSON.stringify(active).includes(websiteAccountId));
+  assert.ok(!JSON.stringify(active).includes(cfscordAccountId));
+});
+
+test('actual Website link revocation atomically creates an unlink event after grant invalidation',async()=>{
+  const statements=[];
+  const websiteAccountId='00000000-0000-4000-8000-000000000003', cfscordAccountId='synthetic-cfscord-account-0001';
+  const client={query:async(sql,params=[])=>{
+    statements.push({sql,params});
+    if (/update cfscord_account_links/.test(sql)) return {rows:[{website_account_id:websiteAccountId,cfscord_account_id:cfscordAccountId,version:1}],rowCount:1};
+    if (/update creator_music_share_grants/.test(sql)) return {rows:[{id:'00000000-0000-4000-8000-000000000004'}],rowCount:1};
+    return {rows:[],rowCount:1};
+  }};
+  const result=await revokeCFScordLinksInTransaction(client,{websiteAccountId,cfscordAccountId},local);
+  assert.deepEqual(result,{ok:true,revoked:true,revoked_links:1});
+  const eventInsert=statements.at(-1);
+  assert.match(eventInsert.sql,/insert into ecosystem_product_event_outbox/);
+  const event=JSON.parse(eventInsert.params[6]);
+  assert.equal(event.event_type,'account.link.unlinked');
+  assert.equal(event.object_version,3);
+  assert.ok(!JSON.stringify(event).includes(websiteAccountId));
+  assert.ok(!JSON.stringify(event).includes(cfscordAccountId));
 });
