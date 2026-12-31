@@ -26,7 +26,7 @@ await import("node:fs/promises").then(fs => fs.access(join(cfsAiRoot, "cfs_ai/kn
 await import("node:fs/promises").then(fs => fs.access(join(cfsAiRoot, "docs/product-knowledge-v1.json")));
 await import("node:fs/promises").then(fs => fs.access(join(computeRoot, "research/vnpu/r78-evidence-status.md")));
 
-const envNames = ["DATABASE_URL", "DATABASE_SSL", "SESSION_SECRET", "CFSCORD_TEST_DATABASE_URL", "CFSCORD_ROOT", "CFS_CI_DATABASE_ACCEPTANCE", "CFS_CFSCORD_IDENTITY_BROWSER_ACCEPTANCE", "CFS_LOCAL_INTERACTIVE_ACCEPTANCE", "CFS_ECOSYSTEM_MUSIC_FEEDBACK_ENABLED", "CFS_MEDIA_UPLOADS_ENABLED", "ASSET_UPLOAD_ROOT", "PGPASSWORD", "CFS_CFSCORD_IDENTITY_PG_ACCEPTANCE"];
+const envNames = ["DATABASE_URL", "DATABASE_SSL", "SESSION_SECRET", "CFSCORD_TEST_DATABASE_URL", "CFSCORD_ROOT", "CFS_CI_DATABASE_ACCEPTANCE", "CFS_CFSCORD_IDENTITY_BROWSER_ACCEPTANCE", "CFS_LOCAL_INTERACTIVE_ACCEPTANCE", "CFS_ECOSYSTEM_MUSIC_FEEDBACK_ENABLED", "CFS_AI_MUSIC_FEEDBACK_ENABLED", "CFS_ECOSYSTEM_MEDIA_ENABLED", "CFS_ECOSYSTEM_CFSCORD_SHARED_KEY", "CFS_MEDIA_UPLOADS_ENABLED", "ASSET_UPLOAD_ROOT", "PGPASSWORD", "CFS_CFSCORD_IDENTITY_PG_ACCEPTANCE"];
 const originalEnv = Object.fromEntries(envNames.map(name => [name, process.env[name]]));
 const tempRoot = await mkdtemp(join(tmpdir(), "cfs-identity-e2e-"));
 const dataDir = join(tempRoot, "data");
@@ -130,14 +130,18 @@ with SQLiteKnowledgeStore(Path(r'''${knowledgeDb}''')) as store:
 `;
   run("python", ["-c", importBundle], { cwd: cfsAiRoot, env: { ...process.env, PYTHONPATH: cfsAiRoot } });
   const knowledgePort = await allocatePort();
+  const ecosystemSharedKey = randomBytes(32).toString("hex");
   const knowledgeUrl = `http://127.0.0.1:${knowledgePort}`;
   const websiteEnv = { ...process.env, DATABASE_URL: websiteUrl, DATABASE_SSL: "false", CFS_CI_DATABASE_ACCEPTANCE: "yes", SESSION_SECRET: `cfs-e2e-${randomBytes(48).toString("base64url")}` };
   console.log("Applying Website migrations to the disposable Website database.");
   run(process.execPath, ["scripts/migrate.js"], { cwd: websiteRoot, env: websiteEnv });
   run(tool("psql"), ["-w", "-h", "127.0.0.1", "-p", String(port), "-U", adminUser, "-d", "cfs_identity_website", "-v", "ON_ERROR_STOP=1", "-f", join(websiteRoot, "docs/operations/CFSCORD_IDENTITY_CODES_DRAFT.sql")], { env: { ...process.env, PGPASSWORD: password } });
   run(tool("psql"), ["-w", "-h", "127.0.0.1", "-p", String(port), "-U", adminUser, "-d", "cfs_identity_website", "-v", "ON_ERROR_STOP=1", "-f", join(websiteRoot, "docs/operations/ECOSYSTEM_MUSIC_FEEDBACK_DRAFT.sql")], { env: { ...process.env, PGPASSWORD: password } });
+  run(tool("psql"), ["-w", "-h", "127.0.0.1", "-p", String(port), "-U", adminUser, "-d", "cfs_identity_website", "-v", "ON_ERROR_STOP=1", "-f", join(websiteRoot, "docs/operations/ECOSYSTEM_MEDIA_SHARING_DRAFT.sql")], { env: { ...process.env, PGPASSWORD: password } });
+  run(tool("psql"), ["-w", "-h", "127.0.0.1", "-p", String(port), "-U", adminUser, "-d", "cfs_identity_website", "-v", "ON_ERROR_STOP=1", "-f", join(websiteRoot, "docs/operations/WEBSITE_STUDIO_ADDITIVE_MIGRATION_DRAFT.sql")], { env: { ...process.env, PGPASSWORD: password } });
   console.log("Applying CFScord migrations to its separate disposable CFScord database.");
   run(process.execPath, [join(cfscordRoot, "node_modules/prisma/build/index.js"), "migrate", "deploy"], { cwd: cfscordRoot, env: { ...process.env, DATABASE_URL: cfscordUrl } });
+  run(tool("psql"), ["-w", "-h", "127.0.0.1", "-p", String(port), "-U", adminUser, "-d", "cfs_identity_cfscord", "-v", "ON_ERROR_STOP=1", "-f", join(cfscordRoot, "docs/operations/ECOSYSTEM_MUSIC_WORLD_DRAFT.sql")], { env: { ...process.env, PGPASSWORD: password } });
 
   for (const [name, value] of Object.entries({
     DATABASE_URL: websiteUrl, DATABASE_SSL: "false", CFS_CI_DATABASE_ACCEPTANCE: "yes",
@@ -146,6 +150,8 @@ with SQLiteKnowledgeStore(Path(r'''${knowledgeDb}''')) as store:
     CFSCORD_TEST_DATABASE_URL: cfscordUrl, CFSCORD_ROOT: cfscordRoot,
     CFS_CFSCORD_IDENTITY_BROWSER_ACCEPTANCE: "yes",
     CFS_ECOSYSTEM_MUSIC_FEEDBACK_ENABLED: "local", CFS_MEDIA_UPLOADS_ENABLED: "true",
+    CFS_ECOSYSTEM_MEDIA_ENABLED: "local", CFS_ECOSYSTEM_CFSCORD_SHARED_KEY: ecosystemSharedKey,
+    CFS_AI_MUSIC_FEEDBACK_ENABLED: "local",
     CFS_AI_ROOT: cfsAiRoot, CFS_AI_KNOWLEDGE_DB: knowledgeDb, CFS_AI_KNOWLEDGE_URL: knowledgeUrl,
     CFS_AI_KEY_WEBSITE: aiKeys.website, CFS_AI_KEY_CFSCORD: aiKeys.cfscord, CFS_AI_KEY_COMPUTE: aiKeys.compute,
   })) process.env[name] = value;
@@ -153,6 +159,9 @@ with SQLiteKnowledgeStore(Path(r'''${knowledgeDb}''')) as store:
   console.log("Starting the two actual loopback applications and running the browser flow.");
   run(process.execPath, ["scripts/test-cfscord-identity-browser.mjs"], { cwd: websiteRoot, env: process.env, timeout: 180_000 });
   console.log("Website → CFScord isolated two-product browser acceptance passed.");
+  console.log("Running the authenticated Website browser matrix against the same disposable PostgreSQL 18 cluster.");
+  run(process.execPath, ["scripts/test-authenticated-browser.mjs"], { cwd: websiteRoot, env: { ...process.env, CFS_BROWSER_ACCEPTANCE: "yes", CFS_BROWSER_CAPTURE_ROOT: join(tempRoot, "authenticated-browser-captures") }, timeout: 600_000 });
+  console.log("Authenticated Website browser matrix and persistent beta-session flow passed.");
 } catch (error) {
   runFailure = error;
 }

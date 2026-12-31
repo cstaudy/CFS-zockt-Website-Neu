@@ -47,6 +47,32 @@ async function readSession(pool, id) {
   return sessionView(row, steps);
 }
 
+async function writeSessionSteps(client, sessionId, records, { upsert = false } = {}) {
+  const rows = records.map(step => ({
+    item_id: step.itemId,
+    group_id: step.groupId,
+    title: step.title,
+    requirement: step.requirement,
+    status: step.status,
+    evidence_ref: step.evidence,
+    comment: step.comment,
+    tested_at: step.testedAt,
+  }));
+  const conflict = upsert
+    ? `on conflict(session_id,item_id) do update set
+         group_id=excluded.group_id,title=excluded.title,requirement=excluded.requirement,status=excluded.status,
+         evidence_ref=excluded.evidence_ref,comment=excluded.comment,tested_at=excluded.tested_at,updated_at=now()`
+    : "";
+  await client.query(`insert into beta_test_session_steps
+    (session_id,item_id,group_id,title,requirement,status,evidence_ref,comment,tested_at)
+    select $1,step.item_id,step.group_id,step.title,step.requirement,step.status,step.evidence_ref,step.comment,step.tested_at
+      from jsonb_to_recordset($2::jsonb) as step(
+        item_id text,group_id text,title text,requirement text,status text,
+        evidence_ref text,comment text,tested_at timestamptz
+      )
+    ${conflict}`, [sessionId, JSON.stringify(rows)]);
+}
+
 export function encodeBetaSessionCursor(row) {
   return Buffer.from(JSON.stringify({ updated_at: row.updated_at, id: row.id }), "utf8").toString("base64url");
 }
@@ -114,9 +140,7 @@ export async function startBetaTestSession(req, body) {
         values($1,$2,$3,$4,$5,$6,$7,$8::jsonb) returning id`,
       [cohortId, account.id, appVersion, matrixVersion, environment, target, tester, JSON.stringify(snapshot)])).rows[0];
       id = session.id;
-      for (const step of records) await client.query(`insert into beta_test_session_steps
-        (session_id,item_id,group_id,title,requirement,status,evidence_ref,comment,tested_at)
-        values($1,$2,$3,$4,$5,$6,$7,$8,$9)`, [id, step.itemId, step.groupId, step.title, step.requirement, step.status, step.evidence, step.comment, step.testedAt]);
+      await writeSessionSteps(client, id, records);
       await client.query("commit");
     } catch (error) { await client.query("rollback"); throw error; }
     finally { client.release(); }
@@ -157,12 +181,7 @@ export async function updateBetaTestSession(req, id, body) {
       where m.cohort_id=$1 and m.account_id=$2 and m.status='active' and c.status='active'
         and (c.starts_at is null or c.starts_at<=now()) and (c.ends_at is null or c.ends_at>now()) for share of m,c`, [row.cohort_id, account.id]);
     if (!membership.rowCount) { await client.query("rollback"); return { error: "BETA_ACCESS_REQUIRED", status: 403 }; }
-    for (const step of records) await client.query(`insert into beta_test_session_steps
-      (session_id,item_id,group_id,title,requirement,status,evidence_ref,comment,tested_at)
-      values($1,$2,$3,$4,$5,$6,$7,$8,$9) on conflict(session_id,item_id) do update set
-      group_id=excluded.group_id,title=excluded.title,requirement=excluded.requirement,status=excluded.status,
-      evidence_ref=excluded.evidence_ref,comment=excluded.comment,tested_at=excluded.tested_at,updated_at=now()`,
-    [id, step.itemId, step.groupId, step.title, step.requirement, step.status, step.evidence, step.comment, step.testedAt]);
+    await writeSessionSteps(client, id, records, { upsert: true });
     const completed = body.complete === true;
     await client.query(`update beta_test_sessions set overall_comment=$3,status=$4,
       completed_at=case when $4='completed' then now() else null end,

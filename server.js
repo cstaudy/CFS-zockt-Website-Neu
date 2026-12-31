@@ -20,6 +20,7 @@ import { consumeLocalIdentityCode, createLocalIdentityCallbackRedirect, createLo
 import { sameSecretValue } from "./src/provider-oauth.js";
 import { askSharedCfsKnowledge } from "./src/cfs-knowledge-client.js";
 import { deleteMusicFeedbackProject, getMusicFeedbackProject, listMusicFeedbackProjects, musicFeedbackLocalEnabled, saveMusicFeedbackProject } from "./src/music-feedback-projects.js";
+import { activateCFScordLink, authorizeCFScordMedia, createMusicShare, ecosystemMediaLocalEnabled, listCFScordMusic, listOwnerCFScordLinks, listOwnerMusicReviews, listOwnerMusicShares, revokeCFScordLink, revokeCFScordLinkFromProduct, revokeMusicShare, syncCFScordReview } from "./src/ecosystem-media.js";
 import { accountAccessView } from "./src/admin-access.js";
 import { mailStatus } from "./src/mail.js";
 import { sendOwnerResendTest } from "./src/admin-test-mail.js";
@@ -35,6 +36,7 @@ import { gameState, gameRuntime, gameRules, getPublicGameRuntime } from "./src/g
 import { modulesState, launcherModuleState, audioModuleState } from "./src/modules.js";
 import { readCreatorEvidence, readLauncherEvidence, streamReadiness, technicalStatus } from "./src/creator-status-evidence.js";
 import { publicReviews } from "./src/reviews.js";
+import { analyzeOwnerMusicFeedback } from "./src/music-feedback-analysis.js";
 import { createProject, deleteProject, listProjects, updateProject, requireAdmin, requireAccount } from "./src/projects.js";
 import { createScene, listScenes, updateScene } from "./src/studio-adapter.js";
 import { getPublicScene } from "./src/scene-output.js";
@@ -960,6 +962,24 @@ async function handle(req, res) {
     try { const answer=await askSharedCfsKnowledge(body.query,{product:"website"}); return json(res,200,{ok:true,answer}); }
     catch { return json(res,503,{ok:false,error:"CFS_KNOWLEDGE_UNAVAILABLE"}); }
   }
+  const musicReviewsMatch=url.pathname.match(/^\/api\/creator\/music-feedback\/projects\/([0-9a-f-]{36})\/reviews$/i);
+  if(musicReviewsMatch&&method==="GET"){
+    if(!musicFeedbackLocalEnabled(req))return json(res,404,{error:"NOT_FOUND"});
+    const result=await listOwnerMusicReviews(req,musicReviewsMatch[1]);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
+  }
+  const musicAssetReviewsMatch=url.pathname.match(/^\/api\/creator\/music-feedback\/assets\/([0-9a-f-]{36})\/reviews$/i);
+  if(musicAssetReviewsMatch&&method==="GET"){
+    if(!musicFeedbackLocalEnabled(req))return json(res,404,{error:"NOT_FOUND"});
+    const result=await listOwnerMusicReviews(req,musicAssetReviewsMatch[1],"asset");return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
+  }
+  const musicAnalysisMatch=url.pathname.match(/^\/api\/creator\/music-feedback\/projects\/([0-9a-f-]{36})\/analysis$/i);
+  if(musicAnalysisMatch&&method==="GET"){
+    const result=await analyzeOwnerMusicFeedback(req,musicAnalysisMatch[1]);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
+  }
+  const musicAssetAnalysisMatch=url.pathname.match(/^\/api\/creator\/music-feedback\/assets\/([0-9a-f-]{36})\/analysis$/i);
+  if(musicAssetAnalysisMatch&&method==="GET"){
+    const result=await analyzeOwnerMusicFeedback(req,musicAssetAnalysisMatch[1],"asset");return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
+  }
   if(url.pathname.startsWith("/api/creator/music-feedback/projects")){
     if(!musicFeedbackLocalEnabled(req))return json(res,404,{error:"NOT_FOUND"});
     if(["POST","PUT","PATCH","DELETE"].includes(method)&&(!req.headers.origin||!requestOriginAllowed(req)))return json(res,403,{error:"CSRF_ORIGIN_REQUIRED"});
@@ -981,6 +1001,75 @@ async function handle(req, res) {
       const body=await readJsonBody(req,4096);const result=await deleteMusicFeedbackProject(req,match[1],body?.expected_version);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
     }
     return json(res,405,{error:"METHOD_NOT_ALLOWED"});
+  }
+  if(url.pathname.startsWith("/api/ecosystem/media/v1/")){
+    if(!ecosystemMediaLocalEnabled(req))return json(res,404,{error:"NOT_FOUND"});
+    if(url.pathname==="/api/ecosystem/media/v1/identity/link"&&method==="POST"){
+      const body=await readJsonBody(req,8192);const result=await activateCFScordLink(req,body,url.pathname);
+      return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
+    }
+    if(url.pathname==="/api/ecosystem/media/v1/identity/revoke"&&method==="POST"){
+      const body=await readJsonBody(req,4096);const result=await revokeCFScordLinkFromProduct(req,body,url.pathname);
+      return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
+    }
+    if(url.pathname==="/api/ecosystem/media/v1/library"&&method==="POST"){
+      if(!await sharedLimit(req,res,"ecosystem-media-library",60,60))return;
+      const body=await readJsonBody(req,4096);const result=await listCFScordMusic(req,body,url.pathname);
+      return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
+    }
+    if(url.pathname==="/api/ecosystem/media/v1/reviews"&&method==="POST"){
+      if(!await sharedLimit(req,res,"ecosystem-media-reviews",120,60))return;
+      const body=await readJsonBody(req,768*1024);const result=await syncCFScordReview(req,body,url.pathname);
+      return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
+    }
+    const sharedStream=url.pathname.match(/^\/api\/ecosystem\/media\/v1\/shares\/([0-9a-f-]{36})\/stream$/i);
+    if(sharedStream&&method==="POST"){
+      if(!await sharedLimit(req,res,"ecosystem-media-stream",180,60,sharedStream[1]))return;
+      const body=await readJsonBody(req,4096);const range=String(req.headers.range||"");
+      const access=await authorizeCFScordMedia(req,body,sharedStream[1],url.pathname,range);
+      if(access.error)return json(res,access.status,{error:access.error});
+      const info=access.asset,parsed=parseUploadRange(range,Number(info.size_bytes));
+      if(parsed.error||(parsed.range&&parsed.range.end-parsed.range.start+1>access.max_range_bytes)||(!parsed.range&&Number(info.size_bytes)>access.max_range_bytes)){
+        res.writeHead(416,{"content-range":`bytes */${info.size_bytes}`,"accept-ranges":"bytes","cache-control":"private, no-store","x-content-type-options":"nosniff"});res.end();return;
+      }
+      let objectRead;
+      try{objectRead=await uploadStorage.openRead(info.storage_path,parsed.range);}catch{return json(res,404,{error:"SHARED_MEDIA_NOT_AVAILABLE"});}
+      res.writeHead(parsed.status,{
+        "content-type":String(info.mime_type||"application/octet-stream"),
+        "content-length":String(parsed.range?parsed.range.end-parsed.range.start+1:Number(info.size_bytes)),
+        "accept-ranges":"bytes","cache-control":"private, no-store","referrer-policy":"no-referrer",
+        "x-robots-tag":"noindex, nofollow, noarchive","x-content-type-options":"nosniff",
+        ...(parsed.range?{"content-range":`bytes ${parsed.range.start}-${parsed.range.end}/${info.size_bytes}`}:{})
+      });
+      if(req.method==="HEAD"){res.end();return;}
+      pipeline(objectRead.stream,res,error=>{if(error&&!res.destroyed)res.destroy(error);});
+      return;
+    }
+    return json(res,405,{error:"METHOD_NOT_ALLOWED"});
+  }
+  if(url.pathname==="/api/creator/music-feedback/shares"&&method==="GET"){
+    if(!musicFeedbackLocalEnabled(req))return json(res,404,{error:"NOT_FOUND"});
+    const result=await listOwnerMusicShares(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
+  }
+  if(url.pathname==="/api/creator/integrations/cfscord/linked-accounts"&&method==="GET"){
+    if(!musicFeedbackLocalEnabled(req))return json(res,404,{error:"NOT_FOUND"});
+    const result=await listOwnerCFScordLinks(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
+  }
+  if(url.pathname==="/api/creator/music-feedback/shares"&&method==="POST"){
+    if(!musicFeedbackLocalEnabled(req))return json(res,404,{error:"NOT_FOUND"});
+    if(!req.headers.origin||!requestOriginAllowed(req))return json(res,403,{error:"CSRF_ORIGIN_REQUIRED"});
+    const result=await createMusicShare(req,await readJsonBody(req,8192));return result.error?json(res,result.status,{error:result.error}):json(res,201,result);
+  }
+  const musicShareMatch=url.pathname.match(/^\/api\/creator\/music-feedback\/shares\/([0-9a-f-]{36})$/i);
+  if(musicShareMatch&&method==="DELETE"){
+    if(!musicFeedbackLocalEnabled(req))return json(res,404,{error:"NOT_FOUND"});
+    if(!req.headers.origin||!requestOriginAllowed(req))return json(res,403,{error:"CSRF_ORIGIN_REQUIRED"});
+    const body=await readJsonBody(req,4096);const result=await revokeMusicShare(req,musicShareMatch[1],body?.expected_version);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
+  }
+  if(url.pathname==="/api/creator/integrations/cfscord/link"&&method==="DELETE"){
+    if(!musicFeedbackLocalEnabled(req))return json(res,404,{error:"NOT_FOUND"});
+    if(!req.headers.origin||!requestOriginAllowed(req))return json(res,403,{error:"CSRF_ORIGIN_REQUIRED"});
+    const result=await revokeCFScordLink(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
   }
   if((url.pathname.startsWith("/api/creator/cfs-ai/")||url.pathname.startsWith("/api/admin/cfs-ai/"))&&["GET","HEAD","POST","PUT","PATCH","DELETE"].includes(method))return json(res,410,{ok:false,error:"CFS_AI_DISABLED",message:"CFS AI ist derzeit deaktiviert. Eine spätere KI-Erweiterung wird innerhalb des CFS Guide entschieden."});
   if(url.pathname==="/api/public/launcher/releases"&&method==="GET"){return json(res,200,{ok:true,channel:String(url.searchParams.get("channel")||"stable"),build_target_version:process.env.LAUNCHER_VERSION||null,release:null,message:"Noch kein öffentlicher Launcher-Download hinterlegt."});}

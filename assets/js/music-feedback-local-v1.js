@@ -8,6 +8,7 @@ const MAX_BYTES = 100 * 1024 * 1024;
 const $ = id => document.getElementById(id);
 const audio = $("mfAudio");
 const state = { id: crypto.randomUUID(), tracks: [], notes: [], selected: -1, objectUrl: "", library: [], libraryLoaded: false, pendingUpload: null, accountProjectsEnabled: false, accountProject: null };
+let accountProjects = [];
 const commandChannel = typeof BroadcastChannel === "function" ? new BroadcastChannel("cfs-ai-local-music-v1") : null;
 
 function dbOpen() {
@@ -77,7 +78,7 @@ async function loadLibrary() {
     const byId = new Map(state.library.map(item => [item.id, item]));
     for (const track of state.tracks) if (track.asset_id) { const owned = byId.get(track.asset_id); track.url = owned?.url || ""; if (owned) { track.name = owned.name; track.size = Number(owned.size) || 0; track.type = owned.mime_type || track.type; } }
     $("mfLibraryStatus").textContent = `${state.library.length} eigene Audiodatei${state.library.length === 1 ? "" : "en"} verfügbar. Auswahl bleibt privat für dein Konto.`;
-    renderLibrary(); renderTracks();
+    renderLibrary(); renderTracks(); refreshOwnerFeedbackOptions(); await refreshMusicShares();
   } catch (error) {
     state.libraryLoaded = false; state.library = []; renderLibrary();
     $("mfLibraryStatus").textContent = error.message || "Medienbibliothek konnte nicht geladen werden.";
@@ -97,15 +98,87 @@ async function refreshAccountProjects() {
     if (!response.ok) throw new Error(response.status === 401 ? "Bitte melde dich für kontogebundene Projekte an." : "Kontogebundene Projekte sind in dieser Umgebung nicht freigeschaltet.");
     const payload = await response.json();
     state.accountProjectsEnabled = Array.isArray(payload.projects);
+    accountProjects = payload.projects || [];
     select.replaceChildren(new Option("Kontoprojekt auswählen", ""));
     for (const project of payload.projects || []) { const option = new Option(`${project.name} · ${project.track_count} Titel · v${project.version}`, project.id); select.add(option); }
     if ([...select.options].some(option => option.value === selected)) select.value = selected;
     save.disabled = !state.accountProjectsEnabled; open.disabled = !state.accountProjectsEnabled || !select.value; remove.disabled = !state.accountProjectsEnabled || !select.value;
     $("mfAccountStatus").textContent = `${payload.projects.length} kontogebundene Hörprojekte verfügbar. Änderungen werden versionsgebunden gespeichert.`;
+    await refreshMusicShares();
+    refreshOwnerFeedbackOptions();
   } catch (error) {
     state.accountProjectsEnabled = false; select.replaceChildren(new Option("Kontoprojekt auswählen", "")); save.disabled = open.disabled = remove.disabled = true;
     $("mfAccountStatus").textContent = error.message || "Kontoprojekte sind derzeit nicht verfügbar.";
+    $("mfSharePanel").hidden = true;
   }
+}
+function refreshOwnerFeedbackOptions() {
+  const select = $("mfFeedbackProject"), selected = select.value;
+  select.replaceChildren(new Option("Hörprojekt oder Audiotitel auswählen", ""));
+  for (const project of accountProjects) select.add(new Option(project.name, "project:" + project.id));
+  for (const asset of state.library.filter(item => item.media_type === "audio")) select.add(new Option("Audiotitel · " + asset.name, "asset:" + asset.id));
+  if ([...select.options].some(option => option.value === selected)) select.value = selected;
+  $("mfOwnerFeedback").hidden = !accountProjects.length;
+}
+async function loadOwnerFeedback() {
+  const selected = $("mfFeedbackProject").value, host = $("mfFeedbackReviews"), analysisHost = $("mfFeedbackAnalysis");
+  host.replaceChildren(); analysisHost.replaceChildren();
+  if (!selected) { $("mfFeedbackStatus").textContent = "Hörprojekt oder Audiotitel auswählen."; return; }
+  const parts = selected.split(":"), kind = parts[0], id = parts.slice(1).join(":");
+  if (!id || !["project", "asset"].includes(kind)) { $("mfFeedbackStatus").textContent = "Ungültige Auswahl."; return; }
+  const resourcePath = kind === "project" ? "/projects/" : "/assets/";
+  $("mfFeedbackStatus").textContent = "Freigegebene Bewertungen werden geprüft …";
+  try {
+    const [reviewResponse, analysisResponse] = await Promise.all([
+      fetch("/api/creator/music-feedback" + resourcePath + encodeURIComponent(id) + "/reviews", { credentials: "same-origin", cache: "no-store" }),
+      fetch("/api/creator/music-feedback" + resourcePath + encodeURIComponent(id) + "/analysis", { credentials: "same-origin", cache: "no-store" }),
+    ]);
+    const reviews = await reviewResponse.json().catch(() => ({})), analysis = await analysisResponse.json().catch(() => ({}));
+    if (!reviewResponse.ok || !analysisResponse.ok) throw new Error(analysis.error || reviews.error || "Feedback ist derzeit nicht verfügbar.");
+    const result = analysis.analysis, summary = document.createElement("p");
+    summary.textContent = "Regelbasiert · " + result.basis.valid_visible_review_count + " sichtbare Bewertung(en) · Gesamtmittel " + (result.overall.average === null ? "keine Gesamtbewertung" : Number(result.overall.average).toFixed(2) + " / 5") + (result.basis.low_sample_warning ? " · geringe Stichprobe" : "");
+    analysisHost.append(summary);
+    const categories = document.createElement("p");
+    categories.textContent = Object.entries(result.categories || {}).filter(([, value]) => value.count).map(([name, value]) => name + ": " + value.average + " / 5 (" + value.count + ")").join(" · ") || "Noch keine Kategorien bewertet.";
+    analysisHost.append(categories);
+    for (const review of reviews.reviews || []) {
+      const item = document.createElement("li"), heading = document.createElement("strong"), scores = document.createElement("p");
+      heading.textContent = review.status === "visible" ? "Community-Feedback · " + new Date(review.source_updated_at).toLocaleString("de-DE") : "Feedbackstatus · " + review.status;
+      scores.textContent = review.status === "visible" ? Object.entries(review.ratings || {}).map(([name, value]) => name + " " + value + "/5").join(" · ") : "Bewertungsdetails sind ausgeblendet.";
+      item.append(heading, scores);
+      for (const comment of review.status === "visible" ? review.comments || [] : []) { const text = document.createElement("p"); text.textContent = Math.floor(comment.time_ms / 60000) + ":" + String(Math.floor(comment.time_ms / 1000) % 60).padStart(2, "0") + " · " + comment.body; item.append(text); }
+      host.append(item);
+    }
+    $("mfFeedbackStatus").textContent = (reviews.reviews || []).length + " synchronisierte Community-Bewertung(en).";
+  } catch (error) { $("mfFeedbackStatus").textContent = error.message || "Feedback konnte nicht geladen werden."; }
+}
+async function refreshMusicShares() {
+  try {
+    const responses = await Promise.all([
+      fetch("/api/creator/integrations/cfscord/linked-accounts", { credentials: "same-origin", cache: "no-store" }),
+      fetch("/api/creator/music-feedback/shares", { credentials: "same-origin", cache: "no-store" }),
+    ]);
+    if (responses.some(response => !response.ok)) throw new Error("Die lokale Freigabeverwaltung ist nicht verfügbar.");
+    const links = await responses[0].json(), shares = await responses[1].json();
+    const recipient = $("mfShareRecipient"), resource = $("mfShareResource");
+    recipient.replaceChildren(new Option("CFScord-Konto auswählen", ""));
+    for (const link of links.links || []) recipient.add(new Option("CFScord · " + link.cfscord_account_id.slice(0, 12) + "…", link.cfscord_account_id));
+    resource.replaceChildren(new Option("Hörprojekt oder Audiotitel auswählen", ""));
+    for (const project of accountProjects) resource.add(new Option(project.name + " · " + project.track_count + " Titel", "project:" + project.id));
+    for (const asset of state.library.filter(item => item.media_type === "audio")) resource.add(new Option("Audiotitel · " + asset.name, "asset:" + asset.id));
+    $("mfShareCreate").disabled = !(links.links || []).length || !accountProjects.length;
+    const host = $("mfShareList"); host.replaceChildren();
+    for (const share of shares.shares || []) {
+      const row = document.createElement("li"), title = document.createElement("strong"), meta = document.createElement("span"), revoke = document.createElement("button");
+      title.textContent = share.resource_name || "Hörprojekt";
+      meta.textContent = "CFScord · " + String(share.cfscord_account_id).slice(0, 12) + "… · " + share.status + (share.expires_at ? " · bis " + new Date(share.expires_at).toLocaleString("de-DE") : " · ohne Ablauf");
+      revoke.type = "button"; revoke.className = "btn danger"; revoke.textContent = "Widerrufen"; revoke.disabled = share.status !== "active";
+      revoke.addEventListener("click", async () => { try { const response = await fetch("/api/creator/music-feedback/shares/" + encodeURIComponent(share.id), { method: "DELETE", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ expected_version: share.version }) }); const result = await response.json().catch(() => ({})); if (!response.ok) throw new Error(result.error || "Freigabe konnte nicht widerrufen werden."); await refreshMusicShares(); } catch (error) { $("mfShareStatus").textContent = error.message || "Widerruf fehlgeschlagen."; } });
+      row.append(title, meta, revoke); host.append(row);
+    }
+    $("mfSharePanel").hidden = false;
+    $("mfShareStatus").textContent = (links.links || []).length + " aktive Kontoverknüpfung(en) · " + (shares.shares || []).filter(item => item.status === "active").length + " aktive Medienfreigabe(n). Kontoverknüpfungen erteilen selbst keine Medienrechte.";
+  } catch (error) { $("mfSharePanel").hidden = true; $("mfShareStatus").textContent = error.message || "Freigaben derzeit nicht verfügbar."; }
 }
 function accountProjectPayload() {
   if (!state.tracks.length || state.tracks.some(track => !track.asset_id)) throw new Error("Speichere zuerst alle lokalen Titel in deiner Medienbibliothek und füge sie aus der Bibliothek zur Sitzung hinzu.");
@@ -140,6 +213,18 @@ $("mfAddNote").addEventListener("click", () => { const track = currentTrack(), t
 $("mfSave").addEventListener("click", async () => { if (!state.tracks.length) return status("Wähle zuerst mindestens eine Audiodatei aus."); try { await dbAction("readwrite", store => store.put(snapshot())); await refreshSaved(); $("mfSaved").value = state.id; status("Projekt samt Titeln und Feedback lokal gespeichert."); } catch (error) { status(error.message || "Lokale Speicherung fehlgeschlagen."); } });
 $("mfOpen").addEventListener("click", async () => { const id = $("mfSaved").value; if (!id) return; try { const project = await dbAction("readonly", store => store.get(id)); if (!project) return status("Projekt nicht gefunden."); state.id = project.id; state.tracks = Array.isArray(project.tracks) ? project.tracks : []; state.notes = Array.isArray(project.notes) ? project.notes : []; state.selected = -1; $("mfProjectName").value = project.name || "Hörsession"; if (state.tracks.some(track => track.asset_id)) await loadLibrary(); renderTracks(); renderNotes(); if (state.tracks.length) setTrack(0); status("Projekt geöffnet. Bibliothekstitel werden nur geladen, wenn sie weiterhin deinem Konto gehören."); } catch (error) { status(error.message || "Projekt konnte nicht geöffnet werden."); } });
 $("mfAccountSaved").addEventListener("change", () => { const enabled = state.accountProjectsEnabled && Boolean($("mfAccountSaved").value); $("mfAccountOpen").disabled = !enabled; $("mfAccountDelete").disabled = !enabled; });
+$("mfShareCreate").addEventListener("click", async () => {
+  const recipient = $("mfShareRecipient").value, selected = $("mfShareResource").value;
+  if (!recipient || !/^(?:project|asset):[0-9a-f-]{36}$/i.test(selected)) return;
+  const kind = selected.slice(0, selected.indexOf(":")), value = selected.slice(selected.indexOf(":") + 1);
+  const body = { cfscord_account_id: recipient, [kind === "project" ? "project_id" : "asset_id"]: value, expires_at: $("mfShareExpiry").value ? new Date($("mfShareExpiry").value).toISOString() : null };
+  $("mfShareCreate").disabled = true;
+  try { const response = await fetch("/api/creator/music-feedback/shares", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json", Accept: "application/json" }, body: JSON.stringify(body) }); const result = await response.json().catch(() => ({})); if (!response.ok) throw new Error(result.error || "Freigabe konnte nicht erstellt werden."); $("mfShareStatus").textContent = "Hörprojekt wurde gezielt freigegeben."; await refreshMusicShares(); }
+  catch (error) { $("mfShareStatus").textContent = error.message || "Freigabe konnte nicht erstellt werden."; }
+  finally { $("mfShareCreate").disabled = false; }
+});
+$("mfFeedbackProject").addEventListener("change", () => { void loadOwnerFeedback(); });
+$("mfFeedbackReload").addEventListener("click", () => { void loadOwnerFeedback(); });
 $("mfAccountSave").addEventListener("click", async () => {
   if (!state.accountProjectsEnabled) return;
   try {

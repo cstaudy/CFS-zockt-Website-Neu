@@ -21,6 +21,16 @@
       <p id="mfLibraryStatus" class="mf-status" role="status">Bibliothek wird geladen …</p>
       <ul id="mfLibraryAssets" class="mf-library-assets"><li>Eigene Audiodateien werden geladen.</li></ul>
     </section>
+    <section id="mfOwnerFeedback" class="mf-card mf-owner-feedback" aria-labelledby="mfOwnerFeedbackTitle" hidden>
+      <div><h2 id="mfOwnerFeedbackTitle">Community-Feedback und CFS-AI-Auswertung</h2><p>Nur Bewertungen aus aktiven, expliziten Freigaben. Die Auswertung ist deterministisch und regelbasiert; sie analysiert keine Audiodatei.</p></div>
+      <label for="mfFeedbackProject">Eigenes Hörprojekt</label><select id="mfFeedbackProject"><option value="">Projekt auswählen</option></select><button id="mfFeedbackReload" class="btn" type="button">Feedback aktualisieren</button>
+      <p id="mfFeedbackStatus" class="mf-status" role="status">Projekt auswählen.</p><div id="mfFeedbackAnalysis" class="mf-feedback-analysis"></div><ol id="mfFeedbackReviews" class="mf-feedback-reviews"></ol>
+    </section>
+    <section id="mfSharePanel" class="mf-card mf-share-panel" aria-labelledby="mfShareTitle" hidden>
+      <div><h2 id="mfShareTitle">Freigaben für CFScord Music World</h2><p>Eine Kontoverknüpfung teilt keine Musik. Wähle einen aktiven CFScord-Link und genau ein eigenes Hörprojekt oder einen Audiotitel.</p></div>
+      <div class="mf-share-form"><label for="mfShareRecipient">Verknüpftes CFScord-Konto</label><select id="mfShareRecipient"><option value="">Konto auswählen</option></select><label for="mfShareResource">Eigenes Hörprojekt oder Audiotitel</label><select id="mfShareResource"><option value="">Element auswählen</option></select><label for="mfShareExpiry">Ablauf (optional)</label><input id="mfShareExpiry" type="datetime-local"><button id="mfShareCreate" class="btn primary" type="button" disabled>Gezielt freigeben</button></div>
+      <p id="mfShareStatus" class="mf-status" role="status">Freigaben werden geladen …</p><ul id="mfShareList" class="mf-share-list"></ul>
+    </section>
     <section class="mf-card mf-account-projects" aria-labelledby="mfAccountProjectTitle">
       <div><h2 id="mfAccountProjectTitle">Kontogebundene Hörprojekte</h2><p>Lokale Speicherung bleibt bestehen. Serverseitige Projekte sind nur in der abgesicherten lokalen Entwicklungsumgebung verfügbar.</p></div>
       <div class="mf-account-project-actions"><label for="mfAccountProjectName">Projektname</label><input id="mfAccountProjectName" maxlength="120" value="Neue Hörsession"><button id="mfAccountSave" class="btn primary" type="button" disabled>Im Konto speichern</button><label for="mfAccountSaved">Gespeicherte Kontoprojekte</label><select id="mfAccountSaved"><option value="">Projekt auswählen</option></select><button id="mfAccountOpen" class="btn" type="button" disabled>Öffnen</button><button id="mfAccountDelete" class="btn danger" type="button" disabled>Löschen</button></div>

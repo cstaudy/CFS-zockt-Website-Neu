@@ -5,6 +5,7 @@ import { createServer } from "node:net";
 import { Pool } from "pg";
 import { chromium } from "@playwright/test";
 import { resolve } from "node:path";
+import { signEcosystemProductRequest } from "../src/ecosystem-media.js";
 
 if (process.env.CFS_CFSCORD_IDENTITY_BROWSER_ACCEPTANCE !== "yes" || process.env.CFS_CI_DATABASE_ACCEPTANCE !== "yes") {
   throw new Error("REFUSED: explicit disposable local identity-browser acceptance opt-in is required.");
@@ -49,13 +50,14 @@ function safeLog(value) {
   return String(value || "").replace(/([?&](?:code|state|assertion)=)[^&\s]+/gi, "$1[redacted]")
     .replaceAll(exchangeSecret, "[redacted]").replaceAll(sessionSecret, "[redacted]")
     .replaceAll(knowledgeKeys.website, "[redacted]").replaceAll(knowledgeKeys.cfscord, "[redacted]").replaceAll(knowledgeKeys.compute, "[redacted]")
+    .replaceAll(String(process.env.CFS_ECOSYSTEM_CFSCORD_SHARED_KEY || ""), "[redacted]")
     .replaceAll(privatePem, "[redacted]").replaceAll(publicPem, "[redacted]");
 }
 
 function start(label, file, args, cwd, env) {
   const child = spawn(file, args, { cwd, env, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
-  const log = { text: "", child };
-  for (const stream of [child.stdout, child.stderr]) stream.on("data", chunk => { log.text = safeLog((log.text + chunk.toString()).slice(-8000)); });
+  const log = { text: "", diagnostic: "", child };
+  for (const stream of [child.stdout, child.stderr]) stream.on("data", chunk => { const raw=chunk.toString(); const diagnostic=raw.split(/\r?\n/).filter(line=>line.includes("ecosystem.media.link_failed")||line.includes("ecosystem.media.bridge_gate")).at(-1); if(diagnostic)log.diagnostic=safeLog(diagnostic); log.text = safeLog((log.text + raw).slice(-8000)); });
   child.once("error", error => { log.text = safeLog(`${log.text}\n${error.message}`); });
   processes.push({ label, child }); logs.set(label, log);
   return child;
@@ -84,8 +86,16 @@ async function responseJson(response, expected, label) {
   let body = {};
   try { body = JSON.parse(text); } catch {}
   const status = typeof response.status === "function" ? response.status() : response.status;
-  assert.equal(status, expected, `${label} returned HTTP ${status}: ${safeLog(JSON.stringify(body).slice(0, 400))}`);
+  if (status !== expected) throw new Error(`${label} returned HTTP ${status}: ${safeLog(JSON.stringify(body).slice(0, 400))}`);
   return body;
+}
+
+async function sameOriginJsonRequest(page, method, path, body) {
+  const result = await page.evaluate(async ({ method, path, body }) => {
+    const response = await fetch(path, { method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    return { status: response.status, text: await response.text() };
+  }, { method, path, body });
+  return { status: () => result.status, text: async () => result.text };
 }
 
 function accountLabel(suffix) {
@@ -120,7 +130,7 @@ async function createAccounts(context, suffix) {
   return { ...account, websiteId: websiteUser.rows[0].id, cfscordId: cfscordUser.rows[0].id };
 }
 
-async function assertMusicAccountFlow(page, contextA, contextB, userA, userB) {
+async function assertMusicAccountFlow(page, contextA, contextB, userA, userB, browser) {
   await loginWebsite(contextA, userA); await loginWebsite(contextB, userB);
   const uploaded = await contextA.request.post(`${websiteOrigin}/api/creator/widget-studio/assets`, {
     headers: { Origin: websiteOrigin, "Content-Type": "audio/wav", "X-CFS-File-Name": encodeURIComponent("synthetic-review.wav") }, data: syntheticWav(),
@@ -154,6 +164,69 @@ async function assertMusicAccountFlow(page, contextA, contextB, userA, userB) {
   const project = await responseJson(await contextA.request.get(`${websiteOrigin}/api/creator/music-feedback/projects/${projectId}`), 200, "saved Music Feedback project");
   assert.equal(project.project.tracks.length, 1);
   assert.equal(project.project.notes.length, 1);
+  const cContext = await browser.newContext(), cPage = await cContext.newPage();
+  const userC = await createAccounts(cContext, "three");
+  await loginWebsite(cContext, userC); await startIdentity(cPage); await submitConsent(cContext, cPage);
+  assert.equal((await currentCfscordUser(cContext))?.email, userC.email.toLowerCase(), "third synthetic account links to its own CFScord account");
+  const shared = await responseJson(await contextA.request.post(`${websiteOrigin}/api/creator/music-feedback/shares`, {
+    headers: { Origin: websiteOrigin }, data: { cfscord_account_id: userB.cfscordId, project_id: projectId, expires_at: new Date(Date.now()+3600_000).toISOString() },
+  }), 201, "owner grants one explicit expiring music share to account B");
+  assert.equal(shared.share.status, "active");
+  const libraryB = await responseJson(await contextB.request.get(`${cfscordOrigin}/api/music-world`), 200, "Music World for explicitly authorized account B");
+  assert.equal(libraryB.linked, true); assert.ok(libraryB.shares.some(item => item.share_id === shared.share.id));
+  const libraryC = await responseJson(await cContext.request.get(`${cfscordOrigin}/api/music-world`), 200, "Music World for unshared account C");
+  assert.equal(libraryC.shares.length, 0, "account C sees no private share");
+  const streamB = await contextB.request.get(`${cfscordOrigin}/api/music-world/shares/${shared.share.id}/assets/${asset.id}`, { headers: { Range: "bytes=0-99" } });
+  assert.equal(streamB.status(), 206, "authorized range request is proxied through CFScord with a fresh signed Website request");
+  assert.equal((await streamB.body()).length, 100);
+  const streamC = await cContext.request.get(`${cfscordOrigin}/api/music-world/shares/${shared.share.id}/assets/${asset.id}`, { headers: { Range: "bytes=0-99" } });
+  assert.equal(streamC.status(), 503, "unshared direct media request fails closed at the product boundary");
+  const anonymousMusic = await browser.newContext(), anonymousMusicPage = await anonymousMusic.newPage();
+  await anonymousMusicPage.goto(`${cfscordOrigin}/music-world`, { waitUntil: "domcontentloaded" });
+  await anonymousMusicPage.waitForURL(/login=required/);
+  await anonymousMusic.close();
+  const reviewerPage = await contextB.newPage();
+  await reviewerPage.goto(`${cfscordOrigin}/music-world`, { waitUntil: "domcontentloaded" });
+  await reviewerPage.getByRole('heading', { name: 'Music World' }).waitFor({ state: 'visible' });
+  await reviewerPage.locator('.music-world-list button').first().waitFor({ state: 'visible' });
+  await reviewerPage.getByRole('combobox', { name: 'Overall' }).selectOption('4');
+  await reviewerPage.getByRole('combobox', { name: 'Mixing' }).selectOption('5');
+  await reviewerPage.getByRole('spinbutton', { name: 'Time in seconds' }).fill('4.2');
+  await reviewerPage.getByRole('textbox', { name: 'Comment' }).fill('Synthetic timestamped review');
+  await reviewerPage.getByRole('button', { name: 'Add timestamped comment' }).click();
+  const firstReview = { share_id: shared.share.id, expected_version: null, ratings: { overall: 4, mixing: 5 }, comments: [{ id: randomUUID(), time_ms: 4200, body: "Synthetic timestamped review" }] };
+  assert.equal((await contextB.request.post(`${cfscordOrigin}/api/music-world`, { data: firstReview })).status(), 403, "direct cross-origin review writes without browser Origin are denied");
+  assert.equal((await contextB.request.post(`${cfscordOrigin}/api/music-world`, { headers: { Origin: 'https://attacker.example' }, data: firstReview })).status(), 403, "forged Origin cannot authorize a review write");
+  const saveReview = reviewerPage.waitForResponse(response => response.url().endsWith('/api/music-world') && response.request().method() === 'POST');
+  await reviewerPage.getByRole('button', { name: 'Save feedback' }).click();
+  const review = await responseJson(await saveReview, 201, "account B persists a review of its explicitly shared project through Music World UI");
+  const forged = await sameOriginJsonRequest(reviewerPage, "POST", "/api/music-world", { share_id: shared.share.id, expected_version: review.version, ratings: { overall: 4 }, comments: [{ id: randomUUID(), time_ms: 4200, body: "Synthetic", status: "hidden" }] });
+  assert.equal(forged.status(), 400, "reviewers cannot forge moderation state on comments");
+  let ownerReviews = await responseJson(await contextA.request.get(`${websiteOrigin}/api/creator/music-feedback/projects/${projectId}/reviews`), 200, "Website owner receives the authorized review projection");
+  assert.equal(ownerReviews.reviews.length, 1); assert.equal(ownerReviews.reviews[0].ratings.overall, 4); assert.equal(ownerReviews.reviews[0].comments[0].time_ms, 4200);
+  let analysis = await responseJson(await contextA.request.get(`${websiteOrigin}/api/creator/music-feedback/projects/${projectId}/analysis`), 200, "CFS AI deterministic analysis of only authorized visible reviews");
+  assert.equal(analysis.analysis.method, "deterministic_rule_based"); assert.equal(analysis.analysis.basis.valid_visible_review_count, 1); assert.equal(analysis.analysis.overall.average, 4);
+  const updates = await Promise.all([0,1].map(() => sameOriginJsonRequest(reviewerPage, "POST", "/api/music-world", { share_id: shared.share.id, expected_version: review.version, ratings: { overall: 5 }, comments: [] })));
+  assert.deepEqual(updates.map(response => response.status()).sort(), [201,409], "optimistic review version rejects a parallel stale write");
+  const editedResponse = updates.find(response => response.status() === 201);
+  const edited = await responseJson(editedResponse, 201, "reviewer edits their own rating with an increasing source version");
+  assert.equal(edited.review_id, review.review_id); assert.equal(edited.version, review.version + 1);
+  ownerReviews = await responseJson(await contextA.request.get(`${websiteOrigin}/api/creator/music-feedback/projects/${projectId}/reviews`), 200, "updated review projection is visible to owner");
+  assert.equal(ownerReviews.reviews[0].ratings.overall, 5);
+  analysis = await responseJson(await contextA.request.get(`${websiteOrigin}/api/creator/music-feedback/projects/${projectId}/analysis`), 200, "CFS AI analysis updates after a changed review version");
+  assert.equal(analysis.analysis.overall.average, 5);
+  const removed = await responseJson(await sameOriginJsonRequest(reviewerPage, "DELETE", "/api/music-world", { share_id: shared.share.id, expected_version: edited.version }), 200, "reviewer deletes only their own review");
+  assert.equal(removed.deleted, true);
+  ownerReviews = await responseJson(await contextA.request.get(`${websiteOrigin}/api/creator/music-feedback/projects/${projectId}/reviews`), 200, "review tombstone reaches Website owner");
+  assert.equal(ownerReviews.reviews[0].status, "deleted"); assert.deepEqual(ownerReviews.reviews[0].ratings, {});
+  analysis = await responseJson(await contextA.request.get(`${websiteOrigin}/api/creator/music-feedback/projects/${projectId}/analysis`), 200, "CFS AI excludes deleted review data");
+  assert.equal(analysis.analysis.basis.valid_visible_review_count, 0); assert.equal(analysis.analysis.overall.average, null);
+  const revokeShare = await contextA.request.delete(`${websiteOrigin}/api/creator/music-feedback/shares/${shared.share.id}`, { headers: { Origin: websiteOrigin, "Content-Type": "application/json" }, data: { expected_version: shared.share.version } });
+  await responseJson(revokeShare, 200, "owner revokes one active share");
+  const afterRevocation = await contextB.request.get(`${cfscordOrigin}/api/music-world/shares/${shared.share.id}/assets/${asset.id}`, { headers: { Range: "bytes=0-99" } });
+  assert.equal(afterRevocation.status(), 503, "new range reads fail after grant revocation");
+  await cContext.close();
+  await reviewerPage.close();
   const originalVersion = project.project.version;
   const update = version => contextA.request.put(`${websiteOrigin}/api/creator/music-feedback/projects/${projectId}`, {
     headers: { Origin: websiteOrigin }, data: { name: "Feedback review v2", expected_version: version,
@@ -245,22 +318,34 @@ const websiteEnvironment = {
   CFS_CFSCORD_IDENTITY_REDIRECT_URI: "http://127.0.0.1:3100/api/auth/cfs-identity/callback",
   CFS_CFSCORD_IDENTITY_PRIVATE_KEY: privatePem, CFS_CFSCORD_IDENTITY_EXCHANGE_SECRET: exchangeSecret,
   SESSION_SECRET: sessionSecret, ASSET_UPLOAD_ROOT: resolve(process.env.ASSET_UPLOAD_ROOT),
-  CFS_ECOSYSTEM_MUSIC_FEEDBACK_ENABLED: "local", CFS_MEDIA_UPLOADS_ENABLED: "true",
+  CFS_ECOSYSTEM_MUSIC_FEEDBACK_ENABLED: "local", CFS_ECOSYSTEM_MEDIA_ENABLED: "local",
+  CFS_ECOSYSTEM_WEBSITE_ORIGIN: websiteOrigin,
+  CFS_ECOSYSTEM_CFSCORD_SHARED_KEY: process.env.CFS_ECOSYSTEM_CFSCORD_SHARED_KEY,
+  CFS_MEDIA_UPLOADS_ENABLED: "true",
   CFS_AI_KNOWLEDGE_ENABLED: "yes", CFS_AI_KNOWLEDGE_URL: knowledgeUrl.origin, CFS_AI_KEY_WEBSITE: knowledgeKeys.website,
 };
 delete websiteEnvironment.CFS_AI_KEY_CFSCORD;
 delete websiteEnvironment.CFS_AI_KEY_COMPUTE;
+// Some hosted dev shells export RENDER globally. The application intentionally
+// disables its local-only ecosystem bridge whenever that marker exists. Remove
+// it only from these two disposable loopback child processes; never mutate the
+// parent or a hosted service environment.
+delete websiteEnvironment.RENDER;
 const cfscordEnvironment = {
   ...process.env, NODE_ENV: "development", DATABASE_URL: cfscordDatabaseUrl,
+  CFSCORD_PUBLIC_ORIGIN: cfscordOrigin,
   SESSION_SECRET: randomBytes(48).toString("base64url"),
   CFSCORD_REGISTRATION_MODE: "open", CFS_CFSCORD_IDENTITY_ENABLED: "yes",
   CFS_CFSCORD_IDENTITY_ISSUER: websiteOrigin, CFS_CFSCORD_IDENTITY_CLIENT_ID: "cfscord-local",
   CFS_CFSCORD_IDENTITY_EXCHANGE_SECRET: exchangeSecret, CFS_CFSCORD_IDENTITY_PUBLIC_KEY: publicPem,
+  CFS_ECOSYSTEM_MEDIA_ENABLED: "local", CFS_ECOSYSTEM_WEBSITE_ORIGIN: websiteOrigin,
+  CFS_ECOSYSTEM_CFSCORD_SHARED_KEY: process.env.CFS_ECOSYSTEM_CFSCORD_SHARED_KEY,
   NEXT_PUBLIC_CFS_CFSCORD_IDENTITY_ENABLED: "yes",
   CFS_AI_KNOWLEDGE_ENABLED: "yes", CFS_AI_KNOWLEDGE_URL: knowledgeUrl.origin, CFS_AI_KEY_CFSCORD: knowledgeKeys.cfscord,
 };
 delete cfscordEnvironment.CFS_AI_KEY_WEBSITE;
 delete cfscordEnvironment.CFS_AI_KEY_COMPUTE;
+delete cfscordEnvironment.RENDER;
 
 let browser;
 try {
@@ -329,8 +414,20 @@ try {
   const mappingB = await pools[1].query('select "userId" from "ExternalIdentity" where issuer=$1 and subject=$2', ["https://cfs-zockt.de", userB.websiteId]);
   assert.equal(mappingB.rowCount, 1);
   assert.equal(mappingB.rows[0].userId, userB.cfscordId);
+  const mediaLinkB = await pools[0].query("select version,status from cfscord_account_links where website_account_id=$1 and cfscord_account_id=$2 and status='active'", [userB.websiteId,userB.cfscordId]);
+  assert.equal(mediaLinkB.rowCount,1,`consented local CFScord sign-in must activate the separate Website media-link record; safe CFScord diagnostic: ${logs.get("CFScord")?.diagnostic || "none"}`);
+  const replayBody = { cfscord_account_id: userB.cfscordId, website_subject: userB.websiteId };
+  const replayNonce = randomBytes(24).toString("base64url");
+  const replayTimestamp = String(Math.floor(Date.now() / 1000));
+  const replayPath = "/api/ecosystem/media/v1/library";
+  const replaySignature = signEcosystemProductRequest({ key: Buffer.from(process.env.CFS_ECOSYSTEM_CFSCORD_SHARED_KEY, "hex"), timestamp: replayTimestamp, nonce: replayNonce, method: "POST", path: replayPath, body: replayBody });
+  const replayHeaders = { "Content-Type": "application/json", "X-CFS-Product": "cfscord", "X-CFS-Timestamp": replayTimestamp, "X-CFS-Nonce": replayNonce, "X-CFS-Signature": replaySignature };
+  assert.equal((await aContext.request.post(`${websiteOrigin}${replayPath}`, { headers: replayHeaders, data: replayBody })).status(), 200, "a valid signed product request is accepted once");
+  const replayed = await aContext.request.post(`${websiteOrigin}${replayPath}`, { headers: replayHeaders, data: replayBody });
+  assert.equal(replayed.status(), 401, "the same signed product request cannot be replayed");
+  assert.equal((await replayed.json()).error, "ECOSYSTEM_REQUEST_REPLAYED");
   assert.notEqual(mappingA.rows[0].userId, mappingB.rows[0].userId, "two identities stay bound to separate CFScord users");
-  await assertMusicAccountFlow(aPage, aContext, bContext, userA, userB);
+  await assertMusicAccountFlow(aPage, aContext, bContext, userA, userB, browser);
 
   // A's already-linked Website identity must not switch B's signed-in CFScord session.
   await loginWebsite(bContext, userA);
