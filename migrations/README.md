@@ -62,3 +62,29 @@ Datenbanken testen.
 ## Beta-Test-Sessions (Migration 043)
 
 `043_beta_test_sessions.sql` aktiviert ausschließlich das zuvor unter `docs/operations/BETA_TEST_SESSIONS_MIGRATION_040_DRAFT.sql` geprüfte Beta-Sitzungsschema. Es hängt von `031_beta_cohorts.sql` sowie den bestehenden Konten ab und ergänzt Sitzungen, Prüfschritte, Indizes und die Prüfung aktiver Kohortenmitgliedschaft additiv. Konto-Löschung entfernt die eigenen Sitzungsdaten; Kohortenlöschung bleibt solange gesperrt, wie Nachweise existieren. Der Entwurf 040 bleibt unverändert und unregistriert; die Entwürfe 038, 039, 040 und 041 werden dadurch nicht aktiviert. Die Migration darf erst nach Prüfung der konkreten Datenbankrolle und separater Freigabe auf einem dauerhaften Ziel angewendet werden.
+
+## Website Studio (Migration 049)
+
+`049_website_studio.sql` ergänzt acht accountgebundene Website-Studio-Tabellen
+für Seiten und Versionen, Designs, Navigation, Templates, Komponenten, Medien-
+Metadaten und Audit-Einträge. Die Migration ist DDL-only, enthält keine
+Konten- oder Bestandsdatenänderung und bleibt von PayPal-Migration 048 fachlich
+unabhängig. Werden beide freigegeben, ist die vorgesehene Reihenfolge 048 dann
+049. Sie wurde auf einer eigenen isolierten Restore-Kopie sowie gemeinsam mit
+048 wiederholt ausgeführt; die wiederholte Ausführung blieb wirkungsgleich.
+
+Für die Production-Ausführung benötigt die zeitlich befristete Migrationsrolle
+nach Ziel- und Backup-Prüfung nur `SET ROLE`-Mitgliedschaft zur bestätigten
+Objekteigentümerrolle; die Laufzeitrolle erhält keinen `CREATE`-Zugriff auf
+`public`. Für 049 sind `SELECT`, `INSERT`, `UPDATE` und `DELETE` auf den acht
+neuen Tabellen und `USAGE, SELECT` auf
+`website_studio_audit_id_seq` nötig. Nach dem Migrationslauf wird die temporäre
+Mitgliedschaft entfernt. Die Runtime-Grants bleiben auf die genannten neuen
+Objekte begrenzt.
+
+Der isolierte Rollback löscht die acht neuen Tabellen in Abhängigkeitsreihenfolge
+und stellt die Ausgangsstruktur wieder her. Ein solcher Rollback ist nur
+zulässig, wenn die neuen Tabellen leer sind oder ihre Daten zuvor separat
+gesichert und bewusst verworfen wurden. Das Rollback-SQL liegt in
+`docs/operations/049_website_studio_rollback.sql`; es ist nicht Teil des
+normalen Startup-Migrationspfads.

@@ -33,7 +33,8 @@ assert.deepEqual(activeAdditiveMigrations, [
   "044_youtube_oauth_transactions.sql",
   "045_tiktok_review_connections.sql",
   "046_creator_invitations.sql",
-  "047_creator_invitation_management.sql"
+  "047_creator_invitation_management.sql",
+  "049_website_studio.sql"
 ], "Only reviewed additive migration files may be active");
 const uploadSessionsMigration = await readFile(new URL("../migrations/037_resumable_upload_sessions.sql", import.meta.url), "utf8");
 assert.match(uploadSessionsMigration, /create table if not exists creator_upload_sessions/);
@@ -48,6 +49,19 @@ assert.doesNotMatch(sharedRateLimitDraft, /access_token\s+text\s+not null|refres
 const registeredMigrations = await readFile(new URL("../src/migrations.js", import.meta.url), "utf8");
 assert.doesNotMatch(registeredMigrations, /041_shared_rate_limit_store\.sql/,
   "shared rate-limit migration must remain unregistered until separately approved");
+const websiteStudioMigration = await readFile(new URL("../migrations/049_website_studio.sql", import.meta.url), "utf8");
+for (const table of ["website_studio_pages", "website_studio_page_versions", "website_studio_designs", "website_studio_navigation", "website_studio_templates", "website_studio_components", "website_studio_media", "website_studio_audit"]) {
+  assert.match(websiteStudioMigration, new RegExp(`create table if not exists ${table}\\b`, "i"), `Migration 049 must define ${table}`);
+}
+assert.match(websiteStudioMigration, /references accounts\(id\)/i, "Website Studio data must remain account-bound");
+assert.doesNotMatch(websiteStudioMigration, /\b(insert into|update\s+[a-z_]|delete from|grant|revoke)\b/i,
+  "Website Studio migration 049 must remain additive DDL only");
+const websiteStudioRollback = await readFile(new URL("../docs/operations/049_website_studio_rollback.sql", import.meta.url), "utf8");
+assert.match(websiteStudioRollback, /if has_rows then[\s\S]*raise exception/i, "Rollback 049 must stop when data exists");
+const rollbackOrder = ["website_studio_audit", "website_studio_media", "website_studio_navigation", "website_studio_designs", "website_studio_templates", "website_studio_components", "website_studio_page_versions", "website_studio_pages"]
+  .map(table => websiteStudioRollback.indexOf(`drop table public.${table};`));
+assert.ok(rollbackOrder.every((position, index) => position >= 0 && (index === 0 || position > rollbackOrder[index - 1])),
+  "Rollback 049 must drop dependent Studio objects before their parents");
 assert.equal(migrationFiles.some(name => /household|haushalt|family|budget/i.test(name)), false,
   "Household migration topics must not appear as active filenames");
 for (const name of migrationFiles.filter(name => Number(name.slice(0, 3)) >= 28)) {
@@ -56,4 +70,4 @@ for (const name of migrationFiles.filter(name => Number(name.slice(0, 3)) >= 28)
     `${name} must not introduce raw token columns`);
 }
 await access(new URL("../docs/operations/ADDITIVE_MIGRATIONS_FREIGABEPAKET.md", import.meta.url));
-console.log("Additive migration package: reviewed migrations 028-037 and sparse 042-043 registration; drafts 038-041 remain excluded; token boundary and project boundary passed.");
+console.log("Additive migration package: reviewed migrations 028-037 and sparse 042-049 registration; drafts 038-041 and PayPal draft 048 remain excluded; token boundary and project boundary passed.");
