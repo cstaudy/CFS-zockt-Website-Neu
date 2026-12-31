@@ -51,6 +51,13 @@ async function verifyProductRequest(req, { body = {}, method, path, range = "" }
   try { expected = signEcosystemProductRequest({ key, product, timestamp, nonce, method, path, range, body }); } catch { return bad("ECOSYSTEM_REQUEST_INVALID", 401); }
   if (!constantHexEqual(supplied, expected)) return bad("ECOSYSTEM_REQUEST_INVALID", 401);
   const pool = getPool();
+  if (process.env.CFS_ECOSYSTEM_RUNTIME === "local" && process.env.CFS_ACCOUNT_DELETION_ENABLED === "local"
+      && process.env.NODE_ENV !== "production" && !process.env.RENDER && typeof body.website_subject === "string") {
+    try {
+      const pending = await pool.query("select 1 from account_deletion_jobs where account_id=$1 and state <> 'completed' limit 1", [body.website_subject]);
+      if (pending.rowCount) return bad("ACCOUNT_DELETION_IN_PROGRESS", 403);
+    } catch { return bad("ECOSYSTEM_AUTHORIZATION_UNAVAILABLE", 503); }
+  }
   const nonceHash = sha256(`cfs-ecosystem-media-nonce-v1\0${nonce}`);
   try {
     await pool.query("delete from ecosystem_product_request_nonces where expires_at <= now()");
@@ -97,6 +104,11 @@ export async function activateCFScordLink(req, body, requestPath) {
   const pool = getPool(), proofHash = sha256(`cfs-ecosystem-link-proof-v1\0${identity.jti}`), client = await pool.connect();
   try {
     await client.query("begin");
+    if (process.env.CFS_ECOSYSTEM_RUNTIME === "local" && process.env.CFS_ACCOUNT_DELETION_ENABLED === "local"
+        && process.env.NODE_ENV !== "production" && !process.env.RENDER) {
+      const deleting = await client.query("select 1 from account_deletion_jobs where account_id=$1 and state <> 'completed' limit 1", [identity.sub]);
+      if (deleting.rowCount) { await client.query("rollback"); return bad("ACCOUNT_DELETION_IN_PROGRESS", 403); }
+    }
     const account = (await client.query("select id from accounts where id=$1 and email_verified_at is not null for key share", [identity.sub])).rows[0];
     if (!account) { await client.query("rollback"); return bad("VERIFIED_ACCOUNT_REQUIRED", 403); }
     const active = await client.query(`select website_account_id,cfscord_account_id,version,proof_jti_hash from cfscord_account_links

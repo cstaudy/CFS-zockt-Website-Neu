@@ -22,6 +22,15 @@ test('website producer builds minimal versioned revocation envelope', () => {
   assert.throws(() => makeWebsiteEvent({ eventType:'review.private', objectId:'x', objectVersion:1 }));
 });
 
+test('account deletion notices are local-only identifier/version envelopes', async () => {
+  const started = makeWebsiteEvent({ eventType:'account.deletion.started', objectId:'a'.repeat(64), objectVersion:1 });
+  const completed = makeWebsiteEvent({ eventType:'account.deletion.completed', objectId:'a'.repeat(64), objectVersion:2 });
+  assert.equal(started.recipient_product, 'cfscord');
+  assert.deepEqual(started.payload, {});
+  assert.equal(completed.object_version, 2);
+  assert.equal(websiteEventOutboxEnabled({ ...local, NODE_ENV:'production' }), false);
+});
+
 test('producer is opt-in and inserts through the business transaction client only', async () => {
   assert.equal(websiteEventOutboxEnabled({ ...local, NODE_ENV:'production' }), false);
   assert.equal(websiteEventOutboxEnabled({ ...local, RENDER:'true' }), false);

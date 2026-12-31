@@ -52,6 +52,18 @@ The latest run on 2026-12-31 passed on PostgreSQL 18 with separate disposable We
 
 Both PRs remain Drafts. No merge, production deployment, production migration, or product database access occurred.
 
+## Auftrag 11 — local Website account-deletion slice (2026-12-31)
+
+`CFS_ACCOUNT_DELETION_PG18_ACCEPTANCE=yes node scripts/test-account-deletion-workflow-pg18.mjs` started a new temporary PostgreSQL 18.6 cluster on loopback and tested the real Website workflow against a minimal isolated schema. It passed: duplicate requests returned one job; sessions were removed at request time; the same Website access predicate denied pending accounts; link and affected grant state changed to revoked in the workflow transaction; minimal start/link/share events were persisted; ordinary accounts stopped at `retention_review_required`; the explicitly enabled `@example.invalid` account was deleted and the job reached `completed`; start version 1 and terminal completed version 3 were recorded. The runner stopped and removed its own temporary cluster. No production service, database, or migration manifest was touched.
+
+This does not prove split-time backup restoration, real media file cleanup, a killed-process resume, an end-to-end CFScord account-delete workflow, or legal retention/anonymization decisions. Those remain open.
+
+## Auftrag 11 — separate-time product dump/restore rehearsal (2026-12-31)
+
+The opt-in PostgreSQL-18.6 runner creates separate disposable `cfs_delete_website_source` and `cfs_delete_cfscord_source` databases, captures custom-format `pg_dump` files before and after a link revocation, then `pg_restore`s four snapshots into new databases. In the Website-old/CFScord-new direction, a newer CFScord `unlinked` object-version fence was compared to the restored Website active link while `CFS_ECOSYSTEM_RESTORE_SAFE_MODE=true`: the media gate denied before reconciliation, the local helper revoked the restored Website link/grant and removed its review projection, and it did not clear safe mode. In the reverse Website-new/CFScord-old direction, the newer Website snapshot remained revoked despite the old CFScord active fence; no active Website grant was recreated.
+
+The test uses the real Website reconciliation helper, real PostgreSQL custom dumps and restores, and two product-separated test databases. For this isolated test only, the fence rows were read directly from the separate CFScord test database. A production-safe authenticated read-only reconciliation export, full product migrations, media bytes, real app processes, and operator approval to clear safe mode are not implemented or claimed. The helper is local-only, requires safe mode, fails closed for absent/mismatched fences, and never clears the gate.
+
 ## Auftrag 9 follow-up — current CI and Guide restore regression (2026-12-31)
 
 * Website Actions run `52947319079` failed in `scripts/test-mobile-guide-overlap.mjs` at the navigation-persistence assertion: after a saved minimized Guide state was restored on `/pages/account.html`, the test did not observe `#cfsGuidePanel.is-minimized` before its 15-second deadline. This is a UI state-restoration race/regression, not the earlier Guide geometry timeout.
