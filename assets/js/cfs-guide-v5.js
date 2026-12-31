@@ -192,13 +192,13 @@
     setSuggestions(["Nächster Schritt", "Wie starte ich?", "Plattformen", "Hilfe-Center"]);
   }
 
-  function setOpen(open, { focus = true } = {}) {
+  function setOpen(open, { focus = true, minimized = false } = {}) {
     const panel = document.getElementById("cfsGuidePanel"); const launcher = document.getElementById("cfsGuideLauncher");
     if (!panel || !launcher) return;
-    if (open) setMinimized(false);
+    if (open) setMinimized(minimized);
     else panel.classList.remove("is-minimized");
     panel.hidden = !open; launcher.setAttribute("aria-expanded", String(open)); document.body.classList.toggle("cfs-guide-open", open);
-    writePrefs({ open: Boolean(open), minimized: false });
+    writePrefs({ open: Boolean(open), minimized: Boolean(open && minimized) });
     if (!open && focus) requestAnimationFrame(() => launcher.focus());
     if (open) requestAnimationFrame(() => {
       applyStoredPosition();
@@ -358,8 +358,7 @@
     window.visualViewport?.addEventListener("resize", clampPanelPosition, { passive: true });
     const saved = readPrefs();
     if (saved.open) {
-      setOpen(true, { focus: false });
-      if (saved.minimized) setMinimized(true);
+      setOpen(true, { focus: false, minimized: saved.minimized });
       applyStoredPosition();
     }
   }

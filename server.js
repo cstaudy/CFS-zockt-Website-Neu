@@ -15,7 +15,12 @@ import { closeDatabase, databaseCheck, databasePoolOptions, getPool } from "./sr
 import { runRuntimeDatabaseIdentityDiagnostic } from "./src/runtime-db-identity-diagnostic.js";
 import { maintenanceEnabled, maintenanceBlocks, maintenancePayload, maintenanceReadyPayload } from "./src/maintenance-mode.js";
 import { oauthStateCleanupEnabled, startOAuthStateCleanup } from "./src/oauth-state-cleanup.js";
-import { currentAccount, login, logout, register, cookie, sessionCookieName, requestPasswordReset, resetPassword, updateProfile, changePassword, listSessions, logoutAll, exportAccount, deleteAccount } from "./src/auth.js";
+import { currentAccount, sessionFromRequest, login, logout, register, cookie, sessionCookieName, requestPasswordReset, resetPassword, updateProfile, changePassword, listSessions, logoutAll, exportAccount, deleteAccount } from "./src/auth.js";
+import { consumeLocalIdentityCode, createLocalIdentityCallbackRedirect, createLocalIdentityConsent, issueLocalIdentityCode, localIdentityConfig, localIdentityConsentCookieHeader, readLocalIdentityCookie, verifyLocalIdentityConsent } from "./src/cfscord-identity-transactions.js";
+import { sameSecretValue } from "./src/provider-oauth.js";
+import { askSharedCfsKnowledge } from "./src/cfs-knowledge-client.js";
+import { deleteMusicFeedbackProject, getMusicFeedbackProject, listMusicFeedbackProjects, musicFeedbackLocalEnabled, saveMusicFeedbackProject } from "./src/music-feedback-projects.js";
+import { activateCFScordLink, authorizeCFScordMedia, createMusicShare, ecosystemMediaLocalEnabled, listCFScordMusic, listOwnerCFScordLinks, listOwnerMusicReviews, listOwnerMusicShares, revokeCFScordLink, revokeCFScordLinkFromProduct, revokeMusicShare, syncCFScordReview } from "./src/ecosystem-media.js";
 import { accountAccessView } from "./src/admin-access.js";
 import { mailStatus } from "./src/mail.js";
 import { sendOwnerResendTest } from "./src/admin-test-mail.js";
@@ -31,6 +36,7 @@ import { gameState, gameRuntime, gameRules, getPublicGameRuntime } from "./src/g
 import { modulesState, launcherModuleState, audioModuleState } from "./src/modules.js";
 import { readCreatorEvidence, readLauncherEvidence, streamReadiness, technicalStatus } from "./src/creator-status-evidence.js";
 import { publicReviews } from "./src/reviews.js";
+import { analyzeOwnerMusicFeedback } from "./src/music-feedback-analysis.js";
 import { createProject, deleteProject, listProjects, updateProject, requireAdmin, requireAccount } from "./src/projects.js";
 import { createScene, listScenes, updateScene } from "./src/studio-adapter.js";
 import { getPublicScene } from "./src/scene-output.js";
@@ -801,6 +807,55 @@ async function handle(req, res) {
       : json(res, 200, result.payload);
   }
 
+  if (url.pathname === "/api/identity/cfscord/authorize" && method === "GET") {
+    const config = localIdentityConfig();
+    if (!config) return json(res, 404, { error: "IDENTITY_NOT_AVAILABLE" });
+    const account = await currentAccount(req);
+    if (!account) return json(res, 401, { error: "AUTHENTICATION_REQUIRED" });
+    if (!account.email_verified) return json(res, 403, { error: "VERIFIED_ACCOUNT_REQUIRED" });
+    const state = String(url.searchParams.get("state") || "");
+    const challenge = String(url.searchParams.get("code_challenge") || "");
+    if (url.searchParams.get("response_type") !== "code" || url.searchParams.get("client_id") !== config.clientId || url.searchParams.get("product") !== config.product || url.searchParams.get("redirect_uri") !== config.redirectUri || url.searchParams.get("code_challenge_method") !== "S256" || !/^[A-Za-z0-9_-]{43}$/.test(state) || !/^[A-Za-z0-9_-]{43}$/.test(challenge)) return json(res, 400, { error: "IDENTITY_REQUEST_INVALID" });
+    const issued = await issueLocalIdentityCode(getPool(), { accountId: account.id, sessionToken: sessionFromRequest(req), challenge });
+    if (issued.error) return json(res, issued.status, { error: issued.error });
+    const consent = createLocalIdentityConsent({ code: issued.code, state, accountId: account.id, sessionToken: sessionFromRequest(req), sessionSecret: config.sessionSecret });
+    const escapeHtml = value => String(value).replace(/[&<>\"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" })[char]);
+    const body = `<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CFScord verbinden</title><style>body{margin:0;background:#07111d;color:#eef6ff;font:16px system-ui,sans-serif;display:grid;min-height:100vh;place-items:center}.card{width:min(560px,calc(100% - 36px));padding:28px;border:1px solid #28465f;border-radius:20px;background:#0d1b2b;box-sizing:border-box}h1{font-size:1.55rem;margin:0 0 12px}p{line-height:1.55;color:#b9c9d8}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}button{border:0;border-radius:10px;padding:12px 18px;font:inherit;font-weight:700;cursor:pointer;background:#69c7ff;color:#061321}.cancel{background:#1b2b3c;color:#e5f1fb}.identity{padding:14px;border:1px solid #29445a;border-radius:12px;overflow-wrap:anywhere}</style><main class="card"><h1>Mit CFScord fortfahren?</h1><p>Du meldest dich mit deinem bestätigten cfs_zockt-Konto bei der lokalen CFScord-Installation an. Nur deine bestätigte E-Mail-Adresse, dein Anzeigename und eine stabile Konto-ID werden geteilt. Rollen, Adminrechte, Providerverbindungen und andere Kontodaten werden nicht übertragen.</p><div class="identity"><strong>${escapeHtml(account.display_name || "Konto")}</strong><br>${escapeHtml(account.email)}</div><form method="post" action="/api/identity/cfscord/authorize/consent"><input type="hidden" name="code" value="${escapeHtml(issued.code)}"><input type="hidden" name="state" value="${escapeHtml(state)}"><input type="hidden" name="csrf" value="${escapeHtml(consent.csrf)}"><div class="actions"><button name="decision" value="continue">Weiter zu CFScord</button><button class="cancel" name="decision" value="cancel">Abbrechen</button></div></form></main></html>`;
+    res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "referrer-policy": "no-referrer", "x-content-type-options": "nosniff", "set-cookie": localIdentityConsentCookieHeader(consent.cookie, { secure: Boolean(req.socket.encrypted) }), "content-length": Buffer.byteLength(body) });
+    res.end(body);
+    return;
+  }
+  if (url.pathname === "/api/identity/cfscord/authorize/consent" && method === "POST") {
+    const config = localIdentityConfig();
+    if (!config) return json(res, 404, { error: "IDENTITY_NOT_AVAILABLE" });
+    if (!req.headers.origin || !requestOriginAllowed(req)) return json(res, 403, { error: "CSRF_ORIGIN_REQUIRED" });
+    const chunks = [];
+    let size = 0;
+    for await (const chunk of req) { size += chunk.length; if (size > 8192) return json(res, 413, { error: "IDENTITY_CONSENT_TOO_LARGE" }); chunks.push(chunk); }
+    const form = new URLSearchParams(Buffer.concat(chunks).toString("utf8"));
+    const code = String(form.get("code") || ""), state = String(form.get("state") || ""), csrf = String(form.get("csrf") || "");
+    const account = await currentAccount(req);
+    const valid = account && account.email_verified && verifyLocalIdentityConsent(readLocalIdentityCookie(req.headers.cookie, "cfs_cfscord_consent"), { code, state, accountId: account.id, sessionToken: sessionFromRequest(req), csrf, sessionSecret: config.sessionSecret });
+    res.setHeader("set-cookie", localIdentityConsentCookieHeader("", { secure: Boolean(req.socket.encrypted), maxAge: 0 }));
+    if (!valid) return json(res, 403, { error: "IDENTITY_CONSENT_INVALID_OR_EXPIRED" });
+    let callback;
+    try { callback = createLocalIdentityCallbackRedirect({ state, decision: form.get("decision"), code, redirectUri: config.redirectUri }); }
+    catch { return json(res, 400, { error: "IDENTITY_CALLBACK_REDIRECT_INVALID" }); }
+    res.writeHead(303, { location: callback, "cache-control": "no-store", "referrer-policy": "no-referrer" });
+    res.end();
+    return;
+  }
+  if (url.pathname === "/api/identity/cfscord/exchange" && method === "POST") {
+    const config = localIdentityConfig();
+    if (!config) return json(res, 404, { error: "IDENTITY_NOT_AVAILABLE" });
+    const auth = String(req.headers.authorization || "");
+    const supplied = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+    if (!sameSecretValue(supplied, config.exchangeSecret)) return json(res, 401, { error: "CLIENT_AUTHENTICATION_FAILED" });
+    const body = await readJson(req);
+    const result = await consumeLocalIdentityCode(getPool(), { code: String(body.code || ""), verifier: String(body.code_verifier || ""), clientId: String(body.client_id || ""), clientSecret: supplied, redirectUri: String(body.redirect_uri || "") });
+    return result.error ? json(res, result.status, { error: result.error }) : json(res, 200, { assertion: result.assertion, token_type: "identity_assertion", expires_in: 60 });
+  }
+
   if (url.pathname === "/api/account/me" && ["GET", "HEAD"].includes(method)) {
     const account = await currentAccount(req);
     const view = accountAccessView(account);
@@ -818,7 +873,7 @@ async function handle(req, res) {
   if(url.pathname==="/api/account/security-events"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});const events=(await getPool().query("select event_type,created_at from account_security_events where account_id=$1 order by created_at desc limit 100",[account.id])).rows;return json(res,200,{ok:true,events,summary:{last_login_at:null,suspicious_mfa_failures_30d:events.filter(x=>x.event_type==='mfa_failed').length}});}
   if(url.pathname==="/api/account/logout-all"&&method==="POST"){const result=await logoutAll(req);if(result.error)return json(res,result.status,{error:result.error});res.setHeader("set-cookie",cookie(sessionCookieName(),"",0));return json(res,200,result);}
   if(url.pathname==="/api/account/export"&&method==="POST"){const body=await readJson(req),result=await exportAccount(req,body.password);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
-  if(url.pathname==="/api/account"&&method==="DELETE"){const account=await currentAccount(req),result=await deleteAccount(req,await readJson(req));if(result.error)return json(res,result.status,{error:result.error});if(account?.id)await clearTikTokCaches(account.id);res.setHeader("set-cookie",cookie(sessionCookieName(),"",0));return json(res,200,result);}
+  if(url.pathname==="/api/account"&&method==="DELETE"){const account=await currentAccount(req),result=await deleteAccount(req,await readJson(req));if(result.error)return json(res,result.status,{error:result.error});if(account?.id)await clearTikTokCaches(account.id);res.setHeader("set-cookie",cookie(sessionCookieName(),"",0));return json(res,result.accepted?202:200,result);}
   if(url.pathname==="/api/account/mfa"&&method==="GET"){const result=await mfaStatus(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/account/mfa/setup"&&method==="POST"){const result=await mfaSetup(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
   if(url.pathname==="/api/account/mfa/enable"&&method==="POST"){const result=await mfaEnable(req,await readJson(req));return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}
@@ -899,6 +954,123 @@ async function handle(req, res) {
   }
   if(url.pathname==="/api/creator/stream-maker-shop"&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});return json(res,200,{ok:true,enabled:false,templates:[],message:"Noch keine veröffentlichten Maker-Vorlagen vorhanden."});}
   if(url.pathname.startsWith("/api/creator/cfson/")&&method==="GET"){const account=await currentAccount(req);if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});if(url.pathname.endsWith("/status"))return json(res,200,{ok:true,mode:"private_alpha",integration:"ui_preview_only",version:"Alpha",enabled:false,message:"CFSON ist nur als lokaler, lesender Diagnosetest vorbereitet."});return json(res,503,{ok:false,state:"disabled",error:"CFSON_NOT_CONNECTED",liveIngestDisabled:true,message:"Kein CFSON-Dienst verbunden. Es werden keine Konto-, Medien- oder Live-Daten freigegeben."});}
+  if(url.pathname==="/api/knowledge/v1/answer"&&method==="POST"){
+    const account=await currentAccount(req);
+    if(!account)return json(res,401,{error:"AUTHENTICATION_REQUIRED"});
+    const body=await readJsonBody(req,4096);
+    if(!body||typeof body!=="object"||Array.isArray(body)||Object.keys(body).some(key=>key!=="query")||typeof body.query!=="string"||body.query.trim().length<1||body.query.trim().length>500)return json(res,400,{error:"KNOWLEDGE_REQUEST_INVALID"});
+    try { const answer=await askSharedCfsKnowledge(body.query,{product:"website"}); return json(res,200,{ok:true,answer}); }
+    catch { return json(res,503,{ok:false,error:"CFS_KNOWLEDGE_UNAVAILABLE"}); }
+  }
+  const musicReviewsMatch=url.pathname.match(/^\/api\/creator\/music-feedback\/projects\/([0-9a-f-]{36})\/reviews$/i);
+  if(musicReviewsMatch&&method==="GET"){
+    if(!musicFeedbackLocalEnabled(req))return json(res,404,{error:"NOT_FOUND"});
+    const result=await listOwnerMusicReviews(req,musicReviewsMatch[1]);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
+  }
+  const musicAssetReviewsMatch=url.pathname.match(/^\/api\/creator\/music-feedback\/assets\/([0-9a-f-]{36})\/reviews$/i);
+  if(musicAssetReviewsMatch&&method==="GET"){
+    if(!musicFeedbackLocalEnabled(req))return json(res,404,{error:"NOT_FOUND"});
+    const result=await listOwnerMusicReviews(req,musicAssetReviewsMatch[1],"asset");return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
+  }
+  const musicAnalysisMatch=url.pathname.match(/^\/api\/creator\/music-feedback\/projects\/([0-9a-f-]{36})\/analysis$/i);
+  if(musicAnalysisMatch&&method==="GET"){
+    const result=await analyzeOwnerMusicFeedback(req,musicAnalysisMatch[1]);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
+  }
+  const musicAssetAnalysisMatch=url.pathname.match(/^\/api\/creator\/music-feedback\/assets\/([0-9a-f-]{36})\/analysis$/i);
+  if(musicAssetAnalysisMatch&&method==="GET"){
+    const result=await analyzeOwnerMusicFeedback(req,musicAssetAnalysisMatch[1],"asset");return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
+  }
+  if(url.pathname.startsWith("/api/creator/music-feedback/projects")){
+    if(!musicFeedbackLocalEnabled(req))return json(res,404,{error:"NOT_FOUND"});
+    if(["POST","PUT","PATCH","DELETE"].includes(method)&&(!req.headers.origin||!requestOriginAllowed(req)))return json(res,403,{error:"CSRF_ORIGIN_REQUIRED"});
+    const root="/api/creator/music-feedback/projects";
+    if(url.pathname===root&&method==="GET"){
+      const result=await listMusicFeedbackProjects(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
+    }
+    if(url.pathname===root&&method==="POST"){
+      const body=await readJsonBody(req,128*1024);const result=await saveMusicFeedbackProject(req,null,body);return result.error?json(res,result.status,{error:result.error}):json(res,201,result);
+    }
+    const match=url.pathname.match(/^\/api\/creator\/music-feedback\/projects\/([0-9a-f-]{36})$/i);
+    if(match&&method==="GET"){
+      const result=await getMusicFeedbackProject(req,match[1]);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
+    }
+    if(match&&method==="PUT"){
+      const body=await readJsonBody(req,128*1024);const result=await saveMusicFeedbackProject(req,match[1],body);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
+    }
+    if(match&&method==="DELETE"){
+      const body=await readJsonBody(req,4096);const result=await deleteMusicFeedbackProject(req,match[1],body?.expected_version);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
+    }
+    return json(res,405,{error:"METHOD_NOT_ALLOWED"});
+  }
+  if(url.pathname.startsWith("/api/ecosystem/media/v1/")){
+    if(!ecosystemMediaLocalEnabled(req))return json(res,404,{error:"NOT_FOUND"});
+    if(url.pathname==="/api/ecosystem/media/v1/identity/link"&&method==="POST"){
+      const body=await readJsonBody(req,8192);const result=await activateCFScordLink(req,body,url.pathname);
+      return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
+    }
+    if(url.pathname==="/api/ecosystem/media/v1/identity/revoke"&&method==="POST"){
+      const body=await readJsonBody(req,4096);const result=await revokeCFScordLinkFromProduct(req,body,url.pathname);
+      return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
+    }
+    if(url.pathname==="/api/ecosystem/media/v1/library"&&method==="POST"){
+      if(!await sharedLimit(req,res,"ecosystem-media-library",60,60))return;
+      const body=await readJsonBody(req,4096);const result=await listCFScordMusic(req,body,url.pathname);
+      return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
+    }
+    if(url.pathname==="/api/ecosystem/media/v1/reviews"&&method==="POST"){
+      if(!await sharedLimit(req,res,"ecosystem-media-reviews",120,60))return;
+      const body=await readJsonBody(req,768*1024);const result=await syncCFScordReview(req,body,url.pathname);
+      return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
+    }
+    const sharedStream=url.pathname.match(/^\/api\/ecosystem\/media\/v1\/shares\/([0-9a-f-]{36})\/stream$/i);
+    if(sharedStream&&method==="POST"){
+      if(!await sharedLimit(req,res,"ecosystem-media-stream",180,60,sharedStream[1]))return;
+      const body=await readJsonBody(req,4096);const range=String(req.headers.range||"");
+      const access=await authorizeCFScordMedia(req,body,sharedStream[1],url.pathname,range);
+      if(access.error)return json(res,access.status,{error:access.error});
+      const info=access.asset,parsed=parseUploadRange(range,Number(info.size_bytes));
+      if(parsed.error||(parsed.range&&parsed.range.end-parsed.range.start+1>access.max_range_bytes)||(!parsed.range&&Number(info.size_bytes)>access.max_range_bytes)){
+        res.writeHead(416,{"content-range":`bytes */${info.size_bytes}`,"accept-ranges":"bytes","cache-control":"private, no-store","x-content-type-options":"nosniff"});res.end();return;
+      }
+      let objectRead;
+      try{objectRead=await uploadStorage.openRead(info.storage_path,parsed.range);}catch{return json(res,404,{error:"SHARED_MEDIA_NOT_AVAILABLE"});}
+      res.writeHead(parsed.status,{
+        "content-type":String(info.mime_type||"application/octet-stream"),
+        "content-length":String(parsed.range?parsed.range.end-parsed.range.start+1:Number(info.size_bytes)),
+        "accept-ranges":"bytes","cache-control":"private, no-store","referrer-policy":"no-referrer",
+        "x-robots-tag":"noindex, nofollow, noarchive","x-content-type-options":"nosniff",
+        ...(parsed.range?{"content-range":`bytes ${parsed.range.start}-${parsed.range.end}/${info.size_bytes}`}:{})
+      });
+      if(req.method==="HEAD"){res.end();return;}
+      pipeline(objectRead.stream,res,error=>{if(error&&!res.destroyed)res.destroy(error);});
+      return;
+    }
+    return json(res,405,{error:"METHOD_NOT_ALLOWED"});
+  }
+  if(url.pathname==="/api/creator/music-feedback/shares"&&method==="GET"){
+    if(!musicFeedbackLocalEnabled(req))return json(res,404,{error:"NOT_FOUND"});
+    const result=await listOwnerMusicShares(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
+  }
+  if(url.pathname==="/api/creator/integrations/cfscord/linked-accounts"&&method==="GET"){
+    if(!musicFeedbackLocalEnabled(req))return json(res,404,{error:"NOT_FOUND"});
+    const result=await listOwnerCFScordLinks(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
+  }
+  if(url.pathname==="/api/creator/music-feedback/shares"&&method==="POST"){
+    if(!musicFeedbackLocalEnabled(req))return json(res,404,{error:"NOT_FOUND"});
+    if(!req.headers.origin||!requestOriginAllowed(req))return json(res,403,{error:"CSRF_ORIGIN_REQUIRED"});
+    const result=await createMusicShare(req,await readJsonBody(req,8192));return result.error?json(res,result.status,{error:result.error}):json(res,201,result);
+  }
+  const musicShareMatch=url.pathname.match(/^\/api\/creator\/music-feedback\/shares\/([0-9a-f-]{36})$/i);
+  if(musicShareMatch&&method==="DELETE"){
+    if(!musicFeedbackLocalEnabled(req))return json(res,404,{error:"NOT_FOUND"});
+    if(!req.headers.origin||!requestOriginAllowed(req))return json(res,403,{error:"CSRF_ORIGIN_REQUIRED"});
+    const body=await readJsonBody(req,4096);const result=await revokeMusicShare(req,musicShareMatch[1],body?.expected_version);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
+  }
+  if(url.pathname==="/api/creator/integrations/cfscord/link"&&method==="DELETE"){
+    if(!musicFeedbackLocalEnabled(req))return json(res,404,{error:"NOT_FOUND"});
+    if(!req.headers.origin||!requestOriginAllowed(req))return json(res,403,{error:"CSRF_ORIGIN_REQUIRED"});
+    const result=await revokeCFScordLink(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
+  }
   if((url.pathname.startsWith("/api/creator/cfs-ai/")||url.pathname.startsWith("/api/admin/cfs-ai/"))&&["GET","HEAD","POST","PUT","PATCH","DELETE"].includes(method))return json(res,410,{ok:false,error:"CFS_AI_DISABLED",message:"CFS AI ist derzeit deaktiviert. Eine spätere KI-Erweiterung wird innerhalb des CFS Guide entschieden."});
   if(url.pathname==="/api/public/launcher/releases"&&method==="GET"){return json(res,200,{ok:true,channel:String(url.searchParams.get("channel")||"stable"),build_target_version:process.env.LAUNCHER_VERSION||null,release:null,message:"Noch kein öffentlicher Launcher-Download hinterlegt."});}
   if(url.pathname==="/api/creator/modules/games/state"&&method==="GET"){const result=await gameState(req);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);}

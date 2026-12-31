@@ -511,7 +511,13 @@ try {
   await browserSetValue("#acceptanceTester", "Synthetic Beta UI", "input");
   await evaluate(cdp, "window.confirm=()=>true");
   await browserClick("#saveAcceptanceSession");
-  await browserWait("document.querySelector('#acceptanceServerStatus')?.textContent.includes('Session dauerhaft gespeichert')", "Explicit server session creation from browser UI");
+  const sessionSaveState = await browserWait(
+    "(() => { const text = document.querySelector('#acceptanceServerStatus')?.textContent || ''; return text.includes('Session dauerhaft gespeichert') || text.includes('Speichern fehlgeschlagen:') ? text : false; })()",
+    "Explicit server session creation from browser UI",
+    40,
+    "(() => ({ status: document.querySelector('#acceptanceServerStatus')?.textContent || '', cohortSelected: Boolean(document.querySelector('#acceptanceCohort')?.value), environmentPresent: Boolean(document.querySelector('#acceptanceEnvironment')?.value.trim()), saveDisabled: Boolean(document.querySelector('#saveAcceptanceSession')?.disabled) }))()"
+  );
+  assert.match(sessionSaveState, /Session dauerhaft gespeichert/, `The explicit server session must save successfully; status=${sessionSaveState}`);
   const browserBetaSessionId = await evaluate(cdp, "document.querySelector('#acceptanceSessions')?.value");
   assert(browserBetaSessionId, "The UI must expose the newly saved session for reopening");
   const localBeforeReopen = await evaluate(cdp, "localStorage.getItem('cfs_beta_acceptance_v32057')");
