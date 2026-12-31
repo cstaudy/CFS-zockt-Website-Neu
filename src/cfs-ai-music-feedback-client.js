@@ -24,7 +24,7 @@ export async function analyzeCfsMusicFeedback(reviews, { env = process.env, fetc
     const text = await response.text();
     if (!response.ok || Buffer.byteLength(text, "utf8") > 1024 * 1024) throw new Error("CFS_MUSIC_ANALYSIS_UNAVAILABLE");
     const payload = JSON.parse(text), analysis = payload?.analysis;
-    if (payload?.api_version !== "v1" || payload?.product !== "website" || analysis?.method !== "deterministic_rule_based" || analysis?.algorithm !== "cfs-music-feedback-deterministic-v1" || !analysis?.basis || typeof analysis.basis.valid_visible_review_count !== "number") throw new Error("CFS_MUSIC_ANALYSIS_UNAVAILABLE");
+    if (payload?.api_version !== "v1" || payload?.product !== "website" || analysis?.method !== "deterministic_rule_based" || analysis?.algorithm !== "cfs-music-feedback-deterministic-v2" || !analysis?.basis || typeof analysis.basis.valid_visible_review_count !== "number") throw new Error("CFS_MUSIC_ANALYSIS_UNAVAILABLE");
     return analysis;
   } catch { throw new Error("CFS_MUSIC_ANALYSIS_UNAVAILABLE"); }
 }

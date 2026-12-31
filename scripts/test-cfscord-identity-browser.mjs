@@ -168,6 +168,14 @@ async function assertMusicAccountFlow(page, contextA, contextB, userA, userB, br
   const userC = await createAccounts(cContext, "three");
   await loginWebsite(cContext, userC); await startIdentity(cPage); await submitConsent(cContext, cPage);
   assert.equal((await currentCfscordUser(cContext))?.email, userC.email.toLowerCase(), "third synthetic account links to its own CFScord account");
+  const dContext = await browser.newContext(), dPage = await dContext.newPage();
+  const userD = await createAccounts(dContext, "four");
+  await loginWebsite(dContext, userD); await startIdentity(dPage); await submitConsent(dContext, dPage);
+  const eContext = await browser.newContext(), ePage = await eContext.newPage();
+  const userE = await createAccounts(eContext, "moderator");
+  await loginWebsite(eContext, userE); await startIdentity(ePage); await submitConsent(eContext, ePage);
+  await pools[1].query('insert into "PlatformOperator"(id,"userId",role,"createdAt") values($1,$2,\'SUPPORT\',now())', [`synthetic-mod-${randomUUID()}`,userE.cfscordId]);
+  assert.equal((await currentCfscordUser(eContext))?.email, userE.email.toLowerCase(), "fifth synthetic account is separately linked for operator acceptance");
   const shared = await responseJson(await contextA.request.post(`${websiteOrigin}/api/creator/music-feedback/shares`, {
     headers: { Origin: websiteOrigin }, data: { cfscord_account_id: userB.cfscordId, project_id: projectId, expires_at: new Date(Date.now()+3600_000).toISOString() },
   }), 201, "owner grants one explicit expiring music share to account B");
@@ -176,6 +184,14 @@ async function assertMusicAccountFlow(page, contextA, contextB, userA, userB, br
   assert.equal(libraryB.linked, true); assert.ok(libraryB.shares.some(item => item.share_id === shared.share.id));
   const libraryC = await responseJson(await cContext.request.get(`${cfscordOrigin}/api/music-world`), 200, "Music World for unshared account C");
   assert.equal(libraryC.shares.length, 0, "account C sees no private share");
+  const sharedC = await responseJson(await contextA.request.post(`${websiteOrigin}/api/creator/music-feedback/shares`, {
+    headers: { Origin: websiteOrigin }, data: { cfscord_account_id: userC.cfscordId, project_id: projectId, expires_at: new Date(Date.now()+3600_000).toISOString() },
+  }), 201, "owner grants an independent explicit music share to account C");
+  await cPage.goto(`${cfscordOrigin}/music-world`,{waitUntil:"domcontentloaded"});
+  const cReview = await responseJson(await sameOriginJsonRequest(cPage,"POST","/api/music-world",{share_id:sharedC.share.id,expected_version:null,ratings:{overall:2,mastering:2},comments:[{id:randomUUID(),time_ms:8000,body:"Synthetic moderation fixture"}]}),201,"account C creates a separate visible review");
+  const communityForB = await responseJson(await contextB.request.get(`${cfscordOrigin}/api/music-world`),200,"account B can see only visible community feedback on its explicit share");
+  const cReviewForB = communityForB.community_reviews.find(item=>item.id===cReview.review_id);
+  assert.ok(cReviewForB,"visible review is present in the authorized community view across separately scoped grants");
   const streamB = await contextB.request.get(`${cfscordOrigin}/api/music-world/shares/${shared.share.id}/assets/${asset.id}`, { headers: { Range: "bytes=0-99" } });
   assert.equal(streamB.status(), 206, "authorized range request is proxied through CFScord with a fresh signed Website request");
   assert.equal((await streamB.body()).length, 100);
@@ -202,31 +218,57 @@ async function assertMusicAccountFlow(page, contextA, contextB, userA, userB, br
   const review = await responseJson(await saveReview, 201, "account B persists a review of its explicitly shared project through Music World UI");
   const forged = await sameOriginJsonRequest(reviewerPage, "POST", "/api/music-world", { share_id: shared.share.id, expected_version: review.version, ratings: { overall: 4 }, comments: [{ id: randomUUID(), time_ms: 4200, body: "Synthetic", status: "hidden" }] });
   assert.equal(forged.status(), 400, "reviewers cannot forge moderation state on comments");
+  const reported = await responseJson(await sameOriginJsonRequest(reviewerPage,"POST","/api/music-world/reports",{share_id:shared.share.id,review_id:cReview.review_id,comment_id:cReviewForB.comments[0].id,reason:"harassment",details:"Synthetic report for moderation regression acceptance"}),201,"account B creates one bounded report for another visible review");
+  const exportB = await responseJson(await contextB.request.get(`${cfscordOrigin}/api/music-world/export`),200,"account B exports only its own Music World data");
+  assert.equal(exportB.data.reviews.length,1); assert.equal(exportB.data.reviews[0].id,review.review_id); assert.equal(exportB.data.reports.length,1); assert.equal(exportB.data.reports[0].id,reported.report_id);
+  assert.equal((await contextB.request.get(`${cfscordOrigin}/api/ops/music-world-reports?status=open`)).status(),403,"ordinary reviewers cannot inspect moderation reports");
+  assert.equal((await contextB.request.patch(`${cfscordOrigin}/api/ops/music-world-reports/${reported.report_id}`,{headers:{Origin:cfscordOrigin,"Content-Type":"application/json"},data:{action:"hide_review",expected_version:1,reason:"A moderator reason with sufficient context"}})).status(),403,"ordinary reviewers cannot decide moderation cases");
+  const queue = await responseJson(await eContext.request.get(`${cfscordOrigin}/api/ops/music-world-reports?status=open`),200,"authorized synthetic moderator opens the report queue");
+  assert.equal(queue.reports.length,1); assert.equal(queue.reports[0].id,reported.report_id);
+  const hidden = await responseJson(await eContext.request.patch(`${cfscordOrigin}/api/ops/music-world-reports/${reported.report_id}`,{headers:{Origin:cfscordOrigin,"Content-Type":"application/json"},data:{action:"hide_review",expected_version:queue.reports[0].version,reason:"The reported item violates the synthetic test rule."}}),200,"authorized moderator hides only the reported review with an audited reason");
+  assert.equal(hidden.review_status,"hidden");
+  const hiddenC = await responseJson(await cContext.request.get(`${cfscordOrigin}/api/music-world`),200,"reviewer sees moderation status without hidden review text");
+  const ownHidden = hiddenC.shares.find(item=>item.share_id===sharedC.share.id).review;
+  assert.equal(ownHidden.status,"hidden"); assert.deepEqual(ownHidden.ratings,{}); assert.deepEqual(ownHidden.comments,[]);
+  const blockedEdit = await sameOriginJsonRequest(cPage,"POST","/api/music-world",{share_id:sharedC.share.id,expected_version:ownHidden.version,ratings:{overall:5},comments:[]});
+  assert.equal(blockedEdit.status(),409,"review owner cannot restore a moderator-hidden review through the normal edit route");
+  const hiddenOwnerReviews = await responseJson(await contextA.request.get(`${websiteOrigin}/api/creator/music-feedback/projects/${projectId}/reviews`),200,"Website receives the hidden review state");
+  assert.equal(hiddenOwnerReviews.reviews.find(item=>item.id===cReview.review_id).status,"hidden");
+  const restored = await responseJson(await eContext.request.patch(`${cfscordOrigin}/api/ops/music-world-reports/${reported.report_id}`,{headers:{Origin:cfscordOrigin,"Content-Type":"application/json"},data:{action:"restore_review",expected_version:hidden.report.version,reason:"Moderator review found insufficient evidence to keep it hidden."}}),200,"authorized moderator restores a hidden review with an audited reason");
+  assert.equal(restored.review_status,"visible");
+  const modDetail = await responseJson(await eContext.request.get(`${cfscordOrigin}/api/ops/music-world-reports/${reported.report_id}`),200,"moderator can inspect the complete audit trail");
+  assert.equal(modDetail.report.audit.length,3,"report creation, hide, and restore each leave an audit event");
+  await assert.rejects(pools[1].query('update ecosystem_music_moderation_audit set reason_code=\'tampered\' where report_id=$1',[reported.report_id]),/append-only/i,"moderation audit rows cannot be changed after insertion");
+  const health = await responseJson(await eContext.request.get(`${cfscordOrigin}/api/ops/ecosystem-health`),200,"operator-only local Ecosystem diagnostic");
+  assert.equal(health.scope,"local-development-diagnostics");
+  assert.ok(health.components.some(item=>item.name==="CFScord PostgreSQL"&&item.state==="operational"));
+  assert.equal(JSON.stringify(health).includes(userE.password),false,"health response does not expose credentials");
+  const deniedReport = await dContext.request.post(`${cfscordOrigin}/api/music-world/reports`,{headers:{Origin:cfscordOrigin,"Content-Type":"application/json"},data:{share_id:sharedC.share.id,review_id:cReview.review_id,reason:"spam",details:"unshared account attempt"}});
+  assert.equal(deniedReport.status(),403,"unshared account cannot report or enumerate a private review");
   let ownerReviews = await responseJson(await contextA.request.get(`${websiteOrigin}/api/creator/music-feedback/projects/${projectId}/reviews`), 200, "Website owner receives the authorized review projection");
-  assert.equal(ownerReviews.reviews.length, 1); assert.equal(ownerReviews.reviews[0].ratings.overall, 4); assert.equal(ownerReviews.reviews[0].comments[0].time_ms, 4200);
+  assert.equal(ownerReviews.reviews.length, 2); assert.equal(ownerReviews.reviews.find(item=>item.id===review.review_id).ratings.overall, 4); assert.equal(ownerReviews.reviews.find(item=>item.id===review.review_id).comments[0].time_ms, 4200);
   let analysis = await responseJson(await contextA.request.get(`${websiteOrigin}/api/creator/music-feedback/projects/${projectId}/analysis`), 200, "CFS AI deterministic analysis of only authorized visible reviews");
-  assert.equal(analysis.analysis.method, "deterministic_rule_based"); assert.equal(analysis.analysis.basis.valid_visible_review_count, 1); assert.equal(analysis.analysis.overall.average, 4);
+  assert.equal(analysis.analysis.method, "deterministic_rule_based"); assert.equal(analysis.analysis.basis.valid_visible_review_count, 2); assert.equal(analysis.analysis.overall.average, 3);
   const updates = await Promise.all([0,1].map(() => sameOriginJsonRequest(reviewerPage, "POST", "/api/music-world", { share_id: shared.share.id, expected_version: review.version, ratings: { overall: 5 }, comments: [] })));
   assert.deepEqual(updates.map(response => response.status()).sort(), [201,409], "optimistic review version rejects a parallel stale write");
   const editedResponse = updates.find(response => response.status() === 201);
   const edited = await responseJson(editedResponse, 201, "reviewer edits their own rating with an increasing source version");
   assert.equal(edited.review_id, review.review_id); assert.equal(edited.version, review.version + 1);
   ownerReviews = await responseJson(await contextA.request.get(`${websiteOrigin}/api/creator/music-feedback/projects/${projectId}/reviews`), 200, "updated review projection is visible to owner");
-  assert.equal(ownerReviews.reviews[0].ratings.overall, 5);
+  assert.equal(ownerReviews.reviews.find(item=>item.id===review.review_id).ratings.overall, 5);
   analysis = await responseJson(await contextA.request.get(`${websiteOrigin}/api/creator/music-feedback/projects/${projectId}/analysis`), 200, "CFS AI analysis updates after a changed review version");
-  assert.equal(analysis.analysis.overall.average, 5);
+  assert.equal(analysis.analysis.overall.average, 3.5);
   const removed = await responseJson(await sameOriginJsonRequest(reviewerPage, "DELETE", "/api/music-world", { share_id: shared.share.id, expected_version: edited.version }), 200, "reviewer deletes only their own review");
   assert.equal(removed.deleted, true);
   ownerReviews = await responseJson(await contextA.request.get(`${websiteOrigin}/api/creator/music-feedback/projects/${projectId}/reviews`), 200, "review tombstone reaches Website owner");
-  assert.equal(ownerReviews.reviews[0].status, "deleted"); assert.deepEqual(ownerReviews.reviews[0].ratings, {});
+  assert.equal(ownerReviews.reviews.find(item=>item.id===review.review_id).status, "deleted"); assert.deepEqual(ownerReviews.reviews.find(item=>item.id===review.review_id).ratings, {});
   analysis = await responseJson(await contextA.request.get(`${websiteOrigin}/api/creator/music-feedback/projects/${projectId}/analysis`), 200, "CFS AI excludes deleted review data");
-  assert.equal(analysis.analysis.basis.valid_visible_review_count, 0); assert.equal(analysis.analysis.overall.average, null);
+  assert.equal(analysis.analysis.basis.valid_visible_review_count, 1); assert.equal(analysis.analysis.overall.average, 2);
   const revokeShare = await contextA.request.delete(`${websiteOrigin}/api/creator/music-feedback/shares/${shared.share.id}`, { headers: { Origin: websiteOrigin, "Content-Type": "application/json" }, data: { expected_version: shared.share.version } });
   await responseJson(revokeShare, 200, "owner revokes one active share");
   const afterRevocation = await contextB.request.get(`${cfscordOrigin}/api/music-world/shares/${shared.share.id}/assets/${asset.id}`, { headers: { Range: "bytes=0-99" } });
   assert.equal(afterRevocation.status(), 503, "new range reads fail after grant revocation");
-  await cContext.close();
-  await reviewerPage.close();
+  await Promise.all([cContext.close(),dContext.close(),eContext.close(),reviewerPage.close()]);
   const originalVersion = project.project.version;
   const update = version => contextA.request.put(`${websiteOrigin}/api/creator/music-feedback/projects/${projectId}`, {
     headers: { Origin: websiteOrigin }, data: { name: "Feedback review v2", expected_version: version,

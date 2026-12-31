@@ -134,7 +134,25 @@ export async function listCFScordMusic(req, body, requestPath) {
     where g.recipient_cfscord_account_id=$1 and g.recipient_website_account_id=$2 and g.status='active'
       and (g.expires_at is null or g.expires_at>now()) and ((g.project_id is not null and p.id is not null) or (g.asset_id is not null and a.id is not null))
     order by g.created_at desc limit 200`, [body.cfscord_account_id, body.website_subject])).rows;
-  return { ok: true, shares: rows.map(row => ({ ...row, tracks: row.tracks || [] })) };
+  const community = (await pool.query(`select viewer.id as viewer_share_id,review.source_review_id as id,review.share_id as source_share_id,
+      review.source_version as version,review.moderation_status as status,review.ratings,
+      review.comments,review.source_updated_at as updated_at
+    from creator_music_share_grants viewer
+    join cfscord_account_links viewer_link on viewer_link.website_account_id=viewer.recipient_website_account_id and viewer_link.cfscord_account_id=viewer.recipient_cfscord_account_id and viewer_link.version=viewer.link_version and viewer_link.status='active' and viewer_link.revoked_at is null
+    join creator_music_review_projection review on (viewer.project_id is not null and review.project_id=viewer.project_id) or (viewer.asset_id is not null and review.asset_id=viewer.asset_id)
+    join creator_music_share_grants source_grant on source_grant.id=review.share_id and source_grant.status='active' and (source_grant.expires_at is null or source_grant.expires_at>now())
+    join cfscord_account_links source_link on source_link.website_account_id=source_grant.recipient_website_account_id and source_link.cfscord_account_id=source_grant.recipient_cfscord_account_id and source_link.version=source_grant.link_version and source_link.status='active' and source_link.revoked_at is null
+    where viewer.recipient_cfscord_account_id=$1 and viewer.recipient_website_account_id=$2 and viewer.status='active' and (viewer.expires_at is null or viewer.expires_at>now())
+      and review.reviewer_website_account_id<>$2 and review.moderation_status='visible'
+    order by review.source_updated_at desc,review.source_review_id limit 500`, [body.cfscord_account_id, body.website_subject])).rows;
+  const byShare = new Map();
+  for (const review of community) {
+    const list = byShare.get(review.viewer_share_id) || [];
+    list.push({ id: review.id, source_share_id: review.source_share_id, version: Number(review.version), ratings: review.ratings || {},
+      comments: Array.isArray(review.comments) ? review.comments.filter(comment => comment && comment.status === "visible").map(({ id, time_ms, body: text }) => ({ id, time_ms: Number(time_ms), body: text })) : [], updated_at: review.updated_at });
+    byShare.set(review.viewer_share_id,list);
+  }
+  return { ok: true, shares: rows.map(row => ({ ...row, tracks: row.tracks || [], community_reviews: byShare.get(row.share_id) || [] })) };
 }
 
 export async function authorizeCFScordMedia(req, body, shareId, requestPath, range) {

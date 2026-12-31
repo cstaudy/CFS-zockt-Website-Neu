@@ -142,6 +142,9 @@ with SQLiteKnowledgeStore(Path(r'''${knowledgeDb}''')) as store:
   console.log("Applying CFScord migrations to its separate disposable CFScord database.");
   run(process.execPath, [join(cfscordRoot, "node_modules/prisma/build/index.js"), "migrate", "deploy"], { cwd: cfscordRoot, env: { ...process.env, DATABASE_URL: cfscordUrl } });
   run(tool("psql"), ["-w", "-h", "127.0.0.1", "-p", String(port), "-U", adminUser, "-d", "cfs_identity_cfscord", "-v", "ON_ERROR_STOP=1", "-f", join(cfscordRoot, "docs/operations/ECOSYSTEM_MUSIC_WORLD_DRAFT.sql")], { env: { ...process.env, PGPASSWORD: password } });
+  // The unregistered draft schemas must be safe to re-apply on a disposable DB.
+  run(tool("psql"), ["-w", "-h", "127.0.0.1", "-p", String(port), "-U", adminUser, "-d", "cfs_identity_website", "-v", "ON_ERROR_STOP=1", "-f", join(websiteRoot, "docs/operations/ECOSYSTEM_MEDIA_SHARING_DRAFT.sql")], { env: { ...process.env, PGPASSWORD: password } });
+  run(tool("psql"), ["-w", "-h", "127.0.0.1", "-p", String(port), "-U", adminUser, "-d", "cfs_identity_cfscord", "-v", "ON_ERROR_STOP=1", "-f", join(cfscordRoot, "docs/operations/ECOSYSTEM_MUSIC_WORLD_DRAFT.sql")], { env: { ...process.env, PGPASSWORD: password } });
 
   for (const [name, value] of Object.entries({
     DATABASE_URL: websiteUrl, DATABASE_SSL: "false", CFS_CI_DATABASE_ACCEPTANCE: "yes",
