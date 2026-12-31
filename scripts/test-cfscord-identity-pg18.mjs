@@ -26,7 +26,7 @@ await import("node:fs/promises").then(fs => fs.access(join(cfsAiRoot, "cfs_ai/kn
 await import("node:fs/promises").then(fs => fs.access(join(cfsAiRoot, "docs/product-knowledge-v1.json")));
 await import("node:fs/promises").then(fs => fs.access(join(computeRoot, "research/vnpu/r78-evidence-status.md")));
 
-const envNames = ["DATABASE_URL", "DATABASE_SSL", "SESSION_SECRET", "CFSCORD_TEST_DATABASE_URL", "CFSCORD_ROOT", "CFS_CI_DATABASE_ACCEPTANCE", "CFS_CFSCORD_IDENTITY_BROWSER_ACCEPTANCE", "CFS_LOCAL_INTERACTIVE_ACCEPTANCE", "CFS_ECOSYSTEM_MUSIC_FEEDBACK_ENABLED", "CFS_AI_MUSIC_FEEDBACK_ENABLED", "CFS_ECOSYSTEM_MEDIA_ENABLED", "CFS_ECOSYSTEM_CFSCORD_SHARED_KEY", "CFS_MEDIA_UPLOADS_ENABLED", "ASSET_UPLOAD_ROOT", "PGPASSWORD", "CFS_CFSCORD_IDENTITY_PG_ACCEPTANCE"];
+const envNames = ["DATABASE_URL", "DATABASE_SSL", "SESSION_SECRET", "CFSCORD_TEST_DATABASE_URL", "CFSCORD_ROOT", "CFS_CI_DATABASE_ACCEPTANCE", "CFS_CFSCORD_IDENTITY_BROWSER_ACCEPTANCE", "CFS_LOCAL_INTERACTIVE_ACCEPTANCE", "CFS_ECOSYSTEM_MUSIC_FEEDBACK_ENABLED", "CFS_ECOSYSTEM_OUTBOX_WORKER", "CFS_ECOSYSTEM_RUNTIME", "CFS_AI_MUSIC_FEEDBACK_ENABLED", "CFS_ECOSYSTEM_MEDIA_ENABLED", "CFS_ECOSYSTEM_CFSCORD_SHARED_KEY", "CFS_MEDIA_UPLOADS_ENABLED", "ASSET_UPLOAD_ROOT", "PGPASSWORD", "CFS_CFSCORD_IDENTITY_PG_ACCEPTANCE"];
 const originalEnv = Object.fromEntries(envNames.map(name => [name, process.env[name]]));
 const tempRoot = await mkdtemp(join(tmpdir(), "cfs-identity-e2e-"));
 const dataDir = join(tempRoot, "data");
@@ -153,6 +153,8 @@ with SQLiteKnowledgeStore(Path(r'''${knowledgeDb}''')) as store:
     CFSCORD_TEST_DATABASE_URL: cfscordUrl, CFSCORD_ROOT: cfscordRoot,
     CFS_CFSCORD_IDENTITY_BROWSER_ACCEPTANCE: "yes",
     CFS_ECOSYSTEM_MUSIC_FEEDBACK_ENABLED: "local", CFS_MEDIA_UPLOADS_ENABLED: "true",
+    CFS_ECOSYSTEM_OUTBOX_WORKER: "local",
+    CFS_ECOSYSTEM_RUNTIME: "local",
     CFS_ECOSYSTEM_MEDIA_ENABLED: "local", CFS_ECOSYSTEM_CFSCORD_SHARED_KEY: ecosystemSharedKey,
     CFS_AI_MUSIC_FEEDBACK_ENABLED: "local",
     CFS_AI_ROOT: cfsAiRoot, CFS_AI_KNOWLEDGE_DB: knowledgeDb, CFS_AI_KNOWLEDGE_URL: knowledgeUrl,

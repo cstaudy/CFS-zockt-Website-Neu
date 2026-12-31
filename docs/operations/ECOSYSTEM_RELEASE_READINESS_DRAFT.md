@@ -34,6 +34,23 @@
 * No secret, session token, private audio path or reviewer identity in logs, exported artifacts or PR text.
 * Legal/privacy text must be separately reviewed; this engineering report does not assert legal compliance.
 
+## Auftrag 5 update — local outbox and worker (draft, no release)
+
+The CFScord branch now contains an initial local-only durable review outbox. Review state and the `music_review.changed` event are written in one transaction. Workers claim with expiring leases and `SKIP LOCKED`, deliver outside the claim transaction, use bounded exponential retries with jitter, dead-letter after bounded attempts, and support step-up-protected manual retry with append-only audit. The worker refuses Render and is disabled unless explicit local runtime, media and worker flags are set. Website grant checks remain synchronous/fail-closed.
+
+| Area | Current status | Release gate |
+|---|---|---|
+| Review outbox | Implemented for review changes only; 6 focused unit tests and five-account PG18/browser acceptance pass | Add explicit revoke/link/delete event contracts; separate true multi-worker/crash integration remains open |
+| Local worker | Implemented, opt-in and Render-blocked; build/typecheck pass | Start the long-running worker under disposable PG and measure real processing/heartbeat; verify SIGTERM recovery and hung-task handling |
+| Health | Real queue counts and worker heartbeat when draft schema exists | Add bounded history/latency instrumentation; do not infer unavailable storage state |
+| Data lifecycle | Existing draft describes review/media deletion; no automatic retention active | Decide retention and audit pseudonymization with legal/privacy owner; test account deletion propagation |
+| Outage matrix | Some prior negative access/replay cases exist | Complete service/database/storage interruption, out-of-order delivery, duplicate delivery, restore and parallel-worker matrix |
+| Performance | Existing in-process deterministic analysis benchmark only | Measure DB, serialization, API/network, media ranges and worker throughput on disposable local services |
+| Own model research | No production generative model claimed | Reproducible bounded training experiment and retained-set evaluation remain open |
+| Remote CI | CFScord workflow blocked before runner allocation by GitHub spending/payment gate | Re-run only after the external gate clears; no billing change or workaround |
+
+No deployment, migration, merge, or production setting change was performed for this update. All three PRs remain Draft.
+
 ## Verification update — 2026-12-31
 
 * The opt-in `scripts/test-cfscord-identity-pg18.mjs` run passed after aligning the Website CFS-AI client with the current `cfs-music-feedback-deterministic-v2` response contract. It applied draft SQL twice in separate disposable Website/CFScord PostgreSQL 18 databases, then passed the five-synthetic-account ecosystem browser flow and the authenticated Website browser matrix/persistent session flow. The runner stopped and removed only its own disposable cluster.

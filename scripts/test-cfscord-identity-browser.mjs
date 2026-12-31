@@ -245,6 +245,9 @@ async function assertMusicAccountFlow(page, contextA, contextB, userA, userB, br
   assert.equal(JSON.stringify(health).includes(userE.password),false,"health response does not expose credentials");
   const deniedReport = await dContext.request.post(`${cfscordOrigin}/api/music-world/reports`,{headers:{Origin:cfscordOrigin,"Content-Type":"application/json"},data:{share_id:sharedC.share.id,review_id:cReview.review_id,reason:"spam",details:"unshared account attempt"}});
   assert.equal(deniedReport.status(),403,"unshared account cannot report or enumerate a private review");
+  // Moderation writes its review version and outbox event atomically. The local
+  // opt-in request worker drains it on the next Music World read.
+  await responseJson(await contextB.request.get(`${cfscordOrigin}/api/music-world`),200,"local outbox delivers the moderator-restored review version");
   let ownerReviews = await responseJson(await contextA.request.get(`${websiteOrigin}/api/creator/music-feedback/projects/${projectId}/reviews`), 200, "Website owner receives the authorized review projection");
   assert.equal(ownerReviews.reviews.length, 2); assert.equal(ownerReviews.reviews.find(item=>item.id===review.review_id).ratings.overall, 4); assert.equal(ownerReviews.reviews.find(item=>item.id===review.review_id).comments[0].time_ms, 4200);
   let analysis = await responseJson(await contextA.request.get(`${websiteOrigin}/api/creator/music-feedback/projects/${projectId}/analysis`), 200, "CFS AI deterministic analysis of only authorized visible reviews");
