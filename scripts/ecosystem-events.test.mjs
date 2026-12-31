@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { enqueueWebsiteEvent, enqueueWebsiteLinkEvent, makeWebsiteEvent, processWebsiteEventBatch, websiteEventOutboxEnabled, websiteEventWorkerConfig, websiteLinkEventObjectId } from '../src/ecosystem-event-outbox.js';
 import { ecosystemMediaLocalEnabled, revokeCFScordLinksInTransaction, revokeMusicShareInTransaction } from '../src/ecosystem-media.js';
 import { deleteMusicFeedbackProjectInTransaction } from '../src/music-feedback-projects.js';
+import './test-restore-reconcile-cli.mjs';
 
 const local = { CFS_ECOSYSTEM_RUNTIME:'local', CFS_ECOSYSTEM_EVENTS_ENABLED:'local', NODE_ENV:'development' };
 
@@ -148,3 +149,4 @@ test('actual Website link revocation atomically creates an unlink event after gr
   assert.ok(!JSON.stringify(event).includes(websiteAccountId));
   assert.ok(!JSON.stringify(event).includes(cfscordAccountId));
 });
+import './test-restore-fence-client.mjs';
