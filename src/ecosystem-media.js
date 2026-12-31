@@ -3,6 +3,7 @@ import { getPool } from "./db.js";
 import { requireAccount } from "./projects.js";
 import { localIdentityConfig } from "./cfscord-identity-transactions.js";
 import { verifyIdentityAssertion } from "./cfscord-identity-code.js";
+import { enqueueWebsiteEvent } from "./ecosystem-event-outbox.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const NONCE = /^[A-Za-z0-9_-]{22,64}$/;
@@ -227,14 +228,23 @@ export async function revokeMusicShare(req, shareId, expectedVersion) {
   const client = await getPool().connect();
   try {
     await client.query("begin");
-    const row = (await client.query("update creator_music_share_grants set status='revoked',revoked_at=now(),version=version+1 where id=$1 and owner_account_id=$2 and status='active' and version=$3 returning id,version", [shareId, account.id, expectedVersion])).rows[0];
-    if (!row) { const current = await client.query("select status,version from creator_music_share_grants where id=$1 and owner_account_id=$2", [shareId, account.id]); await client.query("rollback"); return current.rows[0] ? bad("MUSIC_SHARE_VERSION_CONFLICT", 409) : bad("MUSIC_SHARE_NOT_FOUND", 404); }
-    await client.query("delete from creator_music_review_projection where share_id=$1", [shareId]);
-    await client.query("insert into creator_music_share_audit(share_id,owner_account_id,actor_account_id,action) values($1,$2,$2,'grant_revoked')", [shareId, account.id]);
+    const result = await revokeMusicShareInTransaction(client, { shareId, ownerAccountId: account.id, expectedVersion });
+    if (result.error) { await client.query("rollback"); return result; }
     await client.query("commit");
-    return { ok: true, revoked: true, version: Number(row.version) };
+    return result;
   } catch (error) { await client.query("rollback").catch(() => {}); throw error; }
   finally { client.release(); }
+}
+
+/** Use only inside the caller's Website transaction; business state and revoke event commit together. */
+export async function revokeMusicShareInTransaction(client, { shareId, ownerAccountId, expectedVersion }, env = process.env) {
+  if (!validId(shareId) || !validId(ownerAccountId) || !Number.isSafeInteger(expectedVersion) || expectedVersion < 1) return bad("INVALID_MUSIC_SHARE", 400);
+  const row = (await client.query("update creator_music_share_grants set status='revoked',revoked_at=now(),version=version+1 where id=$1 and owner_account_id=$2 and status='active' and version=$3 returning id,version", [shareId, ownerAccountId, expectedVersion])).rows[0];
+  if (!row) { const current = await client.query("select status,version from creator_music_share_grants where id=$1 and owner_account_id=$2", [shareId, ownerAccountId]); return current.rows[0] ? bad("MUSIC_SHARE_VERSION_CONFLICT", 409) : bad("MUSIC_SHARE_NOT_FOUND", 404); }
+  await client.query("delete from creator_music_review_projection where share_id=$1", [shareId]);
+  await client.query("insert into creator_music_share_audit(share_id,owner_account_id,actor_account_id,action) values($1,$2,$2,'grant_revoked')", [shareId, ownerAccountId]);
+  await enqueueWebsiteEvent(client, { eventType: "media_share.revoked", objectId: row.id, objectVersion: Number(row.version) }, env);
+  return { ok: true, revoked: true, version: Number(row.version) };
 }
 
 export async function revokeCFScordLink(req) {

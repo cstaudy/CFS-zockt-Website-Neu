@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { enqueueWebsiteEvent, makeWebsiteEvent, processWebsiteEventBatch, websiteEventOutboxEnabled, websiteEventWorkerConfig } from '../src/ecosystem-event-outbox.js';
+import { revokeMusicShareInTransaction } from '../src/ecosystem-media.js';
+
+const local = { CFS_ECOSYSTEM_RUNTIME:'local', CFS_ECOSYSTEM_EVENTS_ENABLED:'local', NODE_ENV:'development' };
+
+test('website producer builds minimal versioned revocation envelope', () => {
+  const event = makeWebsiteEvent({ eventType:'media_share.revoked', objectId:'share-opaque-1', objectVersion:2, occurredAt:'2026-12-31T12:00:00.000Z' });
+  assert.equal(event.producer_product, 'website');
+  assert.equal(event.recipient_product, 'cfscord');
+  assert.deepEqual(event.payload, {});
+  assert.match(event.idempotency_key, /media_share\.revoked:share-opaque-1:2/);
+  assert.throws(() => makeWebsiteEvent({ eventType:'review.private', objectId:'x', objectVersion:1 }));
+});
+
+test('producer is opt-in and inserts through the business transaction client only', async () => {
+  assert.equal(websiteEventOutboxEnabled({ ...local, NODE_ENV:'production' }), false);
+  assert.equal(websiteEventOutboxEnabled({ ...local, RENDER:'true' }), false);
+  let calls = [];
+  const client = { query: async (...args) => { calls.push(args); return { rowCount:1 }; } };
+  const disabled = await enqueueWebsiteEvent(client, { eventType:'media_share.revoked', objectId:'s-1', objectVersion:3 }, {});
+  assert.equal(disabled.disabled, true);
+  assert.equal(calls.length, 0);
+  const result = await enqueueWebsiteEvent(client, { eventType:'media_share.revoked', objectId:'s-1', objectVersion:3 }, local);
+  assert.equal(result.enqueued, true);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][1][4], 3);
+  assert.equal(JSON.parse(calls[0][1][6]).payload && Object.keys(JSON.parse(calls[0][1][6]).payload).length, 0);
+});
+
+test('worker configuration only accepts opt-in loopback and a 32-byte key', () => {
+  const key = 'a'.repeat(64);
+  assert.equal(websiteEventWorkerConfig({ ...local, CFS_ECOSYSTEM_CFSCORD_ORIGIN:'https://example.test', CFS_ECOSYSTEM_WEBSITE_EVENT_KEY:key }), null);
+  const config = websiteEventWorkerConfig({ ...local, CFS_ECOSYSTEM_CFSCORD_ORIGIN:'http://127.0.0.1:3100', CFS_ECOSYSTEM_WEBSITE_EVENT_KEY:key });
+  assert.equal(config.origin, 'http://127.0.0.1:3100');
+  assert.equal(config.key.length, 32);
+});
+
+test('worker sends a signed minimal event and only acknowledges its current lease', async () => {
+  const event = makeWebsiteEvent({ eventType:'media_share.revoked', objectId:'share-2', objectVersion:4 });
+  const config = { origin:'http://127.0.0.1:3100', key:Buffer.alloc(32, 7) };
+  let sent;
+  const pool = {
+    connect: async () => ({ query: async (sql) => {
+      if (sql === 'begin' || sql === 'commit' || sql === 'rollback') return { rowCount:0, rows:[] };
+      return { rows:[{ event_id:event.event_id, envelope:event, attempt_count:1, lease_token:'lease' }] };
+    }, release(){} }),
+    query: async (sql, params) => { assert.match(sql, /lease_until>now\(\)/); assert.equal(params[0], event.event_id); return { rowCount:1 }; },
+  };
+  const result = await processWebsiteEventBatch(pool, { config, fetchImpl: async (url, init) => {
+    sent = { url, init };
+    return new Response(JSON.stringify({ ok:true, status:'applied', duplicate:false, outcome_code:'APPLIED' }), { status:200, headers:{'content-type':'application/json'} });
+  } });
+  assert.deepEqual(result, { claimed:1, delivered:1, failed:0, disabled:false });
+  assert.equal(sent.url, 'http://127.0.0.1:3100/api/ecosystem/events/v1');
+  assert.equal(sent.init.headers['x-cfs-producer'], 'website');
+  assert.equal(JSON.parse(sent.init.body).event_id, event.event_id);
+  assert.ok(sent.init.headers['x-cfs-signature']);
+});
+
+test('share revocation enqueues its event through the caller transaction client', async () => {
+  const statements=[];
+  const client={query:async(sql,params=[])=>{
+    statements.push({sql,params});
+    if (/update creator_music_share_grants/.test(sql)) return { rows:[{id:'00000000-0000-4000-8000-000000000001',version:2}],rowCount:1 };
+    return { rows:[],rowCount:1 };
+  }};
+  const result=await revokeMusicShareInTransaction(client,{shareId:'00000000-0000-4000-8000-000000000001',ownerAccountId:'00000000-0000-4000-8000-000000000002',expectedVersion:1},local);
+  assert.equal(result.revoked,true);
+  assert.match(statements.at(-1).sql,/insert into ecosystem_product_event_outbox/);
+  assert.equal(statements.at(-1).params[4],2);
+});
