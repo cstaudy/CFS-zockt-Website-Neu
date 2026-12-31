@@ -12,7 +12,7 @@ if (process.env.CFS_ECOSYSTEM_IDENTITY_BROWSER_ACCEPTANCE !== "yes") {
   throw new Error("REFUSED: set CFS_ECOSYSTEM_IDENTITY_BROWSER_ACCEPTANCE=yes for this disposable two-database browser acceptance.");
 }
 const websiteRoot = resolve(fileURLToPath(new URL("../", import.meta.url)));
-const cfscordRoot = "C:\\Users\\cstau\\Documents\\Codex\\CFScord-identity-spike-20261230";
+const cfscordRoot = resolve(String(process.env.CFS_CFSCORD_ROOT || "C:\\Users\\cstau\\Documents\\Codex\\CFScord-identity-spike-20261230"));
 const cfsAiRoot = resolve(String(process.env.CFS_AI_ROOT || ""));
 const computeRoot = resolve(String(process.env.CFS_AI_COMPUTE_ROOT || ""));
 const pgBin = process.env.CFS_PG18_BIN || "C:\\Program Files\\PostgreSQL\\18\\bin";
