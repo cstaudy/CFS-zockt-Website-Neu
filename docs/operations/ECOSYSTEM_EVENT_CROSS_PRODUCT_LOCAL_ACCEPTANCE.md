@@ -47,3 +47,10 @@ The same run passed: isolated product databases; authenticated signed HTTP deliv
 * Remote CFScord Actions remains infrastructure-blocked/failed without downloadable job logs; local success does not replace remote CI.
 
 Both PRs remain Drafts. No merge, production deployment, production migration, or product database access occurred.
+
+## Auftrag 9 follow-up — current CI and Guide restore regression (2026-12-31)
+
+* Website Actions run `52947319079` failed in `scripts/test-mobile-guide-overlap.mjs` at the navigation-persistence assertion: after a saved minimized Guide state was restored on `/pages/account.html`, the test did not observe `#cfsGuidePanel.is-minimized` before its 15-second deadline. This is a UI state-restoration race/regression, not the earlier Guide geometry timeout.
+* The initialization path was changed so `setOpen` accepts the persisted minimized state and restores open/minimized preferences together instead of first resetting the minimized state and applying it in a second call. The actual browser regression passed locally for 37 cases, including the navigation/minimize/reopen path. A fresh Website `npm run check` then exited 0; its explicit PostgreSQL opt-in and Bash/Docker-only skips remain skips, not passes. Remote CI for the follow-up commit is not yet confirmed.
+* Current CFScord Actions jobs for run `52947320200` are both reported failed, but the GitHub job-step API returned empty steps and downloading either job log returned `BlobNotFound`. The cause therefore remains unknown; no code or billing workaround is justified by the available diagnostics. The latest local CFScord checks remain separate evidence.
+* No merge, deployment, production migration, production service/database access, or paid-resource change occurred. All three PRs remain Drafts.
