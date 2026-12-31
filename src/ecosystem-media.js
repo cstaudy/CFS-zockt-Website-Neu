@@ -21,7 +21,7 @@ function stable(value) {
 function validId(value) { return typeof value === "string" && UUID.test(value); }
 function validCFScordId(value) { return typeof value === "string" && /^[A-Za-z0-9_-]{8,128}$/.test(value); }
 function keyFrom(env = process.env) {
-  if (env.CFS_ECOSYSTEM_MEDIA_ENABLED !== "local" || env.NODE_ENV === "production" || env.RENDER) return null;
+  if (env.CFS_ECOSYSTEM_RESTORE_SAFE_MODE === "true" || env.CFS_ECOSYSTEM_MEDIA_ENABLED !== "local" || env.NODE_ENV === "production" || env.RENDER) return null;
   const raw = String(env.CFS_ECOSYSTEM_CFSCORD_SHARED_KEY || "");
   if (!/^[a-f0-9]{64}$/i.test(raw)) return null;
   return Buffer.from(raw, "hex");

@@ -1,10 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { enqueueWebsiteEvent, enqueueWebsiteLinkEvent, makeWebsiteEvent, processWebsiteEventBatch, websiteEventOutboxEnabled, websiteEventWorkerConfig, websiteLinkEventObjectId } from '../src/ecosystem-event-outbox.js';
-import { revokeCFScordLinksInTransaction, revokeMusicShareInTransaction } from '../src/ecosystem-media.js';
+import { ecosystemMediaLocalEnabled, revokeCFScordLinksInTransaction, revokeMusicShareInTransaction } from '../src/ecosystem-media.js';
 import { deleteMusicFeedbackProjectInTransaction } from '../src/music-feedback-projects.js';
 
 const local = { CFS_ECOSYSTEM_RUNTIME:'local', CFS_ECOSYSTEM_EVENTS_ENABLED:'local', NODE_ENV:'development' };
+
+test('independent restore safety control disables cross-product media authorization', () => {
+  const req = { headers:{ host:'127.0.0.1:3100' }, socket:{ remoteAddress:'127.0.0.1' } };
+  const env = { ...local, CFS_ECOSYSTEM_MEDIA_ENABLED:'local', CFS_ECOSYSTEM_CFSCORD_SHARED_KEY:'42'.repeat(32) };
+  assert.equal(ecosystemMediaLocalEnabled(req, env), true);
+  assert.equal(ecosystemMediaLocalEnabled(req, { ...env, CFS_ECOSYSTEM_RESTORE_SAFE_MODE:'true' }), false);
+});
 
 test('website producer builds minimal versioned revocation envelope', () => {
   const event = makeWebsiteEvent({ eventType:'media_share.revoked', objectId:'share-opaque-1', objectVersion:2, occurredAt:'2026-12-31T12:00:00.000Z' });

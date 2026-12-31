@@ -8,7 +8,7 @@ The Website producer handles `media_share.revoked`, account-link generation even
 
 The Website local worker claims bounded leases, signs a loopback HTTP request and records completion only while its lease token remains current. The CFScord `POST /api/ecosystem/events/v1` receiver is disabled by default, rejects Production/Render and non-loopback configuration, bounds the request body, checks timestamp/request ID/HMAC and validates the expected product and event contract before applying the existing persistent inbox/version-fencing helper. Durable inbox/event IDs make retried delivery idempotent. Delivery is at-least-once; exactly-once delivery is not claimed.
 
-The CFScord receiver validates HMAC, producer, timestamp, nonce, request ID, recipient, bounded body and the versioned contract, then atomically writes the persistent inbox, object-version fence and local opaque link-generation state (`active`/`unlinked`). A terminal unlinked generation cannot be reactivated by a delayed event. A later account relink uses a distinct opaque generation ID. `media_share.revoked` has a terminal inbox/version tombstone. Both products continue synchronous Website authorization checks for private media; events never grant access or replace the permission authority. This generic event harness covers Website→CFScord only. Separately, CFScord's durable `music_review.changed` outbox uses a signed Website media API receiver to persist the owner-facing review projection; it is not the reverse endpoint of the generic event inbox.
+The CFScord receiver validates HMAC, producer, timestamp, nonce, request ID, recipient, bounded body and the versioned contract, then atomically writes the persistent inbox, object-version fence and local opaque link-generation state (`active`/`unlinked`). A terminal unlinked generation cannot be reactivated by a delayed event. A later account relink uses a distinct opaque generation ID. `media_share.revoked` has a terminal inbox/version tombstone. Both products continue synchronous Website authorization checks for private media; events never grant access or replace the permission authority. A separate process-environment control, `CFS_ECOSYSTEM_RESTORE_SAFE_MODE=true`, now causes Website cross-product media authorization and the CFScord event receiver to fail closed without relying on restored database content. It is an opt-in safety gate, not a reconciliation engine or production setting.
 
 ## Reproduction
 
@@ -40,7 +40,7 @@ The latest run on 2026-12-31 passed on PostgreSQL 18 with separate disposable We
 ## Local checks
 
 * Website `npm run check`: exit 0. Existing opt-in PostgreSQL and Windows bash/Docker cases report their own skips; the separate cross-product PG18 harness above was run explicitly.
-* Website producer/worker unit tests: 7/7.
+* Website producer/worker and restore-safe-mode unit tests: 9/9.
 * CFScord event-contract/outbox/receiver tests: 17/17 after adding the project-deletion receiver case.
 * CFScord repository suite: 343/343.
 * CFScord typecheck and Next.js 16.5.1 build: passed with a non-routable localhost dummy `DATABASE_URL` used only to satisfy local Prisma configuration.
