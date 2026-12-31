@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { enqueueWebsiteEvent, enqueueWebsiteLinkEvent, makeWebsiteEvent, processWebsiteEventBatch, websiteEventOutboxEnabled, websiteEventWorkerConfig, websiteLinkEventObjectId } from '../src/ecosystem-event-outbox.js';
 import { revokeCFScordLinksInTransaction, revokeMusicShareInTransaction } from '../src/ecosystem-media.js';
+import { deleteMusicFeedbackProjectInTransaction } from '../src/music-feedback-projects.js';
 
 const local = { CFS_ECOSYSTEM_RUNTIME:'local', CFS_ECOSYSTEM_EVENTS_ENABLED:'local', NODE_ENV:'development' };
 
@@ -70,6 +71,32 @@ test('share revocation enqueues its event through the caller transaction client'
   assert.equal(result.revoked,true);
   assert.match(statements.at(-1).sql,/insert into ecosystem_product_event_outbox/);
   assert.equal(statements.at(-1).params[4],2);
+});
+
+test('project deletion atomically revokes active shares and creates a terminal project event', async()=>{
+  const statements=[];
+  const projectId='00000000-0000-4000-8000-000000000011';
+  const ownerId='00000000-0000-4000-8000-000000000012';
+  const shareId='00000000-0000-4000-8000-000000000013';
+  const client={query:async(sql,params=[])=>{
+    statements.push({sql,params});
+    if (/select version from creator_music_feedback_projects/.test(sql)) return {rows:[{version:4}],rowCount:1};
+    if (/select id,version from creator_music_share_grants/.test(sql)) return {rows:[{id:shareId,version:2}],rowCount:1};
+    if (/update creator_music_share_grants/.test(sql)) return {rows:[{id:shareId,version:3}],rowCount:1};
+    if (/delete from creator_music_feedback_projects/.test(sql)) return {rows:[{id:projectId}],rowCount:1};
+    return {rows:[],rowCount:1};
+  }};
+  const result=await deleteMusicFeedbackProjectInTransaction(client,{projectId,accountId:ownerId,expectedVersion:4},local);
+  assert.deepEqual(result,{ok:true,deleted:true,version:5,revoked_share_count:1});
+  const eventWrites=statements.filter(row=>/insert into ecosystem_product_event_outbox/.test(row.sql));
+  assert.equal(eventWrites.length,2);
+  const events=eventWrites.map(row=>JSON.parse(row.params[6]));
+  assert.deepEqual(events.map(event=>event.event_type),['media_share.revoked','listening_project.deleted']);
+  assert.equal(events[0].object_id,shareId);
+  assert.equal(events[0].object_version,3);
+  assert.equal(events[1].object_id,projectId);
+  assert.equal(events[1].object_version,5);
+  assert.ok(statements.findIndex(row=>/update creator_music_share_grants/.test(row.sql)) < statements.findIndex(row=>/delete from creator_music_feedback_projects/.test(row.sql)));
 });
 
 test('link generations use hashed opaque identities and increasing active/unlinked event versions', async()=>{

@@ -1,7 +1,7 @@
 import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
 
 const PATH = '/api/ecosystem/events/v1';
-const ALLOWED = new Set(['media_share.revoked', 'account.link.version_changed', 'account.link.unlinked']);
+const ALLOWED = new Set(['media_share.revoked', 'account.link.version_changed', 'account.link.unlinked', 'listening_project.deleted']);
 const isLoopback = host => /^(?:127\.0\.0\.1|localhost|\[::1\])(?::\d{1,5})?$/.test(host);
 
 export function websiteEventOutboxEnabled(env = process.env) {

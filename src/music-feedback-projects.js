@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { getPool } from "./db.js";
 import { requireAccount } from "./projects.js";
+import { enqueueWebsiteEvent } from "./ecosystem-event-outbox.js";
+import { revokeMusicShareInTransaction } from "./ecosystem-media.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const CATEGORIES = new Set(["general", "arrangement", "mix", "vocal", "instrument", "transition", "strength"]);
@@ -146,8 +148,31 @@ export async function deleteMusicFeedbackProject(req, projectId, expectedVersion
   const account = await ownedAccount(req);
   if (!account) return bad("AUTHENTICATION_REQUIRED", 401);
   if (!UUID.test(String(projectId)) || !Number.isSafeInteger(expectedVersion) || expectedVersion < 1) return bad("INVALID_MUSIC_PROJECT_VERSION");
-  const result = await getPool().query("delete from creator_music_feedback_projects where id=$1 and account_id=$2 and version=$3 returning id", [projectId, account.id, expectedVersion]);
-  if (result.rows[0]) return { ok: true, deleted: true };
-  const exists = await getPool().query("select version from creator_music_feedback_projects where id=$1 and account_id=$2", [projectId, account.id]);
-  return exists.rows[0] ? bad("MUSIC_PROJECT_VERSION_CONFLICT", 409) : bad("MUSIC_PROJECT_NOT_FOUND", 404);
+  const client = await getPool().connect();
+  try {
+    await client.query("begin");
+    const result = await deleteMusicFeedbackProjectInTransaction(client, { projectId, accountId: account.id, expectedVersion });
+    if (result.error) { await client.query("rollback"); return result; }
+    await client.query("commit");
+    return result;
+  } catch (error) { await client.query("rollback").catch(() => {}); throw error; }
+  finally { client.release(); }
+}
+
+/** Delete a project, revoke its active grants, and enqueue terminal notices atomically. */
+export async function deleteMusicFeedbackProjectInTransaction(client, { projectId, accountId, expectedVersion }, env = process.env) {
+  if (!UUID.test(String(projectId)) || !UUID.test(String(accountId)) || !Number.isSafeInteger(expectedVersion) || expectedVersion < 1) return bad("INVALID_MUSIC_PROJECT_VERSION");
+  const current = (await client.query("select version from creator_music_feedback_projects where id=$1 and account_id=$2 for update", [projectId, accountId])).rows[0];
+  if (!current) return bad("MUSIC_PROJECT_NOT_FOUND", 404);
+  if (Number(current.version) !== expectedVersion) return bad("MUSIC_PROJECT_VERSION_CONFLICT", 409);
+  if (!Number.isSafeInteger(Number(current.version) + 1)) return bad("MUSIC_PROJECT_VERSION_CONFLICT", 409);
+  const grants = (await client.query("select id,version from creator_music_share_grants where project_id=$1 and owner_account_id=$2 and status='active' order by id for update", [projectId, accountId])).rows;
+  for (const grant of grants) {
+    const revoked = await revokeMusicShareInTransaction(client, { shareId: grant.id, ownerAccountId: accountId, expectedVersion: Number(grant.version) }, env);
+    if (revoked.error) throw Object.assign(new Error("MUSIC_PROJECT_GRANT_REVOCATION_FAILED"), { code: revoked.error });
+  }
+  const deleted = await client.query("delete from creator_music_feedback_projects where id=$1 and account_id=$2 and version=$3 returning id", [projectId, accountId, expectedVersion]);
+  if (!deleted.rowCount) return bad("MUSIC_PROJECT_VERSION_CONFLICT", 409);
+  await enqueueWebsiteEvent(client, { eventType: "listening_project.deleted", objectId: projectId, objectVersion: expectedVersion + 1 }, env);
+  return { ok: true, deleted: true, version: expectedVersion + 1, revoked_share_count: grants.length };
 }
