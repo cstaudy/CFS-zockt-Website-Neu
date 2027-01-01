@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { randomBytes,randomUUID } from 'node:crypto';
 import { Readable } from 'node:stream';
 import { enqueueWebsiteEvent, enqueueWebsiteLinkEvent, makeWebsiteEvent, processWebsiteEventBatch, websiteEventOutboxEnabled, websiteEventWorkerConfig, websiteLinkEventObjectId } from '../src/ecosystem-event-outbox.js';
-import { ecosystemMediaLocalEnabled, revokeCFScordLinksInTransaction, revokeMusicShareInTransaction } from '../src/ecosystem-media.js';
+import { changeMusicShareInTransaction, ecosystemMediaLocalEnabled, expireMusicSharesInBatch, revokeCFScordLinksInTransaction, revokeMusicShareInTransaction } from '../src/ecosystem-media.js';
 import { deleteMusicFeedbackProjectInTransaction } from '../src/music-feedback-projects.js';
 import { receiveCFScordAccountDeletionEvent,signCFScordEventRequest } from '../src/cfscord-account-deletion-receiver.js';
 import './test-restore-reconcile-cli.mjs';
@@ -100,6 +100,31 @@ test('share revocation enqueues its event through the caller transaction client'
   assert.equal(result.revoked,true);
   assert.match(statements.at(-1).sql,/insert into ecosystem_product_event_outbox/);
   assert.equal(statements.at(-1).params[4],2);
+});
+
+test('share expiry change is owner-scoped, versioned, and emits atomically through the transaction client', async()=>{
+  const statements=[]; const shareId='00000000-0000-4000-8000-000000000021',ownerId='00000000-0000-4000-8000-000000000022';
+  const client={query:async(sql,params=[])=>{statements.push({sql,params});if(/update creator_music_share_grants/.test(sql))return{rows:[{id:shareId,version:3,expires_at:new Date(Date.now()+60_000)}],rowCount:1};return{rows:[],rowCount:1};}};
+  const changed=await changeMusicShareInTransaction(client,{shareId,ownerAccountId:ownerId,expectedVersion:2,expiresAt:new Date(Date.now()+60_000)},local);
+  assert.equal(changed.changed,true);assert.equal(changed.share.version,3);
+  assert.match(statements[0].sql,/owner_account_id=\$2/);assert.match(statements[0].sql,/version=\$3/);
+  assert.match(statements[0].sql,/status='active'/);assert.match(statements[0].sql,/expires_at is null or expires_at>now\(\)/);
+  const eventWrite=statements.at(-1);assert.match(eventWrite.sql,/insert into ecosystem_product_event_outbox/);
+  assert.equal(JSON.parse(eventWrite.params[6]).event_type,'media_share.changed');
+  assert.equal(JSON.parse(eventWrite.params[6]).object_version,3);
+});
+
+test('expiry worker uses database time, SKIP LOCKED, terminal version and atomic expiry events', async()=>{
+  const statements=[];const id='00000000-0000-4000-8000-000000000031';const owner='00000000-0000-4000-8000-000000000032';
+  const client={query:async(sql,params=[])=>{statements.push({sql,params});if(/with due as/.test(sql))return{rows:[{id,owner_account_id:owner,version:5}],rowCount:1};return{rows:[],rowCount:1};},release(){}};
+  const pool={connect:async()=>client};
+  const result=await expireMusicSharesInBatch(pool,{limit:8,env:local});
+  assert.deepEqual(result,{expired:1,disabled:false});
+  assert.match(statements.find(x=>/with due as/.test(x.sql)).sql,/expires_at<=now\(\)[\s\S]*for update skip locked/);
+  assert.ok(statements.some(x=>/delete from creator_music_review_projection/.test(x.sql)));
+  const eventWrite=statements.at(-2);assert.match(eventWrite.sql,/insert into ecosystem_product_event_outbox/);
+  const event=JSON.parse(eventWrite.params[6]);assert.equal(event.event_type,'media_share.expired');assert.equal(event.object_version,5);
+  assert.deepEqual(statements.slice(-1)[0].sql,'commit');
 });
 
 test('project deletion atomically revokes active shares and creates a terminal project event', async()=>{
