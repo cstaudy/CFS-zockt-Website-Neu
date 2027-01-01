@@ -211,6 +211,7 @@ export async function createMusicShare(req, body) {
     const row = (await client.query(`insert into creator_music_share_grants(owner_account_id,recipient_website_account_id,recipient_cfscord_account_id,link_version,project_id,asset_id,expires_at)
       values($1,$2,$3,$4,$5,$6,$7) returning id,version,status,expires_at,created_at`, [account.id, link.website_account_id, link.cfscord_account_id, link.version, body.project_id || null, body.asset_id || null, expiresAt])).rows[0];
     await client.query("insert into creator_music_share_audit(share_id,owner_account_id,actor_account_id,action,safe_detail) values($1,$2,$2,'grant_created',$3::jsonb)", [row.id, account.id, JSON.stringify({ resource_kind: body.project_id ? "project" : "audio_asset", recipient_link_version: Number(link.version) })]);
+    await enqueueWebsiteEvent(client, { eventType: "media_share.created", objectId: row.id, objectVersion: Number(row.version) });
     await client.query("commit");
     return { ok: true, share: { ...row, project_id: body.project_id || null, asset_id: body.asset_id || null } };
   } catch (error) { await client.query("rollback").catch(() => {}); if (error?.code === "23505") return bad("MUSIC_SHARE_ALREADY_ACTIVE", 409); throw error; }
