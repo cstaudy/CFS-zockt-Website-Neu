@@ -324,6 +324,12 @@
   }
 
   function installUiBundleAssets() {
+    // cfs-guide-v5.js owns the persistent Guide on pages that load it. Mark
+    // that choice before adding the legacy UI bundle: otherwise its deferred
+    // guide initializer can win the load race and mount the older markup.
+    if (document.querySelector('script[src*="/assets/js/cfs-guide-v5.js"]')) {
+      window.__CFS_GUIDE_V5_EXPECTED__ = true;
+    }
     if (!document.querySelector('link[data-cfs-ui-v18]')) {
       const link = document.createElement("link");
       link.rel = "stylesheet";
