@@ -410,6 +410,20 @@ try {
   await waitHttp("Website", `${websiteOrigin}/api/health`);
   await waitHttp("CFScord", `${cfscordOrigin}/api/auth/me`, 401);
 
+  // Exercise the CFScord account-deletion route against the same disposable
+  // PostgreSQL 18 database and running application used by this two-product
+  // acceptance. This is a separate synthetic account and cannot affect the
+  // identity-browser fixtures or any hosted service.
+  const deletionTest = spawnSync(process.execPath, ["--test", "tests/integration/account-deletion.test.mjs"], {
+    cwd: cfscordRoot, env: { ...cfscordEnvironment, CFSCORD_INTEGRATION_TEST: "1", CFSCORD_TEST_URL: cfscordOrigin },
+    encoding: "utf8", windowsHide: true, timeout: 90_000, maxBuffer: 8 * 1024 * 1024,
+  });
+  if (deletionTest.error || deletionTest.status !== 0) {
+    const detail = safeLog(`${deletionTest.stdout || ""}\n${deletionTest.stderr || ""}\n${deletionTest.error?.message || ""}`);
+    throw new Error(`Synthetic CFScord account-deletion integration failed: ${detail.slice(-4000)}`);
+  }
+  console.log("CFScord synthetic account-deletion HTTP/PostgreSQL 18 integration passed.");
+
   browser = await chromium.launch({ headless: true, args: ["--disable-gpu"] });
   const aContext = await browser.newContext();
   const aPage = await aContext.newPage();
