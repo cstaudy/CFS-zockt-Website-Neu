@@ -17,7 +17,7 @@ const cfsAiRoot = resolve(String(process.env.CFS_AI_ROOT || ""));
 const computeRoot = resolve(String(process.env.CFS_AI_COMPUTE_ROOT || ""));
 const pgBin = process.env.CFS_PG18_BIN || "C:\\Program Files\\PostgreSQL\\18\\bin";
 const tool = name => join(pgBin, `${name}.exe`);
-for (const name of ["initdb", "pg_ctl", "pg_isready", "createdb", "psql"]) {
+for (const name of ["initdb", "pg_ctl", "pg_isready", "createdb", "psql", "pg_dump", "pg_restore"]) {
   const result = await import("node:fs/promises").then(fs => fs.access(tool(name)).then(() => true, () => false));
   if (!result) throw new Error(`REFUSED: PostgreSQL 18 tool not found (${name}); no process or database was changed.`);
 }
@@ -138,10 +138,17 @@ with SQLiteKnowledgeStore(Path(r'''${knowledgeDb}''')) as store:
   run(tool("psql"), ["-w", "-h", "127.0.0.1", "-p", String(port), "-U", adminUser, "-d", "cfs_identity_website", "-v", "ON_ERROR_STOP=1", "-f", join(websiteRoot, "docs/operations/CFSCORD_IDENTITY_CODES_DRAFT.sql")], { env: { ...process.env, PGPASSWORD: password } });
   run(tool("psql"), ["-w", "-h", "127.0.0.1", "-p", String(port), "-U", adminUser, "-d", "cfs_identity_website", "-v", "ON_ERROR_STOP=1", "-f", join(websiteRoot, "docs/operations/ECOSYSTEM_MUSIC_FEEDBACK_DRAFT.sql")], { env: { ...process.env, PGPASSWORD: password } });
   run(tool("psql"), ["-w", "-h", "127.0.0.1", "-p", String(port), "-U", adminUser, "-d", "cfs_identity_website", "-v", "ON_ERROR_STOP=1", "-f", join(websiteRoot, "docs/operations/ECOSYSTEM_MEDIA_SHARING_DRAFT.sql")], { env: { ...process.env, PGPASSWORD: password } });
+  // The browser acceptance enables local transactional link-event delivery.
+  // Keep the outbox schema unregistered in production manifests, but create it
+  // in this owned disposable Website database before starting either app.
+  run(tool("psql"), ["-w", "-h", "127.0.0.1", "-p", String(port), "-U", adminUser, "-d", "cfs_identity_website", "-v", "ON_ERROR_STOP=1", "-f", join(websiteRoot, "docs/operations/ECOSYSTEM_EVENT_OUTBOX_DRAFT.sql")], { env: { ...process.env, PGPASSWORD: password } });
   run(tool("psql"), ["-w", "-h", "127.0.0.1", "-p", String(port), "-U", adminUser, "-d", "cfs_identity_website", "-v", "ON_ERROR_STOP=1", "-f", join(websiteRoot, "docs/operations/WEBSITE_STUDIO_ADDITIVE_MIGRATION_DRAFT.sql")], { env: { ...process.env, PGPASSWORD: password } });
   console.log("Applying CFScord migrations to its separate disposable CFScord database.");
   run(process.execPath, [join(cfscordRoot, "node_modules/prisma/build/index.js"), "migrate", "deploy"], { cwd: cfscordRoot, env: { ...process.env, DATABASE_URL: cfscordUrl } });
   run(tool("psql"), ["-w", "-h", "127.0.0.1", "-p", String(port), "-U", adminUser, "-d", "cfs_identity_cfscord", "-v", "ON_ERROR_STOP=1", "-f", join(cfscordRoot, "docs/operations/ECOSYSTEM_MUSIC_WORLD_DRAFT.sql")], { env: { ...process.env, PGPASSWORD: password } });
+  // Signed event and restore-fence acceptance requires the separate local-only
+  // inbox/version tombstone draft. It remains outside every product manifest.
+  run(tool("psql"), ["-w", "-h", "127.0.0.1", "-p", String(port), "-U", adminUser, "-d", "cfs_identity_cfscord", "-v", "ON_ERROR_STOP=1", "-f", join(cfscordRoot, "docs/operations/ECOSYSTEM_EVENT_INBOX_DRAFT.sql")], { env: { ...process.env, PGPASSWORD: password } });
   // The account-deletion schema remains an unregistered draft. Apply it only
   // to this owned disposable database so the authenticated route test exercises
   // real PostgreSQL constraints without touching a product migration manifest.

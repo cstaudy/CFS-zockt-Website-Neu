@@ -2,10 +2,14 @@ import assert from "node:assert/strict";
 import { randomBytes, randomUUID, generateKeyPairSync } from "node:crypto";
 import { spawn, spawnSync } from "node:child_process";
 import { createServer } from "node:net";
+import { mkdir } from "node:fs/promises";
 import { Pool } from "pg";
 import { chromium } from "@playwright/test";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { signEcosystemProductRequest } from "../src/ecosystem-media.js";
+import { processWebsiteEventBatch } from "../src/ecosystem-event-outbox.js";
+import { websiteLinkEventObjectId } from "../src/ecosystem-event-outbox.js";
+import { fetchCFScordRestoreFences } from "../src/ecosystem-restore-fence-client.js";
 
 if (process.env.CFS_CFSCORD_IDENTITY_BROWSER_ACCEPTANCE !== "yes" || process.env.CFS_CI_DATABASE_ACCEPTANCE !== "yes") {
   throw new Error("REFUSED: explicit disposable local identity-browser acceptance opt-in is required.");
@@ -32,10 +36,19 @@ const exchangeSecret = randomBytes(32).toString("base64url");
 const { privateKey, publicKey } = generateKeyPairSync("ed25519");
 const privatePem = privateKey.export({ type: "pkcs8", format: "pem" }).toString();
 const publicPem = publicKey.export({ type: "spki", format: "pem" }).toString();
+const { privateKey: restoreWebsitePrivate, publicKey: restoreWebsitePublic } = generateKeyPairSync("ed25519");
+const { privateKey: restoreCFScordPrivate, publicKey: restoreCFScordPublic } = generateKeyPairSync("ed25519");
+const restoreWebsitePrivatePem = restoreWebsitePrivate.export({ type: "pkcs8", format: "pem" }).toString();
+const restoreWebsitePublicPem = restoreWebsitePublic.export({ type: "spki", format: "pem" }).toString();
+const restoreCFScordPrivatePem = restoreCFScordPrivate.export({ type: "pkcs8", format: "pem" }).toString();
+const restoreCFScordPublicPem = restoreCFScordPublic.export({ type: "spki", format: "pem" }).toString();
+const websiteEventKey = randomBytes(32).toString("hex");
 const processes = [];
 const pools = [new Pool({ connectionString: websiteDatabaseUrl, max: 1 }), new Pool({ connectionString: cfscordDatabaseUrl, max: 1 })];
 const logs = new Map();
 const delay = ms => new Promise(resolveDelay => setTimeout(resolveDelay, ms));
+const pgBin = process.env.CFS_PG18_BIN || "C:\\Program Files\\PostgreSQL\\18\\bin";
+const pgTool = name => join(pgBin, `${name}.exe`);
 
 async function assertPortFree(port) {
   const server = createServer();
@@ -51,7 +64,10 @@ function safeLog(value) {
     .replaceAll(exchangeSecret, "[redacted]").replaceAll(sessionSecret, "[redacted]")
     .replaceAll(knowledgeKeys.website, "[redacted]").replaceAll(knowledgeKeys.cfscord, "[redacted]").replaceAll(knowledgeKeys.compute, "[redacted]")
     .replaceAll(String(process.env.CFS_ECOSYSTEM_CFSCORD_SHARED_KEY || ""), "[redacted]")
-    .replaceAll(privatePem, "[redacted]").replaceAll(publicPem, "[redacted]");
+  .replaceAll(privatePem, "[redacted]").replaceAll(publicPem, "[redacted]")
+  .replaceAll(restoreWebsitePrivatePem, "[redacted]").replaceAll(restoreWebsitePublicPem, "[redacted]")
+  .replaceAll(restoreCFScordPrivatePem, "[redacted]").replaceAll(restoreCFScordPublicPem, "[redacted]")
+  .replaceAll(websiteEventKey, "[redacted]");
 }
 
 function start(label, file, args, cwd, env) {
@@ -61,6 +77,42 @@ function start(label, file, args, cwd, env) {
   child.once("error", error => { log.text = safeLog(`${log.text}\n${error.message}`); });
   processes.push({ label, child }); logs.set(label, log);
   return child;
+}
+
+async function stop(label) {
+  const index = processes.findIndex(value => value.label === label);
+  if (index < 0) return;
+  const [{ child }] = processes.splice(index, 1);
+  if (child.exitCode !== null || child.signalCode !== null) return;
+  if (process.platform === "win32" && Number.isInteger(child.pid)) {
+    const stopped = spawnSync("taskkill.exe", ["/PID", String(child.pid), "/T", "/F"], { encoding: "utf8", windowsHide: true, timeout: 10_000 });
+    if (stopped.error || (stopped.status !== 0 && child.exitCode === null)) throw new Error(`Could not stop the exact local ${label} test process tree.`);
+  } else child.kill("SIGTERM");
+  await Promise.race([new Promise(resolveExit => child.once("exit", resolveExit)), delay(3000)]);
+  if (child.exitCode === null && child.signalCode === null && process.platform !== "win32") child.kill("SIGKILL");
+}
+
+function runPg(name, args, password) {
+  const result = spawnSync(pgTool(name), args, { env: { ...process.env, PGPASSWORD: password }, encoding: "utf8", windowsHide: true, timeout: 120_000, maxBuffer: 8 * 1024 * 1024 });
+  if (result.error || result.status !== 0) throw new Error(`Split-restore ${name} failed: ${safeLog(`${result.stdout || ""}\n${result.stderr || ""}\n${result.error?.message || ""}`).slice(-1500)}`);
+  return result.stdout.trim();
+}
+
+function databaseUrlFor(sourceValue, database) {
+  const url = new URL(sourceValue);
+  url.pathname = `/${database}`;
+  return url.toString();
+}
+
+async function drainWebsiteEvents(eventKey) {
+  const config = { origin: cfscordOrigin, key: Buffer.from(eventKey, "hex") };
+  let delivered = 0;
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const result = await processWebsiteEventBatch(pools[0], { config, workerId: `split-restore-${randomUUID()}`, limit: 25, maxAttempts: 4, leaseSeconds: 30 });
+    delivered += result.delivered;
+    if (!result.claimed) break;
+  }
+  return delivered;
 }
 
 async function waitHttp(label, url, expectedStatus = 200) {
@@ -289,6 +341,161 @@ async function assertMusicAccountFlow(page, contextA, contextB, userA, userB, br
   console.log("Account-bound Music Feedback acceptance: owner-scoped audio selection, persistent project/notes after reload, private asset and project access, optimistic concurrent-write conflict, and safe project/asset deletion PASS.");
 }
 
+async function assertSplitRestoreAcceptance(browser) {
+  const ownerContext = await browser.newContext();
+  const reviewerContext = await browser.newContext();
+  const ownerPage = await ownerContext.newPage();
+  const reviewerPage = await reviewerContext.newPage();
+  const owner = await createAccounts(ownerContext, "restore-owner");
+  const reviewer = await createAccounts(reviewerContext, "restore-reviewer");
+  await loginWebsite(ownerContext, owner);
+  await loginWebsite(reviewerContext, reviewer);
+  await startIdentity(reviewerPage);
+  await submitConsent(reviewerContext, reviewerPage);
+  assert.equal((await currentCfscordUser(reviewerContext))?.email, reviewer.email.toLowerCase());
+
+  const uploaded = await ownerContext.request.post(`${websiteOrigin}/api/creator/widget-studio/assets`, {
+    headers: { Origin: websiteOrigin, "Content-Type": "audio/wav", "X-CFS-File-Name": encodeURIComponent("split-restore-synthetic.wav") }, data: syntheticWav(),
+  });
+  const { asset } = await responseJson(uploaded, 201, "split-restore synthetic audio upload");
+  const grant = await responseJson(await ownerContext.request.post(`${websiteOrigin}/api/creator/music-feedback/shares`, {
+    headers: { Origin: websiteOrigin }, data: { cfscord_account_id: reviewer.cfscordId, asset_id: asset.id, expires_at: new Date(Date.now() + 3600_000).toISOString() },
+  }), 201, "split-restore explicit share grant");
+  const readable = await responseJson(await reviewerContext.request.get(`${cfscordOrigin}/api/music-world`), 200, "pre-restore authorized Music World read");
+  assert.ok(readable.shares.some(item => item.share_id === grant.share.id));
+  const range = await reviewerContext.request.get(`${cfscordOrigin}/api/music-world/shares/${grant.share.id}/assets/${asset.id}`, { headers: { Range: "bytes=0-63" } });
+  assert.equal(range.status(), 206, "pre-restore authorized range read succeeds");
+
+  const websiteLink = (await pools[0].query("select version from cfscord_account_links where website_account_id=$1 and cfscord_account_id=$2 and status='active' and revoked_at is null", [reviewer.websiteId, reviewer.cfscordId])).rows[0];
+  assert.ok(websiteLink);
+  const generationId = websiteLinkEventObjectId(reviewer.websiteId, reviewer.cfscordId, Number(websiteLink.version));
+  await drainWebsiteEvents(websiteEventKey);
+  const fenceCFScord = {
+    ...cfscordEnvironment, CFS_ECOSYSTEM_RESTORE_SAFE_MODE: "true", CFS_ECOSYSTEM_RESTORE_FENCE_ENABLED: "local",
+    CFS_ECOSYSTEM_WEBSITE_RESTORE_FENCE_PUBLIC_KEY: restoreWebsitePublicPem,
+    CFS_ECOSYSTEM_CFSCORD_RESTORE_FENCE_PRIVATE_KEY: restoreCFScordPrivatePem,
+  };
+  const startFenceCFScord = async () => {
+    await stop("CFScord");
+    start("CFScord", process.execPath, [resolve(cfscordRoot, "node_modules/next/dist/bin/next"), "dev", "--hostname", "127.0.0.1", "--port", "3100"], cfscordRoot, fenceCFScord);
+    await waitHttp("CFScord", `${cfscordOrigin}/api/auth/me`, 401);
+  };
+  const startNormalCFScord = async () => {
+    await stop("CFScord");
+    start("CFScord", process.execPath, [resolve(cfscordRoot, "node_modules/next/dist/bin/next"), "dev", "--hostname", "127.0.0.1", "--port", "3100"], cfscordRoot, cfscordEnvironment);
+    await waitHttp("CFScord", `${cfscordOrigin}/api/auth/me`, 401);
+  };
+  // The read-only fence endpoint is intentionally available only while CFScord
+  // is in restore safe mode. Restart the exact synthetic app process for each
+  // signed query instead of weakening that safety gate.
+  await startFenceCFScord();
+  let oldFence;
+  try { oldFence = await fetchCFScordRestoreFences([generationId], { env: {
+    ...websiteEnvironment, CFS_ECOSYSTEM_RESTORE_SAFE_MODE: "true", CFS_ECOSYSTEM_RESTORE_RECONCILIATION: "local",
+    CFS_ECOSYSTEM_WEBSITE_RESTORE_FENCE_PRIVATE_KEY: restoreWebsitePrivatePem,
+    CFS_ECOSYSTEM_CFSCORD_RESTORE_FENCE_PUBLIC_KEY: restoreCFScordPublicPem,
+    CFS_ECOSYSTEM_CFSCORD_RESTORE_FENCE_URL: `${cfscordOrigin}/api/ecosystem/restore-fences/v1/query`,
+  } }); } catch (error) { throw new Error(`active signed restore-fence query failed: ${error?.message || "unknown"}; CFScord log tail=${logs.get("CFScord")?.text.slice(-1200) || "none"}`); }
+  if (oldFence[0]?.status !== "active") {
+    const pending = await pools[0].query("select event_type,object_version,delivered_at,last_error_code from ecosystem_product_event_outbox where object_id=$1 order by created_at", [generationId]);
+    const inbox = await pools[1].query("select status,event_type,object_version from ecosystem_event_inbox where object_id=$1 order by received_at", [generationId]);
+    throw new Error(`pre-revoke fence missing; delivered=${JSON.stringify(pending.rows)} inbox=${JSON.stringify(inbox.rows)}; CFScord log=${logs.get("CFScord")?.text.slice(-1200) || "none"}`);
+  }
+  await startNormalCFScord();
+
+  const snapshotRoot = join(resolve(process.env.ASSET_UPLOAD_ROOT), "..", "split-restore-synthetic");
+  await mkdir(snapshotRoot, { recursive: false });
+  const websiteBefore = join(snapshotRoot, "website-before.dump");
+  const cfscordBefore = join(snapshotRoot, "cfscord-before.dump");
+  const websiteAfter = join(snapshotRoot, "website-after.dump");
+  const cfscordAfter = join(snapshotRoot, "cfscord-after.dump");
+  const adminUrl = new URL(websiteDatabaseUrl);
+  const pgHost = adminUrl.hostname;
+  const pgPort = adminUrl.port || "5432";
+  const pgUser = decodeURIComponent(adminUrl.username);
+  const pgPassword = decodeURIComponent(adminUrl.password);
+  const dump = (database, path) => runPg("pg_dump", ["--format=custom", "--no-owner", "--no-acl", "--host", pgHost, "--port", pgPort, "--username", pgUser, "--dbname", database, "--file", path], pgPassword);
+  const restore = (database, path) => {
+    runPg("createdb", ["--host", pgHost, "--port", pgPort, "--username", pgUser, "--owner", pgUser, database], pgPassword);
+    runPg("pg_restore", ["--exit-on-error", "--no-owner", "--no-acl", "--host", pgHost, "--port", pgPort, "--username", pgUser, "--dbname", database, path], pgPassword);
+  };
+  dump("cfs_identity_website", websiteBefore);
+  dump("cfs_identity_cfscord", cfscordBefore);
+
+  const unlink = await reviewerContext.request.post(`${cfscordOrigin}/api/auth/cfs-identity/revoke`, { headers: { Origin: cfscordOrigin } });
+  assert.equal((await responseJson(unlink, 200, "split-restore unlink request")).revoked, true);
+  const delivered = await drainWebsiteEvents(websiteEventKey);
+  assert.ok(delivered >= 1, "signed Website→CFScord HTTP delivery records the newer unlink fence");
+  await startFenceCFScord();
+  const newFence = await fetchCFScordRestoreFences([generationId], { env: {
+    ...websiteEnvironment, CFS_ECOSYSTEM_RESTORE_SAFE_MODE: "true", CFS_ECOSYSTEM_RESTORE_RECONCILIATION: "local",
+    CFS_ECOSYSTEM_WEBSITE_RESTORE_FENCE_PRIVATE_KEY: restoreWebsitePrivatePem,
+    CFS_ECOSYSTEM_CFSCORD_RESTORE_FENCE_PUBLIC_KEY: restoreCFScordPublicPem,
+    CFS_ECOSYSTEM_CFSCORD_RESTORE_FENCE_URL: `${cfscordOrigin}/api/ecosystem/restore-fences/v1/query`,
+  } });
+  assert.equal(newFence[0]?.status, "unlinked", "newer CFScord state persists the terminal unlink fence");
+  dump("cfs_identity_website", websiteAfter);
+  dump("cfs_identity_cfscord", cfscordAfter);
+
+  const { privateKey: websiteFencePrivate, publicKey: websiteFencePublic } = generateKeyPairSync("ed25519");
+  const { privateKey: cfscordFencePrivate, publicKey: cfscordFencePublic } = generateKeyPairSync("ed25519");
+  const websiteFencePrivatePem = websiteFencePrivate.export({ type: "pkcs8", format: "pem" }).toString();
+  const websiteFencePublicPem = websiteFencePublic.export({ type: "spki", format: "pem" }).toString();
+  const cfscordFencePrivatePem = cfscordFencePrivate.export({ type: "pkcs8", format: "pem" }).toString();
+  const cfscordFencePublicPem = cfscordFencePublic.export({ type: "spki", format: "pem" }).toString();
+  const runScenario = async (label, websiteDump, cfscordDump, expectedFenceStatus) => {
+    const suffix = randomUUID().replaceAll("-", "").slice(0, 10);
+    const websiteDatabase = `cfs_restore_${suffix}_website`;
+    const cfscordDatabase = `cfs_restore_${suffix}_cfscord`;
+    restore(websiteDatabase, websiteDump);
+    restore(cfscordDatabase, cfscordDump);
+    const restoredWebsiteUrl = databaseUrlFor(websiteDatabaseUrl, websiteDatabase);
+    const restoredCFScordUrl = databaseUrlFor(cfscordDatabaseUrl, cfscordDatabase);
+    const safeWebsite = {
+      ...websiteEnvironment, DATABASE_URL: restoredWebsiteUrl, CFS_ECOSYSTEM_RESTORE_SAFE_MODE: "true",
+      CFS_ECOSYSTEM_RESTORE_RECONCILIATION: "local", CFS_ECOSYSTEM_WEBSITE_RESTORE_FENCE_PRIVATE_KEY: websiteFencePrivatePem,
+      CFS_ECOSYSTEM_CFSCORD_RESTORE_FENCE_PUBLIC_KEY: cfscordFencePublicPem,
+      CFS_ECOSYSTEM_CFSCORD_RESTORE_FENCE_URL: `${cfscordOrigin}/api/ecosystem/restore-fences/v1/query`,
+    };
+    const safeCFScord = {
+      ...cfscordEnvironment, DATABASE_URL: restoredCFScordUrl, CFS_ECOSYSTEM_RESTORE_SAFE_MODE: "true",
+      CFS_ECOSYSTEM_RESTORE_FENCE_ENABLED: "local", CFS_ECOSYSTEM_WEBSITE_RESTORE_FENCE_PUBLIC_KEY: websiteFencePublicPem,
+      CFS_ECOSYSTEM_CFSCORD_RESTORE_FENCE_PRIVATE_KEY: cfscordFencePrivatePem,
+    };
+    await stop("Website"); await stop("CFScord");
+    start("Website", process.execPath, ["scripts/start.js"], process.cwd(), safeWebsite);
+    start("CFScord", process.execPath, [resolve(cfscordRoot, "node_modules/next/dist/bin/next"), "dev", "--hostname", "127.0.0.1", "--port", "3100"], cfscordRoot, safeCFScord);
+    await waitHttp("Website", `${websiteOrigin}/api/health`);
+    await waitHttp("CFScord", `${cfscordOrigin}/api/auth/me`, 401);
+    const signedFence = await fetchCFScordRestoreFences([generationId], { env: safeWebsite });
+    assert.equal(signedFence[0]?.status, expectedFenceStatus, `${label}: authenticated signed HTTP query returns expected durable fence`);
+    const cli = spawnSync(process.execPath, [join(process.cwd(), "scripts/reconcile-restored-ecosystem-links.mjs")], {
+      cwd: process.cwd(), env: { ...safeWebsite, CFS_ECOSYSTEM_RESTORE_RECONCILE_CONFIRM: "local" },
+      encoding: "utf8", windowsHide: true, timeout: 30_000, maxBuffer: 1024 * 1024,
+    });
+    if (cli.error || cli.status !== 0) throw new Error(`${label}: signed HTTP reconciliation CLI failed: ${safeLog(`${cli.stdout || ""}\n${cli.stderr || ""}\n${cli.error?.message || ""}`).slice(-1500)}`);
+    const result = JSON.parse(cli.stdout.trim());
+    assert.equal(result.ok, true, `${label}: reconciliation CLI succeeds`);
+    assert.equal(result.safe_mode_remains_enabled, true, `${label}: safe mode remains enabled`);
+    const verifyPool = new Pool({ connectionString: restoredWebsiteUrl, max: 1 });
+    try {
+      const state = await verifyPool.query("select status,revoked_at from cfscord_account_links where website_account_id=$1 and cfscord_account_id=$2 order by version desc limit 1", [reviewer.websiteId, reviewer.cfscordId]);
+      assert.equal(state.rows[0]?.status, "revoked", `${label}: Website link remains revoked after restore reconciliation`);
+      assert.ok(state.rows[0]?.revoked_at, `${label}: persisted revocation timestamp remains present`);
+      const grantState = await verifyPool.query("select status from creator_music_share_grants where id=$1", [grant.share.id]);
+      assert.equal(grantState.rows[0]?.status, "revoked", `${label}: explicit media grant remains revoked`);
+    } finally { await verifyPool.end(); }
+    const attempted = await reviewerContext.request.get(`${cfscordOrigin}/api/music-world/shares/${grant.share.id}/assets/${asset.id}`, { headers: { Range: "bytes=0-63" } });
+    assert.notEqual(attempted.status(), 206, `${label}: safe mode prevents a post-restore media byte read`);
+    await stop("Website"); await stop("CFScord");
+  };
+
+  await runScenario("older Website / newer CFScord", websiteBefore, cfscordAfter, "unlinked");
+  await runScenario("newer Website / older CFScord", websiteAfter, cfscordBefore, "active");
+  await ownerContext.close(); await reviewerContext.close();
+  console.log("Split-time PostgreSQL 18 restore acceptance: PASS. Both snapshot orderings used custom-format pg_dump/pg_restore, restarted both real loopback apps under restore safe mode, verified signed Ed25519 HTTP fences and ran the reconciliation CLI. Website link and media grant remained revoked; safe mode stayed enabled.");
+}
+
 async function startIdentity(page) {
   await page.goto(`${cfscordOrigin}/`, { waitUntil: "domcontentloaded" });
   const link = page.locator('a[href="/api/auth/cfs-identity/start"]').first();
@@ -364,13 +571,15 @@ const websiteEnvironment = {
   CFS_CFSCORD_IDENTITY_PRIVATE_KEY: privatePem, CFS_CFSCORD_IDENTITY_EXCHANGE_SECRET: exchangeSecret,
   SESSION_SECRET: sessionSecret, ASSET_UPLOAD_ROOT: resolve(process.env.ASSET_UPLOAD_ROOT),
   CFS_ECOSYSTEM_MUSIC_FEEDBACK_ENABLED: "local", CFS_ECOSYSTEM_MEDIA_ENABLED: "local",
-  CFS_ECOSYSTEM_WEBSITE_ORIGIN: websiteOrigin,
+  CFS_ECOSYSTEM_WEBSITE_ORIGIN: websiteOrigin, CFS_ECOSYSTEM_RUNTIME: "local", CFS_ECOSYSTEM_EVENTS_ENABLED: "local",
+  CFS_ECOSYSTEM_CFSCORD_ORIGIN: cfscordOrigin, CFS_ECOSYSTEM_WEBSITE_EVENT_KEY: websiteEventKey,
   CFS_ECOSYSTEM_CFSCORD_SHARED_KEY: process.env.CFS_ECOSYSTEM_CFSCORD_SHARED_KEY,
   CFS_MEDIA_UPLOADS_ENABLED: "true",
   CFS_AI_KNOWLEDGE_ENABLED: "yes", CFS_AI_KNOWLEDGE_URL: knowledgeUrl.origin, CFS_AI_KEY_WEBSITE: knowledgeKeys.website,
 };
 delete websiteEnvironment.CFS_AI_KEY_CFSCORD;
 delete websiteEnvironment.CFS_AI_KEY_COMPUTE;
+delete websiteEnvironment.CFS_ECOSYSTEM_RESTORE_SAFE_MODE;
 // Some hosted dev shells export RENDER globally. The application intentionally
 // disables its local-only ecosystem bridge whenever that marker exists. Remove
 // it only from these two disposable loopback child processes; never mutate the
@@ -384,12 +593,14 @@ const cfscordEnvironment = {
   CFS_CFSCORD_IDENTITY_ISSUER: websiteOrigin, CFS_CFSCORD_IDENTITY_CLIENT_ID: "cfscord-local",
   CFS_CFSCORD_IDENTITY_EXCHANGE_SECRET: exchangeSecret, CFS_CFSCORD_IDENTITY_PUBLIC_KEY: publicPem,
   CFS_ECOSYSTEM_MEDIA_ENABLED: "local", CFS_ECOSYSTEM_WEBSITE_ORIGIN: websiteOrigin,
-  CFS_ECOSYSTEM_CFSCORD_SHARED_KEY: process.env.CFS_ECOSYSTEM_CFSCORD_SHARED_KEY,
+  CFS_ECOSYSTEM_RUNTIME: "local", CFS_ECOSYSTEM_EVENTS_ENABLED: "local",
+  CFS_ECOSYSTEM_CFSCORD_SHARED_KEY: process.env.CFS_ECOSYSTEM_CFSCORD_SHARED_KEY, CFS_ECOSYSTEM_WEBSITE_EVENT_KEY: websiteEventKey,
   NEXT_PUBLIC_CFS_CFSCORD_IDENTITY_ENABLED: "yes",
   CFS_AI_KNOWLEDGE_ENABLED: "yes", CFS_AI_KNOWLEDGE_URL: knowledgeUrl.origin, CFS_AI_KEY_CFSCORD: knowledgeKeys.cfscord,
 };
 delete cfscordEnvironment.CFS_AI_KEY_WEBSITE;
 delete cfscordEnvironment.CFS_AI_KEY_COMPUTE;
+delete cfscordEnvironment.CFS_ECOSYSTEM_RESTORE_SAFE_MODE;
 delete cfscordEnvironment.RENDER;
 
 let browser;
@@ -409,6 +620,8 @@ try {
   void website; void cfscord;
   await waitHttp("Website", `${websiteOrigin}/api/health`);
   await waitHttp("CFScord", `${cfscordOrigin}/api/auth/me`, 401);
+  const receiverProbe = await fetch(`${cfscordOrigin}/api/ecosystem/events/v1`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+  assert.equal(receiverProbe.status, 401, `CFScord signed event receiver is enabled but rejects an unsigned probe; safe flags=${JSON.stringify({ runtime: cfscordEnvironment.CFS_ECOSYSTEM_RUNTIME, events: cfscordEnvironment.CFS_ECOSYSTEM_EVENTS_ENABLED, restoreSafeMode: cfscordEnvironment.CFS_ECOSYSTEM_RESTORE_SAFE_MODE || null, nodeEnv: cfscordEnvironment.NODE_ENV, hosted: Boolean(cfscordEnvironment.RENDER), hasEventKey: Boolean(cfscordEnvironment.CFS_ECOSYSTEM_WEBSITE_EVENT_KEY) })}; server log: ${logs.get("CFScord")?.text.slice(-1600) || "none"}`);
 
   // Exercise the CFScord account-deletion route against the same disposable
   // PostgreSQL 18 database and running application used by this two-product
@@ -455,7 +668,8 @@ try {
   assert.equal(await currentCfscordUser(aContext), null);
   await startIdentity(aPage);
   await submitConsent(aContext, aPage);
-  assert.equal((await currentCfscordUser(aContext))?.email, userA.email.toLowerCase(), "mapped identity signs back into its original CFScord account");
+  const mappedSignIn = await currentCfscordUser(aContext);
+  assert.equal(mappedSignIn?.email, userA.email.toLowerCase(), `mapped identity signs back into its original CFScord account; callback=${aPage.url()}; CFScord diagnostic=${logs.get("CFScord")?.diagnostic || "none"}; Website diagnostic=${logs.get("Website")?.diagnostic || "none"}; Website log tail=${logs.get("Website")?.text.slice(-1200) || "none"}`);
 
   // Cancellation keeps the active local account and creates no new identity.
   await startIdentity(aPage);
@@ -514,6 +728,7 @@ try {
   const relinkRequired = await submitConsent(bContext, bPage);
   assert.match(relinkRequired.url(), /identity=link-required/);
   assert.equal(await currentCfscordUser(bContext), null, "revoked identity cannot silently recreate a user session");
+  await assertSplitRestoreAcceptance(browser);
   console.log("Website → CFScord isolated browser acceptance: PASS (two synthetic users, separate product databases, visible consent, session revocation, account linking, mapped sign-in, cancellation, cross-account denial, explicit link revocation, and source-pinned CFS Knowledge queries from both products). Replay/PKCE/signature/expiry negative paths remain covered by separate protocol and PostgreSQL tests.");
 } finally {
   if (browser) await browser.close().catch(() => {});
