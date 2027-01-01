@@ -104,6 +104,8 @@ export async function activateCFScordLink(req, body, requestPath) {
   const pool = getPool(), proofHash = sha256(`cfs-ecosystem-link-proof-v1\0${identity.jti}`), client = await pool.connect();
   try {
     await client.query("begin");
+    const deletionFence = await client.query("select 1 from ecosystem_account_deletion_fences where subject_hash=$1 limit 1", [sha256(`cfscord-account-deletion\0${identity.sub}`)]);
+    if (deletionFence.rowCount) { await client.query("rollback"); return bad("CFSCORD_ACCOUNT_DELETION_FENCED", 403); }
     if (process.env.CFS_ECOSYSTEM_RUNTIME === "local" && process.env.CFS_ACCOUNT_DELETION_ENABLED === "local"
         && process.env.NODE_ENV !== "production" && !process.env.RENDER) {
       const deleting = await client.query("select 1 from account_deletion_jobs where account_id=$1 and state <> 'completed' limit 1", [identity.sub]);

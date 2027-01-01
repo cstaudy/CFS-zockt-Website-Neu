@@ -21,6 +21,7 @@ import { sameSecretValue } from "./src/provider-oauth.js";
 import { askSharedCfsKnowledge } from "./src/cfs-knowledge-client.js";
 import { deleteMusicFeedbackProject, getMusicFeedbackProject, listMusicFeedbackProjects, musicFeedbackLocalEnabled, saveMusicFeedbackProject } from "./src/music-feedback-projects.js";
 import { activateCFScordLink, authorizeCFScordMedia, createMusicShare, ecosystemMediaLocalEnabled, listCFScordMusic, listOwnerCFScordLinks, listOwnerMusicReviews, listOwnerMusicShares, revokeCFScordLink, revokeCFScordLinkFromProduct, revokeMusicShare, syncCFScordReview } from "./src/ecosystem-media.js";
+import { receiveCFScordAccountDeletionEvent } from "./src/cfscord-account-deletion-receiver.js";
 import { accountAccessView } from "./src/admin-access.js";
 import { mailStatus } from "./src/mail.js";
 import { sendOwnerResendTest } from "./src/admin-test-mail.js";
@@ -457,6 +458,10 @@ async function handle(req, res) {
     url.pathname === "/api/webhooks/twitch/eventsub" || /\/api\/auth\/(?:tiktok|twitch|youtube|instagram|facebook)\/callback$/.test(url.pathname);
   if (url.pathname.startsWith("/api/") && !isRateLimitExempt &&
       !await sharedLimit(req, res, "request", 600, 300)) return;
+  if (url.pathname === "/api/ecosystem/events/v1" && method === "POST") {
+    const result = await receiveCFScordAccountDeletionEvent(req, getPool());
+    return json(res, result.status, result.body);
+  }
   if (["/api/auth/register", "/api/account/register"].includes(url.pathname) && method === "POST" &&
       !await sharedLimit(req, res, "registration", 12, 900)) return;
   if (["/api/auth/login", "/api/account/login"].includes(url.pathname) && method === "POST" &&

@@ -1,11 +1,23 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { randomBytes,randomUUID } from 'node:crypto';
+import { Readable } from 'node:stream';
 import { enqueueWebsiteEvent, enqueueWebsiteLinkEvent, makeWebsiteEvent, processWebsiteEventBatch, websiteEventOutboxEnabled, websiteEventWorkerConfig, websiteLinkEventObjectId } from '../src/ecosystem-event-outbox.js';
 import { ecosystemMediaLocalEnabled, revokeCFScordLinksInTransaction, revokeMusicShareInTransaction } from '../src/ecosystem-media.js';
 import { deleteMusicFeedbackProjectInTransaction } from '../src/music-feedback-projects.js';
+import { receiveCFScordAccountDeletionEvent,signCFScordEventRequest } from '../src/cfscord-account-deletion-receiver.js';
 import './test-restore-reconcile-cli.mjs';
 
 const local = { CFS_ECOSYSTEM_RUNTIME:'local', CFS_ECOSYSTEM_EVENTS_ENABLED:'local', NODE_ENV:'development' };
+
+test('CFScord deletion receiver authenticates canonical UUID requests before database work', async()=>{
+  const key=randomBytes(32),timestamp=String(Math.floor(Date.now()/1000)),nonce=randomBytes(24).toString('base64url'),requestId=randomUUID();
+  const event={contract_version:1,event_id:randomUUID(),event_type:'account.deletion.started',producer_product:'cfscord',recipient_product:'website',object_id:'a'.repeat(64),object_version:1,idempotency_key:`account.deletion.started:${'a'.repeat(64)}:1`,occurred_at:new Date().toISOString(),payload:{}};
+  const body=JSON.stringify(event),signature=signCFScordEventRequest({key,timestamp,nonce,requestId,body});
+  const req=Readable.from([Buffer.from(body)]);Object.assign(req,{method:'POST',url:'/api/ecosystem/events/v1',socket:{remoteAddress:'127.0.0.1'},headers:{host:'127.0.0.1:3100','x-cfs-producer':'cfscord','x-cfs-timestamp':timestamp,'x-cfs-nonce':nonce,'x-cfs-request-id':requestId,'x-cfs-signature':signature}});
+  const result=await receiveCFScordAccountDeletionEvent(req,{connect:async()=>{throw Error('test database unavailable');}},{...local,CFS_ECOSYSTEM_EVENTS_ENABLED:'local',CFS_ECOSYSTEM_RESTORE_SAFE_MODE:'false',CFS_ECOSYSTEM_CFSCORD_EVENT_KEY:key.toString('hex')});
+  assert.equal(result.status,503,JSON.stringify(result));assert.equal(result.body.error,'EVENT_RECEIVER_UNAVAILABLE');
+});
 
 test('independent restore safety control disables cross-product media authorization', () => {
   const req = { headers:{ host:'127.0.0.1:3100' }, socket:{ remoteAddress:'127.0.0.1' } };

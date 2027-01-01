@@ -104,3 +104,17 @@ Locally accepted addition: Website listening-project delete transaction now revo
 * CFS AI commit `5e3329a964aacf71d046440c0c29f22b91c3cd79` adds a bounded, fully differentiated trainable causal Transformer block and reproducible synthetic run; 9 focused and 188 full local tests passed with zero skips. Remote Actions has no run for the branch. PR #19 remains Draft pending its repository-specific CI/branch-rule review.
 * CFScord PR #4's available current Actions run failed without downloadable job steps/logs; focused local receiver tests now pass 12/12. The failure cause is unknown, not assumed to be billing or code. No spending limit was changed.
 * Product PR #203 and #4 remain Draft. No merge, production deployment, migration, production DB/service access, or provider change occurred. Remaining Release blockers include authenticated service-to-service fence retrieval and full-app split-time PG18 backup/restore; CFScord-side resumable account deletion; worker crash/lease restart evidence for this deletion job; complete user-data retention/anonymization policy; full repo checks/remote CI; and review of all PR-target deployment triggers.
+
+## Auftrag 20 local status (2027-01-02)
+
+| Area | Status | Evidence / remaining gate |
+|---|---|---|
+| CFScord deletion worker | Implemented, local PG18 tested | Persistent states, row leases/Fencing, stable signed outbox retry, synthetic-only purge and ordinary retention hold passed. Actual child-process termination/restart not yet tested. |
+| Website receiver | Implemented, local HTTP + PG18 tested | HMAC, nonce/inbox, idempotency, object versions, link/grant/review invalidation, independent Website-account preservation passed. Local-only; draft schema only. |
+| Split restore | Existing regression rerun | The existing Website PG18 split-time restore test passed; new deletion inbox/outbox restore reconciliation and mismatched restore-time scenarios were not added. |
+| Website checks | Local source check completed | Focused event tests 17/17 passed. Standard check explicitly skipped opt-in identity DB and Bash-only backup refusal on this host; dedicated PG18 tests separately passed. Remote check for changed head pending. |
+| CFScord checks | Local | Unit tests 343/343; Prisma/TypeScript typecheck passed with a loopback dummy URL; cross-product PG18 passed. Remote CI for changed head pending. |
+| CFS AI diagnostics | Local research only | 9 focused and 197 full pinned-Compute tests passed with 0 skips; one synthetic row memorized and autoregressively reproduced. This is not general generation. Remote CI pending. |
+| Release status | Not ready | Legal retention and audit handling, process-kill recovery, fresh remote CI, draft schema review, exact merge targets and no-auto-deploy proof are still gates. No production operation performed. |
+
+Later deployment sequence remains: independently review additive draft SQL and backups; apply reviewed schemas only to isolated staging first; deploy receiver/worker disabled; verify signed contracts and runtime protections; enable local-equivalent opt-in only after product-specific approval; monitor outbox/authorization and perform rollback by disabling consumers while preserving tombstone safety. This sequence is preparatory documentation only.
