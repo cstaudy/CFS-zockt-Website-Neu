@@ -345,6 +345,7 @@ async function assertMusicAccountFlow(page, contextA, contextB, userA, userB, br
 }
 
 async function assertSplitRestoreAcceptance(browser) {
+  console.log("split-restore: create two synthetic linked accounts");
   const ownerContext = await browser.newContext();
   const reviewerContext = await browser.newContext();
   const ownerPage = await ownerContext.newPage();
@@ -356,6 +357,7 @@ async function assertSplitRestoreAcceptance(browser) {
   await startIdentity(reviewerPage);
   await submitConsent(reviewerContext, reviewerPage);
   assert.equal((await currentCfscordUser(reviewerContext))?.email, reviewer.email.toLowerCase());
+  console.log("split-restore: linked identities are active");
 
   const uploaded = await ownerContext.request.post(`${websiteOrigin}/api/creator/widget-studio/assets`, {
     headers: { Origin: websiteOrigin, "Content-Type": "audio/wav", "X-CFS-File-Name": encodeURIComponent("split-restore-synthetic.wav") }, data: syntheticWav(),
@@ -368,6 +370,7 @@ async function assertSplitRestoreAcceptance(browser) {
   assert.ok(readable.shares.some(item => item.share_id === grant.share.id));
   const range = await reviewerContext.request.get(`${cfscordOrigin}/api/music-world/shares/${grant.share.id}/assets/${asset.id}`, { headers: { Range: "bytes=0-63" } });
   assert.equal(range.status(), 206, "pre-restore authorized range read succeeds");
+  console.log("split-restore: explicit share and authorized media read passed");
 
   const websiteLink = (await pools[0].query("select version from cfscord_account_links where website_account_id=$1 and cfscord_account_id=$2 and status='active' and revoked_at is null", [reviewer.websiteId, reviewer.cfscordId])).rows[0];
   assert.ok(websiteLink);
@@ -382,30 +385,23 @@ async function assertSplitRestoreAcceptance(browser) {
     await stop("CFScord");
     start("CFScord", process.execPath, [resolve(cfscordRoot, "node_modules/next/dist/bin/next"), "dev", "--hostname", "127.0.0.1", "--port", "3100"], cfscordRoot, fenceCFScord);
     await waitHttp("CFScord", `${cfscordOrigin}/api/auth/me`, 401);
+    // Next dev compiles route modules on first request. Warm this read-only
+    // endpoint and assert its unsigned denial before the Website client's
+    // deliberately short signed-query deadline begins.
+    const probe = await fetch(`${cfscordOrigin}/api/ecosystem/restore-fences/v1/query`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: "{}", signal: AbortSignal.timeout(90_000),
+    });
+    assert.equal(probe.status, 401, "restore-fence endpoint rejects an unsigned request after route readiness");
   };
   const startNormalCFScord = async () => {
     await stop("CFScord");
     start("CFScord", process.execPath, [resolve(cfscordRoot, "node_modules/next/dist/bin/next"), "dev", "--hostname", "127.0.0.1", "--port", "3100"], cfscordRoot, cfscordEnvironment);
     await waitHttp("CFScord", `${cfscordOrigin}/api/auth/me`, 401);
   };
-  // The read-only fence endpoint is intentionally available only while CFScord
-  // is in restore safe mode. Restart the exact synthetic app process for each
-  // signed query instead of weakening that safety gate.
-  await startFenceCFScord();
-  let oldFence;
-  try { oldFence = await fetchCFScordRestoreFences([generationId], { env: {
-    ...websiteEnvironment, CFS_ECOSYSTEM_RESTORE_SAFE_MODE: "true", CFS_ECOSYSTEM_RESTORE_RECONCILIATION: "local",
-    CFS_ECOSYSTEM_WEBSITE_RESTORE_FENCE_PRIVATE_KEY: restoreWebsitePrivatePem,
-    CFS_ECOSYSTEM_CFSCORD_RESTORE_FENCE_PUBLIC_KEY: restoreCFScordPublicPem,
-    CFS_ECOSYSTEM_CFSCORD_RESTORE_FENCE_URL: `${cfscordOrigin}/api/ecosystem/restore-fences/v1/query`,
-  } }); } catch (error) { throw new Error(`active signed restore-fence query failed: ${error?.message || "unknown"}; CFScord log tail=${logs.get("CFScord")?.text.slice(-1200) || "none"}`); }
-  if (oldFence[0]?.status !== "active") {
-    const pending = await pools[0].query("select event_type,object_version,delivered_at,last_error_code from ecosystem_product_event_outbox where object_id=$1 order by created_at", [generationId]);
-    const inbox = await pools[1].query("select status,event_type,object_version from ecosystem_event_inbox where object_id=$1 order by received_at", [generationId]);
-    throw new Error(`pre-revoke fence missing; delivered=${JSON.stringify(pending.rows)} inbox=${JSON.stringify(inbox.rows)}; CFScord log=${logs.get("CFScord")?.text.slice(-1200) || "none"}`);
-  }
-  await startNormalCFScord();
-
+  // Capture the pre-revocation state while both real apps remain in their
+  // normal test configuration. The signed fence route is intentionally gated
+  // to restore safe mode, so starting that mode here would require an extra
+  // app restart before the snapshots and another one for the post-revoke read.
   const snapshotRoot = join(resolve(process.env.ASSET_UPLOAD_ROOT), "..", "split-restore-synthetic");
   await mkdir(snapshotRoot, { recursive: false });
   const websiteBefore = join(snapshotRoot, "website-before.dump");
@@ -424,6 +420,7 @@ async function assertSplitRestoreAcceptance(browser) {
   };
   dump("cfs_identity_website", websiteBefore);
   dump("cfs_identity_cfscord", cfscordBefore);
+  console.log("split-restore: pre-revocation Website and CFScord dumps saved");
 
   const unlink = await reviewerContext.request.post(`${cfscordOrigin}/api/auth/cfs-identity/revoke`, { headers: { Origin: cfscordOrigin } });
   assert.equal((await responseJson(unlink, 200, "split-restore unlink request")).revoked, true);
@@ -437,8 +434,10 @@ async function assertSplitRestoreAcceptance(browser) {
     CFS_ECOSYSTEM_CFSCORD_RESTORE_FENCE_URL: `${cfscordOrigin}/api/ecosystem/restore-fences/v1/query`,
   } });
   assert.equal(newFence[0]?.status, "unlinked", "newer CFScord state persists the terminal unlink fence");
+  console.log("split-restore: current CFScord unlinked fence read over signed HTTP");
   dump("cfs_identity_website", websiteAfter);
   dump("cfs_identity_cfscord", cfscordAfter);
+  console.log("split-restore: post-revocation Website and CFScord dumps saved");
 
   const { privateKey: websiteFencePrivate, publicKey: websiteFencePublic } = generateKeyPairSync("ed25519");
   const { privateKey: cfscordFencePrivate, publicKey: cfscordFencePublic } = generateKeyPairSync("ed25519");
@@ -452,6 +451,7 @@ async function assertSplitRestoreAcceptance(browser) {
     const cfscordDatabase = `cfs_restore_${suffix}_cfscord`;
     restore(websiteDatabase, websiteDump);
     restore(cfscordDatabase, cfscordDump);
+    console.log(`split-restore: restored ${label} database pair`);
     const restoredWebsiteUrl = databaseUrlFor(websiteDatabaseUrl, websiteDatabase);
     const restoredCFScordUrl = databaseUrlFor(cfscordDatabaseUrl, cfscordDatabase);
     const safeWebsite = {
@@ -465,13 +465,18 @@ async function assertSplitRestoreAcceptance(browser) {
       CFS_ECOSYSTEM_RESTORE_FENCE_ENABLED: "local", CFS_ECOSYSTEM_WEBSITE_RESTORE_FENCE_PUBLIC_KEY: websiteFencePublicPem,
       CFS_ECOSYSTEM_CFSCORD_RESTORE_FENCE_PRIVATE_KEY: cfscordFencePrivatePem,
     };
+    console.log(`split-restore: starting Website and CFScord on restored ${label} databases`);
     await stop("Website"); await stop("CFScord");
     start("Website", process.execPath, ["scripts/start.js"], process.cwd(), safeWebsite);
     start("CFScord", process.execPath, [resolve(cfscordRoot, "node_modules/next/dist/bin/next"), "dev", "--hostname", "127.0.0.1", "--port", "3100"], cfscordRoot, safeCFScord);
     await waitHttp("Website", `${websiteOrigin}/api/health`);
+    console.log(`split-restore: Website ready for ${label}`);
     await waitHttp("CFScord", `${cfscordOrigin}/api/auth/me`, 401);
+    console.log(`split-restore: CFScord ready for ${label}`);
+    console.log(`split-restore: both applications restarted in safe mode for ${label}`);
     const signedFence = await fetchCFScordRestoreFences([generationId], { env: safeWebsite });
     assert.equal(signedFence[0]?.status, expectedFenceStatus, `${label}: authenticated signed HTTP query returns expected durable fence`);
+    console.log(`split-restore: signed fence query passed for ${label}`);
     const cli = spawnSync(process.execPath, [join(process.cwd(), "scripts/reconcile-restored-ecosystem-links.mjs")], {
       cwd: process.cwd(), env: { ...safeWebsite, CFS_ECOSYSTEM_RESTORE_RECONCILE_CONFIRM: "local" },
       encoding: "utf8", windowsHide: true, timeout: 30_000, maxBuffer: 1024 * 1024,
@@ -480,6 +485,7 @@ async function assertSplitRestoreAcceptance(browser) {
     const result = JSON.parse(cli.stdout.trim());
     assert.equal(result.ok, true, `${label}: reconciliation CLI succeeds`);
     assert.equal(result.safe_mode_remains_enabled, true, `${label}: safe mode remains enabled`);
+    console.log(`split-restore: reconciliation CLI passed for ${label}`);
     const verifyPool = new Pool({ connectionString: restoredWebsiteUrl, max: 1 });
     try {
       const state = await verifyPool.query("select status,revoked_at from cfscord_account_links where website_account_id=$1 and cfscord_account_id=$2 order by version desc limit 1", [reviewer.websiteId, reviewer.cfscordId]);
@@ -640,7 +646,16 @@ try {
   }
   console.log("CFScord synthetic account-deletion HTTP/PostgreSQL 18 integration passed.");
 
-  browser = await chromium.launch({ headless: true, args: ["--disable-gpu"] });
+  console.log("acceptance: launching Chromium");
+  browser = await chromium.launch({ headless: true, args: ["--disable-gpu"], timeout: 20_000 });
+  console.log("acceptance: Chromium ready");
+  if (process.env.CFS_ECOSYSTEM_SPLIT_RESTORE_ONLY === "local") {
+    // Keep the expensive restore rehearsal independently runnable. It still
+    // uses the real Website and CFScord apps and creates its own linked
+    // synthetic accounts, media grant, custom-format dumps and restored DBs.
+    await assertSplitRestoreAcceptance(browser);
+    console.log("Focused signed HTTP split-restore acceptance passed.");
+  } else {
   const aContext = await browser.newContext();
   const aPage = await aContext.newPage();
   const userA = await createAccounts(aContext, "one");
@@ -733,6 +748,7 @@ try {
   assert.equal(await currentCfscordUser(bContext), null, "revoked identity cannot silently recreate a user session");
   await assertSplitRestoreAcceptance(browser);
   console.log("Website → CFScord isolated browser acceptance: PASS (two synthetic users, separate product databases, visible consent, session revocation, account linking, mapped sign-in, cancellation, cross-account denial, explicit link revocation, and source-pinned CFS Knowledge queries from both products). Replay/PKCE/signature/expiry negative paths remain covered by separate protocol and PostgreSQL tests.");
+  }
 } finally {
   if (browser) await browser.close().catch(() => {});
   for (const { child } of processes.reverse()) {
