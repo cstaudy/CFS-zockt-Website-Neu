@@ -12,12 +12,12 @@ if (process.env.CFS_ECOSYSTEM_IDENTITY_BROWSER_ACCEPTANCE !== "yes") {
   throw new Error("REFUSED: set CFS_ECOSYSTEM_IDENTITY_BROWSER_ACCEPTANCE=yes for this disposable two-database browser acceptance.");
 }
 const websiteRoot = resolve(fileURLToPath(new URL("../", import.meta.url)));
-const cfscordRoot = "C:\\Users\\cstau\\Documents\\Codex\\CFScord-identity-spike-20261230";
+const cfscordRoot = resolve(String(process.env.CFS_CFSCORD_ROOT || "C:\\Users\\cstau\\Documents\\Codex\\CFScord-identity-spike-20261230"));
 const cfsAiRoot = resolve(String(process.env.CFS_AI_ROOT || ""));
 const computeRoot = resolve(String(process.env.CFS_AI_COMPUTE_ROOT || ""));
 const pgBin = process.env.CFS_PG18_BIN || "C:\\Program Files\\PostgreSQL\\18\\bin";
 const tool = name => join(pgBin, `${name}.exe`);
-for (const name of ["initdb", "pg_ctl", "pg_isready", "createdb", "psql"]) {
+for (const name of ["initdb", "pg_ctl", "pg_isready", "createdb", "psql", "pg_dump", "pg_restore"]) {
   const result = await import("node:fs/promises").then(fs => fs.access(tool(name)).then(() => true, () => false));
   if (!result) throw new Error(`REFUSED: PostgreSQL 18 tool not found (${name}); no process or database was changed.`);
 }
@@ -73,8 +73,15 @@ try {
   const probeReady = () => spawnSync(tool("pg_isready"), ["-h", "127.0.0.1", "-p", String(port), "-U", adminUser], {
     env: pgEnv, windowsHide: true, timeout: 2_500,
   }).status === 0;
+  const waitForPgReady = async () => {
+    for (let attempt = 0; attempt < 120; attempt++) {
+      if (probeReady()) return true;
+      await new Promise(resolveDelay => setTimeout(resolveDelay, 250));
+    }
+    return false;
+  };
   if (!startResult.error && startResult.status === 0) pgStarted = true;
-  else if (startResult.error?.code === "ETIMEDOUT" && probeReady()) pgStarted = true;
+  else if (startResult.error?.code === "ETIMEDOUT" && await waitForPgReady()) pgStarted = true;
   else {
     const detail = `${startResult.stdout || ""}\n${startResult.stderr || ""}\n${startResult.error?.message || ""}`.trim();
     throw new Error(`Isolated PostgreSQL 18 did not start cleanly: ${detail.slice(-1000)}`);
@@ -138,10 +145,31 @@ with SQLiteKnowledgeStore(Path(r'''${knowledgeDb}''')) as store:
   run(tool("psql"), ["-w", "-h", "127.0.0.1", "-p", String(port), "-U", adminUser, "-d", "cfs_identity_website", "-v", "ON_ERROR_STOP=1", "-f", join(websiteRoot, "docs/operations/CFSCORD_IDENTITY_CODES_DRAFT.sql")], { env: { ...process.env, PGPASSWORD: password } });
   run(tool("psql"), ["-w", "-h", "127.0.0.1", "-p", String(port), "-U", adminUser, "-d", "cfs_identity_website", "-v", "ON_ERROR_STOP=1", "-f", join(websiteRoot, "docs/operations/ECOSYSTEM_MUSIC_FEEDBACK_DRAFT.sql")], { env: { ...process.env, PGPASSWORD: password } });
   run(tool("psql"), ["-w", "-h", "127.0.0.1", "-p", String(port), "-U", adminUser, "-d", "cfs_identity_website", "-v", "ON_ERROR_STOP=1", "-f", join(websiteRoot, "docs/operations/ECOSYSTEM_MEDIA_SHARING_DRAFT.sql")], { env: { ...process.env, PGPASSWORD: password } });
+  // The actual Website link receiver reads an opaque CFScord account-deletion
+  // fence before accepting a new link. Keep this unregistered schema in the
+  // same disposable Website database so the real signed identity route can
+  // be exercised without weakening its fail-closed check.
+  run(tool("psql"), ["-w", "-h", "127.0.0.1", "-p", String(port), "-U", adminUser, "-d", "cfs_identity_website", "-v", "ON_ERROR_STOP=1", "-f", join(websiteRoot, "docs/operations/ECOSYSTEM_CFSCORD_DELETION_RECEIVER_DRAFT.sql")], { env: { ...process.env, PGPASSWORD: password } });
+  // The browser acceptance enables local transactional link-event delivery.
+  // Keep the outbox schema unregistered in production manifests, but create it
+  // in this owned disposable Website database before starting either app.
+  run(tool("psql"), ["-w", "-h", "127.0.0.1", "-p", String(port), "-U", adminUser, "-d", "cfs_identity_website", "-v", "ON_ERROR_STOP=1", "-f", join(websiteRoot, "docs/operations/ECOSYSTEM_EVENT_OUTBOX_DRAFT.sql")], { env: { ...process.env, PGPASSWORD: password } });
   run(tool("psql"), ["-w", "-h", "127.0.0.1", "-p", String(port), "-U", adminUser, "-d", "cfs_identity_website", "-v", "ON_ERROR_STOP=1", "-f", join(websiteRoot, "docs/operations/WEBSITE_STUDIO_ADDITIVE_MIGRATION_DRAFT.sql")], { env: { ...process.env, PGPASSWORD: password } });
   console.log("Applying CFScord migrations to its separate disposable CFScord database.");
+  // A fresh CFS_CFSCORD_ROOT worktree has dependencies but no generated client.
+  // Generate it from that checkout's own schema before either migrations or
+  // the actual Next.js application starts; never rely on another worktree's
+  // ignored generated files.
+  run(process.execPath, [join(cfscordRoot, "node_modules/prisma/build/index.js"), "generate"], { cwd: cfscordRoot, env: { ...process.env, DATABASE_URL: cfscordUrl } });
   run(process.execPath, [join(cfscordRoot, "node_modules/prisma/build/index.js"), "migrate", "deploy"], { cwd: cfscordRoot, env: { ...process.env, DATABASE_URL: cfscordUrl } });
   run(tool("psql"), ["-w", "-h", "127.0.0.1", "-p", String(port), "-U", adminUser, "-d", "cfs_identity_cfscord", "-v", "ON_ERROR_STOP=1", "-f", join(cfscordRoot, "docs/operations/ECOSYSTEM_MUSIC_WORLD_DRAFT.sql")], { env: { ...process.env, PGPASSWORD: password } });
+  // Signed event and restore-fence acceptance requires the separate local-only
+  // inbox/version tombstone draft. It remains outside every product manifest.
+  run(tool("psql"), ["-w", "-h", "127.0.0.1", "-p", String(port), "-U", adminUser, "-d", "cfs_identity_cfscord", "-v", "ON_ERROR_STOP=1", "-f", join(cfscordRoot, "docs/operations/ECOSYSTEM_EVENT_INBOX_DRAFT.sql")], { env: { ...process.env, PGPASSWORD: password } });
+  // The account-deletion schema remains an unregistered draft. Apply it only
+  // to this owned disposable database so the authenticated route test exercises
+  // real PostgreSQL constraints without touching a product migration manifest.
+  run(tool("psql"), ["-w", "-h", "127.0.0.1", "-p", String(port), "-U", adminUser, "-d", "cfs_identity_cfscord", "-v", "ON_ERROR_STOP=1", "-f", join(cfscordRoot, "prisma/drafts/auftrag17-account-deletion.sql")], { env: { ...process.env, PGPASSWORD: password } });
   // The unregistered draft schemas must be safe to re-apply on a disposable DB.
   run(tool("psql"), ["-w", "-h", "127.0.0.1", "-p", String(port), "-U", adminUser, "-d", "cfs_identity_website", "-v", "ON_ERROR_STOP=1", "-f", join(websiteRoot, "docs/operations/ECOSYSTEM_MEDIA_SHARING_DRAFT.sql")], { env: { ...process.env, PGPASSWORD: password } });
   run(tool("psql"), ["-w", "-h", "127.0.0.1", "-p", String(port), "-U", adminUser, "-d", "cfs_identity_cfscord", "-v", "ON_ERROR_STOP=1", "-f", join(cfscordRoot, "docs/operations/ECOSYSTEM_MUSIC_WORLD_DRAFT.sql")], { env: { ...process.env, PGPASSWORD: password } });
@@ -162,11 +190,15 @@ with SQLiteKnowledgeStore(Path(r'''${knowledgeDb}''')) as store:
   })) process.env[name] = value;
   await mkdir(process.env.ASSET_UPLOAD_ROOT, { recursive: true });
   console.log("Starting the two actual loopback applications and running the browser flow.");
-  run(process.execPath, ["scripts/test-cfscord-identity-browser.mjs"], { cwd: websiteRoot, env: process.env, timeout: 180_000 });
+  run(process.execPath, ["scripts/test-cfscord-identity-browser.mjs"], { cwd: websiteRoot, env: process.env, timeout: 600_000 });
   console.log("Website → CFScord isolated two-product browser acceptance passed.");
-  console.log("Running the authenticated Website browser matrix against the same disposable PostgreSQL 18 cluster.");
-  run(process.execPath, ["scripts/test-authenticated-browser.mjs"], { cwd: websiteRoot, env: { ...process.env, CFS_BROWSER_ACCEPTANCE: "yes", CFS_BROWSER_CAPTURE_ROOT: join(tempRoot, "authenticated-browser-captures") }, timeout: 600_000 });
-  console.log("Authenticated Website browser matrix and persistent beta-session flow passed.");
+  if (process.env.CFS_ECOSYSTEM_SPLIT_RESTORE_ONLY === "local") {
+    console.log("Focused split-restore mode: skipped the unrelated authenticated Website matrix after the actual deletion and restore checks.");
+  } else {
+    console.log("Running the authenticated Website browser matrix against the same disposable PostgreSQL 18 cluster.");
+    run(process.execPath, ["scripts/test-authenticated-browser.mjs"], { cwd: websiteRoot, env: { ...process.env, CFS_BROWSER_ACCEPTANCE: "yes", CFS_BROWSER_CAPTURE_ROOT: join(tempRoot, "authenticated-browser-captures") }, timeout: 600_000 });
+    console.log("Authenticated Website browser matrix and persistent beta-session flow passed.");
+  }
 } catch (error) {
   runFailure = error;
 }

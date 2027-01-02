@@ -104,6 +104,8 @@ export async function activateCFScordLink(req, body, requestPath) {
   const pool = getPool(), proofHash = sha256(`cfs-ecosystem-link-proof-v1\0${identity.jti}`), client = await pool.connect();
   try {
     await client.query("begin");
+    const deletionFence = await client.query("select 1 from ecosystem_account_deletion_fences where subject_hash=$1 limit 1", [sha256(`cfscord-account-deletion\0${identity.sub}`)]);
+    if (deletionFence.rowCount) { await client.query("rollback"); return bad("CFSCORD_ACCOUNT_DELETION_FENCED", 403); }
     if (process.env.CFS_ECOSYSTEM_RUNTIME === "local" && process.env.CFS_ACCOUNT_DELETION_ENABLED === "local"
         && process.env.NODE_ENV !== "production" && !process.env.RENDER) {
       const deleting = await client.query("select 1 from account_deletion_jobs where account_id=$1 and state <> 'completed' limit 1", [identity.sub]);
@@ -209,6 +211,7 @@ export async function createMusicShare(req, body) {
     const row = (await client.query(`insert into creator_music_share_grants(owner_account_id,recipient_website_account_id,recipient_cfscord_account_id,link_version,project_id,asset_id,expires_at)
       values($1,$2,$3,$4,$5,$6,$7) returning id,version,status,expires_at,created_at`, [account.id, link.website_account_id, link.cfscord_account_id, link.version, body.project_id || null, body.asset_id || null, expiresAt])).rows[0];
     await client.query("insert into creator_music_share_audit(share_id,owner_account_id,actor_account_id,action,safe_detail) values($1,$2,$2,'grant_created',$3::jsonb)", [row.id, account.id, JSON.stringify({ resource_kind: body.project_id ? "project" : "audio_asset", recipient_link_version: Number(link.version) })]);
+    await enqueueWebsiteEvent(client, { eventType: "media_share.created", objectId: row.id, objectVersion: Number(row.version) });
     await client.query("commit");
     return { ok: true, share: { ...row, project_id: body.project_id || null, asset_id: body.asset_id || null } };
   } catch (error) { await client.query("rollback").catch(() => {}); if (error?.code === "23505") return bad("MUSIC_SHARE_ALREADY_ACTIVE", 409); throw error; }
@@ -246,6 +249,77 @@ export async function revokeMusicShare(req, shareId, expectedVersion) {
     if (result.error) { await client.query("rollback"); return result; }
     await client.query("commit");
     return result;
+  } catch (error) { await client.query("rollback").catch(() => {}); throw error; }
+  finally { client.release(); }
+}
+
+/** Change only the expiry of a still-active share; identity and resource binding are immutable. */
+export async function changeMusicShare(req, shareId, expectedVersion, body) {
+  const account = await requireAccount(req);
+  if (!account) return bad("AUTHENTICATION_REQUIRED", 401);
+  if (!validId(shareId) || !Number.isSafeInteger(expectedVersion) || expectedVersion < 1
+      || !body || typeof body !== "object" || Array.isArray(body)
+      || Object.keys(body).length !== 1 || !Object.hasOwn(body, "expires_at")) return bad("INVALID_MUSIC_SHARE", 400);
+  let expiresAt = null;
+  if (body.expires_at !== null) {
+    const date = new Date(body.expires_at);
+    if (!Number.isFinite(date.getTime()) || date.getTime() <= Date.now() || date.getTime() > Date.now() + 365 * 86400_000) return bad("INVALID_MUSIC_SHARE_EXPIRY", 400);
+    expiresAt = date;
+  }
+  const client = await getPool().connect();
+  try {
+    await client.query("begin");
+    const result = await changeMusicShareInTransaction(client, { shareId, ownerAccountId: account.id, expectedVersion, expiresAt });
+    if (result.error) { await client.query("rollback"); return result; }
+    await client.query("commit");
+    return result;
+  } catch (error) { await client.query("rollback").catch(() => {}); throw error; }
+  finally { client.release(); }
+}
+
+/** Caller must invoke this with the owner's Website transaction client. */
+export async function changeMusicShareInTransaction(client, { shareId, ownerAccountId, expectedVersion, expiresAt }, env = process.env) {
+  if (!validId(shareId) || !validId(ownerAccountId) || !Number.isSafeInteger(expectedVersion) || expectedVersion < 1
+      || (expiresAt !== null && (!(expiresAt instanceof Date) || !Number.isFinite(expiresAt.getTime()) || expiresAt.getTime() <= Date.now() || expiresAt.getTime() > Date.now() + 365 * 86400_000))) return bad("INVALID_MUSIC_SHARE", 400);
+  const row = (await client.query(`update creator_music_share_grants set expires_at=$4,version=version+1
+    where id=$1 and owner_account_id=$2 and status='active' and version=$3
+      and (expires_at is null or expires_at>now()) and expires_at is distinct from $4
+    returning id,version,expires_at`, [shareId, ownerAccountId, expectedVersion, expiresAt])).rows[0];
+  if (!row) {
+    const current = (await client.query("select status,version,expires_at from creator_music_share_grants where id=$1 and owner_account_id=$2", [shareId, ownerAccountId])).rows[0];
+    if (!current) return bad("MUSIC_SHARE_NOT_FOUND", 404);
+    if (current.status !== "active" || (current.expires_at && new Date(current.expires_at).getTime() <= Date.now())) return bad("MUSIC_SHARE_TERMINAL", 409);
+    return bad("MUSIC_SHARE_VERSION_CONFLICT", 409);
+  }
+  await client.query("insert into creator_music_share_audit(share_id,owner_account_id,actor_account_id,action,safe_detail) values($1,$2,$2,'grant_changed',$3::jsonb)", [shareId, ownerAccountId, JSON.stringify({ version: Number(row.version), expires_at: row.expires_at ? new Date(row.expires_at).toISOString() : null })]);
+  await enqueueWebsiteEvent(client, { eventType: "media_share.changed", objectId: row.id, objectVersion: Number(row.version) }, env);
+  return { ok: true, changed: true, share: { id: row.id, version: Number(row.version), expires_at: row.expires_at } };
+}
+
+/**
+ * Atomically terminalize due grants and persist their minimal expiry events.
+ * The grant authorization query also checks expires_at synchronously, so a
+ * delayed worker can never extend the permission window.
+ */
+export async function expireMusicSharesInBatch(pool, { limit = 50, env = process.env } = {}) {
+  if (!pool || typeof pool.connect !== "function" || !Number.isSafeInteger(limit) || limit < 1 || limit > 100) throw new Error("MUSIC_SHARE_EXPIRY_OPTIONS_INVALID");
+  if (env.CFS_ECOSYSTEM_RUNTIME !== "local" || env.CFS_ECOSYSTEM_EVENTS_ENABLED !== "local" || env.NODE_ENV === "production" || env.RENDER) return { expired: 0, disabled: true };
+  const client = await pool.connect();
+  try {
+    await client.query("begin");
+    const rows = (await client.query(`with due as (
+      select id from creator_music_share_grants where status='active' and expires_at is not null and expires_at<=now()
+      order by expires_at,id for update skip locked limit $1
+    ) update creator_music_share_grants g set status='expired',revoked_at=now(),version=g.version+1
+      from due where g.id=due.id and g.status='active' and g.expires_at<=now()
+      returning g.id,g.owner_account_id,g.version`, [limit])).rows;
+    for (const row of rows) {
+      await client.query("delete from creator_music_review_projection where share_id=$1", [row.id]);
+      await client.query("insert into creator_music_share_audit(share_id,owner_account_id,action,safe_detail) values($1,$2,'grant_expired',$3::jsonb)", [row.id, row.owner_account_id, JSON.stringify({ version: Number(row.version) })]);
+      await enqueueWebsiteEvent(client, { eventType: "media_share.expired", objectId: row.id, objectVersion: Number(row.version) }, env);
+    }
+    await client.query("commit");
+    return { expired: rows.length, disabled: false };
   } catch (error) { await client.query("rollback").catch(() => {}); throw error; }
   finally { client.release(); }
 }

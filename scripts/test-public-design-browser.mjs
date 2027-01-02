@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdir, readdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { randomUUID } from "node:crypto";
@@ -47,6 +47,23 @@ for (const stream of [server.stdout, server.stderr]) stream.on("data", chunk => 
 let browser;
 const records = [];
 const axeViolations = [];
+const authGuardCache = new Map();
+
+async function pageUsesAuthGuard(path) {
+  if (authGuardCache.has(path)) return authGuardCache.get(path);
+  const htmlPath = path === "/" ? join(root, "index.html") : join(root, decodeURIComponent(path.slice(1)));
+  const html = await readFile(htmlPath, "utf8");
+  const sources = [html];
+  for (const match of html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)) {
+    let url;
+    try { url = new URL(match[1], "http://127.0.0.1"); } catch { continue; }
+    if (url.origin !== "http://127.0.0.1" || !url.pathname.startsWith("/")) continue;
+    try { sources.push(await readFile(join(root, decodeURIComponent(url.pathname.slice(1))), "utf8")); } catch {}
+  }
+  const guarded = sources.some(source => /\bCFS\.requireAuth\s*\(/.test(source));
+  authGuardCache.set(path, guarded);
+  return guarded;
+}
 
 try {
   await mkdir(outputDir, { recursive: true });
@@ -75,10 +92,23 @@ try {
       const page = await context.newPage();
       const pageErrors = [];
       page.on("pageerror", error => pageErrors.push(String(error.message)));
+      const accountProbe = await pageUsesAuthGuard(path)
+        ? page.waitForResponse(response => new URL(response.url()).pathname === "/api/account/me", { timeout: 5000 }).catch(() => null)
+        : null;
       const response = await page.goto(`${baseUrl}${path}`, { waitUntil: "domcontentloaded", timeout: 20000 });
       await page.waitForLoadState("load", { timeout: 5000 }).catch(() => {});
       await page.waitForTimeout(120);
       assert(response, `${path} produced no HTTP response`);
+      if (accountProbe) {
+        const accountResponse = await accountProbe;
+        assert(accountResponse, `${path} did not complete its account authorization check`);
+        if (accountResponse?.status() === 200) {
+          const accountState = await accountResponse.json().catch(() => null);
+          if (accountState?.authenticated === false) {
+            await page.waitForURL(url => url.pathname === "/pages/login.html", { timeout: 5000 });
+          }
+        }
+      }
       const menuToggle = page.locator(".cfs-r23-menu > summary");
       let openedMobileMenu = false;
       if (width <= 760 && await menuToggle.count() && await menuToggle.isVisible()) {

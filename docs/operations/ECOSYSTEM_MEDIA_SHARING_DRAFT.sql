@@ -102,7 +102,7 @@ create table if not exists creator_music_share_audit (
   share_id uuid,
   owner_account_id uuid references accounts(id) on delete set null,
   actor_account_id uuid references accounts(id) on delete set null,
-  action text not null check (action in ('grant_created','grant_revoked','link_revoked','review_projection_upserted','review_projection_removed')),
+  action text not null check (action in ('grant_created','grant_changed','grant_revoked','grant_expired','link_revoked','review_projection_upserted','review_projection_removed')),
   occurred_at timestamptz not null default now(),
   safe_detail jsonb not null default '{}'::jsonb check (jsonb_typeof(safe_detail)='object')
 );

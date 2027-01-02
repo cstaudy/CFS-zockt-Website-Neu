@@ -20,7 +20,8 @@ import { consumeLocalIdentityCode, createLocalIdentityCallbackRedirect, createLo
 import { sameSecretValue } from "./src/provider-oauth.js";
 import { askSharedCfsKnowledge } from "./src/cfs-knowledge-client.js";
 import { deleteMusicFeedbackProject, getMusicFeedbackProject, listMusicFeedbackProjects, musicFeedbackLocalEnabled, saveMusicFeedbackProject } from "./src/music-feedback-projects.js";
-import { activateCFScordLink, authorizeCFScordMedia, createMusicShare, ecosystemMediaLocalEnabled, listCFScordMusic, listOwnerCFScordLinks, listOwnerMusicReviews, listOwnerMusicShares, revokeCFScordLink, revokeCFScordLinkFromProduct, revokeMusicShare, syncCFScordReview } from "./src/ecosystem-media.js";
+import { activateCFScordLink, authorizeCFScordMedia, changeMusicShare, createMusicShare, ecosystemMediaLocalEnabled, listCFScordMusic, listOwnerCFScordLinks, listOwnerMusicReviews, listOwnerMusicShares, revokeCFScordLink, revokeCFScordLinkFromProduct, revokeMusicShare, syncCFScordReview } from "./src/ecosystem-media.js";
+import { receiveCFScordAccountDeletionEvent } from "./src/cfscord-account-deletion-receiver.js";
 import { accountAccessView } from "./src/admin-access.js";
 import { mailStatus } from "./src/mail.js";
 import { sendOwnerResendTest } from "./src/admin-test-mail.js";
@@ -457,6 +458,10 @@ async function handle(req, res) {
     url.pathname === "/api/webhooks/twitch/eventsub" || /\/api\/auth\/(?:tiktok|twitch|youtube|instagram|facebook)\/callback$/.test(url.pathname);
   if (url.pathname.startsWith("/api/") && !isRateLimitExempt &&
       !await sharedLimit(req, res, "request", 600, 300)) return;
+  if (url.pathname === "/api/ecosystem/events/v1" && method === "POST") {
+    const result = await receiveCFScordAccountDeletionEvent(req, getPool());
+    return json(res, result.status, result.body);
+  }
   if (["/api/auth/register", "/api/account/register"].includes(url.pathname) && method === "POST" &&
       !await sharedLimit(req, res, "registration", 12, 900)) return;
   if (["/api/auth/login", "/api/account/login"].includes(url.pathname) && method === "POST" &&
@@ -1061,6 +1066,11 @@ async function handle(req, res) {
     const result=await createMusicShare(req,await readJsonBody(req,8192));return result.error?json(res,result.status,{error:result.error}):json(res,201,result);
   }
   const musicShareMatch=url.pathname.match(/^\/api\/creator\/music-feedback\/shares\/([0-9a-f-]{36})$/i);
+  if(musicShareMatch&&method==="PATCH"){
+    if(!musicFeedbackLocalEnabled(req))return json(res,404,{error:"NOT_FOUND"});
+    if(!req.headers.origin||!requestOriginAllowed(req))return json(res,403,{error:"CSRF_ORIGIN_REQUIRED"});
+    const body=await readJsonBody(req,4096);const result=await changeMusicShare(req,musicShareMatch[1],body?.expected_version,body&&Object.hasOwn(body,"expires_at")?{expires_at:body.expires_at}:null);return result.error?json(res,result.status,{error:result.error}):json(res,200,result);
+  }
   if(musicShareMatch&&method==="DELETE"){
     if(!musicFeedbackLocalEnabled(req))return json(res,404,{error:"NOT_FOUND"});
     if(!req.headers.origin||!requestOriginAllowed(req))return json(res,403,{error:"CSRF_ORIGIN_REQUIRED"});

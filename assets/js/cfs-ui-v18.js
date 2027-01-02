@@ -399,7 +399,10 @@
 
   function init() {
     // Avoid admin-only surfaces and embedded utility pages.
-    if (path.includes("/admin-") || document.body.dataset.cfsGuide === "off") return;
+    // The separately loaded v5 implementation owns pages that declare it.
+    // This guard must run before root() to prevent a load-order race from
+    // mounting the legacy markup and blocking v5's persistent-state restore.
+    if (window.__CFS_GUIDE_V5_EXPECTED__ || window.CFSGuideV5 || path.includes("/admin-") || document.body.dataset.cfsGuide === "off") return;
 
     root();
 

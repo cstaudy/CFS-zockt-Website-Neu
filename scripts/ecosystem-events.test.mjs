@@ -1,10 +1,23 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { randomBytes,randomUUID } from 'node:crypto';
+import { Readable } from 'node:stream';
 import { enqueueWebsiteEvent, enqueueWebsiteLinkEvent, makeWebsiteEvent, processWebsiteEventBatch, websiteEventOutboxEnabled, websiteEventWorkerConfig, websiteLinkEventObjectId } from '../src/ecosystem-event-outbox.js';
-import { ecosystemMediaLocalEnabled, revokeCFScordLinksInTransaction, revokeMusicShareInTransaction } from '../src/ecosystem-media.js';
+import { changeMusicShareInTransaction, ecosystemMediaLocalEnabled, expireMusicSharesInBatch, revokeCFScordLinksInTransaction, revokeMusicShareInTransaction } from '../src/ecosystem-media.js';
 import { deleteMusicFeedbackProjectInTransaction } from '../src/music-feedback-projects.js';
+import { receiveCFScordAccountDeletionEvent,signCFScordEventRequest } from '../src/cfscord-account-deletion-receiver.js';
+import './test-restore-reconcile-cli.mjs';
 
 const local = { CFS_ECOSYSTEM_RUNTIME:'local', CFS_ECOSYSTEM_EVENTS_ENABLED:'local', NODE_ENV:'development' };
+
+test('CFScord deletion receiver authenticates canonical UUID requests before database work', async()=>{
+  const key=randomBytes(32),timestamp=String(Math.floor(Date.now()/1000)),nonce=randomBytes(24).toString('base64url'),requestId=randomUUID();
+  const event={contract_version:1,event_id:randomUUID(),event_type:'account.deletion.started',producer_product:'cfscord',recipient_product:'website',object_id:'a'.repeat(64),object_version:1,idempotency_key:`account.deletion.started:${'a'.repeat(64)}:1`,occurred_at:new Date().toISOString(),payload:{}};
+  const body=JSON.stringify(event),signature=signCFScordEventRequest({key,timestamp,nonce,requestId,body});
+  const req=Readable.from([Buffer.from(body)]);Object.assign(req,{method:'POST',url:'/api/ecosystem/events/v1',socket:{remoteAddress:'127.0.0.1'},headers:{host:'127.0.0.1:3100','x-cfs-producer':'cfscord','x-cfs-timestamp':timestamp,'x-cfs-nonce':nonce,'x-cfs-request-id':requestId,'x-cfs-signature':signature}});
+  const result=await receiveCFScordAccountDeletionEvent(req,{connect:async()=>{throw Error('test database unavailable');}},{...local,CFS_ECOSYSTEM_EVENTS_ENABLED:'local',CFS_ECOSYSTEM_RESTORE_SAFE_MODE:'false',CFS_ECOSYSTEM_CFSCORD_EVENT_KEY:key.toString('hex')});
+  assert.equal(result.status,503,JSON.stringify(result));assert.equal(result.body.error,'EVENT_RECEIVER_UNAVAILABLE');
+});
 
 test('independent restore safety control disables cross-product media authorization', () => {
   const req = { headers:{ host:'127.0.0.1:3100' }, socket:{ remoteAddress:'127.0.0.1' } };
@@ -89,6 +102,31 @@ test('share revocation enqueues its event through the caller transaction client'
   assert.equal(statements.at(-1).params[4],2);
 });
 
+test('share expiry change is owner-scoped, versioned, and emits atomically through the transaction client', async()=>{
+  const statements=[]; const shareId='00000000-0000-4000-8000-000000000021',ownerId='00000000-0000-4000-8000-000000000022';
+  const client={query:async(sql,params=[])=>{statements.push({sql,params});if(/update creator_music_share_grants/.test(sql))return{rows:[{id:shareId,version:3,expires_at:new Date(Date.now()+60_000)}],rowCount:1};return{rows:[],rowCount:1};}};
+  const changed=await changeMusicShareInTransaction(client,{shareId,ownerAccountId:ownerId,expectedVersion:2,expiresAt:new Date(Date.now()+60_000)},local);
+  assert.equal(changed.changed,true);assert.equal(changed.share.version,3);
+  assert.match(statements[0].sql,/owner_account_id=\$2/);assert.match(statements[0].sql,/version=\$3/);
+  assert.match(statements[0].sql,/status='active'/);assert.match(statements[0].sql,/expires_at is null or expires_at>now\(\)/);
+  const eventWrite=statements.at(-1);assert.match(eventWrite.sql,/insert into ecosystem_product_event_outbox/);
+  assert.equal(JSON.parse(eventWrite.params[6]).event_type,'media_share.changed');
+  assert.equal(JSON.parse(eventWrite.params[6]).object_version,3);
+});
+
+test('expiry worker uses database time, SKIP LOCKED, terminal version and atomic expiry events', async()=>{
+  const statements=[];const id='00000000-0000-4000-8000-000000000031';const owner='00000000-0000-4000-8000-000000000032';
+  const client={query:async(sql,params=[])=>{statements.push({sql,params});if(/with due as/.test(sql))return{rows:[{id,owner_account_id:owner,version:5}],rowCount:1};return{rows:[],rowCount:1};},release(){}};
+  const pool={connect:async()=>client};
+  const result=await expireMusicSharesInBatch(pool,{limit:8,env:local});
+  assert.deepEqual(result,{expired:1,disabled:false});
+  assert.match(statements.find(x=>/with due as/.test(x.sql)).sql,/expires_at<=now\(\)[\s\S]*for update skip locked/);
+  assert.ok(statements.some(x=>/delete from creator_music_review_projection/.test(x.sql)));
+  const eventWrite=statements.at(-2);assert.match(eventWrite.sql,/insert into ecosystem_product_event_outbox/);
+  const event=JSON.parse(eventWrite.params[6]);assert.equal(event.event_type,'media_share.expired');assert.equal(event.object_version,5);
+  assert.deepEqual(statements.slice(-1)[0].sql,'commit');
+});
+
 test('project deletion atomically revokes active shares and creates a terminal project event', async()=>{
   const statements=[];
   const projectId='00000000-0000-4000-8000-000000000011';
@@ -148,3 +186,4 @@ test('actual Website link revocation atomically creates an unlink event after gr
   assert.ok(!JSON.stringify(event).includes(websiteAccountId));
   assert.ok(!JSON.stringify(event).includes(cfscordAccountId));
 });
+import './test-restore-fence-client.mjs';

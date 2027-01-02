@@ -202,7 +202,10 @@ try {
   await guidePage.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   const minimizedX = (await guidePanel.boundingBox()).x;
   await guidePage.goto(`${baseUrl}/pages/account.html`, { waitUntil: "domcontentloaded", timeout: 20000 });
-  await guidePage.waitForSelector("#cfsGuidePanel.is-minimized", { timeout: 15_000 });
+  await guidePage.waitForFunction(() => {
+    const panel = document.querySelector("#cfsGuidePanel");
+    return Boolean(window.CFSGuideV5 && panel && !panel.hidden && panel.classList.contains("is-minimized") && document.querySelector("#cfsGuideMinimize"));
+  }, null, { timeout: 5_000 });
   await guidePage.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   const restoredGuideRect = await guidePage.locator("#cfsGuidePanel").boundingBox();
   assert.equal(Math.round(restoredGuideRect.x), Math.round(minimizedX), `Guide position and minimized state should survive page navigation (stored=${JSON.stringify(await guidePage.evaluate(() => JSON.parse(localStorage.getItem("cfs_guide_preferences_v1") || "{}")))}; rect=${JSON.stringify(restoredGuideRect)})`);
