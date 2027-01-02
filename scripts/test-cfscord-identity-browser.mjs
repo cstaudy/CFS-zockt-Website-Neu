@@ -286,6 +286,9 @@ async function assertMusicAccountFlow(page, contextA, contextB, userA, userB, br
   assert.equal(blockedEdit.status(),409,"review owner cannot restore a moderator-hidden review through the normal edit route");
   const hiddenOwnerReviews = await responseJson(await contextA.request.get(`${websiteOrigin}/api/creator/music-feedback/projects/${projectId}/reviews`),200,"Website receives the hidden review state");
   assert.equal(hiddenOwnerReviews.reviews.find(item=>item.id===cReview.review_id).status,"hidden");
+  const hiddenAnalysis = await responseJson(await contextA.request.get(`${websiteOrigin}/api/creator/music-feedback/projects/${projectId}/analysis`),200,"Website feedback statistics exclude the hidden review after the signed moderation event is delivered");
+  assert.equal(hiddenAnalysis.analysis.basis.valid_visible_review_count,1);
+  assert.equal(hiddenAnalysis.analysis.overall.average,4);
   const restored = await responseJson(await eContext.request.patch(`${cfscordOrigin}/api/ops/music-world-reports/${reported.report_id}`,{headers:{Origin:cfscordOrigin,"Content-Type":"application/json"},data:{action:"restore_review",expected_version:hidden.report.version,reason:"Moderator review found insufficient evidence to keep it hidden."}}),200,"authorized moderator restores a hidden review with an audited reason");
   assert.equal(restored.review_status,"visible");
   const modDetail = await responseJson(await eContext.request.get(`${cfscordOrigin}/api/ops/music-world-reports/${reported.report_id}`),200,"moderator can inspect the complete audit trail");

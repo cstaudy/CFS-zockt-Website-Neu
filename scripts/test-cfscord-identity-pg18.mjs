@@ -138,6 +138,11 @@ with SQLiteKnowledgeStore(Path(r'''${knowledgeDb}''')) as store:
   run(tool("psql"), ["-w", "-h", "127.0.0.1", "-p", String(port), "-U", adminUser, "-d", "cfs_identity_website", "-v", "ON_ERROR_STOP=1", "-f", join(websiteRoot, "docs/operations/CFSCORD_IDENTITY_CODES_DRAFT.sql")], { env: { ...process.env, PGPASSWORD: password } });
   run(tool("psql"), ["-w", "-h", "127.0.0.1", "-p", String(port), "-U", adminUser, "-d", "cfs_identity_website", "-v", "ON_ERROR_STOP=1", "-f", join(websiteRoot, "docs/operations/ECOSYSTEM_MUSIC_FEEDBACK_DRAFT.sql")], { env: { ...process.env, PGPASSWORD: password } });
   run(tool("psql"), ["-w", "-h", "127.0.0.1", "-p", String(port), "-U", adminUser, "-d", "cfs_identity_website", "-v", "ON_ERROR_STOP=1", "-f", join(websiteRoot, "docs/operations/ECOSYSTEM_MEDIA_SHARING_DRAFT.sql")], { env: { ...process.env, PGPASSWORD: password } });
+  // The actual Website link receiver reads an opaque CFScord account-deletion
+  // fence before accepting a new link. Keep this unregistered schema in the
+  // same disposable Website database so the real signed identity route can
+  // be exercised without weakening its fail-closed check.
+  run(tool("psql"), ["-w", "-h", "127.0.0.1", "-p", String(port), "-U", adminUser, "-d", "cfs_identity_website", "-v", "ON_ERROR_STOP=1", "-f", join(websiteRoot, "docs/operations/ECOSYSTEM_CFSCORD_DELETION_RECEIVER_DRAFT.sql")], { env: { ...process.env, PGPASSWORD: password } });
   // The browser acceptance enables local transactional link-event delivery.
   // Keep the outbox schema unregistered in production manifests, but create it
   // in this owned disposable Website database before starting either app.
